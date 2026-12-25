@@ -25,7 +25,7 @@ export function Summary({ session, onReset }: { session: Session; onReset: () =>
   const pain = rows.some((r) => r.pain_at)
 
   function download() {
-    const lines = ['Ghar Ka Physio: home session', `${when}, about ${minutes} min`, '', ...rows.map((r, i) => [`${i + 1}. ${r.name}: ${OUTCOME[r.outcome]}`, describe(r)].filter(Boolean).join('\n   ')), '', `Patient's notes: ${notes.trim() || 'none'}`, '', 'A record of what the app guided and what the patient reported. Not a medical assessment.']
+    const lines = ['Swasth: home session', `${when}, about ${minutes} min`, '', ...rows.map((r, i) => [`${i + 1}. ${r.name}: ${OUTCOME[r.outcome]}`, describe(r)].filter(Boolean).join('\n   ')), '', `Patient's notes: ${notes.trim() || 'none'}`, '', 'A record of what the app guided and what the patient reported. Not a medical assessment.']
     const url = URL.createObjectURL(new Blob(['\ufeff', lines.join('\n')], { type: 'text/plain;charset=utf-8' }))
     const a = Object.assign(document.createElement('a'), { href: url, download: `physio-session-${began.toISOString().slice(0, 10)}.txt` })
     a.click()

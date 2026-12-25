@@ -1,4 +1,4 @@
-# Ghar Ka Physio — speedrun execution board
+# Swasth — speedrun execution board
 
 ## Internal deadlines
 
