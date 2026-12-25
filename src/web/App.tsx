@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Session } from '../shared/engine.ts'
+import { emptyExercise } from '../shared/plan.ts'
+import { samplePlan } from '../shared/sample.ts'
+import type { ExtractStatus, Lang, Plan } from '../shared/types.ts'
+import { Confirm } from './Confirm.tsx'
+import { Ready } from './Ready.tsx'
+import { SessionScreen } from './SessionScreen.tsx'
+import { Summary } from './Summary.tsx'
+
+type Step =
+  | { at: 'setup'; error?: string }
+  | { at: 'reading' }
+  | { at: 'confirm'; plan: Plan }
+  | { at: 'ready'; plan: Plan }
+  | { at: 'session'; plan: Plan; mic: boolean }
+  | { at: 'summary'; session: Session; lang: Lang }
+
+const SAMPLE_IMAGE = '/samples/sheet-1-knee.png'
+const READ_LIMIT_MS = 120_000
+
+export function App() {
+  const [step, setStep] = useState<Step>({ at: 'setup' })
+  const [lang, setLang] = useState<Lang>('hi-IN')
+  const [sarvam, setSarvam] = useState(false)
+  const [image, setImage] = useState<string | null>(null)
+  const reading = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    fetch('/api/health').then((r) => r.json()).then((h: { sarvam: boolean }) => setSarvam(h.sarvam), () => setSarvam(false))
+  }, [])
+  useEffect(() => { window.scrollTo(0, 0) }, [step.at])
+
+  const showImage = (url: string | null) => setImage((old) => {
+    if (old?.startsWith('blob:')) URL.revokeObjectURL(old)
+    return url
+  })
+  const reset = () => {
+    reading.current?.abort()
+    showImage(null)
+    setStep({ at: 'setup' })
+  }
+
+  async function read(file: File) {
+    showImage(file.type.startsWith('image/') ? URL.createObjectURL(file) : null)
+    setStep({ at: 'reading' })
+    const abort = (reading.current = new AbortController())
+    const limit = setTimeout(() => abort.abort('timeout'), READ_LIMIT_MS)
+    let token: string | null = null
+    try {
+      const body = new FormData()
+      body.set('file', file)
+      const res = await fetch('/api/extract', { method: 'POST', body, signal: abort.signal })
+      const out = (await res.json()) as { token?: string; message?: string }
+      if (!res.ok || !out.token) throw new Error(out.message ?? 'The sheet could not be sent.')
+      token = out.token
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 1200))
+        const s = (await (await fetch(`/api/extract/${token}`, { signal: abort.signal })).json()) as ExtractStatus | { state?: undefined; message: string }
+        if (s.state === 'done') { setStep({ at: 'confirm', plan: s.plan }); break }
+        if (s.state !== 'processing') throw new Error(s.message)
+      }
+    } catch (e) {
+      if (abort.signal.aborted && abort.signal.reason !== 'timeout') return
+      const why = abort.signal.aborted ? 'Reading took too long.' : e instanceof TypeError ? 'The connection dropped.' : (e as Error).message
+      setStep({ at: 'setup', error: `${why} Try again with a clear, well-lit photo, or type the exercises in.` })
+    } finally {
+      clearTimeout(limit)
+      if (token) void fetch(`/api/extract/${token}`, { method: 'DELETE' }).catch(() => {})
+    }
+  }
+
+  const readSample = async () => {
+    const blob = await (await fetch(SAMPLE_IMAGE)).blob()
+    await read(new File([blob], 'sample.png', { type: 'image/png' }))
+  }
+
+  return (
+    <>
+      <header className="bar">
+        <span className="brand">Ghar Ka Physio</span>
+        {step.at !== 'setup' && <button className="link" onClick={reset}>Delete and start over</button>}
+      </header>
+
+      {step.at === 'setup' && (
+        <main className="setup">
+          <h1>Your physio’s sheet, spoken in your language.</h1>
+          <p className="lead">Put the phone down and exercise. It reads each step aloud, counts with you, and stops when you say so.</p>
+          {step.error && <p className="notice bad" role="alert">{step.error}</p>}
+
+          <section className="sample">
+            <img src={SAMPLE_IMAGE} alt="Sample home exercise sheet for a knee, with three exercises" />
+            <div>
+              <h2>No sheet with you?</h2>
+              <button className="primary" onClick={() => { showImage(SAMPLE_IMAGE); setStep({ at: 'confirm', plan: samplePlan() }) }}>Try the sample sheet</button>
+              <p className="small">A made-up knee sheet, already typed in.</p>
+              {sarvam && <button className="link" onClick={() => void readSample()}>Read this sample live instead</button>}
+            </div>
+          </section>
+
+          <section>
+            <h2>Use your own sheet</h2>
+            <div className="stack">
+              <label className={`button ${sarvam ? '' : 'off'}`}>
+                Take a photo or choose a file
+                <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={!sarvam}
+                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f) }} />
+              </label>
+              <button onClick={() => { showImage(null); setStep({ at: 'confirm', plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] } }) }}>Type it in</button>
+            </div>
+            {!sarvam && <p className="small">Photo reading is not connected on this server yet.</p>}
+          </section>
+
+          <section className="terms">
+            <p>This app repeats a sheet you already have. It does not give medical advice or check your form.</p>
+            <p>Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.</p>
+            <p>If you turn on the microphone, your voice is sent to Sarvam to recognise commands. This app keeps no copy of your sheet, voice or session after you close it. Cover names and phone numbers before you take a photo.</p>
+          </section>
+        </main>
+      )}
+
+      {step.at === 'reading' && (
+        <main className="reading" aria-live="polite">
+          {image && <img src={image} alt="The sheet you sent" />}
+          <h1>Reading your sheet</h1>
+          <p>This can take up to a minute. You will check every detail before anything is spoken.</p>
+          <button onClick={() => { showImage(null); reading.current?.abort(); setStep({ at: 'confirm', plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] } }) }}>Type it in instead</button>
+        </main>
+      )}
+
+      {step.at === 'confirm' && <Confirm initial={step.plan} image={image} onConfirm={(plan) => setStep({ at: 'ready', plan })} />}
+      {step.at === 'ready' && (
+        <Ready plan={step.plan} lang={lang} setLang={setLang} sarvam={sarvam}
+          onBack={(plan) => setStep({ at: 'confirm', plan: { ...plan, confirmed_at: null } })}
+          onStart={(plan, mic) => setStep({ at: 'session', plan, mic })} />
+      )}
+      {step.at === 'session' && (
+        <SessionScreen plan={step.plan} lang={lang} sarvam={sarvam} withMic={step.mic} onDone={(session) => setStep({ at: 'summary', session, lang })} />
+      )}
+      {step.at === 'summary' && <Summary session={step.session} onReset={reset} />}
+    </>
+  )
+}

@@ -1,0 +1,213 @@
+[
+ {
+  "lane": "all",
+  "due": "25 Dec night",
+  "title": "Lock contracts and deploy the skeleton to a public HTTPS URL",
+  "body": "The types in `src/shared/types.ts` are the contract between all three lanes. A first version of the full flow is already in the repo.",
+  "accept": [
+   "All three have read `types.ts`, and any change is agreed today",
+   "A public HTTPS URL serves the app, and `/api/health` answers",
+   "`SARVAM_API_KEY` is set on the host only",
+   "Every merge to main redeploys"
+  ]
+ },
+ {
+  "lane": "shambhu",
+  "due": "25 Dec night",
+  "title": "Smoke-test all five Sarvam services",
+  "body": "`npm run smoke` calls Document AI, Saaras v4 Realtime, Bulbul v4 Flash, Sarvam 105B and Prism through our server.",
+  "accept": [
+   "Every line passes, or the failure is written in the README",
+   "README table has the measured latency for each service",
+   "We know whether Extract returns confidence for items inside a list. The docs do not show it"
+  ]
+ },
+ {
+  "lane": "member2",
+  "due": "25 Dec night",
+  "title": "Review and own the full screen flow on a phone",
+  "body": "Setup, confirm, ready, session and summary exist in `src/web`. They work without a key by using the sample sheet and the phone's own voice.",
+  "accept": [
+   "Complete flow done on one Android phone and one iPhone",
+   "No sideways scrolling, and no control too small to tap",
+   "Every layout or wording problem found is fixed or filed"
+  ]
+ },
+ {
+  "lane": "member3",
+  "due": "25 Dec night",
+  "title": "Review sample sheets and answer keys, and collect unseen spoken phrases",
+  "body": "See `samples/`. The sheets are synthetic and must stay that way. The 170 phrases in the repo were used to tune the keyword list, so they cannot measure recall.",
+  "accept": [
+   "Each answer key matches its sheet word for word",
+   "Sheet B is also copied onto paper by hand and photographed",
+   "At least 50 pain, stop and severe phrases collected from people who have not seen our list, kept out of the repo's phrase set until they are scored",
+   "A Kannada speaker has corrected the Kannada phrases and prompts in `lines.ts` and `sample.ts`"
+  ]
+ },
+ {
+  "lane": "shambhu+member2",
+  "due": "25 Dec night",
+  "title": "Prove one spoken knee exercise end to end on a phone",
+  "body": "Bulbul speaks, the user says \"ruko\", speech stops, and \"shuru\" carries on.",
+  "accept": [
+   "Works over HTTPS on a real phone with the speaker on",
+   "\"ruko\" cuts speech while a prompt is playing",
+   "The app does not react to its own voice",
+   "Short screen recording attached here"
+  ]
+ },
+ {
+  "lane": "shambhu",
+  "due": "26 Dec 12:00",
+  "title": "Choose the extraction path: Extract or Parse + 105B",
+  "body": "`npm run compare` scores both against the answer keys. Set `EXTRACT_PATH` to the winner. If both are unreliable by noon, manual entry and the sample sheet are the demo path.",
+  "accept": [
+   "Scores, latency and the decision are in the README",
+   "No wrong field is left unflagged on any sample sheet"
+  ]
+ },
+ {
+  "lane": "member2",
+  "due": "26 Dec evening",
+  "title": "Harden microphone, interruption and wake lock on real phones",
+  "body": "Code is in `src/web/audio.ts` and `useSession.ts`. Add `?debug=1` to the URL to see what was heard.",
+  "accept": [
+   "Android Chrome and iPhone Safari: speech is interrupted while a prompt plays",
+   "iPhone volume is still loud enough once the microphone is on",
+   "Screen stays awake, or the app says that it may not",
+   "Locking the phone or switching apps pauses the session"
+  ]
+ },
+ {
+  "lane": "shambhu",
+  "due": "26 Dec evening",
+  "title": "Tune the safety path and Prism thresholds",
+  "body": "Keywords act on partial transcripts. Prism only sees finished speech with no keyword. Thresholds are in `src/shared/safety.ts`.",
+  "accept": [
+   "Prism thresholds are checked against at least 30 unscripted sentences",
+   "No pain or stop phrase is missed. Any miss blocks the release",
+   "Prism being slow or down never delays a keyword"
+  ]
+ },
+ {
+  "lane": "member3",
+  "due": "26 Dec evening",
+  "title": "Measure pain and stop recall with unseen spoken commands",
+  "body": "Follow the spoken held-out test in `docs/EVALUATION.md`. `npm test` only guards against regressions.",
+  "accept": [
+   "Only phrases that were never used to tune `safety.ts`, spoken on a phone by at least two people",
+   "Recall is recorded before any keyword is changed",
+   "Each miss is an issue with the transcript, expected result, actual result, phone and browser",
+   "Any pain or stop miss is labelled as a release blocker"
+  ]
+ },
+ {
+  "lane": "all",
+  "due": "26 Dec evening",
+  "title": "Integration checkpoint: the golden path with real APIs",
+  "body": "Real sheet, confirmed plan, full guided session, pain stop, summary.",
+  "accept": [
+   "Done once on Android Chrome and once on iPhone Safari",
+   "If realtime speech is unreliable, decide on the REST speech fallback. It is not built yet; the large buttons are the fallback today"
+  ]
+ },
+ {
+  "lane": "shambhu",
+  "due": "27 Dec evening",
+  "title": "Check every failure path",
+  "body": "Handling exists for each of these. Prove it on the deployed app.",
+  "accept": [
+   "Unreadable sheet, Document AI timeout, microphone refused, network drop and speech failure each leave the user a way forward",
+   "Delete and start over clears the plan, photo and session",
+   "Manual entry reaches a full session"
+  ]
+ },
+ {
+  "lane": "member2",
+  "due": "27 Dec evening",
+  "title": "Finish summary, print, install and accessibility",
+  "body": "",
+  "accept": [
+   "Print and Save as PDF look clean on Android and iPhone",
+   "Installs to the home screen with the right icon",
+   "Screen reader announces each phase, and text at 200% still works"
+  ]
+ },
+ {
+  "lane": "member3",
+  "due": "27 Dec evening",
+  "title": "Run user trials and draft the submission",
+  "body": "The submission draft is in `docs/SUBMISSION.md`.",
+  "accept": [
+   "At least three people try the sample session, with no help",
+   "For each: could they start it, could they pause it, and how long it took",
+   "`docs/EVALUATION.md` has measured numbers only",
+   "Submission text and screenshots are drafted"
+  ]
+ },
+ {
+  "lane": "all",
+  "due": "27 Dec 12:00",
+  "title": "Decide on Kannada",
+  "body": "It ships only if it works end to end by noon on 27 Dec. Until then the app marks it as a trial.",
+  "accept": [
+   "Tested end to end and the trial label removed, or Kannada removed from the app and the pitch"
+  ]
+ },
+ {
+  "lane": "all",
+  "due": "27 Dec 22:00",
+  "title": "Feature freeze, release candidate and backup video",
+  "body": "No new features after 22:00 IST.",
+  "accept": [
+   "Release candidate is tagged and deployed",
+   "Backup demo video is recorded",
+   "Only golden-path and safety bugs remain open"
+  ]
+ },
+ {
+  "lane": "all",
+  "due": "28 Dec evening",
+  "title": "Repeat the golden path on real phones and networks",
+  "body": "",
+  "accept": [
+   "Ten runs in a row on the demo phone, with failures counted",
+   "Tried once on mobile data"
+  ]
+ },
+ {
+  "lane": "member3",
+  "due": "28 Dec evening",
+  "title": "Record the final 60 to 90 second demo",
+  "body": "",
+  "accept": [
+   "Shows the sheet, confirmation, spoken guidance, \"ruko\", a pain stop and the summary",
+   "Claims only the languages we tested",
+   "All submission fields that can be filled are filled"
+  ]
+ },
+ {
+  "lane": "shambhu",
+  "due": "28 Dec evening",
+  "title": "Verify secrets, privacy, spending limits and a clean browser",
+  "body": "",
+  "accept": [
+   "No key in git history, the built files, logs or screenshots",
+   "Privacy wording is in the app and promises no exact retention period",
+   "Daily limits are set for judging day",
+   "Works in a private window on a phone that has never opened it"
+  ]
+ },
+ {
+  "lane": "all",
+  "due": "29 Dec 18:00",
+  "title": "Final rehearsal and submission",
+  "body": "No new features and no refactors.",
+  "accept": [
+   "Submitted well before evening",
+   "Confirmation screenshot saved",
+   "Demo post published"
+  ]
+ }
+]

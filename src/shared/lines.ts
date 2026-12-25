@@ -1,0 +1,115 @@
+import type { Line } from './engine.ts'
+import type { Exercise, Lang, Side } from './types.ts'
+
+// Every sentence the app can speak. Numbers come only from confirmed fields.
+// These sentences avoid the pain and stop words, so the speaker cannot trip the
+// safety keywords by echo. test/lines.test.ts enforces that.
+
+type Copy = {
+  side: Record<Side, string>
+  reps: (n: number) => string
+  duration: (n: number) => string
+  hold: (n: number) => string
+  sets: (n: number) => string
+  rest: (n: number) => string
+  whenReady: string
+  fixed: Record<'hold' | 'release' | 'timed_start' | 'open_start' | 'rest_open' | 'paused' | 'ask_pain' | 'cannot_answer' | 'pain' | 'severe' | 'finished' | 'ended', string>
+  doReps: (n: number) => string
+}
+
+const COPY: Record<Lang, Copy> = {
+  'en-IN': {
+    side: { left: 'Left side.', right: 'Right side.', both: 'Both sides.' },
+    reps: (n) => `${n} times.`, duration: (n) => `For ${n} seconds.`, hold: (n) => `Hold each one for ${n} seconds.`,
+    sets: (n) => (n === 1 ? '1 set.' : `${n} sets.`), rest: (n) => `Rest for ${n} seconds.`,
+    whenReady: 'Say start when you are ready.',
+    doReps: (n) => `${n} times, at your own speed. Say done when you finish.`,
+    fixed: {
+      hold: 'Hold.', release: 'Release.', timed_start: 'Begin.',
+      open_start: 'Your sheet does not give a count. Follow what your physio told you, and say done when you finish.',
+      rest_open: 'That set is over. Say start when you are ready for the next set.',
+      paused: 'Okay. Say start to go on, or end session to finish.',
+      ask_pain: 'I have paused. Are you in pain? Yes or no?',
+      cannot_answer: 'I can only read your sheet to you. Please ask your physio about that. Say start to go on.',
+      pain: 'We have stopped. Please rest, and do not continue this session. Tell your physio about this before you exercise again.',
+      severe: 'We have stopped. Please get urgent medical help now. Call 112, or ask someone near you to call.',
+      finished: 'That was the last exercise on your sheet. Here is your summary.',
+      ended: 'The session has ended. Here is your summary.',
+    },
+  },
+  'hi-IN': {
+    side: { left: 'बाईं तरफ़।', right: 'दाईं तरफ़।', both: 'दोनों तरफ़।' },
+    reps: (n) => `${n} बार।`, duration: (n) => `${n} सेकंड तक।`, hold: (n) => `हर बार ${n} सेकंड होल्ड कीजिए।`,
+    sets: (n) => `${n} सेट।`, rest: (n) => `${n} सेकंड आराम कीजिए।`,
+    whenReady: 'तैयार होने पर बोलिए, शुरू।',
+    doReps: (n) => `${n} बार, अपनी रफ़्तार से। पूरा होने पर बोलिए, हो गया।`,
+    fixed: {
+      hold: 'होल्ड।', release: 'ढीला छोड़िए।', timed_start: 'शुरू कीजिए।',
+      open_start: 'आपकी शीट पर गिनती नहीं लिखी है। जैसा फ़िज़ियो ने बताया था वैसे कीजिए, और पूरा होने पर बोलिए, हो गया।',
+      rest_open: 'यह सेट पूरा हुआ। अगले सेट के लिए तैयार होने पर बोलिए, शुरू।',
+      paused: 'ठीक है। जारी रखने के लिए बोलिए, शुरू। ख़त्म करने के लिए बोलिए, बंद करो।',
+      ask_pain: 'मैंने रोक दिया है। क्या आपको दर्द हो रहा है? हाँ या नहीं?',
+      cannot_answer: 'मैं सिर्फ़ आपकी शीट पढ़ सकता हूँ। यह सवाल अपने फ़िज़ियो से पूछिए। जारी रखने के लिए बोलिए, शुरू।',
+      pain: 'हमने एक्सरसाइज़ रोक दी है। आराम कीजिए और यह सेशन आगे मत कीजिए। दोबारा एक्सरसाइज़ करने से पहले अपने फ़िज़ियो को यह बताइए।',
+      severe: 'हमने एक्सरसाइज़ रोक दी है। अभी तुरंत डॉक्टरी मदद लीजिए। 112 पर कॉल कीजिए, या पास में किसी से कॉल करने को कहिए।',
+      finished: 'आपकी शीट की आख़िरी एक्सरसाइज़ पूरी हुई। यह रहा आपका सारांश।',
+      ended: 'सेशन समाप्त हुआ। यह रहा आपका सारांश।',
+    },
+  },
+  'kn-IN': {
+    side: { left: 'ಎಡಭಾಗ.', right: 'ಬಲಭಾಗ.', both: 'ಎರಡೂ ಬದಿ.' },
+    reps: (n) => `${n} ಬಾರಿ.`, duration: (n) => `${n} ಸೆಕೆಂಡು.`, hold: (n) => `ಪ್ರತಿ ಬಾರಿ ${n} ಸೆಕೆಂಡು ಹಿಡಿದಿಡಿ.`,
+    sets: (n) => `${n} ಸೆಟ್.`, rest: (n) => `${n} ಸೆಕೆಂಡು ವಿಶ್ರಾಂತಿ.`,
+    whenReady: 'ಸಿದ್ಧವಾದಾಗ ಶುರು ಎಂದು ಹೇಳಿ.',
+    doReps: (n) => `${n} ಬಾರಿ, ನಿಮ್ಮದೇ ವೇಗದಲ್ಲಿ. ಆದ ಮೇಲೆ ಆಯ್ತು ಎಂದು ಹೇಳಿ.`,
+    fixed: {
+      hold: 'ಹಿಡಿದಿಡಿ.', release: 'ಸಡಿಲಿಸಿ.', timed_start: 'ಶುರು ಮಾಡಿ.',
+      open_start: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಎಣಿಕೆ ಬರೆದಿಲ್ಲ. ಫಿಸಿಯೋ ಹೇಳಿದಂತೆ ಮಾಡಿ, ಆದ ಮೇಲೆ ಆಯ್ತು ಎಂದು ಹೇಳಿ.',
+      rest_open: 'ಈ ಸೆಟ್ ಆಯಿತು. ಮುಂದಿನ ಸೆಟ್‌ಗೆ ಸಿದ್ಧವಾದಾಗ ಶುರು ಎಂದು ಹೇಳಿ.',
+      paused: 'ಸರಿ. ಮುಂದುವರಿಸಲು ಶುರು ಎಂದು ಹೇಳಿ. ಕೊನೆಗೊಳಿಸಲು ಮುಗಿಸಿ ಎಂದು ಹೇಳಿ.',
+      ask_pain: 'ನಾನು ನಿಲ್ಲಿಸಿದ್ದೇನೆ. ನಿಮಗೆ ನೋವು ಆಗುತ್ತಿದೆಯೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ?',
+      cannot_answer: 'ನಾನು ನಿಮ್ಮ ಹಾಳೆಯನ್ನು ಮಾತ್ರ ಓದಬಲ್ಲೆ. ಇದನ್ನು ನಿಮ್ಮ ಫಿಸಿಯೋ ಅವರನ್ನು ಕೇಳಿ. ಮುಂದುವರಿಸಲು ಶುರು ಎಂದು ಹೇಳಿ.',
+      pain: 'ವ್ಯಾಯಾಮವನ್ನು ನಿಲ್ಲಿಸಿದ್ದೇವೆ. ವಿಶ್ರಾಂತಿ ತೆಗೆದುಕೊಳ್ಳಿ, ಈ ಸೆಷನ್ ಮುಂದುವರಿಸಬೇಡಿ. ಮತ್ತೆ ವ್ಯಾಯಾಮ ಮಾಡುವ ಮೊದಲು ನಿಮ್ಮ ಫಿಸಿಯೋಗೆ ತಿಳಿಸಿ.',
+      severe: 'ವ್ಯಾಯಾಮವನ್ನು ನಿಲ್ಲಿಸಿದ್ದೇವೆ. ಈಗಲೇ ತುರ್ತು ವೈದ್ಯಕೀಯ ಸಹಾಯ ಪಡೆಯಿರಿ. 112 ಗೆ ಕರೆ ಮಾಡಿ, ಅಥವಾ ಹತ್ತಿರದವರಿಗೆ ಕರೆ ಮಾಡಲು ಹೇಳಿ.',
+      finished: 'ನಿಮ್ಮ ಹಾಳೆಯ ಕೊನೆಯ ವ್ಯಾಯಾಮ ಆಯಿತು. ನಿಮ್ಮ ಸಾರಾಂಶ ಇಲ್ಲಿದೆ.',
+      ended: 'ಸೆಷನ್ ಕೊನೆಗೊಂಡಿದೆ. ನಿಮ್ಮ ಸಾರಾಂಶ ಇಲ್ಲಿದೆ.',
+    },
+  },
+}
+
+const sentence = (s: string) => (/[.।!?]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`)
+
+export function render(line: Line, e: Exercise, lang: Lang): string {
+  const c = COPY[lang]
+  switch (line.kind) {
+    case 'instruction': {
+      const how = e.spoken[lang] ?? e.instruction_text
+      return [
+        e.name && sentence(e.name), e.side && c.side[e.side], how && sentence(how),
+        e.repetitions && c.reps(e.repetitions), e.duration_seconds && c.duration(e.duration_seconds),
+        e.hold_seconds && c.hold(e.hold_seconds), e.sets && c.sets(e.sets), c.whenReady,
+      ].filter(Boolean).join(' ')
+    }
+    case 'count': return `${line.n}.`
+    case 'do_reps': return c.doReps(e.repetitions!)
+    case 'rest_timed': return c.rest(e.rest_seconds!)
+    default: return c.fixed[line.kind]
+  }
+}
+
+/** Prompts that contain nothing from the user's sheet, so the server may cache them. */
+export function fixedPrompts(lang: Lang): string[] {
+  return [...Object.values(COPY[lang].fixed), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+}
+
+/** Everything this exercise can need, so audio is ready before the user is. */
+export function promptsFor(e: Exercise, lang: Lang): string[] {
+  const lines: Line[] = [{ kind: 'instruction' }]
+  if (e.repetitions && !e.duration_seconds) {
+    if (e.hold_seconds) for (let n = 1; n <= Math.min(e.repetitions, 30); n++) lines.push({ kind: 'count', n })
+    else lines.push({ kind: 'do_reps' })
+  }
+  if (e.rest_seconds) lines.push({ kind: 'rest_timed' })
+  return lines.map((l) => render(l, e, lang))
+}
+export const urgentPrompts = (lang: Lang) => Object.values(COPY[lang].fixed)

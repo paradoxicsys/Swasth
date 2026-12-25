@@ -1,0 +1,44 @@
+{
+ "sheet": "sheet-c-back-hinglish.png",
+ "exercises": [
+  {
+   "name": "Ghutna modna (knee bends)",
+   "instruction_text": null,
+   "side": "both",
+   "repetitions": 10,
+   "duration_seconds": null,
+   "hold_seconds": 3,
+   "sets": 2,
+   "rest_seconds": null,
+   "frequency_text": "Roz subah aur shaam",
+   "precautions_text": "Dard badhe to exercise band karke physio ko batayein",
+   "source_text": "Ghutna modna (knee bends) — dono pair. 10 baar, 2 set. Har baar 3 second rokiye. Roz subah aur shaam kijiye. Dard badhe to exercise band karke physio ko batayein."
+  },
+  {
+   "name": "Seedha pair uthana",
+   "instruction_text": null,
+   "side": "left",
+   "repetitions": 6,
+   "duration_seconds": null,
+   "hold_seconds": null,
+   "sets": 2,
+   "rest_seconds": null,
+   "frequency_text": "Roz subah aur shaam",
+   "precautions_text": "Dard badhe to exercise band karke physio ko batayein",
+   "source_text": "Seedha pair uthana — left. 6 baar × 2 set. Roz subah aur shaam kijiye. Dard badhe to exercise band karke physio ko batayein."
+  },
+  {
+   "name": "Pet ki kasrat (abdominal bracing)",
+   "instruction_text": null,
+   "side": null,
+   "repetitions": 8,
+   "duration_seconds": null,
+   "hold_seconds": 5,
+   "sets": null,
+   "rest_seconds": null,
+   "frequency_text": "Roz subah aur shaam",
+   "precautions_text": "Dard badhe to exercise band karke physio ko batayein",
+   "source_text": "Pet ki kasrat (abdominal bracing). 5 second hold, 8 baar. Roz subah aur shaam kijiye. Dard badhe to exercise band karke physio ko batayein."
+  }
+ ]
+}

@@ -1,0 +1,115 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createSession, current, reduce, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
+import { promptsFor, render, urgentPrompts } from '../shared/lines.ts'
+import { VoiceRouter } from '../shared/router.ts'
+import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
+import { Mic, Speaker, type MicStatus } from './audio.ts'
+
+export const DEBUG = new URLSearchParams(location.search).has('debug')
+export interface DebugRow { heard: string; result: string; ms: number | null }
+
+/** Connects the engine to the speaker, the microphone and the clock. The engine makes every decision. */
+export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
+  const [session, setSession] = useState(() => createSession(plan))
+  const [mic, setMic] = useState<MicStatus>('off')
+  const [backupVoice, setBackupVoice] = useState(!sarvam)
+  const [awake, setAwake] = useState(true)
+  const [debug, setDebug] = useState<DebugRow[]>([])
+  const live = useRef(session)
+  const speaker = useRef<Speaker | null>(null)
+  const micRef = useRef<Mic | null>(null)
+  const router = useRef(new VoiceRouter())
+  const utteranceFrom = useRef<number | null>(null)
+
+  const dispatch = useCallback((ev: SessionEvent) => {
+    const before = live.current
+    const next = reduce(before, ev, Date.now())
+    if (next === before) return
+    live.current = next
+    setSession(next)
+    if (next.seq === before.seq) return
+    const { seq, line } = next
+    if (!line) return speaker.current?.stop()
+    void speaker.current?.say(render(line, current(next), lang)).then((finished) => {
+      if (finished) dispatch({ type: 'SPEECH_DONE', seq })
+    })
+    if (next.index !== before.index || before.seq === 0) {
+      const upcoming = next.exercises.slice(next.index, next.index + 2).flatMap((e) => promptsFor(e, lang))
+      void speaker.current?.prepare(upcoming)
+    }
+  }, [lang])
+
+  const command = useCallback((intent: Intent, via: Via = 'touch', phrase?: string) => dispatch({ type: 'INTENT', intent, via, ...(phrase && { phrase }) }), [dispatch])
+
+  const hear = useCallback((m: SttMessage) => {
+    if (m.type === 'speech_start') utteranceFrom.current = performance.now()
+    const out = router.current.route(m, speaker.current?.text ?? null, live.current)
+    const note = (result: string) => {
+      if (!DEBUG || !('text' in m)) return
+      const ms = utteranceFrom.current === null ? null : Math.round(performance.now() - utteranceFrom.current)
+      setDebug((d) => [{ heard: m.text, result, ms }, ...d].slice(0, 30))
+    }
+    if (!out) return
+    if ('event' in out) {
+      dispatch(out.event)
+      return note(out.event.type === 'INTENT' ? out.event.intent : out.event.type)
+    }
+    if (!sarvam) return note('no keyword')
+    const askedAt = live.current.seq
+    fetch('/api/classify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: out.classify }), signal: AbortSignal.timeout(5000) })
+      .then((r) => (r.ok ? (r.json() as Promise<Classification>) : Promise.reject(new Error())))
+      .then((c) => {
+        note(`Prism: ${c.intent} ${JSON.stringify(c.probabilities)}`)
+        const safety = c.intent === 'severe_symptom' || c.intent === 'pain_or_problem' || c.intent === 'possible_pain'
+        // A slow answer to an ordinary command is out of date once the session has moved on.
+        if (safety || live.current.seq === askedAt) command(c.intent, 'model')
+      })
+      .catch(() => note('Prism unavailable'))
+  }, [command, dispatch, sarvam])
+
+  /** Must run inside a tap. */
+  const start = useCallback((withMic: boolean) => {
+    const sp = (speaker.current = new Speaker(lang, sarvam))
+    sp.onFallback = () => setBackupVoice(true)
+    sp.unlock()
+    void sp.prepare(urgentPrompts(lang))
+    if (withMic) {
+      micRef.current = new Mic(lang, hear, setMic)
+      void micRef.current.start()
+    }
+    dispatch({ type: 'START' })
+  }, [dispatch, hear, lang, sarvam])
+
+  useEffect(() => {
+    let last = performance.now()
+    const id = setInterval(() => {
+      const now = performance.now()
+      const ms = now - last
+      last = now
+      // The phone slept or froze: time that nobody was guided through must not count.
+      if (ms > 2000) command('pause', 'app')
+      else dispatch({ type: 'TICK', ms })
+    }, 100)
+    return () => clearInterval(id)
+  }, [command, dispatch])
+
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null
+    const get = async () => {
+      try {
+        lock = await navigator.wakeLock.request('screen')
+        setAwake(true)
+      } catch { setAwake(false) }
+    }
+    const change = () => (document.hidden ? command('pause', 'app') : void get())
+    void get()
+    document.addEventListener('visibilitychange', change)
+    return () => { document.removeEventListener('visibilitychange', change); void lock?.release() }
+  }, [command])
+
+  const over = session.phase === 'pain_stopped' || session.phase === 'completed' || session.phase === 'summary'
+  useEffect(() => { if (over && session.phase !== 'pain_stopped') micRef.current?.stop() }, [over, session.phase])
+  useEffect(() => () => { micRef.current?.stop(); speaker.current?.dispose() }, [])
+
+  return { session, mic, backupVoice, awake, debug, start, command, dispatch, hear }
+}

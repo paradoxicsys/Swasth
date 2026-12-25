@@ -1,0 +1,11 @@
+{
+  "sheet": "sheet-2-back-hinglish.png",
+  "exercises": [
+    { "name": "Pelvic tilt", "instruction_text": "Peeth ke bal letiye. Kamar ko zameen ki taraf dabaiye.", "side": null, "repetitions": 10, "duration_seconds": null, "hold_seconds": 5, "sets": null, "rest_seconds": null, "frequency_text": "Din mein 2 baar", "precautions_text": null,
+      "source_text": "Pelvic tilt. Peeth ke bal letiye. Kamar ko zameen ki taraf dabaiye. 5 second roke. 10 baar. Din mein 2 baar." },
+    { "name": "Knee to chest", "instruction_text": "Ek ghutna seene ki taraf laiye.", "side": "both", "repetitions": 5, "duration_seconds": null, "hold_seconds": 10, "sets": null, "rest_seconds": null, "frequency_text": null, "precautions_text": null,
+      "source_text": "Knee to chest - dono taraf. Ek ghutna seene ki taraf laiye. 10 second roke. 5 baar." },
+    { "name": "Cat camel", "instruction_text": "Haath aur ghutno par aaiye. Peeth ko upar, phir neeche.", "side": null, "repetitions": null, "duration_seconds": null, "hold_seconds": null, "sets": 2, "rest_seconds": null, "frequency_text": null, "precautions_text": null,
+      "source_text": "Cat camel. Haath aur ghutno par aaiye. Peeth ko upar, phir neeche. 2 sets." }
+  ]
+}

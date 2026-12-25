@@ -1,0 +1,54 @@
+import { useState } from 'react'
+import { summarise, type Session, type SummaryRow } from '../shared/engine.ts'
+
+const OUTCOME: Record<SummaryRow['outcome'], string> = {
+  completed: 'Completed', skipped: 'Skipped', stopped_pain: 'Stopped because of pain or a problem', stopped_user: 'Ended early', not_started: 'Not started', started: 'Not finished',
+}
+
+export function describe(r: SummaryRow): string {
+  const bits: string[] = []
+  if (r.outcome !== 'not_started') {
+    bits.push(r.sets_planned ? `${r.sets_done} of ${r.sets_planned} sets finished` : r.sets_done ? 'Finished once' : 'Not finished')
+    if (r.reps_done !== null) bits.push(`${r.reps_done} of ${r.reps_planned} repetitions${r.self_reported ? ' (as told by the patient)' : ''}`)
+    else if (r.self_reported) bits.push('As told by the patient')
+  }
+  if (r.pain_at) bits.push(`Reported during set ${r.pain_at.set}, repetition ${r.pain_at.rep}${r.pain_at.severe ? '. Patient reported a serious symptom' : ''}`)
+  return bits.join('. ')
+}
+
+export function Summary({ session, onReset }: { session: Session; onReset: () => void }) {
+  const [notes, setNotes] = useState('')
+  const rows = summarise(session)
+  const began = new Date(session.log[0]?.at ?? Date.now())
+  const minutes = Math.max(1, Math.round(((session.log.at(-1)?.at ?? began.getTime()) - began.getTime()) / 60_000))
+  const when = began.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+  const pain = rows.some((r) => r.pain_at)
+
+  function download() {
+    const lines = ['Ghar Ka Physio: home session', `${when}, about ${minutes} min`, '', ...rows.map((r, i) => [`${i + 1}. ${r.name}: ${OUTCOME[r.outcome]}`, describe(r)].filter(Boolean).join('\n   ')), '', `Patient's notes: ${notes.trim() || 'none'}`, '', 'A record of what the app guided and what the patient reported. Not a medical assessment.']
+    const url = URL.createObjectURL(new Blob(['\ufeff', lines.join('\n')], { type: 'text/plain;charset=utf-8' }))
+    const a = Object.assign(document.createElement('a'), { href: url, download: `physio-session-${began.toISOString().slice(0, 10)}.txt` })
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  }
+
+  return (
+    <main className="summary">
+      <h1>Show this to your physio</h1>
+      <p className="lead">{when}, about {minutes} min</p>
+      {pain && <p className="notice bad">You reported pain or a problem. Speak to your physio before you exercise again.</p>}
+      <ol>
+        {rows.map((r, i) => (
+          <li key={i} className={r.outcome}><h2>{r.name}</h2><p className="outcome">{OUTCOME[r.outcome]}</p><p>{describe(r)}</p></li>
+        ))}
+      </ol>
+      <label className="notes">Your notes for the physio<textarea rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+      <p className="small">A record of what the app guided and what you reported. It is not a medical assessment. It disappears when you close this page.</p>
+      <div className="stack noprint">
+        <button className="primary" onClick={() => window.print()}>Print or save as PDF</button>
+        <button onClick={download}>Download as text</button>
+        <button className="link" onClick={onReset}>Delete and start over</button>
+      </div>
+    </main>
+  )
+}

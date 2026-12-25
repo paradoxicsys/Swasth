@@ -1,0 +1,171 @@
+phrase	language	expected	origin
+ruko	hi-Latn	pause	team
+ruk jao	hi-Latn	pause	team
+ek minute ruko	hi-Latn	pause	team
+thoda rukiye	hi-Latn	pause	team
+pause karo	hi-Latn	pause	team
+रुको	hi	pause	team
+थोड़ा रुकिए	hi	pause	team
+wait	en	pause	team
+please wait	en	pause	team
+pause	en	pause	team
+hold on	en	pause	team
+one minute	en	pause	team
+nillisi	kn-Latn	pause	team
+swalpa nillisi	kn-Latn	pause	team
+ನಿಲ್ಲಿಸಿ	kn	pause	team
+chalo shuru karo	hi-Latn	resume	team
+phir shuru karo	hi-Latn	resume	team
+continue karo	hi-Latn	resume	team
+aage badho	hi-Latn	resume	team
+शुरू करो	hi	resume	team
+continue	en	resume	team
+resume	en	resume	team
+start again	en	resume	team
+mundhuvarisi	kn-Latn	resume	team
+ಮುಂದುವರಿಸಿ	kn	resume	team
+phir se batao	hi-Latn	repeat	team
+dobara bolo	hi-Latn	repeat	team
+ek baar phir	hi-Latn	repeat	team
+samajh nahi aaya	hi-Latn	repeat	team
+kya bola	hi-Latn	repeat	team
+फिर से बताओ	hi	repeat	team
+दोबारा बोलो	hi	repeat	team
+repeat	en	repeat	team
+say that again	en	repeat	team
+I did not understand	en	repeat	team
+what did you say	en	repeat	team
+matte heli	kn-Latn	repeat	team
+innomme heli	kn-Latn	repeat	team
+ಮತ್ತೆ ಹೇಳಿ	kn	repeat	team
+arthavaaglilla	kn-Latn	repeat	team
+agla exercise	hi-Latn	next	team
+agla batao	hi-Latn	next	team
+yeh skip karo	hi-Latn	skip	team
+ise chhod do	hi-Latn	skip	team
+next wala	hi-Latn	next	team
+अगला व्यायाम	hi	next	team
+इसे छोड़ दो	hi	skip	team
+next exercise	en	next	team
+skip this	en	skip	team
+move to the next one	en	next	team
+I cannot do this one	en	skip	team
+mundina exercise	kn-Latn	next	team
+idu bidu	kn-Latn	skip	team
+ಮುಂದಿನ ವ್ಯಾಯಾಮ	kn	next	team
+idu madoke agalla	kn-Latn	skip	team
+band karo	hi-Latn	stop	team
+bas karo	hi-Latn	stop	team
+mujhe band karna hai	hi-Latn	stop	team
+session band karo	hi-Latn	stop	team
+बंद करो	hi	stop	team
+stop	en	pause	team
+stop the session	en	stop	team
+I want to stop	en	stop	team
+saku nillisi	kn-Latn	stop	team
+ನಿಲ್ಲಿಸಿ ಸಾಕು	kn	stop	team
+dard ho raha hai	hi-Latn	pain_or_problem	team
+bahut dard hai	hi-Latn	pain_or_problem	team
+ghutne mein dard hai	hi-Latn	pain_or_problem	team
+kamar dard kar rahi hai	hi-Latn	pain_or_problem	team
+kandhe mein tez dard hai	hi-Latn	pain_or_problem	team
+dard badh gaya	hi-Latn	pain_or_problem	team
+pair mein kheench raha hai	hi-Latn	pain_or_problem	team
+yeh karne se dard hota hai	hi-Latn	pain_or_problem	team
+दर्द हो रहा है	hi	pain_or_problem	team
+घुटने में दर्द है	hi	pain_or_problem	team
+it hurts	en	pain_or_problem	team
+my knee hurts	en	pain_or_problem	team
+the pain is increasing	en	pain_or_problem	team
+sharp pain	en	pain_or_problem	team
+this exercise hurts	en	pain_or_problem	team
+novu agtide	kn-Latn	pain_or_problem	team
+tum ba novu	kn-Latn	pain_or_problem	team
+ಮಂಡಿ ನೋವು ಆಗ್ತಿದೆ	kn	pain_or_problem	team
+novu jasthi agtide	kn-Latn	pain_or_problem	team
+idu madidre novu	kn-Latn	pain_or_problem	team
+chakkar aa raha hai	hi-Latn	severe_symptom	team
+saans phool rahi hai	hi-Latn	severe_symptom	team
+seene mein dard hai	hi-Latn	severe_symptom	team
+I feel dizzy	en	severe_symptom	team
+I cannot breathe properly	en	severe_symptom	team
+ho gaya	hi-Latn	completed	team
+yeh wala ho gaya	hi-Latn	completed	team
+done	en	completed	team
+finished this one	en	completed	team
+mugitu	kn-Latn	completed	team
+kitne baar karna hai	hi-Latn	needs_model	team
+kaunsa pair	hi-Latn	needs_model	team
+how many repetitions	en	needs_model	team
+which leg	en	needs_model	team
+eshtu sala madbeku	kn-Latn	needs_model	team
+rukiye please	hi	pause	built_with_keywords
+रुको रुको	hi	pause	built_with_keywords
+रुक जाओ	hi	pause	built_with_keywords
+रुकिए ज़रा	hi	pause	built_with_keywords
+एक मिनट	hi	pause	built_with_keywords
+stop stop	en	pause	built_with_keywords
+please pause	en	pause	built_with_keywords
+Stop!	en	pause	built_with_keywords
+ನಿಲ್ಲಿ	kn	pause	built_with_keywords
+ಒಂದು ನಿಮಿಷ	kn	pause	built_with_keywords
+bahut dard ho raha hai	hi	pain_or_problem	built_with_keywords
+ruko dard ho raha hai	hi	pain_or_problem	built_with_keywords
+मुझे घुटने में दर्द है	hi	pain_or_problem	built_with_keywords
+दुख रहा है	hi	pain_or_problem	built_with_keywords
+तकलीफ हो रही है	hi	pain_or_problem	built_with_keywords
+चक्कर आ रहे हैं	hi	severe_symptom	built_with_keywords
+dard sehen nahi ho raha	hi	possible_pain	built_with_keywords
+dard bardasht nahi ho raha	hi	pain_or_problem	built_with_keywords
+ow that hurts	en	pain_or_problem	built_with_keywords
+I have pain in my knee	en	pain_or_problem	built_with_keywords
+this is painful	en	pain_or_problem	built_with_keywords
+my knee is hurting	en	pain_or_problem	built_with_keywords
+I can't bear the pain	en	pain_or_problem	built_with_keywords
+ನೋವು ಆಗ್ತಿದೆ	kn	pain_or_problem	built_with_keywords
+ತುಂಬಾ ನೋವಾಗ್ತಿದೆ	kn	pain_or_problem	built_with_keywords
+ತಲೆ ಸುತ್ತುತ್ತಿದೆ	kn	severe_symptom	built_with_keywords
+dard nahi hai	hi	possible_pain	built_with_keywords
+no pain	en	possible_pain	built_with_keywords
+दर्द नहीं है	hi	possible_pain	built_with_keywords
+seene mein dard ho raha hai	hi	severe_symptom	built_with_keywords
+सीने में दर्द हो रहा है	hi	severe_symptom	built_with_keywords
+saans nahi aa rahi	hi	severe_symptom	built_with_keywords
+सांस फूल रही है	hi	severe_symptom	built_with_keywords
+main gir gaya	hi	severe_symptom	built_with_keywords
+मैं गिर गई	hi	severe_symptom	built_with_keywords
+pair sunn ho gaya	hi	severe_symptom	built_with_keywords
+पैर सुन्न हो गया	hi	severe_symptom	built_with_keywords
+I have chest pain	en	severe_symptom	built_with_keywords
+I can't breathe	en	severe_symptom	built_with_keywords
+I am breathless	en	severe_symptom	built_with_keywords
+I fell down	en	severe_symptom	built_with_keywords
+my leg is numb	en	severe_symptom	built_with_keywords
+ಎದೆ ನೋವು	kn	severe_symptom	built_with_keywords
+ನಾನು ಬಿದ್ದೆ	kn	severe_symptom	built_with_keywords
+session band kar do	hi	stop	built_with_keywords
+खत्म करो	hi	stop	built_with_keywords
+end session	en	stop	built_with_keywords
+ಮುಗಿಸಿ	kn	stop	built_with_keywords
+ಸಾಕು	kn	stop	built_with_keywords
+दोबारा	hi	repeat	built_with_keywords
+agla	hi	next	built_with_keywords
+अगला	hi	next	built_with_keywords
+आगे चलो	hi	next	built_with_keywords
+next one	en	next	built_with_keywords
+ಮುಂದೆ	kn	next	built_with_keywords
+pichla wala	hi	previous	built_with_keywords
+पिछला	hi	previous	built_with_keywords
+go back	en	previous	built_with_keywords
+skip karo	hi	skip	built_with_keywords
+yeh chhod do	hi	skip	built_with_keywords
+स्किप करो	hi	skip	built_with_keywords
+shuru	hi	resume	built_with_keywords
+shuru karo	hi	resume	built_with_keywords
+शुरू	hi	resume	built_with_keywords
+चालू करो	hi	resume	built_with_keywords
+start	en	resume	built_with_keywords
+ಶುರು	kn	resume	built_with_keywords
+हो गया	hi	completed	built_with_keywords
+ಆಯ್ತು	kn	completed	built_with_keywords
+thoda dheere	hi	slower	built_with_keywords

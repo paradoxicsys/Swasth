@@ -1,0 +1,11 @@
+{
+  "sheet": "sheet-3-shoulder-handwritten.png",
+  "exercises": [
+    { "name": "Pendulum", "instruction_text": "Lean fwd, let arm swing", "side": "left", "repetitions": null, "duration_seconds": 60, "hold_seconds": null, "sets": null, "rest_seconds": null, "frequency_text": "3x/day", "precautions_text": null,
+      "source_text": "1) Pendulum (L) - Lean fwd, let arm swing - 1 min - 3x/day" },
+    { "name": "Wall walk", "instruction_text": "Fingers up the wall", "side": "left", "repetitions": 10, "duration_seconds": null, "hold_seconds": null, "sets": 2, "rest_seconds": null, "frequency_text": null, "precautions_text": "not above shoulder ht",
+      "source_text": "2) Wall walk (L) - Fingers up the wall - 10 x 2 - not above shoulder ht" },
+    { "name": "Scap squeeze", "instruction_text": null, "side": null, "repetitions": 10, "duration_seconds": null, "hold_seconds": null, "sets": null, "rest_seconds": null, "frequency_text": null, "precautions_text": null,
+      "source_text": "3) Scap squeeze - 10 reps, hold 5 ?? sec" }
+  ]
+}

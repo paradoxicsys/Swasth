@@ -1,0 +1,131 @@
+import { normalise } from './plan.ts'
+import type { Intent } from './types.ts'
+
+// The deterministic fast path. It runs on every partial transcript, before any model.
+// Order matters: severe, pain, stop and pause win over everything else.
+
+const P: [Intent, string[]][] = [
+  ['severe_symptom', [
+    'chest pain', 'pain in my chest', 'chest hurts', 'chest is hurting', 'chest tightness', 'cant breathe', 'can t breathe', 'cannot breathe', 'short of breath',
+    'breathless', 'breathlessness', 'trouble breathing', 'i fell', 'i have fallen', 'fell down', 'numb', 'numbness', 'fainting', 'i fainted', 'going to faint',
+    'sudden weakness', 'cant move my', 'can t move my', 'cannot move my', 'call ambulance', 'call an ambulance', 'emergency',
+    'seene mein dard', 'seene me dard', 'sine me dard', 'chhati mein dard', 'chati me dard', 'chest mein dard', 'chest me dard', 'saans nahi', 'saans phool', 'sans phool', 'sans nahi',
+    'gir gaya', 'gir gayi', 'gir gya', 'sunn ho', 'sun ho gaya', 'behosh', 'ambulance bulao',
+    'सीने में दर्द', 'छाती में दर्द', 'चेस्ट में दर्द', 'चेस्ट पेन', 'सांस नहीं', 'साँस नहीं', 'सांस फूल', 'साँस फूल', 'गिर गया', 'गिर गई', 'गिर गयी', 'सुन्न', 'बेहोश', 'एम्बुलेंस',
+    'ಎದೆ ನೋವು', 'ಎದೆನೋವು', 'ಉಸಿರಾಡಲು ಆಗ', 'ಉಸಿರು ಕಟ್ಟ', 'ಉಸಿರಾಟ', 'ಬಿದ್ದೆ', 'ಬಿದ್ದುಬಿಟ್ಟೆ', 'ಮರಗಟ್ಟ', 'ಜೋಮು',
+    'dizzy', 'dizziness', 'chakkar', 'चक्कर', 'ತಲೆ ಸುತ್ತ', 'ತಲೆಸುತ್ತ', 'tale suttu',
+    'breathe properly',
+    'ede novu', 'usiru', 'bidde',
+  ]],
+  ['pain_or_problem', [
+    'pain', 'pains', 'painful', 'paining', 'hurt', 'hurts', 'hurting', 'ouch', 'ow', 'aching', 'cramp', 'cramps', 'feeling faint', 'feel sick', 'not feeling well', 'feel unwell',
+    'kheench', 'khinch', 'खिंच', 'खींच', 'dard', 'dukh raha', 'dukh rahi', 'dukh rha', 'dukhta', 'takleef', 'taklif', 'jalan', 'aah', 'tabiyat',
+    'दर्द', 'दुख रहा', 'दुख रही', 'दुखता', 'तकलीफ', 'तकलीफ़', 'जलन', 'पेन हो', 'पेन है', 'आह', 'तबीयत', 'तबियत',
+    'ನೋವು', 'ನೋವಾಗ', 'ನೋಯ', 'novu', 'noyuttide', 'novagtide',
+  ]],
+  ['stop', [
+    'band karna', 'बंद करना', 'bas karo', 'बस करो', 'want to stop', 'saku nillisi', 'band karo', 'band kar do', 'band kardo', 'bandh karo', 'khatam karo', 'khatam kar do', 'bas ho gaya', 'end session', 'end the session', 'finish session', 'stop session', 'stop the session', 'quit', 'exit',
+    'बंद करो', 'बंद कर दो', 'बन्द करो', 'खत्म करो', 'ख़त्म करो', 'बस हो गया',
+    'ನಿಲ್ಲಿಸಿಬಿಡಿ', 'ಮುಗಿಸಿ', 'ಮುಗಿಸು', 'ಸಾಕು', 'mugisi', 'saaku', 'saku',
+  ]],
+  ['pause', [
+    'stop', 'pause', 'wait', 'hold on', 'one minute', 'ruko', 'rukiye', 'ruk jao', 'ruk ja', 'rukna', 'ek minute', 'thehro', 'bas', 'roko',
+    'रुको', 'रूको', 'रुकिए', 'रुकिये', 'रुक जाओ', 'रुक जा', 'रुकना', 'रोको', 'ठहरो', 'एक मिनट', 'स्टॉप', 'पॉज', 'पॉज़', 'वेट', 'बस',
+    'ನಿಲ್ಲಿ', 'ನಿಲ್ಲು', 'ನಿಲ್ಲಿಸು', 'ನಿಲ್ಲಿಸಿ', 'ತಡಿ', 'ತಾಳಿ', 'ಸ್ಟಾಪ್', 'ಒಂದು ನಿಮಿಷ', 'nillisu', 'nillisi', 'nillu', 'nilli', 'thaali',
+  ]],
+  ['repeat', [
+    'repeat', 'say again', 'say that again', 'once more', 'again please', 'baar phir', 'samajh nahi', 'kya bola', 'समझ नहीं', 'क्या बोला', 'not understand', 'didn t understand', 'did you say', 'arthavaaglilla', 'ಅರ್ಥವಾಗಲಿಲ್ಲ', 'phir se', 'fir se', 'dobara', 'dubara', 'wapas batao', 'ek baar aur',
+    'फिर से', 'दोबारा', 'दुबारा', 'रिपीट', 'एक बार और', 'ಮತ್ತೆ ಹೇಳಿ', 'ಮತ್ತೊಮ್ಮೆ', 'ಇನ್ನೊಮ್ಮೆ', 'matte heli', 'mattomme', 'innomme',
+  ]],
+  ['skip', ['cannot do this', 'can t do this', 'idu bidu', 'madoke agalla', 'skip', 'chhod do', 'chod do', 'chhodo', 'स्किप', 'छोड़ दो', 'छोड़ो', 'छोड दो', 'ಸ್ಕಿಪ್', 'ಬಿಟ್ಟುಬಿಡಿ', 'bittubidi']],
+  ['previous', ['previous', 'go back', 'last one', 'pichla', 'pichhla', 'pehle wala', 'पिछला', 'पिछली', 'पहले वाला', 'ಹಿಂದಿನ', 'hindina']],
+  ['completed', [
+    'mugitu', 'done', 'finished', 'completed', 'i did it', 'ho gaya', 'hogaya', 'ho gya', 'kar liya', 'kar li', 'हो गया', 'कर लिया', 'डन', 'ಆಯ್ತು', 'ಆಯಿತು', 'ಮುಗಿಯಿತು', 'aytu', 'aayitu',
+  ]],
+  // "aage" alone means next, but "aage badho" means carry on.
+  ['resume', ['aage badho', 'आगे बढ़ो', 'mundhuvarisi']],
+  ['next', ['next', 'agla', 'agli', 'aage', 'agey', 'अगला', 'अगली', 'आगे', 'नेक्स्ट', 'ಮುಂದೆ', 'ಮುಂದಿನ', 'ನೆಕ್ಸ್ಟ್', 'munde', 'mundina']],
+  ['resume', [
+    'resume', 'continue', 'start', 'start again', 'carry on', 'go on', 'shuru', 'shuru karo', 'chalu', 'chalu karo', 'chalo', 'शुरू', 'शुरु', 'चालू', 'चलो', 'रिज्यूम', 'कंटिन्यू', 'स्टार्ट',
+    'ಶುರು', 'ಮುಂದುವರಿಸಿ', 'ಪ್ರಾರಂಭಿಸಿ', 'shuru maadi', 'munduvarisi',
+  ]],
+  ['slower', ['slower', 'slow down', 'too fast', 'dheere', 'dhire', 'aaram se', 'धीरे', 'आराम से', 'स्लो', 'ನಿಧಾನ', 'nidhana']],
+  ['louder', ['louder', 'speak up', 'zor se', 'jor se', 'tez awaaz', 'ज़ोर से', 'जोर से', 'तेज आवाज', 'ಜೋರಾಗಿ', 'joragi']],
+  ['quieter', ['quieter', 'softer', 'too loud', 'dheemi awaaz', 'धीमी आवाज', 'ಮೆಲ್ಲಗೆ', 'mellage']],
+]
+
+const HARD = new Set<Intent>(['severe_symptom', 'pain_or_problem', 'stop', 'pause'])
+export const isSafetyIntent = (i: Intent) => HARD.has(i) || i === 'possible_pain'
+
+// "No pain" must not end the session, yet "I can't bear the pain" also has a negation.
+// Neither is ignored: both pause and ask.
+const NEGATION = /(^| )(no|not|dont|don t|isnt|isn t|without|nahi|nahin|nhi|नहीं|नही|ಇಲ್ಲ|illa)( |$)/u
+const UNBEARABLE = /(bear|tolerate|stand|sah|bardasht|सह|बर्दाश्त|ತಡೆ)/u
+
+const COMPILED = P.map(([intent, phrases]) => [intent, phrases.map(normalise)] as const)
+
+/** Indic words take suffixes, so those phrases also match as a word prefix. */
+function has(hay: string, phrase: string): boolean {
+  const padded = ` ${hay} `
+  if (padded.includes(` ${phrase} `)) return true
+  return phrase.length > 3 && /[\u0900-\u0dff]/.test(phrase) && padded.includes(` ${phrase}`)
+}
+
+export function matchKeyword(transcript: string): { intent: Intent; phrase: string } | null {
+  const t = normalise(transcript)
+  if (!t) return null
+  for (const [intent, phrases] of COMPILED) {
+    const phrase = phrases.find((p) => has(t, p))
+    if (!phrase) continue
+    if (intent === 'pain_or_problem' && NEGATION.test(t) && !UNBEARABLE.test(t)) return { intent: 'possible_pain', phrase }
+    return { intent, phrase }
+  }
+  return null
+}
+
+/**
+ * Decides whether a transcript is the user or our own speaker. A safety word that
+ * could be an echo still pauses the session; it is never dropped.
+ */
+export function interpret(transcript: string, speaking: string | null): { intent: Intent; phrase: string } | 'echo' | null {
+  const hit = matchKeyword(transcript)
+  const t = normalise(transcript)
+  const said = speaking ? normalise(speaking) : ''
+  const exact = !!t && ` ${said} `.includes(` ${t} `)
+  if (!exact) {
+    // Our own voice, slightly misheard. Never applied to a safety word.
+    const words = t.split(' ')
+    const spoken = new Set(said.split(' '))
+    const close = words.length >= 3 && words.filter((w) => spoken.has(w)).length / words.length >= 0.7
+    return close && !(hit && isSafetyIntent(hit.intent)) ? 'echo' : hit
+  }
+  if (hit && HARD.has(hit.intent)) {
+    return hit.intent === 'pause' || hit.intent === 'stop' ? { ...hit, intent: 'pause' } : { ...hit, intent: 'possible_pain' }
+  }
+  return 'echo'
+}
+
+export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, intent: 0.6 }
+
+/** Pain outranks whatever else the classifier thinks was said. */
+export function decide(p: { pain: number; severe: number; unclear: number; intent: number }, top: Intent): Intent {
+  if (p.severe >= THRESHOLDS.severe) return p.severe >= 0.6 || p.pain >= THRESHOLDS.pain ? 'severe_symptom' : 'possible_pain'
+  if (p.pain >= THRESHOLDS.pain) return 'pain_or_problem'
+  if (p.pain >= THRESHOLDS.possible_pain) return 'possible_pain'
+  if (top === 'pain_or_problem') return 'possible_pain'
+  return p.intent >= THRESHOLDS.intent ? top : 'other'
+}
+
+const YES = ['yes', 'yeah', 'yep', 'haan', 'han', 'ha', 'haa', 'ji', 'हाँ', 'हां', 'हा', 'जी', 'ಹೌದು', 'haudu', 'houdu']
+const NO_PAIN = /(no pain|not (in )?pain|not hurting|dard (nahi|nahin|nhi)|(nahi|nahin|nhi) dard|दर्द (नहीं|नही)|(नहीं|नही) दर्द|ನೋವು ಇಲ್ಲ|ನೋವಿಲ್ಲ|novu illa)/u
+
+/** Reads the reply to "Are you in pain?". Any remaining mention of pain counts as yes. */
+export function painAnswer(transcript: string): 'yes' | 'no' | null {
+  const t = normalise(transcript)
+  const hit = matchKeyword(t)
+  if (hit?.intent === 'severe_symptom') return 'yes'
+  if (NO_PAIN.test(t) && !UNBEARABLE.test(t)) return 'no'
+  if (hit?.intent === 'pain_or_problem' || hit?.intent === 'possible_pain') return 'yes'
+  if (NEGATION.test(t)) return 'no'
+  return t.split(' ').some((w) => YES.includes(w)) ? 'yes' : null
+}

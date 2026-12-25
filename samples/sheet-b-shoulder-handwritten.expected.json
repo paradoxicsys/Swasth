@@ -1,0 +1,44 @@
+{
+ "sheet": "sheet-b-shoulder-handwritten.png",
+ "exercises": [
+  {
+   "name": "Pendulum",
+   "instruction_text": null,
+   "side": "left",
+   "repetitions": null,
+   "duration_seconds": 60,
+   "hold_seconds": null,
+   "sets": 2,
+   "rest_seconds": null,
+   "frequency_text": "morning/evening",
+   "precautions_text": "Stop if sharp pain",
+   "source_text": "Pendulum — L arm — 1 min x 2. Do morning/evening. Stop if sharp pain"
+  },
+  {
+   "name": "Wall walk",
+   "instruction_text": "fingers up wall",
+   "side": null,
+   "repetitions": 5,
+   "duration_seconds": null,
+   "hold_seconds": 3,
+   "sets": null,
+   "rest_seconds": null,
+   "frequency_text": "morning/evening",
+   "precautions_text": "Stop if sharp pain",
+   "source_text": "Wall walk — fingers up wall — 5 times, hold 3 sec. Do morning/evening. Stop if sharp pain"
+  },
+  {
+   "name": "Towel stretch",
+   "instruction_text": null,
+   "side": null,
+   "repetitions": null,
+   "duration_seconds": null,
+   "hold_seconds": 10,
+   "sets": null,
+   "rest_seconds": null,
+   "frequency_text": "morning/evening",
+   "precautions_text": "Stop if sharp pain",
+   "source_text": "Towel stretch — 10 sec hold — reps? Do morning/evening. Stop if sharp pain"
+  }
+ ]
+}

@@ -1,0 +1,277 @@
+import type { Exercise, Intent, Plan } from './types.ts'
+
+// The session is a state machine. Models may label what was said; only this file
+// decides what happens next. No I/O, no clock: time arrives as TICK events.
+
+export type Phase =
+  | 'setup' | 'confirming_plan' | 'instructing' | 'ready' | 'exercising' | 'holding'
+  | 'resting' | 'paused' | 'pain_stopped' | 'completed' | 'summary'
+
+export type Line =
+  | { kind: 'instruction' }
+  | { kind: 'count'; n: number }
+  | { kind: 'hold' }
+  | { kind: 'release' }
+  | { kind: 'do_reps' }
+  | { kind: 'timed_start' }
+  | { kind: 'open_start' }
+  | { kind: 'rest_timed' }
+  | { kind: 'rest_open' }
+  | { kind: 'paused' }
+  | { kind: 'ask_pain' }
+  | { kind: 'cannot_answer' }
+  | { kind: 'pain' }
+  | { kind: 'severe' }
+  | { kind: 'finished' }
+  | { kind: 'ended' }
+
+export type Outcome = 'not_started' | 'started' | 'completed' | 'skipped' | 'stopped_pain' | 'stopped_user'
+
+export interface Progress {
+  outcome: Outcome
+  sets_done: number
+  /** Repetitions done in the set that was not finished. */
+  partial_reps: number
+  /** The user told us they finished; the app did not count it. */
+  self_reported: boolean
+}
+
+export interface LogEntry {
+  at: number
+  type: 'start' | 'exercise' | 'set_done' | 'pause' | 'resume' | 'skip' | 'asked_pain' | 'pain' | 'severe' | 'stop' | 'done'
+  exercise_id: string | null
+  set: number
+  rep: number
+  via: Via
+  /** The matched keyword only. Full transcripts are not kept. */
+  phrase?: string
+}
+export type Via = 'voice' | 'touch' | 'model' | 'app'
+
+export interface Session {
+  phase: Phase
+  exercises: Exercise[]
+  index: number
+  set: number
+  rep: number
+  cue: 'move' | 'return'
+  /** null means the user sets the pace and tells us when they are done. */
+  remaining_ms: number | null
+  resume_to: Phase | null
+  asking_pain: boolean
+  pace: number
+  progress: Record<string, Progress>
+  log: LogEntry[]
+  /** seq changes whenever there is something new to say; line null means silence. */
+  seq: number
+  line: Line | null
+}
+
+export type SessionEvent =
+  | { type: 'START' }
+  | { type: 'TICK'; ms: number }
+  | { type: 'SPEECH_DONE'; seq: number }
+  | { type: 'INTENT'; intent: Intent; via: Via; phrase?: string }
+  | { type: 'PAIN_ANSWER'; pain: boolean; via: Via }
+  | { type: 'FINISH' }
+
+/** The app's own gap for moving into and out of a held position. Not from the sheet, and shown as such. */
+export const MOVE_MS = 3000
+
+const freshProgress = (): Progress => ({ outcome: 'not_started', sets_done: 0, partial_reps: 0, self_reported: false })
+
+export function createSession(plan: Plan): Session {
+  if (plan.confirmed_at === null) throw new Error('The plan must be confirmed before a session can start.')
+  const exercises = plan.exercises.filter((e) => !e.excluded)
+  if (!exercises.length || exercises.some((e) => e.needs_confirmation)) throw new Error('The plan still has details to check.')
+  return {
+    phase: 'ready', exercises, index: 0, set: 1, rep: 1, cue: 'move', remaining_ms: null, resume_to: null,
+    asking_pain: false, pace: 1, progress: Object.fromEntries(exercises.map((e) => [e.id, freshProgress()])),
+    log: [], seq: 0, line: null,
+  }
+}
+
+export const current = (s: Session): Exercise => s.exercises[s.index]!
+const ACTIVE = new Set<Phase>(['instructing', 'ready', 'exercising', 'holding', 'resting'])
+export const isActive = (s: Session) => ACTIVE.has(s.phase)
+
+const say = (s: Session, line: Line | null): Session => ({ ...s, line, seq: s.seq + 1 })
+const patch = (s: Session, p: Partial<Progress>): Session => {
+  const id = current(s).id
+  return { ...s, progress: { ...s.progress, [id]: { ...s.progress[id]!, ...p } } }
+}
+
+export function reduce(s: Session, ev: SessionEvent, at: number): Session {
+  const log = (x: Session, type: LogEntry['type'], via: Via, phrase?: string): Session => ({
+    ...x,
+    log: [...x.log, { at, type, exercise_id: x.exercises[x.index]?.id ?? null, set: x.set, rep: x.rep, via, ...(phrase && { phrase }) }],
+  })
+
+  const instruct = (x: Session): Session =>
+    say({ ...patch(x, { outcome: 'started', partial_reps: 0 }), phase: 'instructing', rep: 1, cue: 'move', remaining_ms: null, resume_to: null, asking_pain: false }, { kind: 'instruction' })
+
+  const goTo = (x: Session, index: number): Session => {
+    if (index >= x.exercises.length) {
+      return say(log({ ...x, phase: 'completed', remaining_ms: null }, 'done', 'app'), { kind: 'finished' })
+    }
+    let n: Session = { ...x, index: Math.max(0, index), set: 1, rep: 1 }
+    n = patch(n, freshProgress())
+    return instruct(log(n, 'exercise', 'app'))
+  }
+
+  const beginSet = (x: Session): Session => {
+    const e = current(x)
+    const base: Session = { ...x, phase: 'exercising', rep: 1, cue: 'move', remaining_ms: null, resume_to: null }
+    if (e.duration_seconds) return say({ ...base, remaining_ms: e.duration_seconds * 1000 }, { kind: 'timed_start' })
+    if (e.repetitions && e.hold_seconds) return beginRep(base, 1)
+    if (e.repetitions) return say(base, { kind: 'do_reps' })
+    if (e.hold_seconds) return say({ ...base, phase: 'holding', remaining_ms: e.hold_seconds * 1000 }, { kind: 'hold' })
+    return say(base, { kind: 'open_start' })
+  }
+  const beginRep = (x: Session, rep: number): Session =>
+    say({ ...x, phase: 'exercising', rep, cue: 'move', remaining_ms: MOVE_MS * x.pace }, { kind: 'count', n: rep })
+
+  const endSet = (x: Session, selfReported: boolean): Session => {
+    const e = current(x)
+    const p = x.progress[e.id]!
+    let n = patch(x, { sets_done: p.sets_done + 1, partial_reps: 0, self_reported: p.self_reported || selfReported })
+    n = log(n, 'set_done', selfReported ? 'voice' : 'app')
+    if (x.set >= (e.sets ?? 1)) return goTo(patch(n, { outcome: 'completed' }), x.index + 1)
+    n = { ...n, phase: 'resting', set: x.set + 1, rep: 1, remaining_ms: e.rest_seconds ? e.rest_seconds * 1000 : null }
+    return say(n, { kind: e.rest_seconds ? 'rest_timed' : 'rest_open' })
+  }
+
+  const timeUp = (x: Session): Session => {
+    const e = current(x)
+    if (x.phase === 'resting') return beginSet(x)
+    if (x.phase === 'holding') {
+      if (!e.repetitions) return endSet(x, false)
+      return say({ ...x, phase: 'exercising', cue: 'return', remaining_ms: MOVE_MS * x.pace }, { kind: 'release' })
+    }
+    if (e.duration_seconds) return endSet(x, false)
+    if (x.cue === 'move') return say({ ...x, phase: 'holding', remaining_ms: e.hold_seconds! * 1000 }, { kind: 'hold' })
+    const n = patch(x, { partial_reps: x.rep })
+    return x.rep >= e.repetitions! ? endSet(n, false) : beginRep(n, x.rep + 1)
+  }
+
+  const pause = (x: Session, line: Line, asking = false): Session =>
+    say({ ...x, phase: 'paused', resume_to: x.phase === 'paused' ? x.resume_to : x.phase, asking_pain: asking }, line)
+
+  const painStop = (x: Session, severe: boolean, via: Via, phrase?: string): Session => {
+    const n = log(patch(x, { outcome: 'stopped_pain' }), severe ? 'severe' : 'pain', via, phrase)
+    return say({ ...n, phase: 'pain_stopped', remaining_ms: null, resume_to: null, asking_pain: false }, { kind: severe ? 'severe' : 'pain' })
+  }
+
+  const resume = (x: Session, via: Via): Session => {
+    const n = log({ ...x, asking_pain: false }, 'resume', via)
+    switch (x.resume_to) {
+      case 'resting':
+        return x.remaining_ms === null ? beginSet(n) : { ...say(n, null), phase: 'resting', resume_to: null }
+      case 'exercising':
+      case 'holding': {
+        const e = current(x)
+        // A broken hold is not counted. That repetition starts again.
+        if (e.repetitions && e.hold_seconds && !e.duration_seconds) return beginRep({ ...n, resume_to: null }, x.rep)
+        if (e.duration_seconds) return { ...say(n, null), phase: 'exercising', resume_to: null }
+        return beginSet(n)
+      }
+      default:
+        return instruct(n)
+    }
+  }
+
+  switch (ev.type) {
+    case 'START':
+      return s.seq === 0 ? goTo(log(s, 'start', 'touch'), 0) : s
+
+    case 'TICK': {
+      if (s.remaining_ms === null || !['exercising', 'holding', 'resting'].includes(s.phase)) return s
+      const left = s.remaining_ms - ev.ms
+      return left > 0 ? { ...s, remaining_ms: left } : timeUp({ ...s, remaining_ms: 0 })
+    }
+
+    case 'SPEECH_DONE':
+      if (ev.seq !== s.seq) return s
+      if (s.phase === 'instructing') return { ...s, phase: 'ready' }
+      if (s.phase === 'completed') return { ...s, phase: 'summary' }
+      return s
+
+    case 'FINISH':
+      return s.phase === 'pain_stopped' || s.phase === 'completed' ? say({ ...s, phase: 'summary' }, null) : s
+
+    case 'PAIN_ANSWER':
+      if (!s.asking_pain) return s
+      return ev.pain ? painStop(s, false, ev.via) : pause(s, { kind: 'paused' })
+
+    case 'INTENT': {
+      const { intent, via, phrase } = ev
+      if (s.phase === 'summary' || s.seq === 0) return s
+
+      if (intent === 'severe_symptom') return s.phase === 'pain_stopped' && s.line?.kind === 'severe' ? s : painStop(s, true, via, phrase)
+      if (s.phase === 'pain_stopped') {
+        // Nothing restarts guidance after a pain report.
+        if (intent === 'repeat') return say(s, s.line)
+        return intent === 'stop' || intent === 'completed' ? say({ ...s, phase: 'summary' }, null) : s
+      }
+      if (intent === 'pain_or_problem') return painStop(s, false, via, phrase)
+      if (s.phase === 'completed') return s
+      if (intent === 'possible_pain') return pause(log(s, 'asked_pain', via, phrase), { kind: 'ask_pain' }, true)
+      if (intent === 'stop') {
+        const n = log(patch(s, { outcome: 'stopped_user' }), 'stop', via, phrase)
+        return say({ ...n, phase: 'completed', remaining_ms: null, asking_pain: false }, { kind: 'ended' })
+      }
+      // The pain question has to be answered before anything can move on.
+      if (s.asking_pain) return intent === 'other' || intent === 'pause' ? s : say(s, { kind: 'ask_pain' })
+
+      switch (intent) {
+        case 'pause':
+          return s.phase === 'paused' ? s : pause(log(s, 'pause', via, phrase), { kind: 'paused' })
+        case 'resume':
+          if (s.phase === 'paused') return resume(s, via)
+          if (s.phase === 'ready' || s.phase === 'instructing') return beginSet(s)
+          return s.phase === 'resting' ? beginSet(s) : s
+        case 'repeat':
+          return instruct(s)
+        case 'completed':
+          if (s.phase === 'exercising' || s.phase === 'holding') return endSet(s, true)
+          return s.phase === 'resting' ? beginSet(s) : s
+        case 'next':
+        case 'skip':
+          return goTo(log(patch(s, { outcome: 'skipped' }), 'skip', via, phrase), s.index + 1)
+        case 'previous':
+          return goTo(s, s.index - 1)
+        case 'slower':
+          return { ...s, pace: Math.min(2.5, s.pace + 0.5) }
+        case 'question':
+          return pause(s, { kind: 'cannot_answer' })
+        default:
+          return s
+      }
+    }
+  }
+}
+
+export interface SummaryRow {
+  name: string
+  outcome: Outcome
+  sets_done: number
+  sets_planned: number | null
+  reps_done: number | null
+  reps_planned: number | null
+  self_reported: boolean
+  pain_at: { set: number; rep: number; severe: boolean } | null
+}
+
+export function summarise(s: Session): SummaryRow[] {
+  return s.exercises.map((e) => {
+    const p = s.progress[e.id]!
+    const pain = s.log.findLast((l) => l.exercise_id === e.id && (l.type === 'pain' || l.type === 'severe'))
+    return {
+      name: e.name ?? '', outcome: p.outcome, sets_done: p.sets_done, sets_planned: e.sets,
+      reps_done: e.repetitions ? p.sets_done * e.repetitions + p.partial_reps : null,
+      reps_planned: e.repetitions ? e.repetitions * (e.sets ?? 1) : null,
+      self_reported: p.self_reported,
+      pain_at: pain ? { set: pain.set, rep: pain.rep, severe: pain.type === 'severe' } : null,
+    }
+  })
+}

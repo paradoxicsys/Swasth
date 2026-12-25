@@ -1,0 +1,11 @@
+{
+  "sheet": "sheet-1-knee.png",
+  "exercises": [
+    { "name": "Seated knee extension", "instruction_text": "Sit on a chair. Slowly straighten your knee.", "side": "right", "repetitions": 10, "duration_seconds": null, "hold_seconds": 5, "sets": 2, "rest_seconds": 30, "frequency_text": "2 times a day", "precautions_text": "Stop if pain increases",
+      "source_text": "Seated knee extension - RIGHT leg. Sit on a chair. Slowly straighten your knee. Hold 5 sec. 10 reps x 2 sets. Rest 30 sec between sets. 2 times a day. Stop if pain increases." },
+    { "name": "Heel slides", "instruction_text": "Lie on your back. Slide your heel towards you.", "side": "right", "repetitions": 10, "duration_seconds": null, "hold_seconds": null, "sets": 2, "rest_seconds": null, "frequency_text": "2 times a day", "precautions_text": null,
+      "source_text": "Heel slides - RIGHT leg. Lie on your back. Slide your heel towards you. 10 reps x 2 sets. 2 times a day." },
+    { "name": "Seated heel raises", "instruction_text": "Sit on a chair. Lift your heels, then lower them.", "side": "both", "repetitions": 15, "duration_seconds": null, "hold_seconds": null, "sets": 1, "rest_seconds": null, "frequency_text": "Once a day", "precautions_text": null,
+      "source_text": "Seated heel raises - BOTH legs. Sit on a chair. Lift your heels, then lower them. 15 reps x 1 set. Once a day." }
+  ]
+}

@@ -1,0 +1,92 @@
+import { useEffect, useState } from 'react'
+import { MOVE_MS } from '../shared/engine.ts'
+import { render } from '../shared/lines.ts'
+import { sameNumbers } from '../shared/plan.ts'
+import type { Lang, Plan } from '../shared/types.ts'
+
+// Kannada stays marked as a trial until docs/EVALUATION.md records a full spoken test.
+export const LANGS: { id: Lang; name: string; note?: string }[] = [
+  { id: 'hi-IN', name: 'हिन्दी' }, { id: 'en-IN', name: 'English' }, { id: 'kn-IN', name: 'ಕನ್ನಡ', note: 'trial' },
+]
+const WORDS: Record<Lang, [string, string][]> = {
+  'hi-IN': [['शुरू', 'start'], ['रुको', 'pause'], ['फिर से', 'repeat'], ['हो गया', 'done'], ['अगला', 'next'], ['दर्द हो रहा है', 'stop for pain'], ['बंद करो', 'end']],
+  'en-IN': [['start', ''], ['stop', 'pause'], ['repeat', ''], ['done', ''], ['next', ''], ['it hurts', 'stop for pain'], ['end session', '']],
+  'kn-IN': [['ಶುರು', 'start'], ['ನಿಲ್ಲಿಸಿ', 'pause'], ['ಮತ್ತೆ ಹೇಳಿ', 'repeat'], ['ಆಯ್ತು', 'done'], ['ಮುಂದೆ', 'next'], ['ನೋವು', 'stop for pain'], ['ಮುಗಿಸಿ', 'end']],
+}
+
+export function Ready({ plan: confirmed, lang, setLang, sarvam, onBack, onStart }: {
+  plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean) => void
+}) {
+  const [plan, setPlan] = useState(confirmed)
+  const [wording, setWording] = useState<'idle' | 'loading' | 'failed'>('idle')
+  const active = plan.exercises.filter((e) => !e.excluded)
+  const setSpoken = (id: string, text: string) => setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (e.id === id ? { ...e, spoken: { ...e.spoken, [lang]: text } } : e)) }))
+
+  useEffect(() => {
+    const need = plan.exercises.filter((e) => !e.excluded && e.instruction_text && e.spoken[lang] === undefined)
+    if (!need.length || !sarvam) return setWording('idle')
+    const abort = new AbortController()
+    setWording('loading')
+    fetch('/api/wording', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, signal: abort.signal,
+      body: JSON.stringify({ lang, texts: need.map((e) => e.instruction_text) }),
+    }).then(async (r) => {
+      if (!r.ok) throw new Error()
+      const { texts } = (await r.json()) as { texts: (string | null)[] }
+      const byId = new Map(need.map((e, i) => [e.id, texts[i]]))
+      setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (byId.get(e.id) ? { ...e, spoken: { ...e.spoken, [lang]: byId.get(e.id)! } } : e)) }))
+      setWording(texts.some((t) => !t) ? 'failed' : 'idle')
+    }).catch(() => { if (!abort.signal.aborted) setWording('failed') })
+    return () => abort.abort()
+    // Runs once per language: later edits belong to the user.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang, sarvam])
+
+  const changedNumbers = active.filter((e) => e.instruction_text && e.spoken[lang] !== undefined && !sameNumbers(e.instruction_text, e.spoken[lang]!))
+  const usesHoldPacing = active.some((e) => e.repetitions && e.hold_seconds && !e.duration_seconds)
+  const blocked = wording === 'loading' || changedNumbers.length > 0
+
+  return (
+    <main className="ready">
+      <h1>Choose how it speaks</h1>
+      <div className="langs" role="radiogroup" aria-label="Language">
+        {LANGS.map((l) => (
+          <button key={l.id} role="radio" aria-checked={lang === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{l.note}</small>}</button>
+        ))}
+      </div>
+
+      <section>
+        <h2>What you will hear</h2>
+        {wording === 'loading' && <p className="notice" role="status">Writing this in your language</p>}
+        {wording === 'failed' && <p className="notice bad" role="alert">Some instructions could not be put into this language. They stay in the sheet’s own words.</p>}
+        <p className="small">Check that each instruction means the same as your sheet. You can change the wording.</p>
+        {active.map((e) => (
+          <div className="hear" key={e.id}>
+            <p className="orig"><b>{e.name}</b>{e.instruction_text && <>: {e.instruction_text}</>}</p>
+            {e.instruction_text && (
+              <textarea lang={lang} rows={2} maxLength={600} aria-label={`Spoken wording for ${e.name}`} value={e.spoken[lang] ?? e.instruction_text} onChange={(ev) => setSpoken(e.id, ev.target.value)} />
+            )}
+            {changedNumbers.includes(e) && <p className="bad">The numbers here differ from your sheet.</p>}
+            <p className="small" lang={lang}>{render({ kind: 'instruction' }, { ...e, name: null, instruction_text: null, spoken: {} }, lang)}</p>
+            {e.precautions_text && <p className="warn">Warning on your sheet: {e.precautions_text}</p>}
+          </div>
+        ))}
+        {usesHoldPacing && <p className="small">The app leaves {MOVE_MS / 1000} seconds to move into and out of each hold. That gap is the app’s, not your sheet’s. Say “slower” to make it longer.</p>}
+      </section>
+
+      <section>
+        <h2>What you can say</h2>
+        <ul className="words" lang={lang}>{WORDS[lang].map(([w, m]) => <li key={w}><b>{w}</b>{m && <span lang="en">{m}</span>}</li>)}</ul>
+        <p className="small">Keep the phone close, with the volume up. Large buttons do the same things.</p>
+      </section>
+
+      <div className="dock">
+        <button className="primary" disabled={blocked} onClick={() => onStart(plan, sarvam)}>{sarvam ? 'Turn on microphone and start' : 'Start with buttons'}</button>
+        <div className="row">
+          {sarvam && <button className="link" disabled={blocked} onClick={() => onStart(plan, false)}>Start without microphone</button>}
+          <button className="link" onClick={() => onBack(plan)}>Change the plan</button>
+        </div>
+      </div>
+    </main>
+  )
+}
