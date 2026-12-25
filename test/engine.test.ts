@@ -96,4 +96,27 @@ describe('session engine', () => {
     expect(s.phase).toBe('summary')
     expect(summarise(s).map((r) => r.outcome)).toEqual(['skipped', 'skipped', 'stopped_user'])
   })
+
+  describe('going back to an exercise', () => {
+    const finished = () => run(working(), intent('completed'), intent('resume'), intent('completed'))
+    const first = (s: Session) => summarise(s)[0]
+    const allDone = { outcome: 'completed', sets_done: 2, reps_done: 20 }
+
+    it('keeps finished work when the user only listens again', () => {
+      const back = run(finished(), intent('previous'))
+      expect(first(back)).toMatchObject(allDone)
+      expect(first(run(back, intent('next')))).toMatchObject(allDone)
+      expect(first(run(back, intent('next'), intent('previous'), intent('skip')))).toMatchObject(allDone)
+      expect(first(run(back, intent('stop')))).toMatchObject(allDone)
+    })
+    it('still reports pain, and does not count the sets twice', () => {
+      const back = run(finished(), intent('previous'))
+      expect(first(run(back, intent('resume'), intent('pain_or_problem')))).toMatchObject({ outcome: 'stopped_pain', sets_done: 2, pain_at: { set: 1, rep: 1 } })
+      expect(first(run(back, intent('resume'), intent('completed'), intent('resume'), intent('completed')))).toMatchObject(allDone)
+    })
+    it('uses the second try when it went further', () => {
+      const s = run(working(), intent('skip'), intent('previous'), intent('resume'), intent('completed'))
+      expect(first(s)).toMatchObject({ outcome: 'started', sets_done: 1, reps_done: 10 })
+    })
+  })
 })
