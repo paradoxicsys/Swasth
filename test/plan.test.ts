@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { acceptField, buildExercise, confirmPlan, editField, numberIsTraceable, planProblems, sameNumbers } from '../src/shared/plan.ts'
-import { FIELDS, type Plan } from '../src/shared/types.ts'
+import { acceptField, buildExercise, confirmPlan, editField, planProblems, sameNumbers } from '../src/shared/plan.ts'
+import { numberIsTraceable, numbersOnSheet } from '../src/shared/numbers.ts'
+import { FIELDS, NUMBER_FIELDS, type NumberField, type Plan } from '../src/shared/types.ts'
 
 const sure = Object.fromEntries(FIELDS.map((f) => [f, 0.99]))
 const base = { name: 'Heel slides', repetitions: 10, sets: 2, source_text: 'Heel slides 10 reps x 2 sets' }
@@ -60,6 +61,37 @@ describe('extraction validation', () => {
   })
 })
 
+describe('which field a number belongs to', () => {
+  const read = (source: string) => Object.fromEntries(Object.entries(numbersOnSheet(source)).filter(([, v]) => v.size).map(([k, v]) => [k, [...v]]))
+  const reps = (n: number) => ({ repetitions: [n] })
+  it.each<[string, Partial<Record<NumberField, number[]>>]>([
+    ['5 second roke. 10 baar. Din mein 2 baar.', { hold_seconds: [5], repetitions: [10] }],
+    ['Hold 5 sec 10 reps x 2 sets rest 30 sec', { hold_seconds: [5], repetitions: [10], sets: [2], rest_seconds: [30] }],
+    ['Reps: 10 Sets: 3 Hold: 5', { repetitions: [10], sets: [3], hold_seconds: [5] }],
+    ['3 sets of 10', { sets: [3], repetitions: [10] }],
+    ['3 x 10 reps', { sets: [3], repetitions: [10] }],
+    ['10 x 2', { repetitions: [10], sets: [2] }],
+    ['10 x 5 sec hold', { repetitions: [10], hold_seconds: [5] }],
+    ['1 min x 2', { duration_seconds: [60], sets: [2] }],
+    ['1 min 30 sec', { duration_seconds: [90] }],
+    ['5 sec. hold', { hold_seconds: [5] }],
+    ['Do 10 times', reps(10)], ['Heel raises x 10', reps(10)], ['10x each leg', reps(10)], ['ten slow reps', reps(10)],
+    ['10 reps twice a day', reps(10)], ['10 reps daily', reps(10)],
+    ['५ सेकंड रोकें, १० बार, ३ सेट', { hold_seconds: [5], repetitions: [10], sets: [3] }],
+    ['Reps - 10, Sets - 3, Hold - 5 sec', { repetitions: [10], sets: [3], hold_seconds: [5] }], ['10*3', { repetitions: [10], sets: [3] }],
+    ['10 second rukiye, 5 baar', { hold_seconds: [10], repetitions: [5] }], ['10 reps x 2/day', reps(10)], ['2 times morning and evening', {}],
+    ['दिन में 2 बार', {}], ['3x/day', {}], ['twice daily', {}], ['Lift 5 kg', {}],
+  ])('%s', (source, want) => expect(read(source)).toEqual(want))
+  it.each(['3 x 10', '10-12 reps', '8 to 10 reps', '10 sec hold 5 sec', '1.5 min'])('gives no answer for "%s"', (source) => expect(read(source)).toEqual({}))
+  it('asks when the sheet gives two numbers for one field', () => {
+    expect(numberIsTraceable('hold_seconds', 5, 'Hold 5 sec, later hold 10 sec')).toBe(false)
+  })
+  it('flags swapped repetitions and hold', () => {
+    const e = buildExercise({ name: 'Pelvic tilt', repetitions: 5, hold_seconds: 10, source_text: 'Pelvic tilt. 5 second roke. 10 baar.' }, 'x', sure)
+    expect([e.fields.repetitions.status, e.fields.hold_seconds.status]).toEqual(['uncertain', 'uncertain'])
+  })
+})
+
 // The two places where a sheet marks its own detail with a question mark.
 const DOUBTFUL: Record<string, string[]> = { 'Scap squeeze': ['hold_seconds'], 'Towel stretch': ['repetitions'] }
 
@@ -70,6 +102,13 @@ describe('prepared answers for the sample sheets', () => {
       for (const raw of exercises) {
         const e = buildExercise(raw, 'x', sure)
         expect(FIELDS.filter((k) => e.fields[k].status === 'uncertain'), raw.name).toEqual(DOUBTFUL[raw.name] ?? [])
+      }
+    })
+    it(`${f} has every number flagged when it is put in the wrong field`, () => {
+      const { exercises } = JSON.parse(readFileSync(`samples/${f}`, 'utf8'))
+      for (const raw of exercises) for (const k of NUMBER_FIELDS) for (const n of new Set<number>((raw.source_text.match(/\d+/g) ?? []).map(Number))) {
+        if (raw[k] === n) continue
+        expect(buildExercise({ ...raw, [k]: n }, 'x', sure).fields[k].status, `${raw.name}: ${k} ${n}`).toBe('uncertain')
       }
     })
   }

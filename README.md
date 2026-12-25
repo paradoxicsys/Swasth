@@ -32,13 +32,14 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `src/shared/engine.ts` | The session state machine. Decides everything that happens |
 | `src/shared/safety.ts` | Pain and stop words, echo handling, Prism thresholds |
 | `src/shared/plan.ts` | Checks extracted fields against the sheet's own words |
+| `src/shared/numbers.ts` | Works out which field each number on the sheet belongs to |
 | `src/shared/lines.ts` | Every sentence the app can speak |
 | `src/server/sarvam.ts` | The only file that knows Sarvam's URLs and models |
 | `src/web/` | Screens, microphone and playback |
 
 ## Safety rules in code
 
-- A number that is not in the sheet's own words is flagged, even if the model was sure.
+- A number is flagged unless the sheet's own words give it for that field, even if the model was sure. "5 second roke, 10 baar" cannot become 5 repetitions.
 - Missing details stay empty. With no hold, count or rest on the sheet, the user sets the pace and says "done".
 - A session cannot be created from an unconfirmed plan.
 - Pain and stop words act on partial transcripts, with no model involved.
