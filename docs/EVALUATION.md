@@ -27,8 +27,8 @@ Differences from the original labels: "stop" alone pauses, so an accidental word
 
 ### Spoken held-out test (Ratnesh)
 
-1. Ask people who have not seen the phrase set how they would tell the app to stop, or that something hurts. Write down their words. Do not show them ours.
-2. Remove anything already in `voice-commands.tsv`. Aim for at least 50 pain, stop and severe phrases.
+1. Ask people who have not seen the phrase set how they would tell the app to stop, or that something hurts. Write down their words. Do not show them ours. Keep them in `private/heldout.tsv`, which git ignores, with a header row and four tab-separated columns: phrase, language, meaning (`pain`, `stop` or `severe`), person (P1, P2, not names).
+2. Run `npm run heldout` and remove anything it says is already in `voice-commands.tsv`. Aim for at least 50 pain, stop and severe phrases.
 3. Speak them on a phone with `?debug=1`, some while the app is talking.
 4. Record the result **before** anyone changes `safety.ts`. Every miss blocks the release.
 5. Once a phrase is used for tuning, move it to the regression set and collect new ones for the next measurement.

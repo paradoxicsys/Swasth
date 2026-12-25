@@ -14,7 +14,8 @@
     "check": "tsc --noEmit",
     "test": "vitest run",
     "smoke": "tsx --env-file-if-exists=.env scripts/smoke.ts",
-    "compare": "tsx --env-file-if-exists=.env scripts/compare-extraction.ts"
+    "compare": "tsx --env-file-if-exists=.env scripts/compare-extraction.ts",
+    "heldout": "tsx scripts/check-heldout.ts"
   },
   "dependencies": {
     "@fastify/multipart": "^10.1.10",
