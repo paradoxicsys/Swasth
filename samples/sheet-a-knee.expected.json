@@ -12,7 +12,7 @@
    "rest_seconds": 30,
    "frequency_text": "Twice daily",
    "precautions_text": "Stop the exercise and inform the physiotherapist if pain increases",
-   "source_text": "Seated knee extension — right leg. Straighten the right knee slowly. Hold for 5 seconds. 10 repetitions × 2 sets. Rest 30 seconds between sets. Twice daily. Stop the exercise and inform the physiotherapist if pain increases."
+   "source_text": "Seated knee extension — right leg. Straighten the right knee slowly. Hold for 5 seconds. 10 repetitions × 2 sets. Rest 30 seconds between sets. Frequency: Twice daily. Precaution: Stop the exercise and inform the physiotherapist if pain increases."
   },
   {
    "name": "Heel slides",
@@ -25,7 +25,7 @@
    "rest_seconds": null,
    "frequency_text": "Twice daily",
    "precautions_text": "Stop the exercise and inform the physiotherapist if pain increases",
-   "source_text": "Heel slides — right leg. Slide the right heel towards you and back. 8 repetitions × 2 sets. Twice daily. Stop the exercise and inform the physiotherapist if pain increases."
+   "source_text": "Heel slides — right leg. Slide the right heel towards you and back. 8 repetitions × 2 sets. Frequency: Twice daily. Precaution: Stop the exercise and inform the physiotherapist if pain increases."
   },
   {
    "name": "Ankle pumps",
@@ -38,7 +38,7 @@
    "rest_seconds": null,
    "frequency_text": "Twice daily",
    "precautions_text": "Stop the exercise and inform the physiotherapist if pain increases",
-   "source_text": "Ankle pumps — both feet. Move both feet up and down. 15 repetitions × 1 set. Twice daily. Stop the exercise and inform the physiotherapist if pain increases."
+   "source_text": "Ankle pumps — both feet. Move both feet up and down. 15 repetitions × 1 set. Frequency: Twice daily. Precaution: Stop the exercise and inform the physiotherapist if pain increases."
   }
  ]
 }

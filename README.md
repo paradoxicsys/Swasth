@@ -22,6 +22,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `npm run check` | Type check |
 | `npm run smoke` | Calls all five Sarvam services for real |
 | `npm run compare` | Scores Extract against Parse + 105B on the sample sheets |
+| `npm run heldout` | Checks collected phrases for repeats before the spoken test |
 
 ## How it fits together
 
@@ -66,7 +67,7 @@ There are no accounts, database, or request logs. The plan and session live in t
 
 ## Sample sheets
 
-All are made up. Never add a real patient's sheet. `sheet-1` to `sheet-3` and `sheet-a` to `sheet-c` each have an answer key. `sheet-1-knee` is the built-in demo. Sheets A and C put frequency and warnings at the bottom for the whole sheet, and B has crossed-out words and a "reps?" that must be highlighted.
+All are made up. Never add a real patient's sheet. `sheet-1` to `sheet-3` and `sheet-a` to `sheet-c` each have an answer key. `sheet-1-knee` is the built-in demo. Sheets A and C put frequency and warnings at the bottom for the whole sheet, and B has crossed-out words and a "reps?" that must be highlighted. Sheet 3 has a hold with its 5 crossed out ("5 ?? sec"), which must be highlighted too. `test/samples.test.ts` checks each key against the sheet's wording.
 
 ## Deploy
 
