@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { current, type Phase, type Session } from '../shared/engine.ts'
 import { render } from '../shared/lines.ts'
+import { sheetParts } from '../shared/sheet.ts'
 import type { Lang, Plan } from '../shared/types.ts'
+import type { MicStatus } from './audio.ts'
 import { DEBUG, useSession } from './useSession.ts'
 
 type Label = 'tap' | 'instructing' | 'ready' | 'exercising' | 'holding' | 'resting' | 'paused' | 'stopped' | 'start' | 'pause' | 'pain' | 'done' | 'repeat' | 'skip' | 'end' | 'yes' | 'no' | 'summary' | 'rep' | 'set'
@@ -10,20 +12,37 @@ const T: Record<Lang, Record<Label, string>> = {
   'hi-IN': { tap: 'शुरू करने के लिए दबाएँ', instructing: 'सुनिए', ready: 'तैयार हो जाइए', exercising: 'कीजिए', holding: 'होल्ड', resting: 'आराम', paused: 'रुका हुआ है', stopped: 'रोक दिया', start: 'शुरू', pause: 'रुको', pain: 'दर्द है', done: 'हो गया', repeat: 'फिर से', skip: 'छोड़ो', end: 'बंद करो', yes: 'हाँ, दर्द है', no: 'दर्द नहीं है', summary: 'सारांश देखें', rep: 'बार', set: 'सेट' },
   'kn-IN': { tap: 'ಶುರು ಮಾಡಲು ಒತ್ತಿ', instructing: 'ಕೇಳಿ', ready: 'ಸಿದ್ಧರಾಗಿ', exercising: 'ಮಾಡಿ', holding: 'ಹಿಡಿದಿಡಿ', resting: 'ವಿಶ್ರಾಂತಿ', paused: 'ನಿಂತಿದೆ', stopped: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ', start: 'ಶುರು', pause: 'ನಿಲ್ಲಿಸಿ', pain: 'ನೋವಿದೆ', done: 'ಆಯ್ತು', repeat: 'ಮತ್ತೆ', skip: 'ಬಿಡಿ', end: 'ಮುಗಿಸಿ', yes: 'ಹೌದು, ನೋವಿದೆ', no: 'ನೋವಿಲ್ಲ', summary: 'ಸಾರಾಂಶ ನೋಡಿ', rep: 'ಬಾರಿ', set: 'ಸೆಟ್' },
 }
+type Info = { of: (n: number, all: number) => string; sheet: string; warning: string; willAsk: string; willTap: string; back: string; phoneVoice: string; mayDim: string; mic: Record<MicStatus, string> }
+const EN: Info = {
+  of: (n, all) => `Exercise ${n} of ${all}`, sheet: 'On your sheet', warning: 'Warning on your sheet', willAsk: 'Your phone will ask to use the microphone.', willTap: 'You will use the buttons on the screen.', back: 'Go back',
+  phoneVoice: 'Using this phone’s own voice', mayDim: 'Your screen may turn off',
+  mic: { off: 'Buttons only', starting: 'Connecting microphone', listening: 'Listening', denied: 'No microphone. Use the buttons.', lost: 'Voice control lost. Use the buttons.' },
+}
+// Kannada uses the English text here until a native speaker has checked it.
+const INFO: Record<Lang, Info> = {
+  'en-IN': EN, 'kn-IN': EN,
+  'hi-IN': {
+    of: (n, all) => `एक्सरसाइज़ ${n} / ${all}`, sheet: 'आपकी शीट पर', warning: 'शीट पर चेतावनी', willAsk: 'फ़ोन माइक इस्तेमाल करने की इजाज़त माँगेगा।', willTap: 'आप स्क्रीन के बटन इस्तेमाल करेंगे।', back: 'वापस जाएँ',
+    phoneVoice: 'फ़ोन की अपनी आवाज़ चल रही है', mayDim: 'स्क्रीन बंद हो सकती है',
+    mic: { off: 'सिर्फ़ बटन', starting: 'माइक जुड़ रहा है', listening: 'सुन रहा हूँ', denied: 'माइक नहीं मिला। बटन दबाइए।', lost: 'आवाज़ सुनना बंद हो गया। बटन दबाइए।' },
+  },
+}
 const PHASE: Partial<Record<Phase, Label>> = {
   instructing: 'instructing', ready: 'ready', exercising: 'exercising', holding: 'holding', resting: 'resting', paused: 'paused', pain_stopped: 'stopped', completed: 'summary',
 }
 
-export function SessionScreen({ plan, lang, sarvam, withMic, onDone }: { plan: Plan; lang: Lang; sarvam: boolean; withMic: boolean; onDone: (s: Session) => void }) {
+export function SessionScreen({ plan, lang, sarvam, withMic, onDone, onBack }: { plan: Plan; lang: Lang; sarvam: boolean; withMic: boolean; onDone: (s: Session) => void; onBack: () => void }) {
   const { session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear } = useSession(plan, lang, sarvam)
   const t = T[lang]
+  const info = INFO[lang]
+  const infoLang = info === EN ? 'en' : lang
   const e = current(s)
   const done = useRef(false)
   useEffect(() => { if (s.phase === 'summary' && !done.current) { done.current = true; onDone(s) } }, [s, onDone])
 
   if (s.seq === 0) {
     // The tap itself is what lets the phone play sound and open the microphone.
-    return <main className="stage"><button className="begin" lang={lang} onClick={() => start(withMic)}>{t.tap}</button><p>{withMic ? 'Your phone will ask to use the microphone.' : 'You will use the buttons on the screen.'}</p></main>
+    return <main className="stage"><button className="begin" lang={lang} onClick={() => start(withMic)}>{t.tap}</button><div className="begin-note" lang={infoLang}><p>{withMic ? info.willAsk : info.willTap}</p><button className="link" onClick={onBack}>{info.back}</button></div></main>
   }
 
   const secs = s.remaining_ms === null ? null : Math.ceil(s.remaining_ms / 1000)
@@ -32,14 +51,17 @@ export function SessionScreen({ plan, lang, sarvam, withMic, onDone }: { plan: P
   const big = timed ? secs : counted && s.phase === 'exercising' ? s.rep : null
   const working = s.phase === 'exercising' || s.phase === 'holding'
   const stopped = s.phase === 'pain_stopped'
-  const micText = { off: 'Buttons only', starting: 'Connecting microphone', listening: 'Listening', denied: 'No microphone. Use the buttons.', lost: 'Voice control lost. Use the buttons.' }[mic]
+  const status = [info.mic[mic], backupVoice && info.phoneVoice, !awake && info.mayDim].filter(Boolean).join(' · ')
+  const parts = stopped ? [] : sheetParts(e, s.line)
+  // The big word already says these, and the sheet shows the rest.
+  const caption = s.line && !['count', 'hold', 'timed_start'].includes(s.line.kind)
 
   return (
     <main className={`stage ${s.phase}`}>
-      <p className={`mic ${mic}`} role="status">{micText}{backupVoice && '. Using this phone’s own voice'}{!awake && '. Your screen may turn off'}</p>
+      <p className={`mic ${mic}`} role="status" lang={infoLang}>{status}</p>
 
       <div className="now" lang={lang}>
-        <p className="count" lang="en">{s.index + 1} of {s.exercises.length}</p>
+        <p className="count" lang={infoLang}>{info.of(s.index + 1, s.exercises.length)}</p>
         <h1>{e.name}</h1>
         <p className="phase" aria-live="polite">{t[PHASE[s.phase] ?? 'ready']}</p>
         {big !== null && <p className="big">{big}</p>}
@@ -50,8 +72,14 @@ export function SessionScreen({ plan, lang, sarvam, withMic, onDone }: { plan: P
             {e.sets && <span>{t.set} {s.set}/{e.sets}</span>}
           </p>
         )}
-        {s.line && s.line.kind !== 'count' && <p className="caption">{render(s.line, e, lang)}</p>}
-        {e.precautions_text && !stopped && <p className="warn" lang="en">Warning on your sheet: {e.precautions_text}</p>}
+        {caption && <p className="caption">{render(s.line!, e, lang)}</p>}
+        {parts.length > 0 && (
+          <div className="strip">
+            <b lang={infoLang}>{info.sheet}</b>
+            <p lang="und">{parts.map((p, i) => <Fragment key={i}>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.warning ? <strong>{p.text.trimEnd()}</strong> : p.text.trimEnd()}{' '}</Fragment>)}</p>
+          </div>
+        )}
+        {e.precautions_text && !stopped && !parts.some((p) => p.warning) && <p className="warn"><span lang={infoLang}>{info.warning}</span>: {e.precautions_text}</p>}
       </div>
 
       {stopped ? (
@@ -65,16 +93,18 @@ export function SessionScreen({ plan, lang, sarvam, withMic, onDone }: { plan: P
           <button className="wide" onClick={() => dispatch({ type: 'PAIN_ANSWER', pain: false, via: 'touch' })}>{t.no}</button>
         </div>
       ) : (
-        <div className="pad" lang={lang}>
-          {working ? <button className="primary" onClick={() => command('pause')}>{t.pause}</button> : <button className="primary" onClick={() => command('resume')}>{t.start}</button>}
-          <button className="danger" onClick={() => command('pain_or_problem')}>{t.pain}</button>
-          {working ? <button className="wide" onClick={() => command('completed')}>{t.done}</button> : s.phase !== 'paused' && <button className="wide" onClick={() => command('pause')}>{t.pause}</button>}
-          <div className="wide trio">
+        <>
+          <div className="more" lang={lang}>
+            {working ? <button onClick={() => command('completed')}>{t.done}</button> : s.phase !== 'paused' && <button onClick={() => command('pause')}>{t.pause}</button>}
             <button onClick={() => command('repeat')}>{t.repeat}</button>
             <button onClick={() => command('skip')}>{t.skip}</button>
             <button onClick={() => command('stop')}>{t.end}</button>
           </div>
-        </div>
+          <div className="pad" lang={lang}>
+            {working ? <button className="primary" onClick={() => command('pause')}>{t.pause}</button> : <button className="primary" onClick={() => command('resume')}>{t.start}</button>}
+            <button className="danger" onClick={() => command('pain_or_problem')}>{t.pain}</button>
+          </div>
+        </>
       )}
       {DEBUG && <Debug rows={debug} hear={hear} state={`${s.phase} set ${s.set} rep ${s.rep}`} />}
     </main>

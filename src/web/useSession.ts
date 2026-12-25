@@ -101,7 +101,11 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
         setAwake(true)
       } catch { setAwake(false) }
     }
-    const change = () => (document.hidden ? command('pause', 'app') : void get())
+    const change = () => {
+      if (document.hidden) return command('pause', 'app')
+      void get()
+      void micRef.current?.wake()
+    }
     void get()
     document.addEventListener('visibilitychange', change)
     return () => { document.removeEventListener('visibilitychange', change); void lock?.release() }
@@ -111,5 +115,11 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
   useEffect(() => { if (over && session.phase !== 'pain_stopped') micRef.current?.stop() }, [over, session.phase])
   useEffect(() => () => { micRef.current?.stop(); speaker.current?.dispose() }, [])
 
-  return { session, mic, backupVoice, awake, debug, start, command, dispatch, hear }
+  /** A tap is the one moment a phone will let a stopped microphone start again. */
+  const tap = useCallback((intent: Intent) => {
+    void micRef.current?.wake()
+    command(intent)
+  }, [command])
+
+  return { session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear }
 }

@@ -1,7 +1,7 @@
 :root {
   --ink: #10292e; --deep: #0e3b43; --ground: #f3f6f5; --paper: #fff; --line: #c9d5d3; --quiet: #4d6468;
   --signal: #ffc53d; --stop: #b3261e; --stop-soft: #fdebe8; --check: #fff3cf;
-  font: 18px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', sans-serif;
+  font: 112.5%/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Kannada', sans-serif;
   color: var(--ink); background: var(--ground); -webkit-text-size-adjust: 100%;
 }
 * { box-sizing: border-box; }
@@ -46,6 +46,7 @@ textarea { resize: vertical; display: block; }
 
 .sheet { margin: 0 0 1rem; }
 .sheet summary { cursor: pointer; padding: .6rem 0; font-weight: 600; }
+.sheet a { display: block; }
 .sheet img { width: 100%; max-height: 60vh; object-fit: contain; object-position: top; background: #dde5e4; }
 .card { background: var(--paper); border-radius: 1rem; padding: 1rem; margin: 0 0 1.25rem; display: flex; flex-wrap: wrap; gap: .9rem; }
 .card > * { flex: 1 1 100%; margin: 0; }
@@ -78,12 +79,14 @@ blockquote span { display: block; font: 600 .8rem system-ui, sans-serif; color: 
 .words span { display: block; font-size: .85rem; color: var(--quiet); }
 
 /* The session has to be readable from the floor, two metres away. */
-.stage { min-height: calc(100dvh - 3.25rem); max-width: none; background: var(--deep); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); text-align: center; transition: background-color .25s; }
+.stage { min-height: calc(100dvh - 3.25rem); max-width: none; background: var(--deep); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: .75rem; padding-top: .75rem; padding-bottom: 0; text-align: center; transition: background-color .25s; }
 .stage.holding { background: var(--signal); color: var(--ink); }
 .stage.pain_stopped { background: #7a160f; }
 .stage > * { width: 100%; max-width: 34rem; }
 .begin { margin-top: auto; min-height: 9rem; font-size: 1.7rem; background: var(--signal); border: 0; border-radius: 1.5rem; }
-.begin + p { margin-bottom: auto; }
+.begin-note { margin-bottom: auto; }
+.begin-note .link { color: inherit; }
+h1:focus { outline: none; }
 .mic { font-size: .95rem; margin: 0; }
 .mic.listening::before { content: ''; display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; background: #5fd38d; margin-right: .5rem; }
 .mic.denied, .mic.lost { background: #fff; color: #7a160f; border-radius: .6rem; padding: .5rem; font-weight: 600; }
@@ -97,13 +100,19 @@ blockquote span { display: block; font: 600 .8rem system-ui, sans-serif; color: 
 .caption { font-size: 1.1rem; line-height: 1.5; }
 .pain_stopped .caption { font-size: 1.35rem; font-weight: 600; }
 .stage .warn { color: inherit; font-size: .95rem; }
-.pad { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+/* Pause and pain stay on screen however much there is above them. */
+.pad { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; position: sticky; bottom: 0; background: inherit; padding: .5rem 0 calc(.75rem + env(safe-area-inset-bottom)); }
 .pad button, .pad .button { min-height: 4.75rem; font-size: 1.25rem; border-color: #fff; }
 .pad .primary { border-color: var(--signal); }
 .holding .pad .primary { background: var(--deep); border-color: var(--deep); color: #fff; }
 .wide { grid-column: 1 / -1; }
-.pad .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; }
-.pad .trio button { min-height: 3.5rem; font-size: 1rem; background: none; color: inherit; border-color: currentColor; padding: .3rem; }
+.more { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; }
+.more button { min-height: 3.25rem; font-size: .95rem; line-height: 1.2; background: none; color: inherit; border-color: currentColor; padding: .25rem; }
+.strip { background: var(--paper); color: var(--quiet); border-radius: .8rem; padding: .6rem .8rem; margin-top: .6rem; text-align: left; font-size: .95rem; line-height: 1.55; }
+.strip b { font-size: .8rem; }
+.strip p { margin: 0; }
+.strip strong { color: #7a160f; }
+.strip mark { background: var(--signal); color: var(--ink); font-weight: 700; border-radius: .25rem; -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: .08em .15em; }
 .debug { background: #fff; color: var(--ink); text-align: left; padding: .75rem; border-radius: .6rem; font-size: .85rem; }
 
 .summary ol { list-style: none; padding: 0; margin: 1rem 0; display: grid; gap: .75rem; }
@@ -114,7 +123,18 @@ blockquote span { display: block; font: 600 .8rem system-ui, sans-serif; color: 
 .notes { display: block; font-weight: 600; margin-bottom: 1rem; }
 .notes textarea { margin-top: .3rem; font-weight: 400; }
 
-@media (max-height: 700px) { .big { font-size: 20vh; } .pad button, .pad .button { min-height: 3.6rem; } .phase { font-size: 1.8rem; } }
+/* em here follows the reader's own text size, so this is a phone with very large text. */
+@media (max-width: 18em) {
+  .sample, .langs { grid-template-columns: 1fr; }
+  .more { grid-auto-flow: row; }
+  .card > .link { flex-shrink: 1; }
+  .sample img { max-width: 7.5rem; }
+  .bar { flex-wrap: wrap; }
+  .field.short { flex-basis: 100%; }
+  .dock { position: static; }
+  button, .button { padding-inline: .5rem; overflow-wrap: anywhere; }
+}
+@media (max-height: 700px) { .bar:has(+ .stage) { display: none; } .stage { min-height: 100dvh; padding-top: calc(.75rem + env(safe-area-inset-top)); } .big { font-size: 20vh; } .pad button, .pad .button { min-height: 3.6rem; } .phase { font-size: 1.8rem; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media print {
   :root { background: #fff; font-size: 12pt; }
