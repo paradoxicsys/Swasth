@@ -8,7 +8,7 @@ Measured results only. An empty cell means it has not been tested.
 | Wrong fields left unflagged | `npm run compare` | | |
 | Pain and stop recall, spoken aloud | 2+ people, `?debug=1` | | |
 | Command to response, median and p95 | video of the phone, 20+ commands | | |
-| First-time user starts and pauses without help | 3+ people | | |
+| First-time user starts and pauses without help | 3+ people, [USER_TRIALS.md](USER_TRIALS.md) | | |
 | Golden path in a row without failure | 10 runs on the demo phone | | |
 
 ## Phrase tests: what may be quoted
