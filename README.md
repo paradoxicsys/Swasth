@@ -1,4 +1,4 @@
-# Ghar Ka Physio
+# Swasth
 
 Your physio's sheet, spoken in your language.
 
