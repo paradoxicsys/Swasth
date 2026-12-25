@@ -4,6 +4,25 @@ import type { Intent } from './types.ts'
 // The deterministic fast path. It runs on every partial transcript, before any model.
 // Order matters: severe, pain, stop and pause win over everything else.
 
+/** Questions the confirmed plan can answer. Anything else goes to the classifier. */
+export type Topic = 'side' | 'left'
+const QUESTIONS: Record<Topic, string[]> = {
+  side: [
+    'which leg', 'which side', 'which knee', 'which foot', 'which arm', 'which hand', 'which shoulder',
+    'kaunsa pair', 'kaun sa pair', 'konsa pair', 'kaunse pair', 'kaun se pair', 'kis pair', 'kaunsa haath', 'kaun sa haath', 'kis haath', 'kaunsi taraf', 'kaun si taraf', 'kis taraf', 'kaunsa ghutna', 'kaun sa ghutna',
+    'कौन सा पैर', 'कौनसा पैर', 'कौन से पैर', 'कौनसे पैर', 'किस पैर', 'कौन सा हाथ', 'कौनसा हाथ', 'किस हाथ', 'कौन सी तरफ', 'कौनसी तरफ', 'किस तरफ', 'कौन सा घुटना', 'कौनसा घुटना',
+    'ಯಾವ ಕಾಲು', 'ಯಾವ ಕಡೆ', 'yava kaalu', 'yava kade',
+  ],
+  left: [
+    'how many left', 'how many are left', 'how many more times', 'how many more reps', 'how much time left', 'how much time is left',
+    'kitne bache', 'kitni bachi', 'kitna bacha', 'kitne baki', 'kitni baki', 'kitna baki', 'kitne baaki', 'kitni baaki', 'kitna baaki', 'aur kitni baar', 'aur kitne baar', 'kitne aur',
+    'कितने बचे', 'कितनी बची', 'कितना बचा', 'कितने बाकी', 'कितनी बाकी', 'कितना बाकी', 'और कितनी बार', 'और कितने बार', 'कितने और',
+    'ಎಷ್ಟು ಉಳಿದಿದೆ', 'eshtu ulidide',
+  ],
+}
+export const topicOf = (phrase?: string): Topic | null =>
+  (['side', 'left'] as const).find((t) => QUESTIONS[t].some((p) => normalise(p) === phrase)) ?? null
+
 const P: [Intent, string[]][] = [
   ['severe_symptom', [
     'chest pain', 'pain in my chest', 'chest hurts', 'chest is hurting', 'chest tightness', 'cant breathe', 'can t breathe', 'cannot breathe', 'short of breath',
@@ -19,8 +38,8 @@ const P: [Intent, string[]][] = [
   ]],
   ['pain_or_problem', [
     'pain', 'pains', 'painful', 'paining', 'hurt', 'hurts', 'hurting', 'ouch', 'ow', 'aching', 'cramp', 'cramps', 'feeling faint', 'feel sick', 'not feeling well', 'feel unwell',
-    'kheench', 'khinch', 'खिंच', 'खींच', 'dard', 'dukh raha', 'dukh rahi', 'dukh rha', 'dukhta', 'takleef', 'taklif', 'jalan', 'aah', 'tabiyat',
-    'दर्द', 'दुख रहा', 'दुख रही', 'दुखता', 'तकलीफ', 'तकलीफ़', 'जलन', 'पेन हो', 'पेन है', 'आह', 'तबीयत', 'तबियत',
+    'kheench', 'khinch', 'खिंच', 'खींच', 'dard', 'dukh raha', 'dukhne', 'dukh gaya', 'dukh gayi', 'dukh rahi', 'dukh rha', 'dukhta', 'takleef', 'taklif', 'jalan', 'aah', 'tabiyat',
+    'दर्द', 'दुख रहा', 'दुखने', 'दुख गया', 'दुख गई', 'दुख रही', 'दुखता', 'तकलीफ', 'तकलीफ़', 'जलन', 'पेन हो', 'पेन है', 'आह', 'तबीयत', 'तबियत',
     'ನೋವು', 'ನೋವಾಗ', 'ನೋಯ', 'novu', 'noyuttide', 'novagtide',
   ]],
   ['stop', [
@@ -33,6 +52,7 @@ const P: [Intent, string[]][] = [
     'रुको', 'रूको', 'रुकिए', 'रुकिये', 'रुक जाओ', 'रुक जा', 'रुकना', 'रोको', 'ठहरो', 'एक मिनट', 'स्टॉप', 'पॉज', 'पॉज़', 'वेट', 'बस',
     'ನಿಲ್ಲಿ', 'ನಿಲ್ಲು', 'ನಿಲ್ಲಿಸು', 'ನಿಲ್ಲಿಸಿ', 'ತಡಿ', 'ತಾಳಿ', 'ಸ್ಟಾಪ್', 'ಒಂದು ನಿಮಿಷ', 'nillisu', 'nillisi', 'nillu', 'nilli', 'thaali',
   ]],
+  ['question', [...QUESTIONS.side, ...QUESTIONS.left]],
   ['repeat', [
     'repeat', 'say again', 'say that again', 'once more', 'again please', 'baar phir', 'samajh nahi', 'kya bola', 'समझ नहीं', 'क्या बोला', 'not understand', 'didn t understand', 'did you say', 'arthavaaglilla', 'ಅರ್ಥವಾಗಲಿಲ್ಲ', 'phir se', 'fir se', 'dobara', 'dubara', 'wapas batao', 'ek baar aur',
     'फिर से', 'दोबारा', 'दुबारा', 'रिपीट', 'एक बार और', 'ಮತ್ತೆ ಹೇಳಿ', 'ಮತ್ತೊಮ್ಮೆ', 'ಇನ್ನೊಮ್ಮೆ', 'matte heli', 'mattomme', 'innomme',

@@ -13,8 +13,12 @@ type Copy = {
   sets: (n: number) => string
   rest: (n: number) => string
   whenReady: string
-  fixed: Record<'hold' | 'release' | 'timed_start' | 'open_start' | 'rest_open' | 'paused' | 'ask_pain' | 'cannot_answer' | 'pain' | 'severe' | 'finished' | 'ended', string>
+  fixed: Record<'hold' | 'release' | 'timed_start' | 'open_start' | 'rest_open' | 'paused' | 'ask_pain' | 'cannot_answer' | 'not_on_sheet' | 'pain' | 'severe' | 'finished' | 'ended', string>
   doReps: (n: number) => string
+  sideAnswer: Record<Side, string>
+  left: Record<'reps' | 'seconds' | 'sheet_reps', (n: number) => string>
+  setOf: (set: number, sets: number) => string
+  goOn: string
 }
 
 const COPY: Record<Lang, Copy> = {
@@ -24,6 +28,9 @@ const COPY: Record<Lang, Copy> = {
     sets: (n) => (n === 1 ? '1 set.' : `${n} sets.`), rest: (n) => `Rest for ${n} seconds.`,
     whenReady: 'Say start when you are ready.',
     doReps: (n) => `${n} times, at your own speed. Say done when you finish.`,
+    sideAnswer: { left: 'Your sheet says the left side.', right: 'Your sheet says the right side.', both: 'Your sheet says both sides.' },
+    left: { reps: (n) => `${n} left in this set.`, seconds: (n) => `${n} seconds left in this set.`, sheet_reps: (n) => `Your sheet says ${n} times.` },
+    setOf: (set, sets) => `This is set ${set} of ${sets}.`, goOn: 'Say start to go on.',
     fixed: {
       hold: 'Hold.', release: 'Release.', timed_start: 'Begin.',
       open_start: 'Your sheet does not give a count. Follow what your physio told you, and say done when you finish.',
@@ -31,6 +38,7 @@ const COPY: Record<Lang, Copy> = {
       paused: 'Okay. Say start to go on, or end session to finish.',
       ask_pain: 'I have paused. Are you in pain? Yes or no?',
       cannot_answer: 'I can only read your sheet to you. Please ask your physio about that. Say start to go on.',
+      not_on_sheet: 'Your sheet does not say that. I have noted the question for your physio. Say start to go on.',
       pain: 'We have stopped. Please rest, and do not continue this session. Tell your physio about this before you exercise again.',
       severe: 'We have stopped. Please get urgent medical help now. Call 112, or ask someone near you to call.',
       finished: 'That was the last exercise on your sheet. Here is your summary.',
@@ -43,6 +51,9 @@ const COPY: Record<Lang, Copy> = {
     sets: (n) => `${n} सेट।`, rest: (n) => `${n} सेकंड आराम कीजिए।`,
     whenReady: 'तैयार होने पर बोलिए, शुरू।',
     doReps: (n) => `${n} बार, अपनी रफ़्तार से। पूरा होने पर बोलिए, हो गया।`,
+    sideAnswer: { left: 'आपकी शीट पर बाईं तरफ़ लिखा है।', right: 'आपकी शीट पर दाईं तरफ़ लिखा है।', both: 'आपकी शीट पर दोनों तरफ़ लिखा है।' },
+    left: { reps: (n) => `इस सेट में ${n} बार बाकी है।`, seconds: (n) => `इस सेट में ${n} सेकंड बाकी हैं।`, sheet_reps: (n) => `आपकी शीट पर ${n} बार लिखा है।` },
+    setOf: (set, sets) => `यह ${sets} में से सेट ${set} है।`, goOn: 'जारी रखने के लिए बोलिए, शुरू।',
     fixed: {
       hold: 'होल्ड।', release: 'ढीला छोड़िए।', timed_start: 'शुरू कीजिए।',
       open_start: 'आपकी शीट पर गिनती नहीं लिखी है। जैसा फ़िज़ियो ने बताया था वैसे कीजिए, और पूरा होने पर बोलिए, हो गया।',
@@ -50,6 +61,7 @@ const COPY: Record<Lang, Copy> = {
       paused: 'ठीक है। जारी रखने के लिए बोलिए, शुरू। ख़त्म करने के लिए बोलिए, बंद करो।',
       ask_pain: 'मैंने रोक दिया है। क्या आपको दर्द हो रहा है? हाँ या नहीं?',
       cannot_answer: 'मैं सिर्फ़ आपकी शीट पढ़ सकता हूँ। यह सवाल अपने फ़िज़ियो से पूछिए। जारी रखने के लिए बोलिए, शुरू।',
+      not_on_sheet: 'यह आपकी शीट पर नहीं लिखा है। मैंने यह सवाल आपके फ़िज़ियो के लिए लिख लिया है। जारी रखने के लिए बोलिए, शुरू।',
       pain: 'हमने एक्सरसाइज़ रोक दी है। आराम कीजिए और यह सेशन आगे मत कीजिए। दोबारा एक्सरसाइज़ करने से पहले अपने फ़िज़ियो को यह बताइए।',
       severe: 'हमने एक्सरसाइज़ रोक दी है। अभी तुरंत डॉक्टरी मदद लीजिए। 112 पर कॉल कीजिए, या पास में किसी से कॉल करने को कहिए।',
       finished: 'आपकी शीट की आख़िरी एक्सरसाइज़ पूरी हुई। यह रहा आपका सारांश।',
@@ -62,6 +74,9 @@ const COPY: Record<Lang, Copy> = {
     sets: (n) => `${n} ಸೆಟ್.`, rest: (n) => `${n} ಸೆಕೆಂಡು ವಿಶ್ರಾಂತಿ.`,
     whenReady: 'ಸಿದ್ಧವಾದಾಗ ಶುರು ಎಂದು ಹೇಳಿ.',
     doReps: (n) => `${n} ಬಾರಿ, ನಿಮ್ಮದೇ ವೇಗದಲ್ಲಿ. ಆದ ಮೇಲೆ ಆಯ್ತು ಎಂದು ಹೇಳಿ.`,
+    sideAnswer: { left: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಎಡಭಾಗ ಎಂದು ಬರೆದಿದೆ.', right: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಬಲಭಾಗ ಎಂದು ಬರೆದಿದೆ.', both: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಎರಡೂ ಬದಿ ಎಂದು ಬರೆದಿದೆ.' },
+    left: { reps: (n) => `ಈ ಸೆಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ${n} ಬಾರಿ ಇದೆ.`, seconds: (n) => `ಈ ಸೆಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ${n} ಸೆಕೆಂಡು ಇದೆ.`, sheet_reps: (n) => `ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ${n} ಬಾರಿ ಎಂದು ಬರೆದಿದೆ.` },
+    setOf: (set, sets) => `ಇದು ${sets} ರಲ್ಲಿ ${set} ನೇ ಸೆಟ್.`, goOn: 'ಮುಂದುವರಿಸಲು ಶುರು ಎಂದು ಹೇಳಿ.',
     fixed: {
       hold: 'ಹಿಡಿದಿಡಿ.', release: 'ಸಡಿಲಿಸಿ.', timed_start: 'ಶುರು ಮಾಡಿ.',
       open_start: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಎಣಿಕೆ ಬರೆದಿಲ್ಲ. ಫಿಸಿಯೋ ಹೇಳಿದಂತೆ ಮಾಡಿ, ಆದ ಮೇಲೆ ಆಯ್ತು ಎಂದು ಹೇಳಿ.',
@@ -69,6 +84,7 @@ const COPY: Record<Lang, Copy> = {
       paused: 'ಸರಿ. ಮುಂದುವರಿಸಲು ಶುರು ಎಂದು ಹೇಳಿ. ಕೊನೆಗೊಳಿಸಲು ಮುಗಿಸಿ ಎಂದು ಹೇಳಿ.',
       ask_pain: 'ನಾನು ನಿಲ್ಲಿಸಿದ್ದೇನೆ. ನಿಮಗೆ ನೋವು ಆಗುತ್ತಿದೆಯೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ?',
       cannot_answer: 'ನಾನು ನಿಮ್ಮ ಹಾಳೆಯನ್ನು ಮಾತ್ರ ಓದಬಲ್ಲೆ. ಇದನ್ನು ನಿಮ್ಮ ಫಿಸಿಯೋ ಅವರನ್ನು ಕೇಳಿ. ಮುಂದುವರಿಸಲು ಶುರು ಎಂದು ಹೇಳಿ.',
+      not_on_sheet: 'ಇದು ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಬರೆದಿಲ್ಲ. ಈ ಪ್ರಶ್ನೆಯನ್ನು ನಿಮ್ಮ ಫಿಸಿಯೋಗಾಗಿ ಬರೆದುಕೊಂಡಿದ್ದೇನೆ. ಮುಂದುವರಿಸಲು ಶುರು ಎಂದು ಹೇಳಿ.',
       pain: 'ವ್ಯಾಯಾಮವನ್ನು ನಿಲ್ಲಿಸಿದ್ದೇವೆ. ವಿಶ್ರಾಂತಿ ತೆಗೆದುಕೊಳ್ಳಿ, ಈ ಸೆಷನ್ ಮುಂದುವರಿಸಬೇಡಿ. ಮತ್ತೆ ವ್ಯಾಯಾಮ ಮಾಡುವ ಮೊದಲು ನಿಮ್ಮ ಫಿಸಿಯೋಗೆ ತಿಳಿಸಿ.',
       severe: 'ವ್ಯಾಯಾಮವನ್ನು ನಿಲ್ಲಿಸಿದ್ದೇವೆ. ಈಗಲೇ ತುರ್ತು ವೈದ್ಯಕೀಯ ಸಹಾಯ ಪಡೆಯಿರಿ. 112 ಗೆ ಕರೆ ಮಾಡಿ, ಅಥವಾ ಹತ್ತಿರದವರಿಗೆ ಕರೆ ಮಾಡಲು ಹೇಳಿ.',
       finished: 'ನಿಮ್ಮ ಹಾಳೆಯ ಕೊನೆಯ ವ್ಯಾಯಾಮ ಆಯಿತು. ನಿಮ್ಮ ಸಾರಾಂಶ ಇಲ್ಲಿದೆ.',
@@ -93,6 +109,8 @@ export function render(line: Line, e: Exercise, lang: Lang): string {
     case 'count': return `${line.n}.`
     case 'do_reps': return c.doReps(e.repetitions!)
     case 'rest_timed': return c.rest(e.rest_seconds!)
+    case 'side': return `${c.sideAnswer[e.side!]} ${c.goOn}`
+    case 'left': return [c.left[line.unit](line.n), e.sets && e.sets > 1 && c.setOf(line.set, e.sets), c.goOn].filter(Boolean).join(' ')
     default: return c.fixed[line.kind]
   }
 }

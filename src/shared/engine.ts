@@ -1,3 +1,4 @@
+import { topicOf, type Topic } from './safety.ts'
 import type { Exercise, Intent, Plan } from './types.ts'
 
 // The session is a state machine. Models may label what was said; only this file
@@ -20,6 +21,10 @@ export type Line =
   | { kind: 'paused' }
   | { kind: 'ask_pain' }
   | { kind: 'cannot_answer' }
+  /** Answers read from the confirmed plan and the count so far. */
+  | { kind: 'side' }
+  | { kind: 'left'; n: number; unit: 'reps' | 'seconds' | 'sheet_reps'; set: number }
+  | { kind: 'not_on_sheet' }
   | { kind: 'pain' }
   | { kind: 'severe' }
   | { kind: 'finished' }
@@ -38,7 +43,7 @@ export interface Progress {
 
 export interface LogEntry {
   at: number
-  type: 'start' | 'exercise' | 'set_done' | 'pause' | 'resume' | 'skip' | 'asked_pain' | 'pain' | 'severe' | 'stop' | 'done'
+  type: 'start' | 'exercise' | 'set_done' | 'pause' | 'resume' | 'skip' | 'asked_pain' | 'pain' | 'severe' | 'stop' | 'done' | 'unanswered'
   exercise_id: string | null
   set: number
   rep: number
@@ -180,6 +185,19 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     }
   }
 
+  const answer = (x: Session, topic: Topic | null): Line => {
+    const e = current(x)
+    if (!topic) return { kind: 'cannot_answer' }
+    if (topic === 'side') return { kind: e.side ? 'side' : 'not_on_sheet' }
+    const doing = x.phase === 'paused' ? x.resume_to : x.phase
+    const working = doing === 'exercising' || doing === 'holding'
+    const seconds = e.duration_seconds ?? (e.repetitions ? null : e.hold_seconds)
+    if (seconds) return { kind: 'left', unit: 'seconds', set: x.set, n: working && x.remaining_ms !== null ? Math.ceil(x.remaining_ms / 1000) : seconds }
+    if (!e.repetitions) return { kind: 'not_on_sheet' }
+    // Without a hold the user sets the pace, so the app does not know how many are done.
+    return e.hold_seconds ? { kind: 'left', unit: 'reps', set: x.set, n: e.repetitions - x.rep + 1 } : { kind: 'left', unit: 'sheet_reps', set: x.set, n: e.repetitions }
+  }
+
   switch (ev.type) {
     case 'START':
       return s.seq === 0 ? goTo(log(s, 'start', 'touch'), 0) : s
@@ -242,8 +260,11 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
           return goTo(s, s.index - 1)
         case 'slower':
           return { ...s, pace: Math.min(2.5, s.pace + 0.5) }
-        case 'question':
-          return pause(s, { kind: 'cannot_answer' })
+        case 'question': {
+          const line = answer(s, topicOf(phrase))
+          const n = line.kind === 'cannot_answer' || line.kind === 'not_on_sheet' ? log(s, 'unanswered', via, phrase) : s
+          return s.phase === 'ready' ? say(n, line) : pause(n, line)
+        }
         default:
           return s
       }
@@ -260,6 +281,8 @@ export interface SummaryRow {
   reps_planned: number | null
   self_reported: boolean
   pain_at: { set: number; rep: number; severe: boolean } | null
+  /** What the user asked that the sheet does not say. null: something other than side or count. */
+  unanswered: (Topic | null)[]
 }
 
 export function summarise(s: Session): SummaryRow[] {
@@ -272,6 +295,7 @@ export function summarise(s: Session): SummaryRow[] {
       reps_planned: e.repetitions ? e.repetitions * (e.sets ?? 1) : null,
       self_reported: p.self_reported,
       pain_at: pain ? { set: pain.set, rep: pain.rep, severe: pain.type === 'severe' } : null,
+      unanswered: [...new Set(s.log.filter((l) => l.exercise_id === e.id && l.type === 'unanswered').map((l) => topicOf(l.phrase)))],
     }
   })
 }
