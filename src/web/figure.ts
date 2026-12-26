@@ -1,96 +1,80 @@
 import {
-  ACESFilmicToneMapping, BoxGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, LatheGeometry, Mesh, MeshStandardMaterial,
-  PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, SphereGeometry, Vector2, WebGLRenderer, type Material, type Object3D,
+  ACESFilmicToneMapping, BoxGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial,
+  PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, WebGLRenderer, type Material, type Object3D,
 } from 'three'
 import type { Move } from '../shared/moves.ts'
+import { loadPerson, makePerson } from './person.ts'
 
-// A plain mannequin posed by joint angles. It faces +x, so its right side is +z.
-
-const THIGH = 0.43, SHANK = 0.41, SIT = 0.49, LIE = 0.13, ANKLE = 0.08
 const at = <T extends Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); return o }
 
-function limb(len: number, top: number, mid: number, end: number, mat: Material) {
-  const pts: Vector2[] = []
-  for (let i = 0; i <= 28; i++) {
-    const u = i / 28
-    const r = u < 0.35 ? top + (mid - top) * Math.sin((u / 0.35) * (Math.PI / 2)) : mid + (end - mid) * (1 - Math.cos(((u - 0.35) / 0.65) * (Math.PI / 2)))
-    pts.push(new Vector2(Math.max(0.001, r * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 14))), -len * u))
-  }
-  const m = new Mesh(new LatheGeometry(pts, 32), mat)
-  m.castShadow = m.receiveShadow = true
-  return m
-}
-function ball(r: number, mat: Material, x = 1, y = 1, z = 1) {
-  const m = new Mesh(new SphereGeometry(r, 32, 24), mat)
-  m.scale.set(x, y, z)
-  m.castShadow = true
-  return m
-}
-
-function build({ id, side }: Move) {
+function build(data: ArrayBuffer, { id, side }: Move) {
   const scene = new Scene()
-  const paint = (color: string, roughness = 0.62) => new MeshStandardMaterial({ color, roughness, side: DoubleSide })
-  const skin = paint('#e6e9ed'), far = paint('#b9c2cc'), joint = paint('#7d8a98'), work = paint('#2f56ea', 0.45), wood = paint('#56626f', 0.7)
+  const paint = (color: string, roughness: number) => new MeshStandardMaterial({ color, roughness })
   const near = side === 'left' ? -1 : 1 // the working leg is always the one nearest the camera
   const lying = id === 'heel_slide'
+  const person = makePerson(data, side === 'both' ? ['L', 'R'] : side === 'left' ? ['L'] : ['R'])
+  const { aim, level, bend } = person
 
+  const flat = (a: string, b: string) => { const v = person.between(a, b); return Math.hypot(v.x, v.y, v.z) }
+  const THIGH = flat('upperleg01.R', 'lowerleg01.R'), SHANK = flat('lowerleg01.R', 'foot.R')
+  const ANKLE = person.at('foot.R').y - person.ground
+  const hipAt = person.at('upperleg01.R')
+  const SIT = SHANK + ANKLE
+  const LIE = 0.115 // from the floor to the hip joint, on the back
+
+  // The whole body turns and moves about the hips.
   const body = at(new Group(), 0, lying ? LIE : SIT, 0)
-  const torso = new Group()
-  torso.rotation.z = lying ? Math.PI / 2 : 0
-  torso.add(
-    at(ball(0.135, skin, 0.95, 0.85, 1.18), 0, 0.02, 0), at(ball(0.125, skin, 0.9, 1.25, 1.12), 0, 0.19, 0), at(ball(0.15, skin, 0.86, 1.12, 1.22), 0.005, 0.37, 0),
-    at(ball(0.05, joint, 1, 1.7, 1), 0.015, 0.56, 0), at(ball(0.1, skin, 1.02, 1.22, 0.86), 0.035, 0.71, 0),
-  )
-  for (const z of [-1, 1]) {
-    const m = z === near ? skin : far
-    const arm = at(new Group(), 0, 0.43, z * 0.2)
-    const fore = at(new Group(), 0, -0.275, 0)
-    fore.add(limb(0.23, 0.034, 0.038, 0.025, m), at(ball(0.036, m, 0.8, 1.3, 0.6), 0, -0.262, 0))
-    arm.add(ball(0.056, joint), limb(0.27, 0.045, 0.05, 0.036, m), at(ball(0.037, joint), 0, -0.275, 0), fore)
-    arm.rotation.z = lying ? -0.12 : 0.16
-    arm.rotation.x = lying ? -z * 0.16 : 0
-    fore.rotation.z = lying ? 0.1 : 0.98
-    torso.add(arm)
-  }
-  body.add(torso)
+  body.rotation.z = lying ? Math.PI / 2 : 0
+  person.root.position.set(-hipAt.x, -hipAt.y, 0)
+  body.add(person.root)
+  scene.add(body)
 
-  const legs = [-1, 1].map((z) => {
-    const works = side === 'both' || z === near
-    const m = works ? work : far
-    const hip = at(new Group(), 0, 0, z * 0.095)
-    const knee = at(new Group(), 0, -THIGH, 0)
-    const ankle = at(new Group(), 0, -SHANK, 0)
-    ankle.add(ball(0.037, joint), at(ball(0.052, m, 2.2, 0.72, 0.9), 0.062, -0.042, 0))
-    knee.add(limb(SHANK - 0.01, 0.052, 0.062, 0.035, m), ankle)
-    hip.add(limb(THIGH, 0.08, 0.088, 0.056, m), at(ball(0.058, joint), 0, -THIGH, 0), knee)
-    body.add(hip)
-    /** Puts the ankle at (x, y) from the hip with the knee bent forwards, and the foot at `pitch` to the floor. */
+  for (const [s, z] of [['L', -1], ['R', 1]] as const) {
+    if (lying) {
+      aim(`upperarm01.${s}`, `lowerarm01.${s}`, -0.1, -1, z * 0.32)
+      aim(`lowerarm01.${s}`, `wrist.${s}`, 0.02, -1, z * 0.14, z * -1.2)
+    } else {
+      // Hands rest on the thighs.
+      aim(`upperarm01.${s}`, `lowerarm01.${s}`, 0.12, -1, z * 0.2)
+      aim(`lowerarm01.${s}`, `wrist.${s}`, 0.86, -0.44, z * -0.3, z * -1.2)
+    }
+  }
+  if (!lying) bend('neck01', 0, 0, -0.06)
+
+  const legs = (['L', 'R'] as const).map((s) => {
+    const works = side === 'both' || (s === 'R') === (near === 1)
+    // Angles in the side view, where 0 points forwards and -90 degrees points down.
+    const set = (thigh: number, shank: number, foot: number) => {
+      const tilt = lying ? Math.PI / 2 : 0 // from the room's directions to the body's own
+      aim(`upperleg01.${s}`, `lowerleg01.${s}`, Math.cos(thigh - tilt), Math.sin(thigh - tilt), 0)
+      aim(`lowerleg01.${s}`, `foot.${s}`, Math.cos(shank - tilt), Math.sin(shank - tilt), 0)
+      level(`foot.${s}`, foot - tilt)
+    }
+    /** Puts the ankle at (x, y) from the hip with the knee bent forwards, and the sole at `pitch` to the floor. */
     const reach = (x: number, y: number, pitch: number) => {
       const d = Math.min(Math.hypot(x, y), THIGH + SHANK - 0.002)
       const thigh = Math.atan2(y, x) + Math.acos((THIGH ** 2 + d ** 2 - SHANK ** 2) / (2 * THIGH * d))
-      const shank = Math.atan2(y - THIGH * Math.sin(thigh), x - THIGH * Math.cos(thigh))
-      hip.rotation.z = thigh + Math.PI / 2
-      knee.rotation.z = shank - thigh
-      ankle.rotation.z = pitch - shank - Math.PI / 2
+      set(thigh, Math.atan2(y - THIGH * Math.sin(thigh), x - THIGH * Math.cos(thigh)), pitch)
     }
-    return { works, hip, knee, ankle, reach }
+    return { s, works, set, reach }
   })
-  scene.add(body)
 
   if (lying) {
-    const mat = at(new Mesh(new BoxGeometry(2.1, 0.03, 0.72), paint('#c3ccd6', 0.9)), 0.02, -0.015, 0)
+    const mat = at(new Mesh(new BoxGeometry(2.1, 0.03, 0.78), paint('#c3ccd6', 0.9)), 0.02, -0.015, 0)
     mat.receiveShadow = true
     scene.add(mat)
   } else {
+    const wood = paint('#8a6a4f', 0.7)
+    const SEAT = SIT - 0.1
     const box = (w: number, h: number, d: number, x: number, y: number, z: number) => {
       const m = at(new Mesh(new BoxGeometry(w, h, d), wood), x, y, z)
       m.castShadow = m.receiveShadow = true
       scene.add(m)
     }
-    box(0.46, 0.035, 0.46, 0.03, 0.385, 0)
-    for (const x of [-0.18, 0.24]) for (const z of [-0.2, 0.2]) box(0.028, 0.38, 0.028, x, 0.19, z)
-    for (const z of [-0.2, 0.2]) box(0.028, 0.52, 0.028, -0.18, 0.65, z)
-    box(0.024, 0.16, 0.42, -0.18, 0.82, 0)
+    box(0.46, 0.035, 0.46, 0.03, SEAT - 0.018, 0)
+    for (const x of [-0.18, 0.24]) for (const z of [-0.2, 0.2]) box(0.028, SEAT - 0.03, 0.028, x, (SEAT - 0.03) / 2, z)
+    for (const z of [-0.2, 0.2]) box(0.028, 0.52, 0.028, -0.18, SEAT + 0.25, z)
+    box(0.024, 0.16, 0.42, -0.18, SEAT + 0.42, 0)
   }
 
   scene.add(new HemisphereLight('#ffffff', '#aab6c4', 2.1))
@@ -105,30 +89,29 @@ function build({ id, side }: Move) {
   floor.receiveShadow = true
   scene.add(floor)
 
+  const ball = person.between('foot.R', 'toe1-1.R')
   const pose = (k: number) => {
     for (const leg of legs) {
       const t = leg.works ? k : 0
       if (id === 'knee_extension') {
-        leg.hip.rotation.z = Math.PI / 2
-        leg.knee.rotation.z = -Math.PI / 2 + 1.45 * t
-        leg.ankle.rotation.z = 0.12 * t
+        leg.set(0, -Math.PI / 2 + 1.45 * t, 1.5 * t)
       } else if (id === 'heel_slide') {
         // The heel stays on the floor all the way.
-        const pitch = 1.25 - 1.0 * t
-        leg.reach(0.83 - 0.4 * t, 0.085 - LIE, pitch)
+        const far = THIGH + SHANK - 0.012
+        leg.reach(far - 0.4 * t, ANKLE * 0.75 - LIE, 1.25 - 1.0 * t)
       } else {
         // The ball of the foot stays where it is and the heel turns up around it.
-        const a = -0.62 * t, bx = 0.11, by = ANKLE - 0.012
-        leg.reach(THIGH + bx - bx * Math.cos(a) - by * Math.sin(a), 0.012 - SIT - bx * Math.sin(a) + by * Math.cos(a), a)
+        const a = -0.6 * t, c = Math.cos(a), n = Math.sin(a)
+        leg.reach(THIGH + ball.x - (ball.x * c - ball.y * n), -SIT + ANKLE + ball.y - (ball.x * n + ball.y * c), a)
       }
     }
   }
 
   // How much has to be in view, so that no screen shape crops the figure.
   const view = {
-    knee_extension: { eye: [1.75, 0.55, 3.55], look: [0.26, 0.64, 0], w: 1.46, h: 1.52 },
+    knee_extension: { eye: [1.75, 0.55, 3.55], look: [0.26, 0.67, 0], w: 1.46, h: 1.56 },
     heel_slide: { eye: [0.9, 1.5, 3.5], look: [0.0, 0.16, 0], w: 2.02, h: 0.86 },
-    heel_raise: { eye: [1.3, 0.2, 3.6], look: [0.18, 0.64, 0], w: 1.12, h: 1.5 },
+    heel_raise: { eye: [1.3, 0.2, 3.6], look: [0.18, 0.67, 0], w: 1.12, h: 1.56 },
   }[id]
   const camera = new PerspectiveCamera(24, 1, 0.1, 20)
   camera.position.set(view.look[0]! + view.eye[0]!, view.look[1]! + view.eye[1]!, view.eye[2]! * near)
@@ -159,9 +142,10 @@ function discard(scene: Scene, r: WebGLRenderer) {
 }
 
 /** Throws if the phone has no WebGL. The caller then shows words instead. */
-export function mountFigure(canvas: HTMLCanvasElement, move: Move) {
+export async function mountFigure(canvas: HTMLCanvasElement, move: Move) {
+  const data = await loadPerson()
   const r = renderer(canvas)
-  const { scene, camera, pose, frame } = build(move)
+  const { scene, camera, pose, frame } = build(data, move)
   let shown = -1
   return {
     size(w: number, h: number) {
@@ -182,10 +166,11 @@ export function mountFigure(canvas: HTMLCanvasElement, move: Move) {
 }
 
 /** The start and end positions as two pictures. */
-export function stills(move: Move): [string, string] {
+export async function stills(move: Move): Promise<[string, string]> {
+  const data = await loadPerson()
   const canvas = document.createElement('canvas')
   const r = renderer(canvas, true)
-  const { scene, camera, pose, frame } = build(move)
+  const { scene, camera, pose, frame } = build(data, move)
   r.setSize(480, 400, false)
   frame(480, 400)
   const shot = (k: number) => { pose(k); r.render(scene, camera); return canvas.toDataURL('image/png') }

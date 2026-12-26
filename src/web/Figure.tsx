@@ -21,9 +21,9 @@ export function Figure({ move, at, label, onFail }: { move: Move; at: number | '
     let gone = false
     let frame = 0
     let undo = () => {}
-    load().then(({ mountFigure }) => {
-      if (gone) return
-      const fig = mountFigure(c, move)
+    load().then(({ mountFigure }) => (gone ? null : mountFigure(c, move))).then((fig) => {
+      if (!fig) return
+      if (gone) return fig.dispose()
       const fit = () => fig.size(c.clientWidth, c.clientHeight)
       const watch = new ResizeObserver(fit)
       watch.observe(c)
@@ -60,7 +60,7 @@ export function Stills({ move, label }: { move: Move; label: string }) {
   const [shots, setShots] = useState<[string, string] | null>(null)
   useEffect(() => {
     let gone = false
-    load().then(({ stills }) => { const s = stills(move); if (!gone) setShots(s) }).catch(() => {})
+    load().then(({ stills }) => stills(move)).then((s) => { if (!gone) setShots(s) }).catch(() => {})
     return () => { gone = true }
   }, [move.id, move.side])
   return (
