@@ -1,0 +1,60 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { demo, ease, MOVE_WORDS, moveFor } from '../src/shared/moves.ts'
+import { buildExercise } from '../src/shared/plan.ts'
+import { samplePlan } from '../src/shared/sample.ts'
+import type { Exercise } from '../src/shared/types.ts'
+
+const [knee, slide, raise] = samplePlan().exercises as [Exercise, Exercise, Exercise]
+const as = (e: Exercise, change: Partial<Exercise>) => moveFor({ ...e, source_text: null, ...change })
+
+describe('which exercises get a moving figure', () => {
+  it('has all three on the sample sheet, on the side the sheet names', () => {
+    expect([knee, slide, raise].map(moveFor)).toEqual([
+      { id: 'knee_extension', side: 'right' }, { id: 'heel_slide', side: 'right' }, { id: 'heel_raise', side: 'both' },
+    ])
+    expect(as(knee, { side: 'left' })).toEqual({ id: 'knee_extension', side: 'left' })
+  })
+
+  it('never guesses which leg', () => {
+    expect(as(knee, { side: null })).toBeNull()
+    expect(as(slide, { side: null })).toBeNull()
+    expect(as(knee, { side: 'both' })).toBeNull()
+    expect(as(raise, { side: 'left' })).toBeNull()
+  })
+
+  it.each([
+    ['a name that only looks similar', knee, { name: 'Knee extension' }],
+    ['a different exercise', knee, { name: 'Seated knee flexion' }],
+    ['heel raises that may be done standing', raise, { name: 'Heel raises' }],
+    ['a resistance band', knee, { instruction_text: 'Sit on a chair. Straighten your knee against the band.' }],
+    ['an ankle weight', knee, { instruction_text: 'Straighten your knee with 1 kg weight.' }],
+    ['standing', raise, { instruction_text: 'Stand and lift your heels.' }],
+    ['standing, in Hindi', raise, { instruction_text: 'खड़े होकर एड़ियाँ उठाइए।' }],
+    ['standing, in Hinglish', raise, { instruction_text: 'Khade hokar edi uthaiye' }],
+    ['heel slides done on a chair', slide, { instruction_text: 'Sit on a chair and slide your heel back.' }],
+    ['a warning that changes the exercise', slide, { precautions_text: 'Use the strap' }],
+    ['no name', knee, { name: null }],
+  ])('shows words instead for %s', (_, e, change) => { expect(as(e, change)).toBeNull() })
+
+  it('reads the source text too, in case a detail did not reach the other fields', () => {
+    expect(moveFor({ ...knee, source_text: `${knee.source_text} Use red theraband.` })).toBeNull()
+  })
+
+  it('gives no other exercise on our sample sheets a figure', () => {
+    const got = readdirSync('samples').filter((f) => f.endsWith('.json')).flatMap((f) =>
+      (JSON.parse(readFileSync(`samples/${f}`, 'utf8')) as { exercises: Parameters<typeof buildExercise>[0][] }).exercises
+        .map((raw, i) => buildExercise(raw, `x${i}`, {})).filter(moveFor).map((e) => e.name))
+    expect([...new Set(got)].sort()).toEqual(['Heel slides', 'Seated heel raises', 'Seated knee extension'])
+  })
+})
+
+describe('the movement', () => {
+  it('stays within range and starts and ends at rest', () => {
+    for (let ms = 0; ms <= 16_000; ms += 50) { expect(demo(ms)).toBeGreaterThanOrEqual(0); expect(demo(ms)).toBeLessThanOrEqual(1) }
+    expect([demo(0), demo(3500), demo(7999), ease(-1), ease(2)]).toEqual([0, 1, 0, 0, 1])
+  })
+  it('leaves Kannada words out until a native speaker has checked them', () => {
+    for (const w of Object.values(MOVE_WORDS)) expect(w['kn-IN']).toBeUndefined()
+  })
+})
