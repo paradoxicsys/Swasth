@@ -125,6 +125,24 @@ export function interpret(transcript: string, speaking: string | null): { intent
   return 'echo'
 }
 
+/** What is left of a transcript once whole phrases of our own prompts are taken out of it. */
+export function withoutOurs(transcript: string, prompts: string[]): string {
+  let words = normalise(transcript).split(' ').filter(Boolean)
+  for (const prompt of prompts) {
+    const said = ` ${normalise(prompt)} `
+    const kept: string[] = []
+    for (let i = 0; i < words.length;) {
+      let n = 0
+      while (i + n < words.length && said.includes(` ${words.slice(i, i + n + 1).join(' ')} `)) n++
+      // One or two shared words could just as well be the user.
+      if (n >= 3) i += n
+      else kept.push(words[i++]!)
+    }
+    words = kept
+  }
+  return words.join(' ')
+}
+
 export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, intent: 0.6 }
 
 /** Pain outranks whatever else the classifier thinks was said. */

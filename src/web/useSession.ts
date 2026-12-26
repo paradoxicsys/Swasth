@@ -45,13 +45,13 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
 
   const hear = useCallback((m: SttMessage) => {
     if (m.type === 'speech_start') utteranceFrom.current = performance.now()
-    const out = router.current.route(m, speaker.current?.text ?? null, live.current)
+    const out = router.current.route(m, speaker.current?.text ?? null, live.current, bargeIn.current.someone)
     const note = (result: string) => {
       if (!DEBUG || !('text' in m)) return
       const ms = utteranceFrom.current === null ? null : Math.round(performance.now() - utteranceFrom.current)
       setDebug((d) => [{ heard: m.text, result, ms }, ...d].slice(0, 30))
     }
-    if (!out) return
+    if (!out) return m.type === 'final' ? note('ignored: our own voice, or already handled') : undefined
     if ('event' in out) {
       dispatch(out.event)
       return note(out.event.type === 'INTENT' ? out.event.intent : out.event.type)

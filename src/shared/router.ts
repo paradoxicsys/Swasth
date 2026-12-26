@@ -1,5 +1,5 @@
 import type { Session, SessionEvent } from './engine.ts'
-import { interpret, painAnswer } from './safety.ts'
+import { interpret, isSafetyIntent, matchKeyword, painAnswer, withoutOurs } from './safety.ts'
 import type { Intent, SttMessage } from './types.ts'
 
 export type Routed = { event: SessionEvent } | { classify: string } | null
@@ -11,18 +11,22 @@ const RANK: Partial<Record<Intent, number>> = { pause: 1, possible_pain: 2, stop
  * Ordinary commands wait for the final text, so "agla" cannot fire twice.
  */
 export class VoiceRouter {
-  private heard = new Map<number, { speaking: string | null; rank: number }>()
+  private heard = new Map<number, { speaking: string | null; said: Set<string>; rank: number }>()
 
-  /** `speaking` is what our own speaker is saying at this moment, if anything. */
-  route(m: SttMessage, speaking: string | null, s: Session): Routed {
+  /**
+   * `speaking` is what our own speaker is saying at this moment, if anything.
+   * `someone` means the microphone has just heard a voice that was not our speaker.
+   */
+  route(m: SttMessage, speaking: string | null, s: Session, someone = false): Routed {
     if (m.type !== 'speech_start' && m.type !== 'partial' && m.type !== 'final') return null
     let u = this.heard.get(m.utterance)
-    if (!u) this.heard.set(m.utterance, (u = { speaking, rank: 0 }))
+    if (!u) this.heard.set(m.utterance, (u = { speaking, said: new Set(), rank: 0 }))
+    if (speaking) u.said.add(speaking)
     if (m.type === 'speech_start' || !m.text.trim()) return null
 
     const final = m.type === 'final'
     if (final) this.heard.delete(m.utterance)
-    const hit = interpret(m.text, u.speaking)
+    const hit = this.settle(m.text, u.speaking, [...u.said], someone)
     if (hit === 'echo') return null
 
     if (s.asking_pain && hit?.intent !== 'severe_symptom' && hit?.intent !== 'stop') {
@@ -41,6 +45,19 @@ export class VoiceRouter {
     if (rank ? rank <= u.rank : !final || u.rank > 0) return null
     u.rank = rank
     return { event: { type: 'INTENT', intent, via: 'voice', phrase: hit.phrase } }
+  }
+
+  /** One transcript can hold our prompt and the user's words together. Judge the user's part. */
+  private settle(text: string, speaking: string | null, said: string[], someone: boolean): ReturnType<typeof interpret> {
+    const hit = interpret(text, speaking)
+    const safety = hit !== null && hit !== 'echo' && isSafetyIntent(hit.intent)
+    if (safety && hit.intent !== 'stop') return hit
+    const rest = withoutOurs(text, said)
+    const own = rest !== withoutOurs(text, [])
+    // Our paused prompt says the words that end the session. Hearing them back only pauses.
+    if (safety) return own && matchKeyword(rest)?.intent !== 'stop' ? { ...hit, intent: 'pause' } : hit
+    if (own) return matchKeyword(rest) ?? 'echo'
+    return hit === 'echo' && someone && rest.split(' ').length < 3 ? matchKeyword(rest) ?? 'echo' : hit
   }
 
   reset() { this.heard.clear() }
