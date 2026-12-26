@@ -24,6 +24,15 @@ it('never ends the session on the words of our own paused prompt', () => {
   expect(hear(HEARD_PAUSED, [INSTRUCTION, PAUSED])).toBe('pause')
   expect(hear(`रुको ${HEARD_PAUSED}`, [INSTRUCTION, PAUSED])).toBe('pause')
 })
+it('is not fooled when our paused prompt is slightly misheard', () => {
+  // Real Saaras transcripts, 26 Dec 2026: it wrote बोली for our बोलिए.
+  const heard = 'ठीक है जारी रखने के लिए बोली शुरू खत्म करने के लिए बोली बंद करो'
+  expect(hear(heard, [PAUSED])).toBe('pause')
+  expect(hear(`सीटेड नी एक्सटेंशन रुको दाहिने ${heard}`, [INSTRUCTION, PAUSED])).toBe('pause')
+  expect(hear('बोली बंद करो', [PAUSED])).toBe('pause')
+  expect(hear(`${heard} बंद करो`, [PAUSED], true)).toBe('stop')
+  expect(hear(`${heard} दर्द हो रहा है`, [PAUSED])).toBe('pain_or_problem')
+})
 it('still ends the session when the user says so after our prompt', () => {
   expect(hear(`${HEARD_PAUSED} बस करो`, [PAUSED])).toBe('stop')
   expect(hear('बंद करो', [INSTRUCTION])).toBe('stop')

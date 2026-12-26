@@ -65,6 +65,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
       .then((c) => {
         note(`Prism: ${c.intent} ${JSON.stringify(c.probabilities)}`)
         const safety = c.intent === 'severe_symptom' || c.intent === 'pain_or_problem' || c.intent === 'possible_pain'
+        if (out.safetyOnly && !safety) return
         // A slow answer to an ordinary command is out of date once the session has moved on.
         if (safety || live.current.seq === askedAt) command(c.intent, 'model')
       })

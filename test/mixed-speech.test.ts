@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createSession, reduce, type Line, type Session } from '../src/shared/engine.ts'
+import { createSession, reduce, summarise, type Line, type Session } from '../src/shared/engine.ts'
 import { render } from '../src/shared/lines.ts'
 import { confirmPlan, editField, emptyExercise } from '../src/shared/plan.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
@@ -24,7 +24,7 @@ describe('the user’s words joined to our prompt', () => {
     ['say start when you are my knee just gave way and it is swelling', 'en-IN', 'my knee just gave way and it is swelling'],
     ['तैयार होने पर बोलिए घुटने में बहुत सूजन आ गई है', 'hi-IN', 'घुटने में बहुत सूजन आ गई है'],
   ] as const)('sends the rest to the classifier: %s', (text, lang, rest) => {
-    expect(hear(text, prompt('instruction', lang))).toEqual({ classify: rest })
+    expect(hear(text, prompt('instruction', lang))).toEqual({ classify: rest, safetyOnly: true })
   })
   it.each([
     ['i have paused yes a lot', 'en-IN'], ['i have paused are you in pain yes or no yes it does', 'en-IN'], ['मैंने रोक दिया है हाँ बहुत ज़्यादा', 'hi-IN'],
@@ -43,6 +43,25 @@ describe('the user’s words joined to our prompt', () => {
     expect(hear('हो गया', prompt('do_reps'))).toBeNull()
     expect(hear('शुरू', prompt('instruction'))).toBeNull()
   })
+})
+
+it('lets the model give commands only when the words cannot be our own voice misheard', () => {
+  const ours = prompt('instruction')
+  expect(hear('हील स्लाइड्स', ours)).toEqual({ classify: 'हील स्लाइड्स', safetyOnly: true })
+  expect(hear('सीटेड नी एक्सटेंशन दाईं तरफ़ कुर्सी पर बैठिए', ours)).toEqual({ classify: 'सीटेड नी एक्सटेंशन', safetyOnly: true })
+  expect(hear('यह वाला रहने दीजिए', ours, session, true)).toEqual({ classify: 'यह वाला रहने दीजिए' })
+  const quiet = new VoiceRouter()
+  expect(quiet.route({ type: 'final', text: 'यह वाला रहने दीजिए', utterance: 1 }, null, session)).toEqual({ classify: 'यह वाला रहने दीजिए' })
+})
+
+it.each([
+  ['the instruction', []], ['an exercise', ['resume']], ['a pause', ['resume', 'pause']], ['a rest', ['resume', 'completed']], ['the pain question', ['resume', 'possible_pain']],
+] as const)('the pain button during %s marks that exercise in the summary', (_, before) => {
+  let s: Session = session
+  for (const intent of [...before, 'pain_or_problem'] as const) s = reduce(s, { type: 'INTENT', intent, via: 'touch' }, 0)
+  const [first, ...others] = summarise(reduce(s, { type: 'FINISH' }, 0))
+  expect(first).toMatchObject({ outcome: 'stopped_pain', pain_at: { set: before.includes('completed' as never) ? 2 : 1 } })
+  expect(others.every((r) => r.outcome === 'not_started')).toBe(true)
 })
 
 it('a new connection does not inherit what an old sentence already did', () => {
