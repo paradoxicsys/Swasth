@@ -140,17 +140,37 @@ export function interpret(transcript: string, speaking: string | null): { intent
 /** The speech service writes हाँ and हां for the same word. */
 export const heardWords = (s: string): string[] => normalise(s).replaceAll('\u0901', '\u0902').split(' ').filter(Boolean)
 
+/** A small mishearing of the same word, such as बोली for बोलिए. */
+function nearly(a: string, b: string): boolean {
+  if (a === b) return true
+  if (a[0] !== b[0] || Math.min(a.length, b.length) < 4) return false
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length]! <= 2
+}
+
 /** What is left of a transcript once whole phrases of our own prompts are taken out of it. */
 export function withoutOurs(transcript: string, prompts: string[]): string {
   let words = heardWords(transcript)
   for (const prompt of prompts) {
-    const said = ` ${heardWords(prompt).join(' ')} `
+    const ours = heardWords(prompt)
     const kept: string[] = []
     for (let i = 0; i < words.length;) {
-      let n = 0
-      while (i + n < words.length && said.includes(` ${words.slice(i, i + n + 1).join(' ')} `)) n++
-      // One or two shared words could just as well be the user.
-      if (n >= 3) i += n
+      let best = 0
+      for (let j = 0; j < ours.length; j++) {
+        let n = 0, exact = 0
+        while (i + n < words.length && j + n < ours.length && nearly(words[i + n]!, ours[j + n]!)) {
+          if (words[i + n] === ours[j + n]) exact++
+          n++
+        }
+        // One or two shared words could just as well be the user.
+        if (exact >= 3 && n > best) best = n
+      }
+      if (best) i += best
       else kept.push(words[i++]!)
     }
     words = kept
