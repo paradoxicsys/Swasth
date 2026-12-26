@@ -7,6 +7,8 @@ const LABEL: Record<FieldName, string> = {
   hold_seconds: 'Hold (seconds)', sets: 'Sets', rest_seconds: 'Rest between sets (seconds)', frequency_text: 'How often', precautions_text: 'Warning on the sheet',
 }
 
+/** Shown large, because these are what the app counts. */
+const COUNTS: [FieldName, string][] = [['repetitions', 'times'], ['duration_seconds', 'seconds'], ['hold_seconds', 'sec hold'], ['sets', 'sets'], ['rest_seconds', 'sec rest']]
 const SIDE = { left: 'Left', right: 'Right', both: 'Both' }
 
 export function Confirm({ initial, image, onConfirm }: { initial: Plan; image: string | null; onConfirm: (p: Plan) => void }) {
@@ -29,7 +31,7 @@ export function Confirm({ initial, image, onConfirm }: { initial: Plan; image: s
         </details>
       )}
 
-      {plan.exercises.map((e, i) => <Card key={e.id} e={e} n={i + 1} manual={manual} change={(fn) => change(e.id, fn)} />)}
+      {plan.exercises.map((e, i) => <Card key={e.id} e={e} n={i + 1} manual={manual} live={plan.source === 'document'} change={(fn) => change(e.id, fn)} />)}
 
       <button onClick={() => setPlan((p) => ({ ...p, exercises: [...p.exercises, emptyExercise(`ex${Date.now()}`)] }))}>Add an exercise</button>
 
@@ -41,13 +43,15 @@ export function Confirm({ initial, image, onConfirm }: { initial: Plan; image: s
   )
 }
 
-function Card({ e, n, manual, change }: { e: Exercise; n: number; manual: boolean; change: (fn: (e: Exercise) => Exercise) => void }) {
+function Card({ e, n, manual, live, change }: { e: Exercise; n: number; manual: boolean; live: boolean; change: (fn: (e: Exercise) => Exercise) => void }) {
   const [opened, setOpened] = useState<FieldName[]>(manual ? ['name', 'instruction_text', 'side', 'repetitions', 'hold_seconds', 'sets', 'rest_seconds'] : ['name'])
   const [editing, setEditing] = useState(manual || !e.name)
   // A doubtful detail stays open while the user corrects it, even once it is no longer doubtful.
   const [doubtful] = useState(() => FIELDS.filter((f) => e.fields[f].status === 'uncertain'))
   const shown = FIELDS.filter((f) => e[f] !== null || e.fields[f].status === 'uncertain' || opened.includes(f))
   const missing = FIELDS.filter((f) => !shown.includes(f))
+  const has = (f: FieldName) => e[f] !== null && !doubtful.includes(f)
+  const counts = COUNTS.filter(([f]) => has(f))
   if (e.excluded) {
     return (
       <section className="card out">
@@ -58,11 +62,20 @@ function Card({ e, n, manual, change }: { e: Exercise; n: number; manual: boolea
   }
   return (
     <section className="card" aria-label={e.name ?? `Exercise ${n}`}>
-      {e.source_text && <blockquote><span>On the sheet</span>{e.source_text}</blockquote>}
       {!editing && (
-        <dl className="read">
-          {FIELDS.filter((f) => e[f] !== null && !doubtful.includes(f)).map((f) => <div key={f}><dt>{LABEL[f]}</dt><dd>{f === 'side' ? SIDE[e.side!] : e[f]}</dd></div>)}
-        </dl>
+        <>
+          <div className="title"><h2>{has('name') ? e.name : `Exercise ${n}`}</h2>{has('side') && <span className="pill">{SIDE[e.side!]}<span className="hidden">{e.side === 'both' ? ' sides' : ' side'}</span></span>}</div>
+          {has('instruction_text') && <p>{e.instruction_text}</p>}
+          {counts.length > 0 && <dl className="counts">{counts.map(([f, unit]) => <div key={f}><dt>{unit}</dt><dd>{e[f]}</dd></div>)}</dl>}
+          {has('frequency_text') && <p className="small">How often: {e.frequency_text}</p>}
+          {has('precautions_text') && <p className="warn">{e.precautions_text}</p>}
+        </>
+      )}
+      {e.source_text && (
+        <details className="words-of-sheet" open={live || doubtful.length > 0}>
+          <summary>Exact words on your sheet</summary>
+          <blockquote>{e.source_text}</blockquote>
+        </details>
       )}
       {(editing ? shown : doubtful).map((f) => <Field key={f} e={e} f={f} manual={manual} change={change} />)}
       {!editing && missing.length > 0 && <p className="small">Not found on your sheet, so it will not be spoken: {missing.map((f) => LABEL[f].replace(' (seconds)', '').toLowerCase()).join(', ')}.</p>}

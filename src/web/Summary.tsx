@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import { Icon, type IconName } from './Icon.tsx'
 import { summarise, type Session, type SummaryRow } from '../shared/engine.ts'
 
 const OUTCOME: Record<SummaryRow['outcome'], string> = {
   completed: 'Completed', skipped: 'Skipped', stopped_pain: 'Stopped because of pain or a problem', stopped_user: 'Ended early', not_started: 'Not started', started: 'Not finished',
 }
+
+const MARK: Record<SummaryRow['outcome'], IconName> = { completed: 'check', skipped: 'skip', stopped_pain: 'stop', stopped_user: 'pause', not_started: 'wait', started: 'pause' }
 
 const ASKED = { side: 'which side to use', left: 'how many to do' }
 
@@ -53,9 +56,18 @@ export function Summary({ session, onReset }: { session: Session; onReset: () =>
       <h1>Show this to your physio</h1>
       <p className="lead">{when}, about {minutes} min</p>
       {pain && <p className="notice bad">You reported pain or a problem. Speak to your physio before you exercise again.</p>}
+      <p className="tally"><b>{rows.filter((r) => r.outcome === 'completed').length}</b> of {rows.length} exercises completed</p>
       <ol>
         {rows.map((r, i) => (
-          <li key={i} className={r.outcome}><h2>{r.name}</h2><p className="outcome">{OUTCOME[r.outcome]}</p><p>{describe(r)}</p></li>
+          <li key={i} className={r.outcome}>
+            <span className="mark"><Icon name={MARK[r.outcome]} /></span>
+            <div>
+              <h2>{r.name}</h2>
+              <p className="outcome">{OUTCOME[r.outcome]}</p>
+              {r.reps_done !== null && !!r.reps_planned && r.outcome !== 'not_started' && <div className="track" aria-hidden="true"><i style={{ width: `${Math.min(100, (100 * r.reps_done) / r.reps_planned)}%` }} /></div>}
+              <p className="small">{describe(r)}</p>
+            </div>
+          </li>
         ))}
       </ol>
       <label className="notes noprint">Your notes for the physio<textarea rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>

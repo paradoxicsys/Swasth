@@ -6,6 +6,7 @@ import type { Move } from '../shared/moves.ts'
 import type { ExtractStatus, Lang, Plan } from '../shared/types.ts'
 import { Confirm } from './Confirm.tsx'
 import { Figure } from './Figure.tsx'
+import { Icon } from './Icon.tsx'
 import type { Who } from './person.ts'
 import { Ready } from './Ready.tsx'
 import { SessionScreen } from './SessionScreen.tsx'
@@ -21,6 +22,8 @@ type Step =
 
 const SAMPLE_IMAGE = '/samples/sheet-1-knee.png'
 const HERO: Move = { id: 'knee_extension', side: 'right' }
+/** Check the sheet, set up, exercise. */
+const STEPS: Partial<Record<Step['at'], number>> = { reading: 1, confirm: 1, ready: 2 }
 const READ_LIMIT_MS = 120_000
 const MISSED_CHECKS = 5 // in a row, before a reading is given up
 
@@ -101,6 +104,7 @@ export function App() {
     <>
       <header className="bar">
         <span className="brand">Swasth</span>
+        {STEPS[step.at] && <span className="steps" role="img" aria-label={`Step ${STEPS[step.at]} of 3`}>{[1, 2, 3].map((n) => <i key={n} className={n <= STEPS[step.at]! ? 'done' : ''} />)}</span>}
         {step.at !== 'setup' && step.at !== 'session' && <button className="link" onClick={reset}>Delete and start over</button>}
       </header>
 
@@ -117,7 +121,7 @@ export function App() {
           <div className="stack">
             <button className="primary" onClick={() => { showImage(SAMPLE_IMAGE); setStep({ at: 'confirm', plan: samplePlan() }) }}>Try the sample sheet</button>
             <label className={`button ${sarvam ? '' : 'off'}`}>
-              Use my own sheet
+              <Icon name="camera" />Use my own sheet
               <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={!sarvam}
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f) }} />
             </label>
@@ -130,10 +134,10 @@ export function App() {
           <p className="small">The sample is a made-up knee sheet, already typed in.</p>
 
           <section className="terms">
-            <p>This app repeats a sheet you already have. It does not give medical advice or check your form.</p>
-            <p>Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.</p>
-            <p>If you turn on the microphone, your voice is sent to Sarvam to recognise commands. This app keeps no copy of your sheet, voice or session after you close it. Cover names and phone numbers before you take a photo.</p>
-            <p>The camera is optional and works like a mirror. The picture stays on your phone and is never recorded, sent or checked.</p>
+            <p><Icon name="shield" /><span>This app repeats a sheet you already have. It does not give medical advice or check your form.</span></p>
+            <p><Icon name="sheet" /><span>Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.</span></p>
+            <p><Icon name="mic" /><span>If you turn on the microphone, your voice is sent to Sarvam to recognise commands. This app keeps no copy of your sheet, voice or session after you close it. Cover names and phone numbers before you take a photo.</span></p>
+            <p><Icon name="camera" /><span>The camera is optional and works like a mirror. The picture stays on your phone and is never recorded, sent or checked.</span></p>
           </section>
         </main>
       )}
