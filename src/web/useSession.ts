@@ -74,10 +74,11 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
         const intent = out.word ? settleWord(c.intent, !!out.safetyOnly) : c.intent
         if (safety || live.current.seq === askedAt) command(intent, 'model')
       })
-      .catch(() => {
-        note('Prism unavailable')
+      .catch((e: unknown) => {
         if (out.word && live.current.seq === askedAt) command(out.word, 'voice')
+        throw e
       })
+      .catch(() => note('Prism unavailable'))
   }, [command, dispatch, sarvam])
 
   const level = useCallback((loud: number) => {
