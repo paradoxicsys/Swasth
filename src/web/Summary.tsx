@@ -5,6 +5,8 @@ const OUTCOME: Record<SummaryRow['outcome'], string> = {
   completed: 'Completed', skipped: 'Skipped', stopped_pain: 'Stopped because of pain or a problem', stopped_user: 'Ended early', not_started: 'Not started', started: 'Not finished',
 }
 
+const ASKED = { side: 'which side to use', left: 'how many to do' }
+
 export function describe(r: SummaryRow): string {
   const bits: string[] = []
   if (r.outcome !== 'not_started') {
@@ -13,6 +15,7 @@ export function describe(r: SummaryRow): string {
     else if (r.self_reported) bits.push('As told by the patient')
   }
   if (r.pain_at) bits.push(`Reported during set ${r.pain_at.set}, repetition ${r.pain_at.rep}${r.pain_at.severe ? '. Patient reported a serious symptom' : ''}`)
+  for (const q of r.unanswered) bits.push(q ? `Asked ${ASKED[q]}, which the sheet does not say` : 'Asked a question the app could not answer')
   return bits.join('. ')
 }
 

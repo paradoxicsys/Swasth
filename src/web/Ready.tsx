@@ -9,8 +9,8 @@ export const LANGS: { id: Lang; name: string; note?: string }[] = [
   { id: 'hi-IN', name: 'हिन्दी' }, { id: 'en-IN', name: 'English' }, { id: 'kn-IN', name: 'ಕನ್ನಡ', note: 'trial' },
 ]
 const WORDS: Record<Lang, [string, string][]> = {
-  'hi-IN': [['शुरू', 'start'], ['रुको', 'pause'], ['फिर से', 'repeat'], ['हो गया', 'done'], ['अगला', 'next'], ['दर्द हो रहा है', 'stop for pain'], ['बंद करो', 'end']],
-  'en-IN': [['start', ''], ['stop', 'pause'], ['repeat', ''], ['done', ''], ['next', ''], ['it hurts', 'stop for pain'], ['end session', '']],
+  'hi-IN': [['शुरू', 'start'], ['रुको', 'pause'], ['फिर से', 'repeat'], ['हो गया', 'done'], ['अगला', 'next'], ['कौन सा पैर?', 'which side'], ['कितने बचे?', 'how many left'], ['दर्द हो रहा है', 'stop for pain'], ['बंद करो', 'end']],
+  'en-IN': [['start', ''], ['stop', 'pause'], ['repeat', ''], ['done', ''], ['next', ''], ['which side?', ''], ['how many left?', ''], ['it hurts', 'stop for pain'], ['end session', '']],
   'kn-IN': [['ಶುರು', 'start'], ['ನಿಲ್ಲಿಸಿ', 'pause'], ['ಮತ್ತೆ ಹೇಳಿ', 'repeat'], ['ಆಯ್ತು', 'done'], ['ಮುಂದೆ', 'next'], ['ನೋವು', 'stop for pain'], ['ಮುಗಿಸಿ', 'end']],
 }
 

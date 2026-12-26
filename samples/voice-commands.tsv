@@ -95,9 +95,9 @@ done	en	completed	team
 finished this one	en	completed	team
 mugitu	kn-Latn	completed	team
 kitne baar karna hai	hi-Latn	needs_model	team
-kaunsa pair	hi-Latn	needs_model	team
+kaunsa pair	hi-Latn	question	team
 how many repetitions	en	needs_model	team
-which leg	en	needs_model	team
+which leg	en	question	team
 eshtu sala madbeku	kn-Latn	needs_model	team
 rukiye please	hi	pause	built_with_keywords
 रुको रुको	hi	pause	built_with_keywords

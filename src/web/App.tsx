@@ -29,7 +29,12 @@ export function App() {
   useEffect(() => {
     fetch('/api/health').then((r) => r.json()).then((h: { sarvam: boolean }) => setSarvam(h.sarvam), () => setSarvam(false))
   }, [])
-  useEffect(() => { window.scrollTo(0, 0) }, [step.at])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    // Tells a screen reader that the screen has changed.
+    const h = document.querySelector<HTMLElement>('main h1')
+    if (h && step.at !== 'setup') { h.tabIndex = -1; h.focus({ preventScroll: true }) }
+  }, [step.at])
 
   const showImage = (url: string | null) => setImage((old) => {
     if (old?.startsWith('blob:')) URL.revokeObjectURL(old)
@@ -79,7 +84,7 @@ export function App() {
     <>
       <header className="bar">
         <span className="brand">Ghar Ka Physio</span>
-        {step.at !== 'setup' && <button className="link" onClick={reset}>Delete and start over</button>}
+        {step.at !== 'setup' && step.at !== 'session' && <button className="link" onClick={reset}>Delete and start over</button>}
       </header>
 
       {step.at === 'setup' && (
@@ -135,7 +140,7 @@ export function App() {
           onStart={(plan, mic) => setStep({ at: 'session', plan, mic })} />
       )}
       {step.at === 'session' && (
-        <SessionScreen plan={step.plan} lang={lang} sarvam={sarvam} withMic={step.mic} onDone={(session) => setStep({ at: 'summary', session, lang })} />
+        <SessionScreen plan={step.plan} lang={lang} sarvam={sarvam} withMic={step.mic} onDone={(session) => setStep({ at: 'summary', session, lang })} onBack={() => setStep({ at: 'ready', plan: step.plan })} />
       )}
       {step.at === 'summary' && <Summary session={step.session} onReset={reset} />}
     </>

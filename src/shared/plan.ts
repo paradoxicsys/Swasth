@@ -56,6 +56,8 @@ const SIDE_WORDS: Record<Side, RegExp> = {
   both: /\b(both|each|bilateral|b l|dono|donon|alternate)\b|दोनों|ಎರಡೂ/u,
 }
 
+export const sideIsTraceable = (side: Side, source: string) => SIDE_WORDS[side].test(normalise(source))
+
 export function textIsTraceable(value: string, source: string): boolean {
   const have = new Set(normalise(source).split(' '))
   const words = normalise(value).split(' ').filter(Boolean)
@@ -97,7 +99,7 @@ export function buildExercise(raw: unknown, id: string, confidences: Confidences
       if (!numberIsTraceable(f as NumberField, value, source)) reason = 'The sheet’s words do not clearly give this number'
       else if (DOUBT[f as NumberField].test(source) || new RegExp(`(^|\\D)${value}\\s*\\?`).test(source)) reason = 'The sheet has a question mark here'
     } else if (f === 'side') {
-      if (!SIDE_WORDS[value as Side].test(normalise(source))) reason = 'The side was not found in the sheet’s words'
+      if (!sideIsTraceable(value as Side, source)) reason = 'The side was not found in the sheet’s words'
     } else if (!textIsTraceable(value, source)) reason = 'This wording differs from the sheet'
     if (!reason && confidence === null) reason = 'The reader gave no confidence for this'
     if (!reason && confidence !== null && confidence < CONFIDENCE_FLOOR) reason = 'Hard to read on the sheet'

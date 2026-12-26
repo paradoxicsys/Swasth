@@ -112,8 +112,27 @@ export class Mic {
   private ws: WebSocket | null = null
   private retries = 0
   private stopped = false
+  private ready = false
+  private retry: ReturnType<typeof setTimeout> | undefined
 
   constructor(private lang: Lang, private onMessage: (m: SttMessage) => void, private onStatus: (s: MicStatus) => void) {}
+
+  /** Says "listening" only when sound is really reaching the server. */
+  private report() {
+    if (this.stopped) return
+    const track = this.stream?.getAudioTracks()[0]
+    if (!track || track.readyState === 'ended' || track.muted || this.ctx?.state !== 'running') return this.onStatus('lost')
+    this.onStatus(this.ready ? 'listening' : this.retries > 4 ? 'lost' : 'starting')
+  }
+
+  /** After a lock, a phone call or a lost connection: pick the microphone up again if the phone allows it. */
+  async wake() {
+    if (this.stopped || !this.stream) return
+    if (this.ctx && this.ctx.state !== 'running') await this.ctx.resume().catch(() => {})
+    if (this.stopped) return
+    if (!this.ws || this.ws.readyState >= WebSocket.CLOSING) { clearTimeout(this.retry); this.retries = 0; this.connect() }
+    this.report()
+  }
 
   /** Call from a tap, so the browser allows the microphone and audio. */
   async start() {
@@ -131,7 +150,8 @@ export class Mic {
       }
       ctx.createMediaStreamSource(this.stream).connect(node)
       // A phone call or another app can take the microphone away.
-      this.stream.getAudioTracks()[0]!.onended = () => { if (!this.stopped) this.onStatus('lost') }
+      const track = this.stream.getAudioTracks()[0]!
+      track.onended = track.onmute = track.onunmute = ctx.onstatechange = () => this.report()
     } catch {
       this.stop()
       return this.onStatus('denied')
@@ -145,19 +165,20 @@ export class Mic {
     ws.binaryType = 'arraybuffer'
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data as string) as SttMessage
-      if (m.type === 'ready') { this.retries = 0; this.onStatus('listening') }
+      if (m.type === 'ready') { this.retries = 0; this.ready = true; this.report() }
       this.onMessage(m)
     }
     ws.onclose = () => {
-      if (this.stopped) return
-      if (this.retries >= 4) return this.onStatus('lost')
-      this.onStatus('starting')
-      setTimeout(() => this.connect(), 500 * 2 ** this.retries++)
+      if (this.stopped || ws !== this.ws) return
+      this.ready = false
+      if (this.retries++ < 4) this.retry = setTimeout(() => this.connect(), 250 * 2 ** this.retries)
+      this.report()
     }
   }
 
   stop() {
     this.stopped = true
+    clearTimeout(this.retry)
     this.ws?.close()
     this.stream?.getTracks().forEach((t) => t.stop())
     if (this.ctx && this.ctx.state !== 'closed') void this.ctx.close()
