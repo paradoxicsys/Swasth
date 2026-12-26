@@ -11,13 +11,13 @@ Swasth — your physio's sheet, spoken in your language
 Swasth turns a paper physiotherapy sheet into a confirmed, hands-free spoken exercise session in Hindi/Hinglish or English, with voice interruption, pain-stop logging, and a summary for the physiotherapist.
 
 ### Problem
-Home physiotherapy depends on patients following a paper sheet without supervision. Reading instructions, remembering sequence and dosage, counting repetitions, and exercising simultaneously is difficult, especially for older patients or people with pain and limited mobility. Existing digital programmes usually begin after a clinic has digitised the plan; many patients still leave with paper.
+Home physiotherapy depends on patients following a paper sheet without supervision. Reading instructions, remembering sequence and dosage, counting repetitions, and exercising simultaneously is difficult, especially for older patients or people with pain and limited mobility. Existing digital programmes usually begin after a clinic has digitised the plan; many patients still leave with paper. In a study of 92 stroke survivors in India, only 28% did more than 70% of the home exercise they were prescribed ([Mahmood et al., 2020](https://doi.org/10.1002/pri.1827)).
 
 ### Solution
 The patient photographs the sheet. Sarvam Document AI extracts the exercises, the patient confirms or edits every uncertain field, and a deterministic session engine guides the confirmed plan aloud. The patient can pause, repeat, skip, or report pain by voice without touching the phone. A pain report ends the guidance and records where it happened. At the end, the patient receives a summary to show the physiotherapist.
 
 ### Why Sarvam
-- Document AI reads the sheet. Say "handwritten" only if `npm run compare` supports it.
+- Document AI reads the sheet, and each detail keeps the words it came from.
 - Saaras v4 realtime hears interruptions and commands.
 - Sarvam Prism classifies ambiguous intent and safety signals with probabilities.
 - Bulbul v4 Flash speaks calm, clear guidance.
@@ -29,20 +29,45 @@ Swasth does not diagnose, prescribe, generate exercises, assess form, or decide 
 ### What we built
 Mobile-first installable PWA with sheet upload, editable confirmation cards, Hindi/Hinglish and English voice guidance, hands-free controls, deterministic session pacing, pain-stop logging, and a printable session summary. Add Kannada here only if tested end to end.
 
-### Evidence to fill after testing
-- Extraction field accuracy: `[ ]`
-- Pain/stop command recall: `[ ]`
-- Median voice-command response time: `[ ]`
+### Evidence
+Measured on the live site on 26 and 27 Dec. Details are in EVALUATION.md.
+- Sheet reading: on six made-up sheets it found 16 of 18 exercises, and every number and side was correct for those 16.
+- Computer voice, 58 phrases: severe symptoms stopped it 16 of 16 times, pain 21 of 22, stop 12 of 20. Test again after the "stop" fix, with new phrases.
+- Computer voice: guidance halted a median of 0.7 s after the phrase ended.
+
+Still to fill:
+- Pain and stop recall, real people on a phone: `[ ]`
+- Median voice-command response time on a phone: `[ ]`
 - First-time users completing the sample session: `[ ]`
 - Devices tested: `[ ]`
+
+### Do not write
+- "Handwritten sheets". No sheet written with a pen has been tested, and handwriting-style ones lost an exercise.
+- Kannada, or any language not ticked in EVALUATION.md.
+- The voice numbers without the words "computer voice".
+
+### Form fields
+| Field | Value |
+| --- | --- |
+| Repo | https://github.com/paradoxicsys/Swasth |
+| Live link | https://swasth.xabyzx6pmnkem.ap-south-1.cs.amazonlightsail.com/ |
+| Demo video | `[ ]` |
+| Sarvam products | Sarvam 105B, Sarvam Prism, Saaras, Bulbul, Document AI |
+| Team name and members | `[ ]` |
+
+### Screenshots to take from the final design
+1. The sheet beside what was read, with one highlighted detail
+2. A counted hold
+3. The pain stop
+4. The summary for the physio
 
 ## Judge Q&A
 
 **How is this different from Physitrack or similar apps?**  
 Those products generally start with a clinic-created digital programme. Swasth starts from the paper sheet already in the patient's hand and makes it usable hands-free in Hindi/Hinglish and English.
 
-**What if the handwriting is wrong?**  
-Extraction is source-linked and confidence-scored. Uncertain or missing fields are highlighted and must be confirmed or edited. The session cannot start from an unconfirmed plan.
+**What if it reads the sheet wrong?**  
+Each detail is shown with the words it came from. Uncertain details are highlighted, and the session cannot start until the user confirms the plan. In our tests it sometimes left out a whole exercise on handwriting-style sheets, so the user compares the plan with the paper and can add what is missing.
 
 **What if the patient reports pain?**  
 Guidance stops immediately, the event is logged, and the app does not tell the patient to continue or judge whether the pain is normal.
