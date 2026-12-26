@@ -1,4 +1,4 @@
-# Ghar Ka Physio
+# Swasth
 
 Your physio's sheet, spoken in your language.
 
@@ -22,6 +22,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `npm run check` | Type check |
 | `npm run smoke` | Calls all five Sarvam services for real |
 | `npm run compare` | Scores Extract against Parse + 105B on the sample sheets |
+| `npm run heldout` | Checks collected phrases for repeats before the spoken test |
 
 ## How it fits together
 
@@ -31,13 +32,14 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `src/shared/engine.ts` | The session state machine. Decides everything that happens |
 | `src/shared/safety.ts` | Pain and stop words, echo handling, Prism thresholds |
 | `src/shared/plan.ts` | Checks extracted fields against the sheet's own words |
+| `src/shared/numbers.ts` | Works out which field each number on the sheet belongs to |
 | `src/shared/lines.ts` | Every sentence the app can speak |
 | `src/server/sarvam.ts` | The only file that knows Sarvam's URLs and models |
 | `src/web/` | Screens, microphone and playback |
 
 ## Safety rules in code
 
-- A number that is not in the sheet's own words is flagged, even if the model was sure.
+- A number is flagged unless the sheet's own words give it for that field, even if the model was sure. "5 second roke, 10 baar" cannot become 5 repetitions.
 - Missing details stay empty. With no hold, count or rest on the sheet, the user sets the pace and says "done".
 - A session cannot be created from an unconfirmed plan.
 - Pain and stop words act on partial transcripts, with no model involved.
@@ -66,7 +68,7 @@ There are no accounts, database, or request logs. The plan and session live in t
 
 ## Sample sheets
 
-All are made up. Never add a real patient's sheet. `sheet-1` to `sheet-3` and `sheet-a` to `sheet-c` each have an answer key. `sheet-1-knee` is the built-in demo. Sheets A and C put frequency and warnings at the bottom for the whole sheet, and B has crossed-out words and a "reps?" that must be highlighted.
+All are made up. Never add a real patient's sheet. `sheet-1` to `sheet-3` and `sheet-a` to `sheet-c` each have an answer key. `sheet-1-knee` is the built-in demo. Sheets A and C put frequency and warnings at the bottom for the whole sheet, and B has crossed-out words and a "reps?" that must be highlighted. Sheet 3 has a hold with its 5 crossed out ("5 ?? sec"), which must be highlighted too. `test/samples.test.ts` checks each key against the sheet's wording.
 
 ## Deploy
 

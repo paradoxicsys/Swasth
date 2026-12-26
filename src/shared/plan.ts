@@ -1,6 +1,8 @@
 import { z } from 'zod'
+import { foldScript, numberIsTraceable } from './numbers.ts'
 import { FIELDS, NUMBER_FIELDS, type Exercise, type ExerciseValues, type FieldMeta, type FieldName, type NumberField, type Plan, type Side } from './types.ts'
 
+export { numberIsTraceable }
 export const CONFIDENCE_FLOOR = 0.8
 
 /** Limits only catch misreads and typos. They are not clinical advice. */
@@ -33,39 +35,10 @@ export const rawPlanSchema = z.object({ exercises: z.array(z.unknown()).max(40) 
 
 /** Hindi and Kannada digits to ASCII, lower case, punctuation to spaces. */
 export function normalise(s: string): string {
-  return s
-    .normalize('NFC')
-    .replace(/\u093c/g, '') // nukta, and chandrabindu below: spelled both ways in real transcripts
-    .replace(/\u0901/g, '\u0902')
-    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966))
-    .replace(/[೦-೯]/g, (d) => String(d.charCodeAt(0) - 0x0ce6))
+  return foldScript(s)
     .toLowerCase()
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
     .trim()
-}
-
-const NUMBER_WORDS: Record<number, string[]> = {
-  1: ['one', 'once', 'ek', 'एक'], 2: ['two', 'twice', 'do', 'दो'], 3: ['three', 'thrice', 'teen', 'तीन'],
-  4: ['four', 'char', 'चार'], 5: ['five', 'paanch', 'पांच', 'पाँच'], 6: ['six', 'chhe', 'छह'],
-  8: ['eight', 'aath', 'आठ'], 10: ['ten', 'das', 'दस'], 12: ['twelve', 'barah', 'बारह'],
-  15: ['fifteen', 'pandrah', 'पंद्रह'], 20: ['twenty', 'bees', 'बीस'], 30: ['thirty', 'tees', 'तीस'],
-}
-
-const UNITS: Record<NumberField, RegExp> = {
-  repetitions: /\b(reps?|repetitions?|times|baar|bar|x)\b|बार|ಬಾರಿ|\dx/u,
-  duration_seconds: /\b(s|secs?|seconds?|mins?|minutes?)\b|सेक|मिनट|\d(s|sec|min)/u,
-  hold_seconds: /\b(holds?|holding|secs?|seconds?|roke\w*)\b|रोक|होल्ड|\d(s|sec)/u,
-  sets: /\b(sets?|x)\b|सेट|ಸೆಟ್|\dx/u,
-  rest_seconds: /\b(rest|gap|relax|break|aaram|aram)\b|आराम|विश्राम/u,
-}
-
-/** Is this number, with a unit that fits the field, really in the sheet's own words? */
-export function numberIsTraceable(field: NumberField, value: number, source: string): boolean {
-  const s = normalise(source)
-  const seen = new Set((s.match(/\d+/g) ?? []).map(Number))
-  const written = (n: number) => seen.has(n) || (NUMBER_WORDS[n] ?? []).some((w) => s.split(' ').includes(w))
-  const minutes = /\b(mins?|minutes?)\b|मिनट|\dmin/u.test(s) && value % 60 === 0 && written(value / 60)
-  return (written(value) || minutes) && UNITS[field].test(s)
 }
 
 /** "reps?" or "hold ?? sec": the sheet itself is unsure, so an empty value still needs the user's eye. */
@@ -123,7 +96,7 @@ export function buildExercise(raw: unknown, id: string, confidences: Confidences
     }
     if (!source) reason = 'No matching words found on the sheet'
     else if (typeof value === 'number') {
-      if (!numberIsTraceable(f as NumberField, value, source)) reason = 'This number was not found in the sheet’s words'
+      if (!numberIsTraceable(f as NumberField, value, source)) reason = 'The sheet’s words do not clearly give this number'
       else if (DOUBT[f as NumberField].test(source) || new RegExp(`(^|\\D)${value}\\s*\\?`).test(source)) reason = 'The sheet has a question mark here'
     } else if (f === 'side') {
       if (!sideIsTraceable(value as Side, source)) reason = 'The side was not found in the sheet’s words'

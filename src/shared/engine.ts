@@ -39,6 +39,8 @@ export interface Progress {
   partial_reps: number
   /** The user told us they finished; the app did not count it. */
   self_reported: boolean
+  /** What was done before the user came back to this exercise. */
+  earlier?: Progress
 }
 
 export interface LogEntry {
@@ -85,6 +87,14 @@ export const MOVE_MS = 3000
 
 const freshProgress = (): Progress => ({ outcome: 'not_started', sets_done: 0, partial_reps: 0, self_reported: false })
 
+/** Going back to hear an exercise again must not erase what was already done. */
+function furthest(p: Progress): Progress {
+  const { earlier, ...now } = p
+  if (!earlier) return now
+  const further = earlier.sets_done > now.sets_done || (earlier.sets_done === now.sets_done && earlier.partial_reps > now.partial_reps)
+  return further ? earlier : now
+}
+
 export function createSession(plan: Plan): Session {
   if (plan.confirmed_at === null) throw new Error('The plan must be confirmed before a session can start.')
   const exercises = plan.exercises.filter((e) => !e.excluded)
@@ -120,7 +130,8 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       return say(log({ ...x, phase: 'completed', remaining_ms: null }, 'done', 'app'), { kind: 'finished' })
     }
     let n: Session = { ...x, index: Math.max(0, index), set: 1, rep: 1 }
-    n = patch(n, freshProgress())
+    const before = n.progress[current(n).id]!
+    n = patch(n, { ...freshProgress(), ...(before.outcome !== 'not_started' && { earlier: furthest(before) }) })
     return instruct(log(n, 'exercise', 'app'))
   }
 
@@ -287,10 +298,11 @@ export interface SummaryRow {
 
 export function summarise(s: Session): SummaryRow[] {
   return s.exercises.map((e) => {
-    const p = s.progress[e.id]!
+    const latest = s.progress[e.id]!
+    const p = furthest(latest)
     const pain = s.log.findLast((l) => l.exercise_id === e.id && (l.type === 'pain' || l.type === 'severe'))
     return {
-      name: e.name ?? '', outcome: p.outcome, sets_done: p.sets_done, sets_planned: e.sets,
+      name: e.name ?? '', outcome: latest.outcome === 'stopped_pain' ? 'stopped_pain' : p.outcome, sets_done: p.sets_done, sets_planned: e.sets,
       reps_done: e.repetitions ? p.sets_done * e.repetitions + p.partial_reps : null,
       reps_planned: e.repetitions ? e.repetitions * (e.sets ?? 1) : null,
       self_reported: p.self_reported,
