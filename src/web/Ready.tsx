@@ -14,6 +14,9 @@ const WORDS: Record<Lang, [string, string][]> = {
   'kn-IN': [['ಶುರು', 'start'], ['ನಿಲ್ಲಿಸಿ', 'pause'], ['ಮತ್ತೆ ಹೇಳಿ', 'repeat'], ['ಆಯ್ತು', 'done'], ['ಮುಂದೆ', 'next'], ['ನೋವು', 'stop for pain'], ['ಮುಗಿಸಿ', 'end']],
 }
 
+/** After this the sheet's own words are used, so a stuck service cannot block the session. */
+const WORDING_LIMIT_MS = 25_000
+
 export function Ready({ plan: confirmed, lang, setLang, sarvam, onBack, onStart }: {
   plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean) => void
 }) {
@@ -26,6 +29,7 @@ export function Ready({ plan: confirmed, lang, setLang, sarvam, onBack, onStart 
     const need = plan.exercises.filter((e) => !e.excluded && e.instruction_text && e.spoken[lang] === undefined)
     if (!need.length || !sarvam) return setWording('idle')
     const abort = new AbortController()
+    const limit = setTimeout(() => abort.abort('slow'), WORDING_LIMIT_MS)
     setWording('loading')
     fetch('/api/wording', {
       method: 'POST', headers: { 'content-type': 'application/json' }, signal: abort.signal,
@@ -36,8 +40,8 @@ export function Ready({ plan: confirmed, lang, setLang, sarvam, onBack, onStart 
       const byId = new Map(need.map((e, i) => [e.id, texts[i]]))
       setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (byId.get(e.id) ? { ...e, spoken: { ...e.spoken, [lang]: byId.get(e.id)! } } : e)) }))
       setWording(texts.some((t) => !t) ? 'failed' : 'idle')
-    }).catch(() => { if (!abort.signal.aborted) setWording('failed') })
-    return () => abort.abort()
+    }).catch(() => { if (!abort.signal.aborted || abort.signal.reason === 'slow') setWording('failed') }).finally(() => clearTimeout(limit))
+    return () => { clearTimeout(limit); abort.abort() }
     // Runs once per language: later edits belong to the user.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lang, sarvam])
