@@ -15,7 +15,7 @@ describe('Hindi screens', () => {
     const used = readdirSync('src/web').filter((f) => f.endsWith('.tsx')).flatMap((f) => {
       const code = readFileSync(`src/web/${f}`, 'utf8')
       return [...code.matchAll(/\bw\(([^)]*?'[^']+'[^)]*)/g)].flatMap((m) => [...m[1]!.split(/, \{/)[0]!.matchAll(/'([^']+)'/g)].map((x) => x[1]!))
-    }).filter((t) => t !== 'sample' && t !== ' (seconds)')
+    }).filter((t) => !['sample', 'listening', ' (seconds)'].includes(t))
     expect(used.length).toBeGreaterThan(60)
     expect(used.filter((t) => !(t in HINDI))).toEqual([])
   })

@@ -13,7 +13,7 @@ type Copy = {
   sets: (n: number) => string
   rest: (n: number) => string
   whenReady: string
-  fixed: Record<'hold' | 'release' | 'timed_start' | 'open_start' | 'rest_open' | 'paused' | 'ask_pain' | 'cannot_answer' | 'not_on_sheet' | 'pain' | 'severe' | 'finished' | 'ended', string>
+  fixed: Record<'hold' | 'release' | 'timed_start' | 'open_start' | 'rest_open' | 'paused' | 'ask_pain' | 'cannot_answer' | 'not_on_sheet' | 'pain' | 'severe' | 'finished' | 'ended' | 'practice', string>
   doReps: (n: number) => string
   sideAnswer: Record<Side, string>
   left: Record<'reps' | 'seconds' | 'sheet_reps', (n: number) => string>
@@ -45,6 +45,7 @@ const COPY: Record<Lang, Copy> = {
       severe: 'We have stopped. Please get urgent medical help now. Call 112, or ask someone near you to call.',
       finished: 'That was the last exercise on your sheet. Here is your summary.',
       ended: 'The session has ended. Here is your summary.',
+      practice: 'Let us try it once. Say the word on the screen.',
     },
   },
   'hi-IN': {
@@ -68,6 +69,7 @@ const COPY: Record<Lang, Copy> = {
       severe: 'हमने एक्सरसाइज़ रोक दी है। अभी तुरंत डॉक्टरी मदद लीजिए। 112 पर कॉल कीजिए, या पास में किसी से कॉल करने को कहिए।',
       finished: 'आपकी शीट की आख़िरी एक्सरसाइज़ पूरी हुई। यह रहा आपका सारांश।',
       ended: 'सेशन समाप्त हुआ। यह रहा आपका सारांश।',
+      practice: 'पहले एक बार आज़माते हैं। स्क्रीन पर लिखा शब्द बोलिए।',
     },
   },
   'kn-IN': {
@@ -91,6 +93,7 @@ const COPY: Record<Lang, Copy> = {
       severe: 'ವ್ಯಾಯಾಮವನ್ನು ನಿಲ್ಲಿಸಿದ್ದೇವೆ. ಈಗಲೇ ತುರ್ತು ವೈದ್ಯಕೀಯ ಸಹಾಯ ಪಡೆಯಿರಿ. 112 ಗೆ ಕರೆ ಮಾಡಿ, ಅಥವಾ ಹತ್ತಿರದವರಿಗೆ ಕರೆ ಮಾಡಲು ಹೇಳಿ.',
       finished: 'ನಿಮ್ಮ ಹಾಳೆಯ ಕೊನೆಯ ವ್ಯಾಯಾಮ ಆಯಿತು. ನಿಮ್ಮ ಸಾರಾಂಶ ಇಲ್ಲಿದೆ.',
       ended: 'ಸೆಷನ್ ಕೊನೆಗೊಂಡಿದೆ. ನಿಮ್ಮ ಸಾರಾಂಶ ಇಲ್ಲಿದೆ.',
+      practice: 'ಮೊದಲು ಒಮ್ಮೆ ಪ್ರಯತ್ನಿಸೋಣ. ಪರದೆಯ ಮೇಲಿರುವ ಪದವನ್ನು ಹೇಳಿ.',
     },
   },
 }
@@ -134,4 +137,7 @@ export function promptsFor(e: Exercise, lang: Lang): string[] {
   if (e.rest_seconds) lines.push({ kind: 'rest_timed' })
   return lines.map((l) => render(l, e, lang))
 }
+export const practicePrompt = (lang: Lang) => COPY[lang].fixed.practice
+/** The word to try, exactly as the user would say it to pause. */
+export const PRACTICE_WORD: Record<Lang, string> = { 'hi-IN': 'रुको', 'en-IN': 'Stop', 'kn-IN': 'ನಿಲ್ಲಿಸಿ' }
 export const urgentPrompts = (lang: Lang) => Object.values(COPY[lang].fixed)

@@ -308,6 +308,14 @@ h1:focus, .phase:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .printonly { display: none; }
 .written { white-space: pre-wrap; overflow-wrap: anywhere; }
+.try .where { font-size: 1.05rem; color: var(--quiet); }
+.word { display: flex; align-items: center; gap: .5rem; font-size: 3.1rem; line-height: 1.25; font-weight: 700; color: var(--brand); }
+.word .icon { width: 2.4rem; height: 2.4rem; padding: .3rem; border-radius: 50%; background: var(--signal); }
+.spokennote { margin: -.4rem 0 1rem; }
+.spokennote > button { width: 100%; }
+.hearing { display: flex; align-items: center; gap: .9rem; background: var(--paper); border-radius: 1.4rem; padding: .8rem; margin-bottom: .6rem; }
+.hearing p { margin: 0; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.notice a { color: inherit; font-weight: 700; }
 @media print {
   .printonly { display: block; }
   .notice.bad { border: 1px solid var(--stop-dark); }

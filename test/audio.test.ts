@@ -29,9 +29,11 @@ class FakeSocket {
   send() {}
   close() { this.readyState = 3 }
 }
-const nap = (ms = 15) => new Promise((r) => setTimeout(r, ms))
+/** A controlled clock, so a busy computer cannot change the order of events. */
+const nap = (ms = 15) => vi.advanceTimersByTimeAsync(ms)
 
 beforeEach(() => {
+  vi.useFakeTimers()
   FakeAudio.delay = 0
   FakeSocket.all = []
   vi.stubGlobal('Audio', FakeAudio)
@@ -40,7 +42,7 @@ beforeEach(() => {
   vi.stubGlobal('location', { protocol: 'https:', host: 'test' })
   vi.stubGlobal('fetch', async () => new Response('x'))
 })
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
 const setup = () => {
   const sp = new Speaker('hi-IN', true)

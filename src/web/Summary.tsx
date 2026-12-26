@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Icon, type IconName } from './Icon.tsx'
 import type { Lang } from '../shared/types.ts'
+import { matchKeyword } from '../shared/safety.ts'
+import { SpokenNote } from './SpokenNote.tsx'
 import { inHindi, words, type Words } from './words.ts'
 import { summarise, type Session, type SummaryRow } from '../shared/engine.ts'
 
@@ -27,7 +29,7 @@ export function describe(r: SummaryRow, w: Words): string {
   return bits.join(w('. '))
 }
 
-export function Summary({ session, lang, onReset }: { session: Session; lang: Lang; onReset: () => void }) {
+export function Summary({ session, lang, sarvam, onReset }: { session: Session; lang: Lang; sarvam: boolean; onReset: () => void }) {
   const w = words(lang)
   const [notes, setNotes] = useState('')
   const [sendFailed, setSendFailed] = useState(false)
@@ -78,6 +80,9 @@ export function Summary({ session, lang, onReset }: { session: Session; lang: La
         ))}
       </ol>
       <label className="notes noprint">{w('Your notes for the physio')}<textarea rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+      {sarvam && <SpokenNote key={lang} lang={lang} w={w} onText={(t) => setNotes((n) => [n.trim(), t].filter(Boolean).join(' ').slice(0, 1000))} />}
+      {sarvam && notes && <p className="small noprint">{w('Check these words before you show or send them.')}</p>}
+      {matchKeyword(notes)?.intent === 'severe_symptom' && <p className="notice bad" role="alert">{w('If you feel this now, get medical help at once.')} <a href="tel:112">{w('Call 112')}</a></p>}
       {/* A text box prints only the lines that fit in it. */}
       <div className="printonly"><b>{w('Patient’s notes')}</b><p className="written">{notes.trim() || w('none')}</p></div>
       <p className="small">{w('A record of what the app guided and what you reported. It is not a medical assessment.')}<span className="noprint"> {w('It disappears when you close this page.')}</span></p>
