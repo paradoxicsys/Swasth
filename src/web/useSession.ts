@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createSession, current, reduce, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
+import { BargeIn } from '../shared/bargein.ts'
 import { promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter } from '../shared/router.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
@@ -19,6 +20,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
   const speaker = useRef<Speaker | null>(null)
   const micRef = useRef<Mic | null>(null)
   const router = useRef(new VoiceRouter())
+  const bargeIn = useRef(new BargeIn())
   const utteranceFrom = useRef<number | null>(null)
 
   const dispatch = useCallback((ev: SessionEvent) => {
@@ -67,6 +69,13 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
       .catch(() => note('Prism unavailable'))
   }, [command, dispatch, sarvam])
 
+  const level = useCallback((loud: number) => {
+    const sp = speaker.current
+    const act = bargeIn.current.frame(loud, sp?.clipText ?? null)
+    if (act === 'hold') sp?.hold()
+    if (act === 'release') sp?.release()
+  }, [])
+
   /** Must run inside a tap. */
   const start = useCallback((withMic: boolean) => {
     const sp = (speaker.current = new Speaker(lang, sarvam))
@@ -74,11 +83,11 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
     sp.unlock()
     void sp.prepare(urgentPrompts(lang))
     if (withMic) {
-      micRef.current = new Mic(lang, hear, setMic)
+      micRef.current = new Mic(lang, hear, setMic, level)
       void micRef.current.start()
     }
     dispatch({ type: 'START' })
-  }, [dispatch, hear, lang, sarvam])
+  }, [dispatch, hear, lang, level, sarvam])
 
   useEffect(() => {
     let last = performance.now()

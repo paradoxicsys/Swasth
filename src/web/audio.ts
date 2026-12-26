@@ -1,3 +1,4 @@
+import { loudness } from '../shared/bargein.ts'
 import type { Lang, SttMessage } from '../shared/types.ts'
 
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='
@@ -7,6 +8,7 @@ export class Speaker {
   private el = new Audio()
   private clips = new Map<string, Promise<string>>()
   private cut: (() => void) | null = null
+  private heldAt = 0
   /** The words being spoken right now, used to recognise our own echo. */
   text: string | null = null
   onFallback: (() => void) | null = null
@@ -47,12 +49,13 @@ export class Speaker {
     let live = true
     const cut = new Promise<false>((res) => { this.cut = () => { live = false; res(false) } })
     const play = async (): Promise<true> => {
+      this.el.onended = null
       if (this.useSarvam) {
         try {
           const url = await this.clip(text)
           if (live) await this.playClip(url, text)
           return true
-        } catch { if (live) this.onFallback?.() }
+        } catch { this.el.onended = null; if (live) this.onFallback?.() }
       }
       if (live) await this.browserVoice(text)
       return true
@@ -88,6 +91,20 @@ export class Speaker {
     })
   }
 
+  /** The clip that is sounding now. The phone's own backup voice cannot be paused reliably, so it does not count. */
+  get clipText(): string | null { return this.text !== null && this.el.onended ? this.text : null }
+  /** Go quiet for a moment, then carry on from just before that point. */
+  hold() {
+    this.heldAt = this.el.currentTime
+    this.el.pause()
+  }
+  release() {
+    if (this.clipText === null) return
+    // Step back a little: browsers can lose the last part of a word when they pause.
+    this.el.currentTime = Math.max(0, this.heldAt - 0.3)
+    void this.el.play().catch(() => this.el.onerror?.(new Event('error')))
+  }
+
   stop() {
     this.cut?.()
     this.cut = null
@@ -115,7 +132,7 @@ export class Mic {
   private ready = false
   private retry: ReturnType<typeof setTimeout> | undefined
 
-  constructor(private lang: Lang, private onMessage: (m: SttMessage) => void, private onStatus: (s: MicStatus) => void) {}
+  constructor(private lang: Lang, private onMessage: (m: SttMessage) => void, private onStatus: (s: MicStatus) => void, private onLevel: (level: number) => void) {}
 
   /** Says "listening" only when sound is really reaching the server. */
   private report() {
@@ -146,6 +163,7 @@ export class Mic {
       await ctx.audioWorklet.addModule('/pcm-worklet.js')
       const node = new AudioWorkletNode(ctx, 'pcm', { numberOfOutputs: 0 })
       node.port.onmessage = (e: MessageEvent<ArrayBuffer>) => {
+        this.onLevel(loudness(new Int16Array(e.data)))
         if (this.ws?.readyState === WebSocket.OPEN && this.ws.bufferedAmount < 64_000) this.ws.send(e.data)
       }
       ctx.createMediaStreamSource(this.stream).connect(node)
