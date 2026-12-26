@@ -2,7 +2,8 @@ import type { Session, SessionEvent } from './engine.ts'
 import { heardWords, interpret, isSafetyIntent, matchKeyword, painAnswer, withoutOurs } from './safety.ts'
 import type { Intent, SttMessage } from './types.ts'
 
-export type Routed = { event: SessionEvent } | { classify: string } | null
+/** `safetyOnly`: this may be our own voice misheard, so the model may report pain but not give a command. */
+export type Routed = { event: SessionEvent } | { classify: string; safetyOnly?: true } | null
 
 const RANK: Partial<Record<Intent, number>> = { pause: 1, possible_pain: 2, stop: 3, pain_or_problem: 4, severe_symptom: 5 }
 
@@ -38,7 +39,9 @@ export class VoiceRouter {
       if (answer === 'yes' || (answer === 'no' && final)) return { event: { type: 'PAIN_ANSWER', pain: answer === 'yes', via: 'voice' } }
       return null
     }
-    if (!hit) return final ? { classify: text.trim().slice(0, 300) } : null
+    // Our own "Heel slides", heard back in Hindi letters, looks like "next" to the model.
+    const doubtful = text !== m.text || (u.said.size > 0 && !someone)
+    if (!hit) return final ? { classify: text.trim().slice(0, 300), ...(doubtful && { safetyOnly: true as const }) } : null
 
     let intent = hit.intent
     // One early "dard" might become "dard nahi hai": halt and ask now, let the next words settle it.
@@ -63,8 +66,14 @@ export class VoiceRouter {
       if (found || theirs > 1 || (rest && someone) || (theirs && asking && painAnswer(rest))) return { hit: found, text: rest }
       return { hit: 'echo', text }
     }
-    // Our paused prompt says the words that end the session. Hearing them back only pauses.
-    if (safety) return { hit: hit.intent === 'stop' && own && matchKeyword(rest)?.intent !== 'stop' ? { ...hit, intent: 'pause' } : hit, text }
+    // Our paused prompt says the words that end the session. Hearing them back only pauses,
+    // unless somebody else was heard or the user chose other words to end it.
+    if (safety) {
+      const theirs = own ? matchKeyword(rest) : hit
+      const ourWords = said.some((p) => ` ${heardWords(p).join(' ')} `.includes(` ${heardWords(hit.phrase).join(' ')} `))
+      const ends = theirs?.intent === 'stop' && (someone || !ourWords)
+      return { hit: hit.intent === 'stop' && !ends ? { ...hit, intent: 'pause' } : hit, text }
+    }
     if (hit === 'echo' && someone && rest.split(' ').length < 3) return { hit: matchKeyword(rest) ?? 'echo', text }
     return { hit, text }
   }
