@@ -3,6 +3,7 @@ import { createSession, current, reduce, type Session, type SessionEvent, type V
 import { BargeIn } from '../shared/bargein.ts'
 import { promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter } from '../shared/router.ts'
+import { settle } from '../shared/safety.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, Speaker, type MicStatus } from './audio.ts'
 
@@ -58,16 +59,24 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
       dispatch(out.event)
       return note(out.event.type === 'INTENT' ? out.event.intent : out.event.type)
     }
-    if (!sarvam) return note('no keyword')
+    if (!sarvam) {
+      if (out.word) command(out.word, 'voice')
+      return note(out.word ?? 'no keyword')
+    }
     const askedAt = live.current.seq
     fetch('/api/classify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: out.classify }), signal: AbortSignal.timeout(5000) })
       .then((r) => (r.ok ? (r.json() as Promise<Classification>) : Promise.reject(new Error())))
       .then((c) => {
         note(`Prism: ${c.intent} ${JSON.stringify(c.probabilities)}`)
         const safety = c.intent === 'severe_symptom' || c.intent === 'pain_or_problem' || c.intent === 'possible_pain'
-        if (out.safetyOnly && !safety) return
+        const intent = settle(c.intent, !!out.safetyOnly, out.word)
+        if (!intent) return
         // A slow answer to an ordinary command is out of date once the session has moved on.
-        if (safety || live.current.seq === askedAt) command(c.intent, 'model')
+        if (safety || live.current.seq === askedAt) command(intent, 'model')
+      })
+      .catch((e: unknown) => {
+        if (out.word && live.current.seq === askedAt) command(out.word, 'voice')
+        throw e
       })
       .catch(() => note('Prism unavailable'))
   }, [command, dispatch, sarvam])
