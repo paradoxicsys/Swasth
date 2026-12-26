@@ -80,7 +80,7 @@ export function SessionScreen({ plan, lang, sarvam, withMic, onDone, onBack }: {
         {parts.length > 0 && (
           <div className="strip">
             <b lang={infoLang}>{info.sheet}</b>
-            <p lang="und">{parts.map((p, i) => <Fragment key={i}>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.warning ? <strong>{p.text.trimEnd()}</strong> : p.text.trimEnd()}{' '}</Fragment>)}</p>
+            <p lang="und">{parts.map((p, i) => <Fragment key={i}>{p.warning ? <strong>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.text.trimEnd()}</strong> : p.lit ? <mark>{p.text.trimEnd()}</mark> : p.text.trimEnd()}{' '}</Fragment>)}</p>
           </div>
         )}
         {e.precautions_text && !stopped && !parts.some((p) => p.warning) && <p className="warn"><span lang={infoLang}>{info.warning}</span>: {e.precautions_text}</p>}

@@ -41,11 +41,13 @@ it('never drops a pain report that is mixed with our prompt', () => {
 })
 it('knows when a voice was not our own', () => {
   const b = new BargeIn()
-  for (let i = 0; i < 20; i++) b.frame(800, 'p')
+  for (let i = 0; i < 20; i++) b.frame(800, 1)
   expect(b.someone).toBe(false)
   for (let i = 0; i < 6; i++) b.frame(20, null)
   expect(b.someone).toBe(false)
   b.frame(1500, null)
+  expect(b.someone).toBe(false) // a knock, not a word
+  b.frame(1500, null); b.frame(1500, null)
   expect(b.someone).toBe(true)
   for (let i = 0; i < 30; i++) b.frame(20, null)
   expect(b.someone).toBe(false)

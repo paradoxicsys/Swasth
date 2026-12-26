@@ -7,6 +7,8 @@ import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/t
 import { Mic, Speaker, type MicStatus } from './audio.ts'
 
 export const DEBUG = new URLSearchParams(location.search).has('debug')
+/** Messages that must be heard in full, whatever noise there is. */
+const URGENT = new Set(['pain', 'severe'])
 export interface DebugRow { heard: string; result: string; ms: number | null }
 
 /** Connects the engine to the speaker, the microphone and the clock. The engine makes every decision. */
@@ -71,7 +73,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
 
   const level = useCallback((loud: number) => {
     const sp = speaker.current
-    const act = bargeIn.current.frame(loud, sp?.clipText ?? null)
+    const act = bargeIn.current.frame(loud, sp?.playing ?? null, !URGENT.has(live.current.line?.kind ?? ''))
     if (act === 'hold') sp?.hold()
     if (act === 'release') sp?.release()
   }, [])

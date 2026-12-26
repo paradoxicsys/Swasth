@@ -51,7 +51,7 @@ describe('questions the sheet can answer', () => {
 
   it('says so when the sheet does not, and keeps the question for the physio', () => {
     const s = run(begin((e) => editField(e, 'side', null)), say('shuru'), say('kaunsa pair'))
-    expect(s.line).toEqual({ kind: 'not_on_sheet' })
+    expect(s.line).toEqual({ kind: 'not_on_sheet', topic: 'side' })
     expect(summarise(s)[0]!.unanswered).toEqual(['side'])
   })
 

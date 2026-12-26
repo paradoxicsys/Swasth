@@ -1,5 +1,5 @@
 import type { Line } from './engine.ts'
-import type { Exercise, Lang, Side } from './types.ts'
+import type { Exercise, FieldName, Lang, Side } from './types.ts'
 
 // Every sentence the app can speak. Numbers come only from confirmed fields.
 // These sentences avoid the pain and stop words, so the speaker cannot trip the
@@ -19,6 +19,8 @@ type Copy = {
   left: Record<'reps' | 'seconds' | 'sheet_reps', (n: number) => string>
   setOf: (set: number, sets: number) => string
   goOn: string
+  /** Swaps "your sheet" for "your plan" when the user typed or changed the value. */
+  planNotSheet: [string, string]
 }
 
 const COPY: Record<Lang, Copy> = {
@@ -30,7 +32,7 @@ const COPY: Record<Lang, Copy> = {
     doReps: (n) => `${n} times, at your own speed. Say done when you finish.`,
     sideAnswer: { left: 'Your sheet says the left side.', right: 'Your sheet says the right side.', both: 'Your sheet says both sides.' },
     left: { reps: (n) => `${n} left in this set.`, seconds: (n) => `${n} seconds left in this set.`, sheet_reps: (n) => `Your sheet says ${n} times.` },
-    setOf: (set, sets) => `This is set ${set} of ${sets}.`, goOn: 'Say start to go on.',
+    setOf: (set, sets) => `This is set ${set} of ${sets}.`, goOn: 'Say start to go on.', planNotSheet: ['Your sheet', 'Your plan'],
     fixed: {
       hold: 'Hold.', release: 'Release.', timed_start: 'Begin.',
       open_start: 'Your sheet does not give a count. Follow what your physio told you, and say done when you finish.',
@@ -53,7 +55,7 @@ const COPY: Record<Lang, Copy> = {
     doReps: (n) => `${n} बार, अपनी रफ़्तार से। पूरा होने पर बोलिए, हो गया।`,
     sideAnswer: { left: 'आपकी शीट पर बाईं तरफ़ लिखा है।', right: 'आपकी शीट पर दाईं तरफ़ लिखा है।', both: 'आपकी शीट पर दोनों तरफ़ लिखा है।' },
     left: { reps: (n) => `इस सेट में ${n} बार बाकी है।`, seconds: (n) => `इस सेट में ${n} सेकंड बाकी हैं।`, sheet_reps: (n) => `आपकी शीट पर ${n} बार लिखा है।` },
-    setOf: (set, sets) => `यह ${sets} में से सेट ${set} है।`, goOn: 'जारी रखने के लिए बोलिए, शुरू।',
+    setOf: (set, sets) => `यह ${sets} में से सेट ${set} है।`, goOn: 'जारी रखने के लिए बोलिए, शुरू।', planNotSheet: ['आपकी शीट पर', 'आपके प्लान में'],
     fixed: {
       hold: 'होल्ड।', release: 'ढीला छोड़िए।', timed_start: 'शुरू कीजिए।',
       open_start: 'आपकी शीट पर गिनती नहीं लिखी है। जैसा फ़िज़ियो ने बताया था वैसे कीजिए, और पूरा होने पर बोलिए, हो गया।',
@@ -76,7 +78,7 @@ const COPY: Record<Lang, Copy> = {
     doReps: (n) => `${n} ಬಾರಿ, ನಿಮ್ಮದೇ ವೇಗದಲ್ಲಿ. ಆದ ಮೇಲೆ ಆಯ್ತು ಎಂದು ಹೇಳಿ.`,
     sideAnswer: { left: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಎಡಭಾಗ ಎಂದು ಬರೆದಿದೆ.', right: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಬಲಭಾಗ ಎಂದು ಬರೆದಿದೆ.', both: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಎರಡೂ ಬದಿ ಎಂದು ಬರೆದಿದೆ.' },
     left: { reps: (n) => `ಈ ಸೆಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ${n} ಬಾರಿ ಇದೆ.`, seconds: (n) => `ಈ ಸೆಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ${n} ಸೆಕೆಂಡು ಇದೆ.`, sheet_reps: (n) => `ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ${n} ಬಾರಿ ಎಂದು ಬರೆದಿದೆ.` },
-    setOf: (set, sets) => `ಇದು ${sets} ರಲ್ಲಿ ${set} ನೇ ಸೆಟ್.`, goOn: 'ಮುಂದುವರಿಸಲು ಶುರು ಎಂದು ಹೇಳಿ.',
+    setOf: (set, sets) => `ಇದು ${sets} ರಲ್ಲಿ ${set} ನೇ ಸೆಟ್.`, goOn: 'ಮುಂದುವರಿಸಲು ಶುರು ಎಂದು ಹೇಳಿ.', planNotSheet: ['ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ', 'ನಿಮ್ಮ ಯೋಜನೆಯಲ್ಲಿ'],
     fixed: {
       hold: 'ಹಿಡಿದಿಡಿ.', release: 'ಸಡಿಲಿಸಿ.', timed_start: 'ಶುರು ಮಾಡಿ.',
       open_start: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಎಣಿಕೆ ಬರೆದಿಲ್ಲ. ಫಿಸಿಯೋ ಹೇಳಿದಂತೆ ಮಾಡಿ, ಆದ ಮೇಲೆ ಆಯ್ತು ಎಂದು ಹೇಳಿ.',
@@ -97,6 +99,7 @@ const sentence = (s: string) => (/[.।!?]$/.test(s.trim()) ? s.trim() : `${s.tr
 
 export function render(line: Line, e: Exercise, lang: Lang): string {
   const c = COPY[lang]
+  const from = (f: FieldName, text: string) => (e.source_text === null || e.fields[f].status === 'edited' ? text.replace(...c.planNotSheet) : text)
   switch (line.kind) {
     case 'instruction': {
       const how = e.spoken[lang] ?? e.instruction_text
@@ -109,8 +112,9 @@ export function render(line: Line, e: Exercise, lang: Lang): string {
     case 'count': return `${line.n}.`
     case 'do_reps': return c.doReps(e.repetitions!)
     case 'rest_timed': return c.rest(e.rest_seconds!)
-    case 'side': return `${c.sideAnswer[e.side!]} ${c.goOn}`
-    case 'left': return [c.left[line.unit](line.n), e.sets && e.sets > 1 && c.setOf(line.set, e.sets), c.goOn].filter(Boolean).join(' ')
+    case 'side': return `${from('side', c.sideAnswer[e.side!])} ${c.goOn}`
+    case 'not_on_sheet': return from(line.topic === 'side' ? 'side' : 'repetitions', c.fixed.not_on_sheet)
+    case 'left': return [from('repetitions', c.left[line.unit](line.n)), e.sets && e.sets > 1 && c.setOf(line.set, e.sets), c.goOn].filter(Boolean).join(' ')
     default: return c.fixed[line.kind]
   }
 }

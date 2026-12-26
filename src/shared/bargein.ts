@@ -8,27 +8,31 @@ const QUIET = 12 // frames of silence before the prompt carries on
 const LONGEST = 40
 const SETTLE = 2 // frames for our own sound to die away
 const RECENT = 25 // a transcript arrives within this many frames of the voice
+const SPOKEN = 3 // frames of voice that make a word. A knock or a click is shorter
 const PER_PROMPT = 3 // a television must not stutter one prompt for ever
 
 /** Fed one microphone level every 100 ms. It never decides what was said, only when to listen. */
 export class BargeIn {
   private echo = 0
   private learned = 0
-  private prompt: string | null = null
+  private prompt: number | null = null
   private holds = 0
   private sinceOurs = 0
   private sinceSomeone = Infinity
+  private voiced = 0
   private hold: { bar: number; level: number; frames: number; quiet: number; voice: boolean } | null = null
 
-  /** True just after a voice that cannot have been our own speaker. */
-  get someone(): boolean { return this.sinceSomeone <= RECENT }
+  /** True just after a voice, at least a word long, heard since our own speaker last made a sound. */
+  get someone(): boolean { return this.voiced >= SPOKEN && this.sinceSomeone <= RECENT }
+  private heardSomeone() { this.sinceSomeone = 0; this.voiced++ }
 
-  frame(level: number, prompt: string | null): 'hold' | 'release' | null {
+  /** `prompt` numbers each playing of a prompt. Urgent messages are never held. */
+  frame(level: number, prompt: number | null, mayHold = true): 'hold' | 'release' | null {
     this.sinceSomeone++
     this.sinceOurs = prompt === null ? this.sinceOurs + 1 : 0
     if (prompt === null) {
       this.hold = null
-      if (this.sinceOurs > SETTLE && level > Math.max(this.echo * LOUDER, FLOOR)) this.sinceSomeone = 0
+      if (this.sinceOurs > SETTLE && level > Math.max(this.echo * LOUDER, FLOOR)) this.heardSomeone()
       return null
     }
     if (prompt !== this.prompt) { this.prompt = prompt; this.holds = 0; this.hold = null }
@@ -39,14 +43,16 @@ export class BargeIn {
       const loud = level > h.bar
       h.quiet = loud ? 0 : h.quiet + 1
       // Our own sound takes a moment to die away. Anything loud after that is somebody else.
-      if (loud && h.frames > SETTLE) { h.voice = true; this.sinceSomeone = 0 }
+      if (loud && h.frames > SETTLE) { h.voice = true; this.heardSomeone() }
       if (h.quiet < QUIET && h.frames < LONGEST) return null
       if (!h.voice) this.echo = Math.max(this.echo, h.level)
       this.hold = null
       return 'release'
     }
 
+    this.voiced = 0
     const bar = Math.max(this.echo * LOUDER, FLOOR)
+    if (!mayHold && level > bar) return null
     if (++this.learned > LEARN && level > bar && this.holds < PER_PROMPT) {
       this.holds++
       this.hold = { bar, level, frames: 0, quiet: 0, voice: false }

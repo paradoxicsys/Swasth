@@ -15,7 +15,7 @@ export function describe(r: SummaryRow): string {
     else if (r.self_reported) bits.push('As told by the patient')
   }
   if (r.pain_at) bits.push(`Reported during set ${r.pain_at.set}, repetition ${r.pain_at.rep}${r.pain_at.severe ? '. Patient reported a serious symptom' : ''}`)
-  for (const q of r.unanswered) bits.push(q ? `Asked ${ASKED[q]}, which the sheet does not say` : 'Asked a question the app could not answer')
+  for (const q of r.unanswered) bits.push(q ? `Asked ${ASKED[q]}, which the confirmed plan does not say` : 'Asked a question the app could not answer')
   return bits.join('. ')
 }
 
