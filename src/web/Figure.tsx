@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { demo, type Move } from '../shared/moves.ts'
+import type { Who } from './person.ts'
 
 // three.js is large, so it is fetched only when a figure is needed.
 const load = () => import('./figure.ts')
@@ -9,7 +10,7 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
  * The moving figure. `at` is where the movement should be, from 0 to 1;
  * 'demo' loops a slow example and 'freeze' stays put.
  */
-export function Figure({ move, at, label, onFail }: { move: Move; at: number | 'demo' | 'freeze'; label: string; onFail?: () => void }) {
+export function Figure({ move, who, at, label, onFail }: { move: Move; who: Who; at: number | 'demo' | 'freeze'; label: string; onFail?: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const want = useRef(at)
   want.current = at
@@ -21,7 +22,7 @@ export function Figure({ move, at, label, onFail }: { move: Move; at: number | '
     let gone = false
     let frame = 0
     let undo = () => {}
-    load().then(({ mountFigure }) => (gone ? null : mountFigure(c, move))).then((fig) => {
+    load().then(({ mountFigure }) => (gone ? null : mountFigure(c, move, who))).then((fig) => {
       if (!fig) return
       if (gone) return fig.dispose()
       const fit = () => fig.size(c.clientWidth, c.clientHeight)
@@ -50,19 +51,19 @@ export function Figure({ move, at, label, onFail }: { move: Move; at: number | '
       frame = requestAnimationFrame(loop)
     }).catch(() => { if (!gone) fail.current?.() })
     return () => { gone = true; cancelAnimationFrame(frame); undo() }
-  }, [move.id, move.side])
+  }, [move.id, move.side, who])
 
   return <canvas ref={canvas} className="figure" role="img" aria-label={label} />
 }
 
 /** Start and end positions side by side, for the user to check against what they were shown. */
-export function Stills({ move, label }: { move: Move; label: string }) {
+export function Stills({ move, who, label }: { move: Move; who: Who; label: string }) {
   const [shots, setShots] = useState<[string, string] | null>(null)
   useEffect(() => {
     let gone = false
-    load().then(({ stills }) => stills(move)).then((s) => { if (!gone) setShots(s) }).catch(() => {})
+    load().then(({ stills }) => stills(move, who)).then((s) => { if (!gone) setShots(s) }).catch(() => {})
     return () => { gone = true }
-  }, [move.id, move.side])
+  }, [move.id, move.side, who])
   return (
     <div className="stills" role="img" aria-label={label}>
       {shots ? shots.map((s, i) => <img key={i} src={s} alt="" />) : <><i /><i /></>}

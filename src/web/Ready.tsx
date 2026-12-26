@@ -5,6 +5,7 @@ import { moveFor } from '../shared/moves.ts'
 import { sameNumbers } from '../shared/plan.ts'
 import type { Lang, Plan } from '../shared/types.ts'
 import { Stills } from './Figure.tsx'
+import type { Who } from './person.ts'
 
 // Kannada stays marked as a trial until docs/EVALUATION.md records a full spoken test.
 export const LANGS: { id: Lang; name: string; note?: string }[] = [
@@ -19,8 +20,8 @@ const WORDS: Record<Lang, [string, string][]> = {
 /** After this the sheet's own words are used, so a stuck service cannot block the session. */
 const WORDING_LIMIT_MS = 25_000
 
-export function Ready({ plan: confirmed, lang, setLang, sarvam, onBack, onStart }: {
-  plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[]) => void
+export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onBack, onStart }: {
+  plan: Plan; lang: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[]) => void
 }) {
   const [plan, setPlan] = useState(confirmed)
   const [wording, setWording] = useState<'idle' | 'loading' | 'failed'>('idle')
@@ -66,6 +67,15 @@ export function Ready({ plan: confirmed, lang, setLang, sarvam, onBack, onStart 
 
       <section>
         <h2>What you will see and hear</h2>
+        {active.some((e) => moveFor(e)) && (
+          <div className="who">
+            <p id="who">Who should show you the exercises?</p>
+            <div className="yesno" role="group" aria-labelledby="who">
+              <button aria-pressed={who === 'man'} onClick={() => setWho('man')}>Man</button>
+              <button aria-pressed={who === 'woman'} onClick={() => setWho('woman')}>Woman</button>
+            </div>
+          </div>
+        )}
         {wording === 'loading' && <p className="notice" role="status">Writing this in your language</p>}
         {wording === 'failed' && <p className="notice bad" role="alert">Some instructions could not be put into this language. They stay in the sheet’s own words.</p>}
         <p className="small">Check that each instruction means the same as your sheet. You can change the wording.</p>
@@ -73,7 +83,7 @@ export function Ready({ plan: confirmed, lang, setLang, sarvam, onBack, onStart 
           <div className="hear" key={e.id}>
             {moveFor(e) && (
               <div className="look">
-                <Stills move={moveFor(e)!} label={`${e.name}: start and end position`} />
+                <Stills move={moveFor(e)!} who={who} label={`${e.name}: start and end position`} />
                 <p id={`${e.id}-same`}><b>Is this what your physio showed you?</b></p>
                 <div className="yesno" role="group" aria-labelledby={`${e.id}-same`}>
                   <button aria-pressed={same[e.id] === true} onClick={() => setSame((s) => ({ ...s, [e.id]: true }))}>Yes, show it</button>

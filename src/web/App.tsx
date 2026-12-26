@@ -6,6 +6,7 @@ import type { Move } from '../shared/moves.ts'
 import type { ExtractStatus, Lang, Plan } from '../shared/types.ts'
 import { Confirm } from './Confirm.tsx'
 import { Figure } from './Figure.tsx'
+import type { Who } from './person.ts'
 import { Ready } from './Ready.tsx'
 import { SessionScreen } from './SessionScreen.tsx'
 import { Summary } from './Summary.tsx'
@@ -28,6 +29,7 @@ export function App() {
   const [lang, setLang] = useState<Lang>('hi-IN')
   const [sarvam, setSarvam] = useState(false)
   const [image, setImage] = useState<string | null>(null)
+  const [who, setWho] = useState<Who>('man')
   const [noFigure, setNoFigure] = useState(false)
   const reading = useRef<AbortController | null>(null)
 
@@ -105,7 +107,7 @@ export function App() {
       {step.at === 'setup' && (
         <main className="setup">
           <div className="hero">
-            {!noFigure && <Figure move={HERO} at="demo" label="A figure sitting on a chair, slowly straightening the right knee" onFail={() => setNoFigure(true)} />}
+            {!noFigure && <Figure key={who} move={HERO} who={who} at="demo" label="A figure sitting on a chair, slowly straightening the right knee" onFail={() => setNoFigure(true)} />}
             <img className={noFigure ? 'alone' : ''} src={SAMPLE_IMAGE} alt="Sample home exercise sheet for a knee, with three exercises" />
           </div>
           <h1>Your physio’s sheet, shown and spoken.</h1>
@@ -147,12 +149,12 @@ export function App() {
 
       {step.at === 'confirm' && <Confirm initial={step.plan} image={image} onConfirm={(plan) => setStep({ at: 'ready', plan })} />}
       {step.at === 'ready' && (
-        <Ready plan={step.plan} lang={lang} setLang={setLang} sarvam={sarvam}
+        <Ready plan={step.plan} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
           onBack={(plan) => setStep({ at: 'confirm', plan: { ...plan, confirmed_at: null } })}
           onStart={(plan, mic, figures) => setStep({ at: 'session', plan, mic, figures })} />
       )}
       {step.at === 'session' && (
-        <SessionScreen plan={step.plan} lang={lang} sarvam={sarvam} withMic={step.mic} figures={step.figures} onDone={(session) => setStep({ at: 'summary', session, lang })} onBack={() => setStep({ at: 'ready', plan: step.plan })} />
+        <SessionScreen plan={step.plan} lang={lang} sarvam={sarvam} withMic={step.mic} figures={step.figures} who={who} onDone={(session) => setStep({ at: 'summary', session, lang })} onBack={() => setStep({ at: 'ready', plan: step.plan })} />
       )}
       {step.at === 'summary' && <Summary session={step.session} onReset={reset} />}
     </>

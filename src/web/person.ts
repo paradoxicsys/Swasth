@@ -8,6 +8,7 @@ interface Header {
   parts: { name: string; vertices: number; indices: number }[]
 }
 type Side = 'L' | 'R'
+export type Who = 'man' | 'woman'
 const METRES = 0.1 // the file is in decimetres
 const LOOKS: Record<string, [colour: string, roughness: number]> = {
   skin: ['#ab7450', 0.62], hair: ['#17110f', 0.62], brow: ['#1a1210', 0.8], eye: ['#f3efe9', 0.3], iris: ['#1d120d', 0.2],
@@ -15,10 +16,9 @@ const LOOKS: Record<string, [colour: string, roughness: number]> = {
 }
 const WORKING = '#2f56ea'
 
-let file: Promise<ArrayBuffer> | null = null
-export function loadPerson(): Promise<ArrayBuffer> {
-  file ??= fetch('/person.bin').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('no person')))).catch((e) => { file = null; throw e })
-  return file
+const files: Partial<Record<Who, Promise<ArrayBuffer>>> = {}
+export function loadPerson(who: Who): Promise<ArrayBuffer> {
+  return (files[who] ??= fetch(`/${who}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('no person')))).catch((e) => { delete files[who]; throw e }))
 }
 
 export function makePerson(data: ArrayBuffer, working: Side[]) {

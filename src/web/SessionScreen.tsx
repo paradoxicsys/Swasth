@@ -8,6 +8,7 @@ import type { Lang, Plan } from '../shared/types.ts'
 import type { MicStatus } from './audio.ts'
 import { Figure } from './Figure.tsx'
 import { Mirror, type MirrorWords } from './Mirror.tsx'
+import type { Who } from './person.ts'
 import { DEBUG, useSession } from './useSession.ts'
 
 type Label = 'tap' | 'instructing' | 'ready' | 'exercising' | 'holding' | 'resting' | 'paused' | 'stopped' | 'start' | 'pause' | 'pain' | 'done' | 'repeat' | 'skip' | 'end' | 'yes' | 'no' | 'summary' | 'rep' | 'set'
@@ -42,7 +43,7 @@ const PHASE: Partial<Record<Phase, Label>> = {
 /** Lines the figure, the number or the big word already shows. */
 const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start'])
 
-export function SessionScreen({ plan, lang, sarvam, withMic, figures, onDone, onBack }: { plan: Plan; lang: Lang; sarvam: boolean; withMic: boolean; figures: string[]; onDone: (s: Session) => void; onBack: () => void }) {
+export function SessionScreen({ plan, lang, sarvam, withMic, figures, who, onDone, onBack }: { plan: Plan; lang: Lang; sarvam: boolean; withMic: boolean; figures: string[]; who: Who; onDone: (s: Session) => void; onBack: () => void }) {
   const { session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, wakeMic } = useSession(plan, lang, sarvam)
   const [noFigure, setNoFigure] = useState(false)
   const t = T[lang]
@@ -124,7 +125,7 @@ export function SessionScreen({ plan, lang, sarvam, withMic, figures, onDone, on
       </div>
 
       {move
-        ? <Figure key={move.id + move.side} move={move} at={at} label={`${e.name}, ${word}`} onFail={() => setNoFigure(true)} />
+        ? <Figure key={move.id + move.side} move={move} who={who} at={at} label={`${e.name}, ${word}`} onFail={() => setNoFigure(true)} />
         : <p className="say" lang={lang}>{e.spoken[lang] ?? e.instruction_text ?? e.name}</p>}
 
       <div className="foot" lang={lang}>

@@ -1,4 +1,4 @@
-"""Builds public/person.bin: the clothed person shown in the exercises.
+"""Builds public/man.bin and public/woman.bin: the clothed people shown in the exercises.
 
 Source: MakeHuman base mesh, rig, weights and shape targets, all released as CC0
 (https://github.com/makehumancommunity/makehuman, LICENSE.ASSETS.md). None of its code is used.
@@ -161,16 +161,13 @@ def lift(p):
 scalp = refine([f for f in head if max(V[i][1] - hairline(V[i]) for i in f) > -.3])
 hair = cut(surface(scalp, lift), lambda p: min(p[1] - hairline(p) + .06, 1 if p[1] > J['head'][1] + .56 else .74 - abs(p[0])), True)  # the ears stay bare
 if not MAN:
-    # A plait that starts at the back of the neck and lies over the right shoulder.
-    path = [(-.1, 6.95, -.72), (-.42, 6.5, -.62), (-.72, 6.08, -.3), (-.9, 5.92, .2), (-.95, 5.62, .78), (-.92, 5.15, 1.16), (-.9, 4.6, 1.5), (-.88, 4.05, 1.8), (-.88, 3.6, 1.88)]
-    turns = 26
-    for i in range(turns):
-        u = i / (turns - 1) * (len(path) - 1); k = min(len(path) - 2, int(u)); f = u - k
-        c = [path[k][n] + (path[k + 1][n] - path[k][n]) * f for n in range(3)]
-        size = .25 * (1 - .4 * i / turns)
-        c[0] += .42 * size * (-1) ** i
-        up = min(1, max(0, 1 - i / 9))
-        hair += globe(c, size * .95, size * 1.15, size * .8, {KEEP.index('head'): up, KEEP.index('spine01'): 1 - up}, 7, 10)
+    # A bun, high enough not to press into the mat when lying down, wound in the same strands as the hair.
+    at = [0, top - .02, -.62]
+    def wound(p):
+        u = sub(p[0], at)
+        return 1 + .045 * math.sin(3 * math.atan2(u[0], u[1] - u[2]) + 13 * math.dist(p[0], at) + 9 * (u[1] * .6 - u[2] * .8))
+    bun = globe(at, .47, .42, .4, {KEEP.index('head'): 1}, 18, 30)
+    hair += [tuple(([at[c] + (q[0][c] - at[c]) * wound(q) for c in range(3)], *q[1:]) for q in t) for t in bun]
 eye = lambda s: [sum(V[i][c] for i in ids) / len(ids) for ids in [sorted({i for f in F[f'helper-{s}-eye'] for i in f})] for c in range(3)]
 E = eye('l')
 def brow(p):

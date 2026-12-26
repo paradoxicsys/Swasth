@@ -79,6 +79,9 @@ blockquote span { display: block; font-weight: 600; font-size: .85rem; color: va
 .langs small { font-weight: 500; font-size: .75rem; }
 .langs [aria-pressed='true'], .yesno [aria-pressed='true'] { background: var(--ink); color: #fff; }
 .look { margin-bottom: 1rem; }
+.who { margin-bottom: 1rem; }
+.who p { font-weight: 600; margin-bottom: .5rem; }
+.who .yesno [aria-pressed='false'] { background: var(--paper); }
 .stills { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .75rem; }
 .stills > * { display: block; width: 100%; aspect-ratio: 6 / 5; background: var(--ground); border-radius: .9rem; }
 .look p { margin-bottom: .5rem; }

@@ -3,7 +3,7 @@ import {
   PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, WebGLRenderer, type Material, type Object3D,
 } from 'three'
 import type { Move } from '../shared/moves.ts'
-import { loadPerson, makePerson } from './person.ts'
+import { loadPerson, makePerson, type Who } from './person.ts'
 
 const at = <T extends Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); return o }
 
@@ -142,8 +142,8 @@ function discard(scene: Scene, r: WebGLRenderer) {
 }
 
 /** Throws if the phone has no WebGL. The caller then shows words instead. */
-export async function mountFigure(canvas: HTMLCanvasElement, move: Move) {
-  const data = await loadPerson()
+export async function mountFigure(canvas: HTMLCanvasElement, move: Move, who: Who) {
+  const data = await loadPerson(who)
   const r = renderer(canvas)
   const { scene, camera, pose, frame } = build(data, move)
   let shown = -1
@@ -166,8 +166,8 @@ export async function mountFigure(canvas: HTMLCanvasElement, move: Move) {
 }
 
 /** The start and end positions as two pictures. */
-export async function stills(move: Move): Promise<[string, string]> {
-  const data = await loadPerson()
+export async function stills(move: Move, who: Who): Promise<[string, string]> {
+  const data = await loadPerson(who)
   const canvas = document.createElement('canvas')
   const r = renderer(canvas, true)
   const { scene, camera, pose, frame } = build(data, move)
