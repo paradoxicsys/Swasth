@@ -53,7 +53,8 @@ Still to fill:
 | Live link | https://swasth.xabyzx6pmnkem.ap-south-1.cs.amazonlightsail.com/ |
 | Demo video | `[ ]` |
 | Sarvam products | Sarvam 105B, Sarvam Prism, Saaras, Bulbul, Document AI |
-| Team name and members | `[ ]` |
+| Team name | Team Sisyphus |
+| Members | Shambhu Yadav, Arnav Yadav, Ratnesh Vaibhav |
 
 ### Screenshots to take from the final design
 1. The sheet beside what was read, with one highlighted detail
