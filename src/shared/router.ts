@@ -3,7 +3,7 @@ import { heardWords, interpret, isSafetyIntent, matchKeyword, painAnswer, saysMo
 import type { Intent, SttMessage } from './types.ts'
 
 /**
- * `safetyOnly`: this may be our own voice misheard, so the model may report pain but not give a command.
+ * `safetyOnly`: this may be our own voice misheard, so the model may report pain or pause, but give no other command.
  * `word`: the command one word of the sentence suggests. Used only if the model cannot be reached.
  */
 export type Routed = { event: SessionEvent } | { classify: string; safetyOnly?: true; word?: Intent } | null

@@ -3,7 +3,7 @@ import { createSession, current, reduce, type Session, type SessionEvent, type V
 import { BargeIn } from '../shared/bargein.ts'
 import { promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter } from '../shared/router.ts'
-import { settleWord } from '../shared/safety.ts'
+import { settle } from '../shared/safety.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, Speaker, type MicStatus } from './audio.ts'
 
@@ -69,9 +69,9 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
       .then((c) => {
         note(`Prism: ${c.intent} ${JSON.stringify(c.probabilities)}`)
         const safety = c.intent === 'severe_symptom' || c.intent === 'pain_or_problem' || c.intent === 'possible_pain'
-        if (out.safetyOnly && !safety && !out.word) return
+        const intent = settle(c.intent, !!out.safetyOnly, out.word)
+        if (!intent) return
         // A slow answer to an ordinary command is out of date once the session has moved on.
-        const intent = out.word ? settleWord(c.intent, !!out.safetyOnly) : c.intent
         if (safety || live.current.seq === askedAt) command(intent, 'model')
       })
       .catch((e: unknown) => {

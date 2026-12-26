@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { createSession, reduce } from '../src/shared/engine.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
-import { matchKeyword, saysMore, settleWord } from '../src/shared/safety.ts'
+import { matchKeyword, saysMore, settle } from '../src/shared/safety.ts'
 import { samplePlan } from '../src/shared/sample.ts'
 
 const session = reduce(createSession(confirmPlan(samplePlan(), 1)), { type: 'START' }, 0)
@@ -22,11 +22,18 @@ it('still checks the meaning when the app was counting aloud at that moment', ()
   expect(r.route({ type: 'final', text: 'चलो अब खत्म करते हैं।', utterance: 1 }, null, session)).toEqual({ classify: 'चलो अब खत्म करते हैं।', word: 'resume', safetyOnly: true })
 })
 
-it('pauses when the meaning is unclear, and never ends the session on what may be our own voice', () => {
-  expect(settleWord('other', false)).toBe('pause')
-  expect(settleWord('stop', false)).toBe('stop')
-  expect(settleWord('stop', true)).toBe('pause')
-  expect(settleWord('skip', true)).toBe('skip')
+it('pauses when the meaning is unclear', () => {
+  expect(settle('other', false, 'resume')).toBe('pause')
+  expect(settle('stop', false, 'resume')).toBe('stop')
+  expect(settle('skip', true, 'skip')).toBe('skip')
+  expect(settle('other', false)).toBe('other')
+})
+
+it('pauses, and never ignores, a stop that may be our own voice', () => {
+  expect(settle('stop', true)).toBe('pause')
+  expect(settle('stop', true, 'resume')).toBe('pause')
+  expect(settle('pain_or_problem', true)).toBe('pain_or_problem')
+  expect(settle('next', true)).toBeNull()
 })
 
 it.each(['शुरू', 'शुरू करो', 'chalo shuru karo', 'start again', 'continue karo', 'agla exercise', 'next one please', 'finished this one', 'हो गया', 'phir se batao', 'इसे छोड़ दो', 'ಮುಂದಿನ ವ್ಯಾಯಾಮ'])(

@@ -193,12 +193,15 @@ export function withoutOurs(transcript: string, prompts: string[]): string {
   return words.join(' ')
 }
 
-/** What to do when the model has read a sentence that also holds an ordinary command word. */
-export function settleWord(meaning: Intent, maybeOurs: boolean): Intent {
+/**
+ * What to do with the model's reading of a sentence. Null means do nothing.
+ * `maybeOurs`: it may be our own voice misheard. `word`: it also holds an ordinary command word.
+ */
+export function settle(meaning: Intent, maybeOurs: boolean, word?: Intent): Intent | null {
+  if (isSafetyIntent(meaning)) return meaning === 'stop' && maybeOurs ? 'pause' : meaning
   // They did ask for something. If it is not clear what, pausing is safer than carrying on.
-  if (meaning === 'other') return 'pause'
-  // Our own voice must not end the session.
-  return meaning === 'stop' && maybeOurs ? 'pause' : meaning
+  if (word) return meaning === 'other' ? 'pause' : meaning
+  return maybeOurs ? null : meaning
 }
 
 export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, intent: 0.6 }
