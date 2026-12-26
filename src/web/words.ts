@@ -32,6 +32,8 @@ export const HINDI: Record<string, string> = {
   'Show the sheet': 'शीट देखें', 'Your exercise sheet': 'आपकी एक्सरसाइज़ शीट', 'Add an exercise': 'एक और एक्सरसाइज़ जोड़ें', 'This matches my sheet': 'शीट में यही लिखा है', Next: 'आगे',
   'Exercise {n}': 'एक्सरसाइज़ {n}', 'Exercise {n} of {m}': 'एक्सरसाइज़ {n} / {m}', '{n} more to fix.': '{n} और बातें ठीक करनी हैं।',
   ' is left out of this session.': ' इस सेशन में नहीं होगी।', 'Put it back': 'वापस जोड़ें', 'Leave this exercise out': 'यह एक्सरसाइज़ छोड़ दें', 'Edit details': 'बदलें', 'Exact words on your sheet': 'शीट के असली शब्द',
+  'We have {n} here. Does your sheet have more?': 'यहाँ {n} एक्सरसाइज़ हैं। क्या शीट पर और भी हैं?', 'Count the exercises on the paper. The app can miss one, above all in handwriting.': 'काग़ज़ पर गिनकर देखिए। ऐप से कोई छूट सकती है, ख़ासकर हाथ की लिखाई में।',
+  'No, that is all': 'नहीं, इतनी ही हैं', 'Yes, add one': 'हाँ, एक जोड़ें', 'Compare the number of exercises with your sheet.': 'शीट से एक्सरसाइज़ की गिनती मिलाइए।',
   Exercise: 'एक्सरसाइज़', 'How to do it': 'कैसे करनी है', Side: 'तरफ़', Repetitions: 'कितनी बार', 'Keep going for (seconds)': 'कितनी देर (सेकंड)', 'Hold (seconds)': 'होल्ड (सेकंड)', Sets: 'सेट', 'Rest between sets (seconds)': 'सेट के बीच आराम (सेकंड)', 'How often': 'दिन में कितनी बार', 'Warning on the sheet': 'शीट पर चेतावनी',
   'Keep going for': 'कितनी देर', Hold: 'होल्ड', 'Rest between sets': 'सेट के बीच आराम',
   times: 'बार', seconds: 'सेकंड', 'sec hold': 'सेकंड होल्ड', sets: 'सेट', 'sec rest': 'सेकंड आराम',

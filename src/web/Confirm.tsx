@@ -16,6 +16,8 @@ const SIDE = { left: 'Left', right: 'Right', both: 'Both' }
 export function Confirm({ initial, image, lang, onConfirm }: { initial: Plan; image: string | null; lang: Lang; onConfirm: (p: Plan) => void }) {
   const [plan, setPlan] = useState(initial)
   const [at, setAt] = useState(0)
+  // How many exercises the user has compared with the paper. A missing one looks like a complete plan.
+  const [counted, setCounted] = useState<number | null>(null)
   const w = words(lang)
   const all = plan.exercises.length
   const e = plan.exercises[at]!
@@ -24,6 +26,10 @@ export function Confirm({ initial, image, lang, onConfirm }: { initial: Plan; im
   const change = (fn: (e: Exercise) => Exercise) => setPlan((p) => ({ ...p, exercises: p.exercises.map((x) => (x.id === e.id ? fn(x) : x)) }))
   // Leaving out every exercise is only a problem once there are no more to look at.
   const problems = last ? planProblems(plan) : e.excluded ? [] : planProblems({ ...plan, exercises: [e] }, at)
+
+  const ask = last && plan.source === 'document'
+  const uncounted = ask && counted !== all
+  const add = () => { setPlan((p) => ({ ...p, exercises: [...p.exercises, emptyExercise(`ex${Date.now()}`)] })); setAt(all) }
 
   const heading = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
@@ -51,15 +57,26 @@ export function Confirm({ initial, image, lang, onConfirm }: { initial: Plan; im
         </div>
       )}
 
-      <Card key={e.id} e={e} n={at + 1} manual={manual} live={plan.source === 'document'} w={w} change={change} />
+      <Card key={e.id} e={e} n={at + 1} manual={manual || (e.source_text === null && e.confidence === null)} live={plan.source === 'document'} w={w} change={change} />
 
-      {last && <button className="add" onClick={() => { setPlan((p) => ({ ...p, exercises: [...p.exercises, emptyExercise(`ex${Date.now()}`)] })); setAt(all) }}>{w('Add an exercise')}</button>}
+      {last && !ask && <button className="add" onClick={add}>{w('Add an exercise')}</button>}
+      {ask && (
+        <section className="card howmany">
+          <h2 id="howmany">{w('We have {n} here. Does your sheet have more?', { n: all })}</h2>
+          <p className="small">{w('Count the exercises on the paper. The app can miss one, above all in handwriting.')}</p>
+          <div className="yesno" role="group" aria-labelledby="howmany">
+            <button aria-pressed={counted === all} onClick={() => setCounted(all)}>{w('No, that is all')}</button>
+            <button onClick={add}>{w('Yes, add one')}</button>
+          </div>
+        </section>
+      )}
 
       <div className="dock">
+        {!problems.length && uncounted && <p role="status">{w('Compare the number of exercises with your sheet.')}</p>}
         {problems.length > 0 && <p role="status">{w(problems[0]!)}{problems.length > 1 && ` ${w('{n} more to fix.', { n: problems.length - 1 })}`}</p>}
         <div className="pair">
           {at > 0 && <button onClick={() => setAt(at - 1)}>{w('Back')}</button>}
-          <button className="primary" disabled={problems.length > 0} onClick={() => (last ? onConfirm(confirmPlan(plan, Date.now())) : setAt(at + 1))}>{w(e.excluded && !last ? 'Next' : 'This matches my sheet')}</button>
+          <button className="primary" disabled={problems.length > 0 || uncounted} onClick={() => (last ? onConfirm(confirmPlan(plan, Date.now())) : setAt(at + 1))}>{w(e.excluded && !last ? 'Next' : 'This matches my sheet')}</button>
         </div>
       </div>
     </main>
