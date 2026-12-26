@@ -74,7 +74,7 @@ blockquote span { display: block; font: 600 .8rem system-ui, sans-serif; color: 
 .langs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; margin-top: 1rem; }
 .langs button { flex-direction: column; min-height: 4rem; padding: .4rem; }
 .langs small { font-weight: 500; font-size: .75rem; }
-.langs [aria-checked='true'] { background: var(--deep); color: #fff; }
+.langs [aria-pressed='true'] { background: var(--deep); color: #fff; }
 .hear { background: var(--paper); border-radius: 1rem; padding: 1rem; margin-bottom: .9rem; }
 .hear .orig { margin-bottom: .5rem; }
 .hear > :last-child { margin-bottom: 0; }
@@ -91,7 +91,7 @@ blockquote span { display: block; font: 600 .8rem system-ui, sans-serif; color: 
 .begin { margin-top: auto; min-height: 9rem; font-size: 1.7rem; background: var(--signal); border: 0; border-radius: 1.5rem; }
 .begin-note { margin-bottom: auto; }
 .begin-note .link { color: inherit; }
-h1:focus { outline: none; }
+h1:focus, .phase:focus { outline: none; }
 .mic { font-size: .95rem; margin: 0; }
 .mic.listening::before { content: ''; display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; background: #5fd38d; margin-right: .5rem; }
 .mic.denied, .mic.lost { background: #fff; color: #7a160f; border-radius: .6rem; padding: .5rem; font-weight: 600; }
@@ -142,7 +142,11 @@ h1:focus { outline: none; }
 }
 @media (max-height: 700px) { .bar:has(+ .stage) { display: none; } .stage { min-height: 100dvh; padding-top: calc(.75rem + env(safe-area-inset-top)); } .big { font-size: 20vh; } .pad button, .pad .button { min-height: 3.6rem; } .phase { font-size: 1.8rem; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.printonly { display: none; }
+.written { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media print {
+  .printonly { display: block; }
+  .notice.bad { border: 1px solid #7a160f; }
   :root { background: #fff; font-size: 12pt; }
   .bar, .noprint { display: none !important; }
   .summary li { border: 1px solid #777; break-inside: avoid; }
