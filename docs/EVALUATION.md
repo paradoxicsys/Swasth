@@ -38,7 +38,7 @@ Differences from the original labels: "stop" alone pauses, so an accidental word
 
 ### Computer-voice test, 26 and 27 Dec
 
-58 phrases that were not in `voice-commands.tsv` (31 Hindi, 21 English, 6 Kannada) were spoken by a Bulbul voice and played into the live site as microphone sound, one per session, while the app was counting. The team wrote the phrases. The live site had a design that was not in this repo yet, so its exact version is not known (bundle `index-C8ZoWd-W.js`).
+58 phrases that were not in `voice-commands.tsv` (31 Hindi, 21 English, 6 Kannada) were spoken by a Bulbul voice and played into the live site as microphone sound, one per session, while the app was counting. The team wrote the phrases. The live site was running code from before #29, with a design that was not in this repo yet (bundle `index-C8ZoWd-W.js`).
 
 | Meaning | Guidance halted |
 | --- | --- |
