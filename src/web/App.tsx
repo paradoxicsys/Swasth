@@ -83,7 +83,7 @@ export function App() {
   return (
     <>
       <header className="bar">
-        <span className="brand">Ghar Ka Physio</span>
+        <span className="brand">Swasth</span>
         {step.at !== 'setup' && step.at !== 'session' && <button className="link" onClick={reset}>Delete and start over</button>}
       </header>
 
