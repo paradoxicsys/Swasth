@@ -8,6 +8,7 @@ import type { Lang, Plan } from '../shared/types.ts'
 import type { MicStatus } from './audio.ts'
 import { Figure } from './Figure.tsx'
 import { Mirror, type MirrorWords } from './Mirror.tsx'
+import { Orb } from './Orb.tsx'
 import type { Who } from './person.ts'
 import { DEBUG, useSession } from './useSession.ts'
 
@@ -44,7 +45,7 @@ const PHASE: Partial<Record<Phase, Label>> = {
 const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start'])
 
 export function SessionScreen({ plan, lang, sarvam, withMic, figures, who, onDone, onBack }: { plan: Plan; lang: Lang; sarvam: boolean; withMic: boolean; figures: string[]; who: Who; onDone: (s: Session) => void; onBack: () => void }) {
-  const { session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, wakeMic } = useSession(plan, lang, sarvam)
+  const { session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, wakeMic, heard, pulse } = useSession(plan, lang, sarvam)
   const [noFigure, setNoFigure] = useState(false)
   const t = T[lang]
   const info = INFO[lang]
@@ -108,9 +109,8 @@ export function SessionScreen({ plan, lang, sarvam, withMic, figures, who, onDon
 
   return (
     <main className={`stage ${s.phase}`}>
-      <div className="drain" style={{ transform: `scaleY(${left})` }} />
       <div className="top">
-        {waiting ? <button className="link" lang={infoLang} onClick={onBack}>{info.back}</button> : <p className={`mic ${mic}`} role="status" lang={infoLang}>{status}</p>}
+        {waiting ? <button className="link" lang={infoLang} onClick={onBack}>{info.back}</button> : <p className={`mic ${mic}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : status}</p>}
         <p className="count" lang={infoLang} aria-label={info.of(s.index + 1, s.exercises.length)}>{s.index + 1} / {s.exercises.length}</p>
       </div>
 
@@ -124,26 +124,32 @@ export function SessionScreen({ plan, lang, sarvam, withMic, figures, who, onDon
         {warning && <p className="warn"><span className="hidden" lang={infoLang}>{info.warning}: </span>{warning}</p>}
       </div>
 
-      {move
+      <div className={`scene ${move ? '' : 'wordy'}`}>
+        <div className="glow" style={{ transform: `scale(${left})` }} />
+        <Mirror words={info.camera} lang={infoLang} onChange={wakeMic} />
+        {move
         ? <Figure key={move.id + move.side} move={move} who={who} at={at} label={`${e.name}, ${word}`} onFail={() => setNoFigure(true)} />
         : <p className="say" lang={lang}>{e.spoken[lang] ?? e.instruction_text ?? e.name}</p>}
+      </div>
 
       <div className="foot" lang={lang}>
         <div className="now">
           {waiting ? <p className="caption" lang={infoLang}>{info.prop} {info.mirror}</p> : (
             <>
+              {big !== null && <p className="big">{big}{pacing && <small>/{e.repetitions}</small>}</p>}
+              <div>
               <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{word}</p>
               {caption && <p className="caption">{render(s.line!, e, lang)}</p>}
-              {big !== null && <p className="big">{big}{pacing && <small>/{e.repetitions}</small>}</p>}
               <p className="where">
                 {counted && !pacing && <span>{t.rep} {s.rep}/{e.repetitions}</span>}
                 {!counted && e.repetitions && <span>{e.repetitions} {t.rep}</span>}
                 {e.sets && <span>{t.set} {s.set}/{e.sets}</span>}
               </p>
+              </div>
             </>
           )}
         </div>
-        <Mirror words={info.camera} lang={infoLang} onChange={wakeMic} />
+        {!waiting && <Orb listening={mic === 'listening'} pulse={pulse} />}
       </div>
 
       {waiting ? (

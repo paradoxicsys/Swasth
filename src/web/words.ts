@@ -1,0 +1,89 @@
+import type { Lang } from '../shared/types.ts'
+
+// The English text is the key, so the screens stay readable in the code and anything
+// without a translation is still shown. Kannada uses English here until a native speaker helps.
+export const HINDI: Record<string, string> = {
+  // Every screen
+  'Step {n} of 3': '3 में से कदम {n}', 'Delete and start over': 'मिटाएँ, नई शुरुआत करें', Back: 'पीछे',
+  // Home
+  'Your physio’s sheet, shown and spoken.': 'फ़िज़ियो की शीट, अब देखिए और सुनिए।',
+  'Prop up your phone and follow along. It counts with you and stops when you say so.': 'फ़ोन सामने टिकाइए और साथ-साथ कीजिए। यह आपके साथ गिनता है और आपके कहते ही रुक जाता है।',
+  'Try the sample sheet': 'नमूना शीट आज़माएँ', 'Use my own sheet': 'मेरी शीट की फ़ोटो', 'Type it in': 'लिखकर भरें', 'Read the sample live': 'नमूना अभी पढ़वाएँ',
+  'Photo reading is not connected on this server yet.': 'इस सर्वर पर फ़ोटो पढ़ना अभी चालू नहीं है।',
+  'The sample is a made-up knee sheet, already typed in.': 'नमूना घुटने की एक काल्पनिक शीट है, जो पहले से भरी हुई है।',
+  'This app repeats a sheet you already have. It does not give medical advice or check your form.': 'यह ऐप आपकी शीट ही दोहराता है। यह न इलाज की सलाह देता है, न यह जाँचता है कि आप सही कर रहे हैं या नहीं।',
+  'Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.': 'शीट पढ़ने के लिए Sarvam को भेजी जाती है। Sarvam अपनी डेटा नीति के अनुसार शीट और नतीजे रख सकता है। असली शीट नहीं भेजनी हो तो नमूना चुनें या लिखकर भरें।',
+  'If you turn on the microphone, your voice is sent to Sarvam to recognise commands. This app keeps no copy of your sheet, voice or session after you close it. Cover names and phone numbers before you take a photo.': 'माइक चालू करने पर आपकी आवाज़ बात समझने के लिए Sarvam को भेजी जाती है। ऐप बंद करने के बाद यह ऐप आपकी शीट, आवाज़ या सेशन की कोई कॉपी नहीं रखता। फ़ोटो लेने से पहले नाम और फ़ोन नंबर ढक दीजिए।',
+  'The camera is optional and works like a mirror. The picture stays on your phone and is never recorded, sent or checked.': 'कैमरा ज़रूरी नहीं है और सिर्फ़ आईने का काम करता है। वीडियो फ़ोन में ही रहता है। उसे न रिकॉर्ड किया जाता है, न भेजा जाता है, न जाँचा जाता है।',
+  'A figure sitting on a chair, slowly straightening the right knee': 'कुर्सी पर बैठा व्यक्ति धीरे-धीरे दायाँ घुटना सीधा कर रहा है',
+  'Sample home exercise sheet for a knee, with three exercises': 'घुटने की तीन एक्सरसाइज़ वाली नमूना शीट',
+  // Reading
+  'Reading your sheet': 'आपकी शीट पढ़ी जा रही है', 'The sheet you sent': 'आपकी भेजी हुई शीट', 'Type it in instead': 'इसके बजाय लिखकर भरें',
+  'This can take up to a minute. You will check every detail before anything is spoken.': 'इसमें एक मिनट तक लग सकता है। कुछ भी बोलने से पहले आप हर बात जाँचेंगे।',
+  'The sheet could not be sent.': 'शीट भेजी नहीं जा सकी।', 'Reading took too long.': 'पढ़ने में बहुत समय लग गया।', 'The connection dropped.': 'इंटरनेट कनेक्शन टूट गया।', 'The sheet could not be read.': 'शीट पढ़ी नहीं जा सकी।',
+  'That file is too large. The limit is 12 MB.': 'फ़ाइल बहुत बड़ी है। सीमा 12 MB है।', 'Use a JPG, PNG or PDF file.': 'JPG, PNG या PDF फ़ाइल चुनें।', 'Something went wrong.': 'कुछ गड़बड़ हो गई।',
+  'Sheet reading is not set up on this server.': 'इस सर्वर पर शीट पढ़ना चालू नहीं है।', 'That reading has expired. Upload the sheet again.': 'समय निकल गया। शीट दोबारा भेजिए।', 'The Sarvam service did not respond as expected.': 'Sarvam सेवा से सही जवाब नहीं मिला।',
+  'Try again with a clear, well-lit photo, or type the exercises in.': 'अच्छी रोशनी में साफ़ फ़ोटो लेकर फिर कोशिश कीजिए, या एक्सरसाइज़ लिखकर भरिए।',
+  // Check
+  'Type in your sheet': 'अपनी शीट भरिए', 'Check this against your sheet': 'अपनी शीट से मिलाइए',
+  'Copy only what your physio wrote. Leave anything else empty.': 'सिर्फ़ वही लिखिए जो फ़िज़ियो ने लिखा है। बाकी खाली छोड़ दीजिए।',
+  'Only what you confirm here will be spoken. Highlighted details need your check.': 'जो आप यहाँ सही बताएँगे, वही बोला जाएगा। पीले रंग वाली बातें ज़रूर जाँचिए।',
+  'Sample sheet, already typed in. This is not a live reading and not a treatment plan.': 'यह पहले से भरी नमूना शीट है। यह अभी पढ़ी नहीं गई है और इलाज की योजना नहीं है।',
+  'Show the sheet': 'शीट देखें', 'Your exercise sheet': 'आपकी एक्सरसाइज़ शीट', 'Add an exercise': 'एक और एक्सरसाइज़ जोड़ें', 'This matches my sheet': 'शीट में यही लिखा है', Next: 'आगे',
+  'Exercise {n}': 'एक्सरसाइज़ {n}', 'Exercise {n} of {m}': 'एक्सरसाइज़ {n} / {m}', '{n} more to fix.': '{n} और बातें ठीक करनी हैं।',
+  ' is left out of this session.': ' इस सेशन में नहीं होगी।', 'Put it back': 'वापस जोड़ें', 'Leave this exercise out': 'यह एक्सरसाइज़ छोड़ दें', 'Edit details': 'बदलें', 'Exact words on your sheet': 'शीट के असली शब्द',
+  Exercise: 'एक्सरसाइज़', 'How to do it': 'कैसे करनी है', Side: 'तरफ़', Repetitions: 'कितनी बार', 'Keep going for (seconds)': 'कितनी देर (सेकंड)', 'Hold (seconds)': 'होल्ड (सेकंड)', Sets: 'सेट', 'Rest between sets (seconds)': 'सेट के बीच आराम (सेकंड)', 'How often': 'दिन में कितनी बार', 'Warning on the sheet': 'शीट पर चेतावनी',
+  'Keep going for': 'कितनी देर', Hold: 'होल्ड', 'Rest between sets': 'सेट के बीच आराम',
+  times: 'बार', seconds: 'सेकंड', 'sec hold': 'सेकंड होल्ड', sets: 'सेट', 'sec rest': 'सेकंड आराम',
+  Left: 'बायाँ', Right: 'दायाँ', Both: 'दोनों', 'Not stated': 'नहीं लिखा',
+  'Not found on your sheet, so it will not be spoken: {list}.': 'शीट पर नहीं मिला, इसलिए बोला नहीं जाएगा: {list}।',
+  'Add if your sheet says it:': 'शीट पर लिखा हो तो जोड़ें:', 'Not found on your sheet, so it will not be spoken. Add it only if the sheet says it:': 'शीट पर नहीं मिला, इसलिए बोला नहीं जाएगा। शीट पर लिखा हो, तभी जोड़ें:',
+  'Same as the sheet': 'शीट जैसा ही', 'Read from sheet': 'शीट से पढ़ा गया', 'Please check': 'कृपया जाँचें', 'Not on the sheet': 'शीट पर नहीं है', 'You checked this': 'आपने जाँच लिया', 'You typed this': 'आपने लिखा', '{n}% sure': '{n}% भरोसा',
+  'This is right': 'यह सही है', 'Leave it empty': 'खाली रहने दें',
+  'The sheet has a question mark here': 'शीट पर यहाँ सवालिया निशान है', 'No matching words found on the sheet': 'शीट पर ऐसे शब्द नहीं मिले', 'The sheet’s words do not clearly give this number': 'शीट के शब्दों से यह संख्या साफ़ नहीं है',
+  'The side was not found in the sheet’s words': 'शीट के शब्दों में दायाँ या बायाँ नहीं मिला', 'This wording differs from the sheet': 'ये शब्द शीट से अलग हैं', 'The reader gave no confidence for this': 'यह सही पढ़ा गया या नहीं, पक्का नहीं है', 'Hard to read on the sheet': 'शीट पर पढ़ना मुश्किल है', 'Read as {n}, which cannot be right': '{n} पढ़ा गया, जो सही नहीं हो सकता',
+  'Add or include at least one exercise.': 'कम से कम एक एक्सरसाइज़ रखिए।', '{x} needs a name.': '{x} का नाम लिखिए।', '{x} has highlighted details to check.': '{x} में पीले रंग वाली बातें जाँचिए।', '{x} has both repetitions and a duration. Keep one.': '{x} में गिनती और समय दोनों हैं। एक ही रखिए।',
+  '{x}: repetitions must be a whole number from 1 to {m}.': '{x}: कितनी बार, यह 1 से {m} तक की पूरी संख्या हो।', '{x}: duration seconds must be a whole number from 1 to {m}.': '{x}: समय 1 से {m} सेकंड तक की पूरी संख्या हो।', '{x}: hold seconds must be a whole number from 1 to {m}.': '{x}: होल्ड 1 से {m} सेकंड तक की पूरी संख्या हो।',
+  '{x}: sets must be a whole number from 1 to {m}.': '{x}: सेट 1 से {m} तक की पूरी संख्या हो।', '{x}: rest seconds must be a whole number from 1 to {m}.': '{x}: आराम 1 से {m} सेकंड तक की पूरी संख्या हो।',
+  // Set up
+  'Your plan for today': 'आज की एक्सरसाइज़', 'Voice language': 'आवाज़ की भाषा', trial: 'परीक्षण', 'Who should show you the exercises?': 'एक्सरसाइज़ कौन करके दिखाए?', Man: 'पुरुष', Woman: 'महिला',
+  'Writing this in your language': 'आपकी भाषा में लिखा जा रहा है', 'Some instructions could not be put into this language. They stay in the sheet’s own words.': 'कुछ निर्देश इस भाषा में नहीं लिखे जा सके। वे शीट के अपने शब्दों में ही रहेंगे।',
+  'Check that each picture and instruction means the same as your sheet.': 'देख लीजिए कि हर तस्वीर और निर्देश का मतलब आपकी शीट जैसा ही है।',
+  '{name}: start and end position': '{name}: शुरू और आख़िर की स्थिति', 'Is this what your physio showed you?': 'क्या फ़िज़ियो ने यही दिखाया था?', 'Yes, show it': 'हाँ, यही', 'No, use words': 'नहीं, सिर्फ़ शब्द',
+  'Your sheet:': 'आपकी शीट:', 'Change this': 'इसे बदलें', 'Spoken wording for {name}': '{name} के लिए बोले जाने वाले शब्द', 'The numbers here differ from your sheet.': 'यहाँ की संख्याएँ आपकी शीट से अलग हैं।', 'Warning on your sheet:': 'शीट पर चेतावनी:',
+  'The app leaves {n} seconds to move into and out of each hold. That gap is the app’s, not your sheet’s. Say “slower” to make it longer.': 'हर होल्ड से पहले और बाद में ऐप {n} सेकंड देता है। यह समय ऐप का है, शीट का नहीं। ज़्यादा समय चाहिए तो “धीरे” कहिए।',
+  'What you can say': 'आप क्या बोल सकते हैं', 'Keep the phone close, with the volume up. Large buttons do the same things.': 'फ़ोन पास रखिए और आवाज़ तेज़ रखिए। बड़े बटन भी यही काम करते हैं।',
+  'Turn on microphone and start': 'माइक चालू करें और शुरू करें', 'Start with buttons': 'बटन से शुरू करें', 'Start without microphone': 'बिना माइक शुरू करें', 'Change the plan': 'एक्सरसाइज़ बदलें',
+  // Summary
+  '. ': '। ',
+  Completed: 'पूरी हुई', Skipped: 'छोड़ दी', 'Stopped because of pain or a problem': 'दर्द या परेशानी की वजह से रोकी गई', 'Ended early': 'बीच में बंद की', 'Not started': 'शुरू नहीं हुई', 'Not finished': 'अधूरी रही',
+  'which side to use': 'कौन सी तरफ़', 'how many to do': 'कितनी बार', '{n} of {m} sets finished': '{m} में से {n} सेट पूरे', 'Finished once': 'एक बार पूरी की', '{n} of {m} repetitions': '{m} में से {n} बार', '(as told by the patient)': '(मरीज़ के बताए अनुसार)', 'As told by the patient': 'मरीज़ के बताए अनुसार',
+  'Reported during set {n}, repetition {m}': 'सेट {n}, बार {m} के दौरान बताया', 'Patient reported a serious symptom': 'मरीज़ ने गंभीर लक्षण बताया', 'Asked {q}, which the confirmed plan does not say': 'पूछा: {q}। यह शीट में नहीं लिखा है', 'Asked a question the app could not answer': 'ऐसा सवाल पूछा जिसका जवाब ऐप नहीं दे सका',
+  'Swasth: home session': 'Swasth: घर का सेशन', '{when}, about {n} min': '{when}, लगभग {n} मिनट', 'Patient’s notes': 'मरीज़ की बातें', none: 'कुछ नहीं', 'A record of what the app guided and what the patient reported. Not a medical assessment.': 'ऐप ने क्या कराया और मरीज़ ने क्या बताया, इसका रिकॉर्ड। यह डॉक्टरी जाँच नहीं है।',
+  'Swasth: home exercise session': 'Swasth: घर का एक्सरसाइज़ सेशन', 'Show this to your physio': 'यह अपने फ़िज़ियो को दिखाइए', 'You reported pain or a problem. Speak to your physio before you exercise again.': 'आपने दर्द या परेशानी बताई है। दोबारा एक्सरसाइज़ करने से पहले फ़िज़ियो से बात कीजिए।',
+  'of {n} exercises completed': '/ {n} एक्सरसाइज़ पूरी हुईं', 'Your notes for the physio': 'फ़िज़ियो के लिए आपकी बात', 'A record of what the app guided and what you reported. It is not a medical assessment.': 'ऐप ने क्या कराया और आपने क्या बताया, इसका रिकॉर्ड। यह डॉक्टरी जाँच नहीं है।', 'It disappears when you close this page.': 'यह पेज बंद करते ही मिट जाता है।',
+  'Send to your physio': 'फ़िज़ियो को भेजें', 'Your phone could not open the share menu. Print it or download it instead.': 'फ़ोन भेजने का मेन्यू नहीं खोल सका। इसे प्रिंट या डाउनलोड कीजिए।', 'Print or save as PDF': 'प्रिंट करें या PDF बनाएँ', 'Download as text': 'टेक्स्ट में डाउनलोड करें',
+}
+
+const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (all, k: string) => String(v[k] ?? all))
+/** Messages that arrive already filled in, such as "Heel slides needs a name." */
+const PATTERNS = Object.entries(HINDI).filter(([en]) => en.startsWith('{x}') || en.startsWith('Read as')).map(([en, hi]) => {
+  const keys = [...en.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!)
+  return { test: new RegExp(`^${en.replace(/[.?()]/g, '\\$&').replace(/\{\w+\}/g, '(.+)')}$`), keys, hi }
+})
+
+export type Words = (text: string, values?: Record<string, string | number>) => string
+export const inHindi = (lang: Lang) => lang === 'hi-IN'
+export function words(lang: Lang): Words {
+  if (!inHindi(lang)) return (text, v = {}) => fill(text, v)
+  const say: Words = (text, v = {}) => {
+    if (HINDI[text]) return fill(HINDI[text], v)
+    for (const p of PATTERNS) {
+      const m = text.match(p.test)
+      if (m) return fill(p.hi, Object.fromEntries(p.keys.map((k, i) => [k, m[i + 1]!])))
+    }
+    const n = text.match(/^Exercise (\d+)$/)
+    return n ? `एक्सरसाइज़ ${n[1]}` : fill(text, v)
+  }
+  return say
+}

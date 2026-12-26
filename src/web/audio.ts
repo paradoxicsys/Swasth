@@ -116,6 +116,8 @@ export class Speaker {
 
   /** A number for the clip that is sounding now. The phone's own backup voice cannot be paused reliably, so it does not count. */
   get playing(): number | null { return this.text !== null && this.sounding ? this.id : null }
+  /** False while it is holding its breath for someone else. */
+  get speaking() { return this.text !== null && !(this.sounding && this.el.paused) }
   /** Go quiet for a moment, then carry on from just before that point. */
   hold() {
     this.heldAt = this.el.currentTime

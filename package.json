@@ -31,6 +31,8 @@
   "devDependencies": {
     "@fontsource-variable/geist": "^6.0.0",
     "@fontsource-variable/noto-sans-devanagari": "^6.0.0",
+    "@fontsource/instrument-serif": "^6.0.0",
+    "@fontsource/tiro-devanagari-hindi": "^6.0.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

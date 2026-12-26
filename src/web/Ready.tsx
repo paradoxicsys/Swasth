@@ -7,6 +7,7 @@ import type { Lang, Plan } from '../shared/types.ts'
 import { Stills } from './Figure.tsx'
 import { Icon } from './Icon.tsx'
 import type { Who } from './person.ts'
+import { words } from './words.ts'
 
 // Kannada stays marked as a trial until docs/EVALUATION.md records a full spoken test.
 export const LANGS: { id: Lang; name: string; note?: string }[] = [
@@ -29,6 +30,7 @@ export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onB
   // We drew the figures for our own sample. On anyone else's sheet, only they know what they were shown.
   const [same, setSame] = useState<Record<string, boolean>>(() => (confirmed.source === 'sample' ? Object.fromEntries(confirmed.exercises.map((e) => [e.id, true])) : {}))
   const [editing, setEditing] = useState<string[]>([])
+  const w = words(lang)
   const active = plan.exercises.filter((e) => !e.excluded)
   const setSpoken = (id: string, text: string) => setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (e.id === id ? { ...e, spoken: { ...e.spoken, [lang]: text } } : e)) }))
 
@@ -60,67 +62,74 @@ export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onB
 
   return (
     <main className="ready">
-      <h1>Set up your session</h1>
-      <div className="langs" role="group" aria-label="Language">
+      <h1>{w('Your plan for today')}</h1>
+      <div className="langs" role="group" aria-label={w('Voice language')}>
         {LANGS.map((l) => (
-          <button key={l.id} aria-pressed={lang === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{l.note}</small>}</button>
+          <button key={l.id} aria-pressed={lang === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{w(l.note)}</small>}</button>
         ))}
       </div>
 
       <section>
-        <h2>Your exercises</h2>
         {active.some((e) => moveFor(e)) && (
           <div className="who">
-            <p id="who">Who should show you the exercises?</p>
+            <p id="who">{w('Who should show you the exercises?')}</p>
             <div className="yesno" role="group" aria-labelledby="who">
-              <button aria-pressed={who === 'man'} onClick={() => setWho('man')}>Man</button>
-              <button aria-pressed={who === 'woman'} onClick={() => setWho('woman')}>Woman</button>
+              <button aria-pressed={who === 'man'} onClick={() => setWho('man')}>{w('Man')}</button>
+              <button aria-pressed={who === 'woman'} onClick={() => setWho('woman')}>{w('Woman')}</button>
             </div>
           </div>
         )}
-        {wording === 'loading' && <p className="notice" role="status">Writing this in your language</p>}
-        {wording === 'failed' && <p className="notice bad" role="alert">Some instructions could not be put into this language. They stay in the sheet’s own words.</p>}
-        <p className="small">Check that each picture and instruction means the same as your sheet.</p>
-        {active.map((e) => (
-          <div className="hear" key={e.id}>
-            <h3>{e.name}</h3>
-            {moveFor(e) && (
+        {wording === 'loading' && <p className="notice" role="status">{w('Writing this in your language')}</p>}
+        {wording === 'failed' && <p className="notice bad" role="alert">{w('Some instructions could not be put into this language. They stay in the sheet’s own words.')}</p>}
+        <p className="small">{w('Check that each picture and instruction means the same as your sheet.')}</p>
+        <ol className="plan">
+          {active.map((e) => {
+            const move = moveFor(e)
+            const wrong = changedNumbers.includes(e)
+            const open = editing.includes(e.id) || wrong
+            const spoken = e.spoken[lang] ?? e.instruction_text
+            const question = move && (
               <div className="look">
-                <Stills move={moveFor(e)!} who={who} label={`${e.name}: start and end position`} />
-                <p id={`${e.id}-same`}><b>Is this what your physio showed you?</b></p>
+                <p id={`${e.id}-same`}><b>{w('Is this what your physio showed you?')}</b></p>
                 <div className="yesno" role="group" aria-labelledby={`${e.id}-same`}>
-                  <button aria-pressed={same[e.id] === true} onClick={() => setSame((s) => ({ ...s, [e.id]: true }))}>Yes, show it</button>
-                  <button aria-pressed={same[e.id] === false} onClick={() => setSame((s) => ({ ...s, [e.id]: false }))}>No, use words</button>
+                  <button aria-pressed={same[e.id] === true} onClick={() => setSame((s) => ({ ...s, [e.id]: true }))}>{w('Yes, show it')}</button>
+                  <button aria-pressed={same[e.id] === false} onClick={() => setSame((s) => ({ ...s, [e.id]: false }))}>{w('No, use words')}</button>
                 </div>
               </div>
-            )}
-            {e.instruction_text && !(editing.includes(e.id) || changedNumbers.includes(e)) && <>
-              <p className="spoken" lang={lang}>{e.spoken[lang] ?? e.instruction_text}</p>
-              {(e.spoken[lang] ?? e.instruction_text) !== e.instruction_text && <p className="small">Your sheet: {e.instruction_text}</p>}
-              <button className="link" aria-label={`Change the wording for ${e.name}`} onClick={() => setEditing((x) => [...x, e.id])}><Icon name="pen" />Change the wording</button>
-            </>}
-            {e.instruction_text && (editing.includes(e.id) || changedNumbers.includes(e)) && (
-              <textarea lang={lang} rows={2} maxLength={600} aria-label={`Spoken wording for ${e.name}`} value={e.spoken[lang] ?? e.instruction_text} onChange={(ev) => { setEditing((x) => (x.includes(e.id) ? x : [...x, e.id])); setSpoken(e.id, ev.target.value) }} />
-            )}
-            {changedNumbers.includes(e) && <p className="bad">The numbers here differ from your sheet.</p>}
-            <p className="small" lang={lang}>{render({ kind: 'instruction' }, { ...e, name: null, instruction_text: null, spoken: {} }, lang)}</p>
-            {e.precautions_text && <p className="warn"><span className="hidden">Warning on your sheet: </span>{e.precautions_text}</p>}
-          </div>
-        ))}
-        {usesHoldPacing && <p className="small">The app leaves {MOVE_MS / 1000} seconds to move into and out of each hold. That gap is the app’s, not your sheet’s. Say “slower” to make it longer.</p>}
+            )
+            return (
+              <li key={e.id}>
+                <h2>{e.name}</h2>
+                <p className="amount" lang={lang}>{render({ kind: 'instruction' }, { ...e, name: null, instruction_text: null, spoken: {} }, lang)}</p>
+                {move && <Stills move={move} who={who} label={w('{name}: start and end position', { name: e.name! })} />}
+                {/* On a real sheet only the user knows what they were shown, so the question is never tucked away. */}
+                {(plan.source !== 'sample' || open) && question}
+                {spoken && !open && <p className="spoken" lang={lang}>{spoken}</p>}
+                {spoken && open && (
+                  <textarea lang={lang} rows={2} maxLength={600} aria-label={w('Spoken wording for {name}', { name: e.name! })} value={spoken} onChange={(ev) => { setEditing((x) => (x.includes(e.id) ? x : [...x, e.id])); setSpoken(e.id, ev.target.value) }} />
+                )}
+                {wrong && <p className="bad">{w('The numbers here differ from your sheet.')}</p>}
+                {spoken !== e.instruction_text && <p className="small">{w('Your sheet:')} {e.instruction_text}</p>}
+                {e.precautions_text && <p className="warn"><span className="hidden">{w('Warning on your sheet:')} </span>{e.precautions_text}</p>}
+                {!open && (spoken || move) && <button className="link" aria-label={`${w('Change this')}: ${e.name}`} onClick={() => setEditing((x) => [...x, e.id])}><Icon name="pen" />{w('Change this')}</button>}
+              </li>
+            )
+          })}
+        </ol>
+        {usesHoldPacing && <p className="small">{w('The app leaves {n} seconds to move into and out of each hold. That gap is the app’s, not your sheet’s. Say “slower” to make it longer.', { n: MOVE_MS / 1000 })}</p>}
       </section>
 
       <section>
-        <h2>What you can say</h2>
-        <ul className="words" lang={lang}>{WORDS[lang].map(([w, m]) => <li key={w} className={m === 'stop for pain' ? 'hurts' : ''}><b>{w}</b>{m && <span lang="en">{m}</span>}</li>)}</ul>
-        <p className="small">Keep the phone close, with the volume up. Large buttons do the same things.</p>
+        <h2>{w('What you can say')}</h2>
+        <ul className="words" lang={lang}>{WORDS[lang].map(([w, m]) => <li key={w} className={m === 'stop for pain' ? 'hurts' : ''}><b>{w}</b>{m && lang !== 'hi-IN' && <span lang="en">{m}</span>}</li>)}</ul>
+        <p className="small">{w('Keep the phone close, with the volume up. Large buttons do the same things.')}</p>
       </section>
 
       <div className="dock">
-        <button className="primary" disabled={blocked} onClick={() => begin(sarvam)}>{sarvam ? 'Turn on microphone and start' : 'Start with buttons'}</button>
+        <button className="primary" disabled={blocked} onClick={() => begin(sarvam)}>{w(sarvam ? 'Turn on microphone and start' : 'Start with buttons')}</button>
         <div className="row">
-          {sarvam && <button className="link" disabled={blocked} onClick={() => begin(false)}>Start without microphone</button>}
-          <button className="link" onClick={() => onBack(plan)}>Change the plan</button>
+          {sarvam && <button className="link" disabled={blocked} onClick={() => begin(false)}>{w('Start without microphone')}</button>}
+          <button className="link" onClick={() => onBack(plan)}>{w('Change the plan')}</button>
         </div>
       </div>
     </main>

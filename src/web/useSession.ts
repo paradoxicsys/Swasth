@@ -18,6 +18,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
   const [backupVoice, setBackupVoice] = useState(!sarvam)
   const [awake, setAwake] = useState(true)
   const [debug, setDebug] = useState<DebugRow[]>([])
+  const [heard, setHeard] = useState<string | null>(null)
+  const loud = useRef(0)
   const live = useRef(session)
   const speaker = useRef<Speaker | null>(null)
   const micRef = useRef<Mic | null>(null)
@@ -56,6 +58,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
     if (!out) return m.type === 'final' ? note('ignored: our own voice, or already handled') : undefined
     if ('event' in out) {
       dispatch(out.event)
+      if (out.event.type === 'INTENT' && 'text' in m) setHeard(m.text)
       return note(out.event.type === 'INTENT' ? out.event.intent : out.event.type)
     }
     if (!sarvam) return note('no keyword')
@@ -72,12 +75,21 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
       .catch(() => note('Prism unavailable'))
   }, [command, dispatch, sarvam])
 
-  const level = useCallback((loud: number) => {
+  const level = useCallback((now: number) => {
+    loud.current = now
     const sp = speaker.current
-    const act = bargeIn.current.frame(loud, sp?.playing ?? null, !URGENT.has(live.current.line?.kind ?? ''))
+    const act = bargeIn.current.frame(now, sp?.playing ?? null, !URGENT.has(live.current.line?.kind ?? ''))
     if (act === 'hold') sp?.hold()
     if (act === 'release') sp?.release()
   }, [])
+
+  // Shown briefly, so the user knows which words were understood.
+  useEffect(() => {
+    if (heard === null) return
+    const id = setTimeout(() => setHeard(null), 2500)
+    return () => clearTimeout(id)
+  }, [heard])
+  const pulse = useCallback(() => ({ loud: loud.current, speaking: !!speaker.current?.speaking }), [])
 
   /** Must run inside a tap. */
   const start = useCallback((withMic: boolean) => {
@@ -136,5 +148,5 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
   /** Turning the camera on can take the microphone away on some phones. */
   const wakeMic = useCallback(() => void micRef.current?.wake(), [])
 
-  return { session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, wakeMic }
+  return { session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, wakeMic, heard, pulse }
 }
