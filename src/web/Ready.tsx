@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { MOVE_MS } from '../shared/engine.ts'
 import { render } from '../shared/lines.ts'
+import { moveFor } from '../shared/moves.ts'
 import { sameNumbers } from '../shared/plan.ts'
 import type { Lang, Plan } from '../shared/types.ts'
+import { Stills } from './Figure.tsx'
 
 // Kannada stays marked as a trial until docs/EVALUATION.md records a full spoken test.
 export const LANGS: { id: Lang; name: string; note?: string }[] = [
@@ -18,10 +20,12 @@ const WORDS: Record<Lang, [string, string][]> = {
 const WORDING_LIMIT_MS = 25_000
 
 export function Ready({ plan: confirmed, lang, setLang, sarvam, onBack, onStart }: {
-  plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean) => void
+  plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[]) => void
 }) {
   const [plan, setPlan] = useState(confirmed)
   const [wording, setWording] = useState<'idle' | 'loading' | 'failed'>('idle')
+  // We drew the figures for our own sample. On anyone else's sheet, only they know what they were shown.
+  const [same, setSame] = useState<Record<string, boolean>>(() => (confirmed.source === 'sample' ? Object.fromEntries(confirmed.exercises.map((e) => [e.id, true])) : {}))
   const active = plan.exercises.filter((e) => !e.excluded)
   const setSpoken = (id: string, text: string) => setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (e.id === id ? { ...e, spoken: { ...e.spoken, [lang]: text } } : e)) }))
 
@@ -48,6 +52,7 @@ export function Ready({ plan: confirmed, lang, setLang, sarvam, onBack, onStart 
 
   const changedNumbers = active.filter((e) => e.instruction_text && e.spoken[lang] !== undefined && !sameNumbers(e.instruction_text, e.spoken[lang]!))
   const usesHoldPacing = active.some((e) => e.repetitions && e.hold_seconds && !e.duration_seconds)
+  const begin = (mic: boolean) => onStart(plan, mic, active.filter((e) => same[e.id] && moveFor(e)).map((e) => e.id))
   const blocked = wording === 'loading' || changedNumbers.length > 0
 
   return (
@@ -60,12 +65,22 @@ export function Ready({ plan: confirmed, lang, setLang, sarvam, onBack, onStart 
       </div>
 
       <section>
-        <h2>What you will hear</h2>
+        <h2>What you will see and hear</h2>
         {wording === 'loading' && <p className="notice" role="status">Writing this in your language</p>}
         {wording === 'failed' && <p className="notice bad" role="alert">Some instructions could not be put into this language. They stay in the sheet’s own words.</p>}
         <p className="small">Check that each instruction means the same as your sheet. You can change the wording.</p>
         {active.map((e) => (
           <div className="hear" key={e.id}>
+            {moveFor(e) && (
+              <div className="look">
+                <Stills move={moveFor(e)!} label={`${e.name}: start and end position`} />
+                <p id={`${e.id}-same`}><b>Is this what your physio showed you?</b></p>
+                <div className="yesno" role="group" aria-labelledby={`${e.id}-same`}>
+                  <button aria-pressed={same[e.id] === true} onClick={() => setSame((s) => ({ ...s, [e.id]: true }))}>Yes, show it</button>
+                  <button aria-pressed={same[e.id] === false} onClick={() => setSame((s) => ({ ...s, [e.id]: false }))}>No, use words</button>
+                </div>
+              </div>
+            )}
             <p className="orig"><b>{e.name}</b>{e.instruction_text && <>: {e.instruction_text}</>}</p>
             {e.instruction_text && (
               <textarea lang={lang} rows={2} maxLength={600} aria-label={`Spoken wording for ${e.name}`} value={e.spoken[lang] ?? e.instruction_text} onChange={(ev) => setSpoken(e.id, ev.target.value)} />
@@ -85,9 +100,9 @@ export function Ready({ plan: confirmed, lang, setLang, sarvam, onBack, onStart 
       </section>
 
       <div className="dock">
-        <button className="primary" disabled={blocked} onClick={() => onStart(plan, sarvam)}>{sarvam ? 'Turn on microphone and start' : 'Start with buttons'}</button>
+        <button className="primary" disabled={blocked} onClick={() => begin(sarvam)}>{sarvam ? 'Turn on microphone and start' : 'Start with buttons'}</button>
         <div className="row">
-          {sarvam && <button className="link" disabled={blocked} onClick={() => onStart(plan, false)}>Start without microphone</button>}
+          {sarvam && <button className="link" disabled={blocked} onClick={() => begin(false)}>Start without microphone</button>}
           <button className="link" onClick={() => onBack(plan)}>Change the plan</button>
         </div>
       </div>

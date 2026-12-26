@@ -133,5 +133,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
     command(intent)
   }, [command])
 
-  return { session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear }
+  /** Turning the camera on can take the microphone away on some phones. */
+  const wakeMic = useCallback(() => void micRef.current?.wake(), [])
+
+  return { session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, wakeMic }
 }
