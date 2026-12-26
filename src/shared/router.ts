@@ -24,13 +24,19 @@ export class VoiceRouter {
     if (m.type !== 'speech_start' && m.type !== 'partial' && m.type !== 'final') return null
     let u = this.heard.get(m.utterance)
     if (!u) this.heard.set(m.utterance, (u = { speaking, said: new Set(), rank: 0 }))
-    if (speaking) u.said.add(speaking)
+    // Words that made us ask "are you in pain?" came before the question, so they cannot be its echo.
+    const prompted = s.asking_pain && u.rank === RANK.possible_pain
+    if (speaking && !prompted) u.said.add(speaking)
     if (m.type === 'speech_start' || !m.text.trim()) return null
 
     const final = m.type === 'final'
     if (final) this.heard.delete(m.utterance)
     const { hit, text } = this.settle(m.text, u.speaking, [...u.said], someone, s.asking_pain)
-    if (hit === 'echo') return null
+    if (hit === 'echo') {
+      // The question ends in the very words people use for pain. If somebody spoke over it, believe them.
+      if (s.asking_pain && someone && painAnswer(m.text) === 'yes') return { event: { type: 'PAIN_ANSWER', pain: true, via: 'voice' } }
+      return null
+    }
 
     if (s.asking_pain && hit?.intent !== 'severe_symptom' && hit?.intent !== 'stop') {
       // An echo of the question itself is not an answer.
