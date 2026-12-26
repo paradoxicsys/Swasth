@@ -1,9 +1,12 @@
 import type { Session, SessionEvent } from './engine.ts'
-import { heardWords, interpret, isSafetyIntent, matchKeyword, painAnswer, withoutOurs } from './safety.ts'
+import { heardWords, interpret, isSafetyIntent, matchKeyword, painAnswer, saysMore, withoutOurs } from './safety.ts'
 import type { Intent, SttMessage } from './types.ts'
 
-/** `safetyOnly`: this may be our own voice misheard, so the model may report pain but not give a command. */
-export type Routed = { event: SessionEvent } | { classify: string; safetyOnly?: true } | null
+/**
+ * `safetyOnly`: this may be our own voice misheard, so the model may report pain but not give a command.
+ * `word`: the command one word of the sentence suggests. Used only if the model cannot be reached.
+ */
+export type Routed = { event: SessionEvent } | { classify: string; safetyOnly?: true; word?: Intent } | null
 
 const RANK: Partial<Record<Intent, number>> = { pause: 1, possible_pain: 2, stop: 3, pain_or_problem: 4, severe_symptom: 5 }
 
@@ -48,6 +51,7 @@ export class VoiceRouter {
     if (!final && intent === 'pain_or_problem' && m.text.trim().split(/\s+/).length < 3) intent = 'possible_pain'
     const rank = RANK[intent] ?? 0
     if (rank ? rank <= u.rank : !final || u.rank > 0) return null
+    if (!rank && saysMore(text, intent)) return { classify: text.trim().slice(0, 300), word: intent, ...(doubtful && { safetyOnly: true as const }) }
     u.rank = rank
     return { event: { type: 'INTENT', intent, via: 'voice', phrase: hit.phrase } }
   }

@@ -115,6 +115,21 @@ export function matchKeyword(transcript: string): { intent: Intent; phrase: stri
   return null
 }
 
+// Commands that are only a word or two. Inside a longer sentence the same word can mean something else:
+// "चलो अब ख़त्म करते हैं" is not "start", and "I am done for today" is not "this set is done".
+const ORDINARY = new Set<Intent>(['repeat', 'skip', 'previous', 'completed', 'next', 'resume'])
+const POLITE = new Set(('a one ones exercise again me my karo kare karein kijiye do dijiye de batao bataiye bolo boliye yeh ye ise isko wapas phir fir idu heli maadi '
+  + 'करो करें कीजिए दो दीजिए दे बताओ बताइए बोलो बोलिए यह ये इसे इसको वापस फिर व्यायाम एक्सरसाइज एक ಹೇಳಿ ಮಾಡಿ ಇದು ವ್ಯಾಯಾಮ').split(' ').map(normalise))
+
+/** True when an ordinary command word sits in a sentence that says more, so the meaning has to be checked. */
+export function saysMore(transcript: string, intent: Intent): boolean {
+  if (!ORDINARY.has(intent)) return false
+  let t = ` ${normalise(transcript)} `
+  const phrases = COMPILED.filter(([i]) => i === intent).flatMap(([, p]) => p).sort((a, b) => b.length - a.length)
+  for (const p of phrases) t = t.replaceAll(` ${p} `, '  ')
+  return t.split(' ').some((w) => w && !FILLER.has(w) && !POLITE.has(w))
+}
+
 /**
  * Decides whether a transcript is the user or our own speaker. A safety word that
  * could be an echo still pauses the session; it is never dropped.
@@ -176,6 +191,14 @@ export function withoutOurs(transcript: string, prompts: string[]): string {
     words = kept
   }
   return words.join(' ')
+}
+
+/** What to do when the model has read a sentence that also holds an ordinary command word. */
+export function settleWord(meaning: Intent, maybeOurs: boolean): Intent {
+  // They did ask for something. If it is not clear what, pausing is safer than carrying on.
+  if (meaning === 'other') return 'pause'
+  // Our own voice must not end the session.
+  return meaning === 'stop' && maybeOurs ? 'pause' : meaning
 }
 
 export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, intent: 0.6 }
