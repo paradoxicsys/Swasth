@@ -18,6 +18,7 @@ type Step =
 
 const SAMPLE_IMAGE = '/samples/sheet-1-knee.png'
 const READ_LIMIT_MS = 120_000
+const MISSED_CHECKS = 5 // in a row, before a reading is given up
 
 export function App() {
   const [step, setStep] = useState<Step>({ at: 'setup' })
@@ -56,12 +57,22 @@ export function App() {
       const body = new FormData()
       body.set('file', file)
       const res = await fetch('/api/extract', { method: 'POST', body, signal: abort.signal })
-      const out = (await res.json()) as { token?: string; message?: string }
+      // A host that is down answers with a web page, not JSON.
+      const out = (await res.json().catch(() => ({}))) as { token?: string; message?: string }
       if (!res.ok || !out.token) throw new Error(out.message ?? 'The sheet could not be sent.')
       token = out.token
-      for (;;) {
+      for (let missed = 0; ;) {
         await new Promise((r) => setTimeout(r, 1200))
-        const s = (await (await fetch(`/api/extract/${token}`, { signal: abort.signal })).json()) as ExtractStatus | { state?: undefined; message: string }
+        let s: ExtractStatus | { state?: undefined; message: string }
+        try {
+          s = await (await fetch(`/api/extract/${token}`, { signal: abort.signal })).json()
+          missed = 0
+        } catch (e) {
+          // The server is still reading, so one lost check is no reason to start again.
+          if (abort.signal.aborted) throw e
+          if (++missed >= MISSED_CHECKS) throw new TypeError()
+          continue
+        }
         if (s.state === 'done') { setStep({ at: 'confirm', plan: s.plan }); break }
         if (s.state !== 'processing') throw new Error(s.message)
       }
