@@ -2,7 +2,7 @@
 
 Source: MakeHuman base mesh, rig, weights and shape targets, all released as CC0
 (https://github.com/makehumancommunity/makehuman, LICENSE.ASSETS.md). None of its code is used.
-Usage: python3 scripts/build-person.py <folder with base.obj, default.mhskel, default_weights.mhw and *-female-young.target>
+Usage: python3 scripts/build-person.py <folder with base.obj, default.mhskel, default_weights.mhw and the *-young.target files> <woman|man> <output>
 
 File: uint32 header length, JSON header, then for each part: int16 positions, int8 normals, uint8 bones, uint8 weights, uint16 triangles.
 """
@@ -10,13 +10,14 @@ import json, math, re, struct, sys
 from pathlib import Path
 
 src = Path(sys.argv[1])
+MAN = sys.argv[2] == 'man'
 V, F, g = [], {}, None
 for l in open(src / 'base.obj'):
     if l.startswith('v '): V.append([float(x) for x in l.split()[1:4]])
     elif l.startswith('g '): g = l[2:].strip()
     elif l.startswith('f '): F.setdefault(g, []).append([int(x.split('/')[0]) - 1 for x in l.split()[1:]])
-for name, share in {'caucasian': .45, 'asian': .3, 'african': .25}.items():
-    for l in open(src / f'{name}-female-young.target'):
+for name, share in {'caucasian': .7, 'asian': .14, 'african': .16}.items():
+    for l in open(src / f"{name}-{'male' if MAN else 'female'}-young.target"):
         if l[0] == '#' or not l.strip(): continue
         i, *d = l.split()
         for c in range(3): V[int(i)][c] += share * float(d[c])
@@ -122,11 +123,6 @@ foot = cut(surface(tights, lambda p: .07), lambda p: ankle + .12 - p[1])
 sole = J['toe1-1.L'][1] - .1
 skin = cut(surface(F['body']), lambda p: max(along_arm(p) - .5 if on_arm(p) else -1, -neck(p) + .08), True)
 
-# Hair, brows and lips are thin shells over the head, so their edges are clean curves.
-top = max(p[1] for p in V[:13380])
-hairline = lambda p: top - table(p[2], [(-.6, 2.0), (-.25, 1.75), (.05, 1.15), (.3, .98), (.6, .86), (.95, .6), (1.25, .3)]) - .06 * smooth(.35, .0, abs(p[0]))
-head = [f for f in F['body'] if min(V[i][1] for i in f) > J['head'][1] - .9]
-hair = cut(surface(head, lambda p: -.02 + .17 * smooth(-.05, .5, p[1] - hairline(p))), lambda p: p[1] - hairline(p) + .06, True)
 def globe(c, rx, ry, rz, w, rings=12, around=20):
     at = lambda i, j: [math.sin(math.pi * i / rings) * math.cos(2 * math.pi * j / around), math.cos(math.pi * i / rings), math.sin(math.pi * i / rings) * math.sin(2 * math.pi * j / around)]
     def point(i, j):
@@ -134,12 +130,52 @@ def globe(c, rx, ry, rz, w, rings=12, around=20):
         q = [c[0] + rx * u[0], c[1] + ry * u[1], c[2] + rz * u[2]]
         return q, unit([u[0] / rx, u[1] / ry, u[2] / rz]), w, q
     return [t for i in range(rings) for j in range(around) for t in ((point(i, j), point(i, j + 1), point(i + 1, j)), (point(i, j + 1), point(i + 1, j + 1), point(i + 1, j)))]
-hair += globe([0, top + .12, -.42], .5, .42, .46, {KEEP.index('head'): 1})
+
+# Hair and brows are thin shells over the head, so their edges are clean curves.
+top = max(p[1] for p in V[:13380])
+EDGE = ([(-.6, 1.85), (-.25, 1.6), (-.05, .96), (.38, .92), (.47, 1.25), (.57, 1.25), (.67, .9), (.95, .62), (1.25, .4)] if MAN else
+        [(-.6, 2.05), (-.25, 1.8), (.05, 1.32), (.3, 1.2), (.6, 1.02), (.95, .66), (1.25, .36)])
+hairline = lambda p: top - table(p[2], EDGE) - .06 * smooth(.35, 0, abs(p[0]))
+head = [f for f in F['body'] if min(V[i][1] for i in f) > J['head'][1] - .9]
+def refine(faces):
+    """Splits every face in four, for detail the original mesh is too coarse to hold."""
+    made = {}
+    def mid(*ids):
+        key = tuple(sorted(set(ids)))
+        if key not in made:
+            made[key] = len(V)
+            V.append([sum(V[i][c] for i in key) / len(key) for c in range(3)])
+            W.append({k: sum(W[i].get(k, 0) for i in key) / len(key) for k in {k for i in key for k in W[i]}})
+        return made[key]
+    out = []
+    for f in faces:
+        m = mid(*f); e = [mid(f[k], f[(k + 1) % 4]) for k in range(4)]
+        out += [[f[k], e[k], m, e[k - 1]] for k in range(4)]
+    return out
+def lift(p):
+    """How far the hair stands off the head: thin at the edge, combed back in strands, with a parting."""
+    inside = smooth(-.05, .45, p[1] - hairline(p))
+    strands = .024 * math.sin(20 * math.atan2(p[0], p[1] - top + 1.1) + 1.5 * p[2])
+    if MAN: return -.02 + inside * (.15 + strands + .17 * smooth(-.2, .9, p[2]) * smooth(top - .8, top - .1, p[1]))
+    return -.02 + inside * (.17 + strands - .1 * smooth(.07, 0, abs(p[0])) * smooth(-.3, .2, p[2]))
+scalp = refine([f for f in head if max(V[i][1] - hairline(V[i]) for i in f) > -.3])
+hair = cut(surface(scalp, lift), lambda p: min(p[1] - hairline(p) + .06, 1 if p[1] > J['head'][1] + .56 else .74 - abs(p[0])), True)  # the ears stay bare
+if not MAN:
+    # A plait that starts at the back of the neck and lies over the right shoulder.
+    path = [(-.1, 6.95, -.72), (-.42, 6.5, -.62), (-.72, 6.08, -.3), (-.9, 5.92, .2), (-.95, 5.62, .78), (-.92, 5.15, 1.16), (-.9, 4.6, 1.5), (-.88, 4.05, 1.8), (-.88, 3.6, 1.88)]
+    turns = 26
+    for i in range(turns):
+        u = i / (turns - 1) * (len(path) - 1); k = min(len(path) - 2, int(u)); f = u - k
+        c = [path[k][n] + (path[k + 1][n] - path[k][n]) * f for n in range(3)]
+        size = .25 * (1 - .4 * i / turns)
+        c[0] += .42 * size * (-1) ** i
+        up = min(1, max(0, 1 - i / 9))
+        hair += globe(c, size * .95, size * 1.15, size * .8, {KEEP.index('head'): up, KEEP.index('spine01'): 1 - up}, 7, 10)
 eye = lambda s: [sum(V[i][c] for i in ids) / len(ids) for ids in [sorted({i for f in F[f'helper-{s}-eye'] for i in f})] for c in range(3)]
 E = eye('l')
 def brow(p):
     x = abs(p[0]) - E[0]
-    return (.055 - .06 * smooth(.02, .3, x) - abs(p[1] - (E[1] + .30 + .05 * smooth(-.2, .1, x) - .1 * smooth(.1, .32, x)))) if -.2 < x < .32 and p[2] > .8 else -1
+    return (.046 - .05 * smooth(.02, .3, x) - abs(p[1] - (E[1] + .31 + .015 * smooth(-.2, .1, x) - .1 * smooth(.1, .32, x)))) if -.2 < x < .32 and p[2] > .8 else -1
 brows = cut(surface(head, lambda p: .012), brow, True)
 eyes, iris = [], []
 for s in 'lr':
@@ -176,5 +212,5 @@ for name, tris in parts.items():
     print(f'{name:6} {len(P):6} vertices {len(idx)//3:6} triangles')
 header = json.dumps({'scale': SCALE, 'bones': [{**b, 'at': [round(x, 4) for x in b['at']]} for b in bones], 'ground': min(p[0][1] for t in foot for p in t), 'parts': info}).encode()
 header += b' ' * (-len(header) % 4)
-out = Path('public/person.bin'); out.write_bytes(struct.pack('<I', len(header)) + header + blob)
+out = Path(sys.argv[3]); out.write_bytes(struct.pack('<I', len(header)) + header + blob)
 print(out, out.stat().st_size, 'bytes')

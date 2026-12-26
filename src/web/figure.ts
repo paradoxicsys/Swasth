@@ -110,7 +110,7 @@ function build(data: ArrayBuffer, { id, side }: Move) {
   // How much has to be in view, so that no screen shape crops the figure.
   const view = {
     knee_extension: { eye: [1.75, 0.55, 3.55], look: [0.26, 0.67, 0], w: 1.46, h: 1.56 },
-    heel_slide: { eye: [0.9, 1.5, 3.5], look: [0.0, 0.16, 0], w: 2.02, h: 0.86 },
+    heel_slide: { eye: [0.9, 1.5, 3.5], look: [0.0, 0.16, 0], w: 2.14, h: 0.86 },
     heel_raise: { eye: [1.3, 0.2, 3.6], look: [0.18, 0.67, 0], w: 1.12, h: 1.56 },
   }[id]
   const camera = new PerspectiveCamera(24, 1, 0.1, 20)

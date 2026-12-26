@@ -10,7 +10,7 @@ interface Header {
 type Side = 'L' | 'R'
 const METRES = 0.1 // the file is in decimetres
 const LOOKS: Record<string, [colour: string, roughness: number]> = {
-  skin: ['#a86f4c', 0.6], hair: ['#1b1413', 0.55], brow: ['#241814', 0.8], eye: ['#f3efe9', 0.3], iris: ['#1d120d', 0.2],
+  skin: ['#ab7450', 0.62], hair: ['#17110f', 0.62], brow: ['#1a1210', 0.8], eye: ['#f3efe9', 0.3], iris: ['#1d120d', 0.2],
   shirt: ['#f6f7f8', 0.85], hips: ['#4a5563', 0.8], leg: ['#4a5563', 0.8], shoe: ['#fbfbfb', 0.6], sole: ['#2b333d', 0.8],
 }
 const WORKING = '#2f56ea'
