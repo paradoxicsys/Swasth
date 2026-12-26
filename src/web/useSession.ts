@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createSession, current, reduce, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
-import { promptsFor, render, urgentPrompts } from '../shared/lines.ts'
+import { practicePrompt, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
+import { leftover, practised } from '../shared/practice.ts'
 import { VoiceRouter } from '../shared/router.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, Speaker, type MicStatus } from './audio.ts'
@@ -18,6 +19,12 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
   const [backupVoice, setBackupVoice] = useState(!sarvam)
   const [awake, setAwake] = useState(true)
   const [debug, setDebug] = useState<DebugRow[]>([])
+  const [heard, setHeard] = useState<string | null>(null)
+  const loud = useRef(0)
+  const [practice, setPractice] = useState<'off' | 'trying' | 'heard'>('off')
+  const practising = useRef(false)
+  const practiceWords = useRef<number | null>(null)
+  const soon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const live = useRef(session)
   const speaker = useRef<Speaker | null>(null)
   const micRef = useRef<Mic | null>(null)
@@ -45,7 +52,30 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
 
   const command = useCallback((intent: Intent, via: Via = 'touch', phrase?: string) => dispatch({ type: 'INTENT', intent, via, ...(phrase && { phrase }) }), [dispatch])
 
+  const begin = useCallback(() => {
+    if (live.current.seq > 0) return
+    clearTimeout(soon.current)
+    practising.current = false
+    setPractice('off')
+    dispatch({ type: 'START' })
+  }, [dispatch])
+
   const hear = useCallback((m: SttMessage) => {
+    if (m.type === 'ready') practiceWords.current = null
+    if (practising.current && (m.type === 'partial' || m.type === 'final')) {
+      const got = practised(m.text)
+      // Pain said now is a real report, so the session opens only to stop.
+      if (got === 'pain') begin()
+      else {
+        if (got !== 'heard' || practiceWords.current !== null) return
+        practiceWords.current = m.utterance
+        speaker.current?.stop()
+        setPractice('heard')
+        soon.current = setTimeout(begin, 1300)
+        return
+      }
+    }
+    if (leftover(m, practiceWords.current)) return
     if (m.type === 'speech_start') utteranceFrom.current = performance.now()
     const out = router.current.route(m, speaker.current?.text ?? null, live.current, bargeIn.current.someone)
     const note = (result: string) => {
@@ -56,6 +86,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
     if (!out) return m.type === 'final' ? note('ignored: our own voice, or already handled') : undefined
     if ('event' in out) {
       dispatch(out.event)
+      if (out.event.type === 'INTENT' && 'text' in m) setHeard(m.text)
       return note(out.event.type === 'INTENT' ? out.event.intent : out.event.type)
     }
     if (!sarvam) return note('no keyword')
@@ -70,14 +101,23 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
         if (safety || live.current.seq === askedAt) command(c.intent, 'model')
       })
       .catch(() => note('Prism unavailable'))
-  }, [command, dispatch, sarvam])
+  }, [begin, command, dispatch, sarvam])
 
-  const level = useCallback((loud: number) => {
+  const level = useCallback((now: number) => {
+    loud.current = now
     const sp = speaker.current
-    const act = bargeIn.current.frame(loud, sp?.playing ?? null, !URGENT.has(live.current.line?.kind ?? ''))
+    const act = bargeIn.current.frame(now, sp?.playing ?? null, !URGENT.has(live.current.line?.kind ?? ''))
     if (act === 'hold') sp?.hold()
     if (act === 'release') sp?.release()
   }, [])
+
+  // Shown briefly, so the user knows which words were understood.
+  useEffect(() => {
+    if (heard === null) return
+    const id = setTimeout(() => setHeard(null), 2500)
+    return () => clearTimeout(id)
+  }, [heard])
+  const pulse = useCallback(() => ({ loud: loud.current, speaking: !!speaker.current?.speaking }), [])
 
   /** Must run inside a tap. */
   const start = useCallback((withMic: boolean) => {
@@ -86,11 +126,23 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
     sp.unlock()
     void sp.prepare(urgentPrompts(lang))
     if (withMic) {
-      micRef.current = new Mic(lang, hear, setMic, level)
+      practising.current = true
+      setPractice('trying')
+      let asked = false
+      micRef.current = new Mic(lang, hear, (status) => {
+        setMic(status)
+        if (!practising.current) return
+        if (status === 'denied') begin()
+        if (status === 'listening' && !asked) {
+          asked = true
+          void sp.say(practicePrompt(lang))
+        }
+      }, level)
       void micRef.current.start()
+      return
     }
-    dispatch({ type: 'START' })
-  }, [dispatch, hear, lang, level, sarvam])
+    begin()
+  }, [begin, hear, lang, level, sarvam])
 
   useEffect(() => {
     let last = performance.now()
@@ -125,7 +177,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
 
   const over = session.phase === 'pain_stopped' || session.phase === 'completed' || session.phase === 'summary'
   useEffect(() => { if (over && session.phase !== 'pain_stopped') micRef.current?.stop() }, [over, session.phase])
-  useEffect(() => () => { micRef.current?.stop(); speaker.current?.dispose() }, [])
+  useEffect(() => () => { clearTimeout(soon.current); micRef.current?.stop(); speaker.current?.dispose() }, [])
 
   /** A tap is the one moment a phone will let a stopped microphone start again. */
   const tap = useCallback((intent: Intent) => {
@@ -133,5 +185,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
     command(intent)
   }, [command])
 
-  return { session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear }
+  /** Turning the camera on can take the microphone away on some phones. */
+  const wakeMic = useCallback(() => void micRef.current?.wake(), [])
+
+  return { session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, wakeMic, heard, pulse, practice, begin }
 }

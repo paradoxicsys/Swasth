@@ -2,33 +2,47 @@ import { useEffect, useRef, useState } from 'react'
 import type { Session } from '../shared/engine.ts'
 import { emptyExercise } from '../shared/plan.ts'
 import { samplePlan } from '../shared/sample.ts'
+import type { Move } from '../shared/moves.ts'
 import type { ExtractStatus, Lang, Plan } from '../shared/types.ts'
 import { Confirm } from './Confirm.tsx'
+import { Figure } from './Figure.tsx'
+import { Icon } from './Icon.tsx'
+import type { Who } from './person.ts'
 import { Ready } from './Ready.tsx'
 import { SessionScreen } from './SessionScreen.tsx'
 import { Summary } from './Summary.tsx'
+import { inHindi, words } from './words.ts'
 
 type Step =
   | { at: 'setup'; error?: string }
   | { at: 'reading' }
   | { at: 'confirm'; plan: Plan }
   | { at: 'ready'; plan: Plan }
-  | { at: 'session'; plan: Plan; mic: boolean }
-  | { at: 'summary'; session: Session; lang: Lang }
+  | { at: 'session'; plan: Plan; mic: boolean; figures: string[] }
+  | { at: 'summary'; session: Session }
 
 const SAMPLE_IMAGE = '/samples/sheet-1-knee.png'
+const HERO: Move = { id: 'knee_extension', side: 'right' }
+/** Check the sheet, set up, exercise. */
+const STEPS: Partial<Record<Step['at'], number>> = { reading: 1, confirm: 1, ready: 2 }
 const READ_LIMIT_MS = 120_000
+const MISSED_CHECKS = 5 // in a row, before a reading is given up
 
 export function App() {
   const [step, setStep] = useState<Step>({ at: 'setup' })
   const [lang, setLang] = useState<Lang>('hi-IN')
   const [sarvam, setSarvam] = useState(false)
   const [image, setImage] = useState<string | null>(null)
+  const [who, setWho] = useState<Who>('man')
+  const [noFigure, setNoFigure] = useState(false)
+  const w = words(lang)
+  const ui = inHindi(lang) ? 'hi' : 'en'
   const reading = useRef<AbortController | null>(null)
 
   useEffect(() => {
     fetch('/api/health').then((r) => r.json()).then((h: { sarvam: boolean }) => setSarvam(h.sarvam), () => setSarvam(false))
   }, [])
+  useEffect(() => { document.documentElement.lang = ui }, [ui])
   useEffect(() => {
     window.scrollTo(0, 0)
     // Tells a screen reader that the screen has changed.
@@ -56,19 +70,29 @@ export function App() {
       const body = new FormData()
       body.set('file', file)
       const res = await fetch('/api/extract', { method: 'POST', body, signal: abort.signal })
-      const out = (await res.json()) as { token?: string; message?: string }
+      // A host that is down answers with a web page, not JSON.
+      const out = (await res.json().catch(() => ({}))) as { token?: string; message?: string }
       if (!res.ok || !out.token) throw new Error(out.message ?? 'The sheet could not be sent.')
       token = out.token
-      for (;;) {
+      for (let missed = 0; ;) {
         await new Promise((r) => setTimeout(r, 1200))
-        const s = (await (await fetch(`/api/extract/${token}`, { signal: abort.signal })).json()) as ExtractStatus | { state?: undefined; message: string }
+        let s: ExtractStatus | { state?: undefined; message: string }
+        try {
+          s = await (await fetch(`/api/extract/${token}`, { signal: abort.signal })).json()
+          missed = 0
+        } catch (e) {
+          // The server is still reading, so one lost check is no reason to start again.
+          if (abort.signal.aborted) throw e
+          if (++missed >= MISSED_CHECKS) throw new TypeError()
+          continue
+        }
         if (s.state === 'done') { setStep({ at: 'confirm', plan: s.plan }); break }
         if (s.state !== 'processing') throw new Error(s.message)
       }
     } catch (e) {
       if (abort.signal.aborted && abort.signal.reason !== 'timeout') return
       const why = abort.signal.aborted ? 'Reading took too long.' : e instanceof TypeError ? 'The connection dropped.' : (e as Error).message
-      setStep({ at: 'setup', error: `${why} Try again with a clear, well-lit photo, or type the exercises in.` })
+      setStep({ at: 'setup', error: why })
     } finally {
       clearTimeout(limit)
       if (token) void fetch(`/api/extract/${token}`, { method: 'DELETE' }).catch(() => {})
@@ -84,65 +108,64 @@ export function App() {
     <>
       <header className="bar">
         <span className="brand">Swasth</span>
-        {step.at !== 'setup' && step.at !== 'session' && <button className="link" onClick={reset}>Delete and start over</button>}
+        {step.at !== 'session' && <button className="tongue" lang={ui === 'hi' ? 'en' : 'hi'} onClick={() => setLang(ui === 'hi' ? 'en-IN' : 'hi-IN')}>{ui === 'hi' ? 'English' : 'हिन्दी'}</button>}
+        {step.at !== 'setup' && step.at !== 'session' && <button className="link" onClick={reset}>{w('Delete and start over')}</button>}
+        {STEPS[step.at] && <span className="steps" role="img" aria-label={w('Step {n} of 3', { n: STEPS[step.at]! })}>{[1, 2, 3].map((n) => <i key={n} className={n <= STEPS[step.at]! ? 'done' : ''} />)}</span>}
       </header>
 
       {step.at === 'setup' && (
         <main className="setup">
-          <h1>Your physio’s sheet, spoken in your language.</h1>
-          <p className="lead">Put the phone down and exercise. It reads each step aloud, counts with you, and stops when you say so.</p>
-          {step.error && <p className="notice bad" role="alert">{step.error}</p>}
+          <div className="hero">
+            {!noFigure && <Figure key={who} move={HERO} who={who} at="demo" label={w('A figure sitting on a chair, slowly straightening the right knee')} onFail={() => setNoFigure(true)} />}
+            <img className={noFigure ? 'alone' : ''} src={SAMPLE_IMAGE} alt={w('Sample home exercise sheet for a knee, with three exercises')} />
+          </div>
+          <h1>{w('Your physio’s sheet, shown and spoken.')}</h1>
+          <p className="lead">{w('Prop up your phone and follow along. It counts with you and stops when you say so.')}</p>
+          {step.error && <p className="notice bad" role="alert">{w(step.error)} {w('Try again with a clear, well-lit photo, or type the exercises in.')}</p>}
 
-          <section className="sample">
-            <img src={SAMPLE_IMAGE} alt="Sample home exercise sheet for a knee, with three exercises" />
-            <div>
-              <h2>No sheet with you?</h2>
-              <button className="primary" onClick={() => { showImage(SAMPLE_IMAGE); setStep({ at: 'confirm', plan: samplePlan() }) }}>Try the sample sheet</button>
-              <p className="small">A made-up knee sheet, already typed in.</p>
-              {sarvam && <button className="link" onClick={() => void readSample()}>Read this sample live instead</button>}
-            </div>
-          </section>
-
-          <section>
-            <h2>Use your own sheet</h2>
-            <div className="stack">
-              <label className={`button ${sarvam ? '' : 'off'}`}>
-                Take a photo or choose a file
-                <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={!sarvam}
-                  onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f) }} />
-              </label>
-              <button onClick={() => { showImage(null); setStep({ at: 'confirm', plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] } }) }}>Type it in</button>
-            </div>
-            {!sarvam && <p className="small">Photo reading is not connected on this server yet.</p>}
-          </section>
+          <div className="stack">
+            <button className="primary" onClick={() => { showImage(SAMPLE_IMAGE); setStep({ at: 'confirm', plan: samplePlan() }) }}>{w('Try the sample sheet')}</button>
+            <label className={`button ${sarvam ? '' : 'off'}`}>
+              <Icon name="camera" />{w('Use my own sheet')}
+              <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={!sarvam}
+                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f) }} />
+            </label>
+            {!sarvam && <p className="small">{w('Photo reading is not connected on this server yet.')}</p>}
+          </div>
+          <div className="row">
+            <button className="link" onClick={() => { showImage(null); setStep({ at: 'confirm', plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] } }) }}>{w('Type it in')}</button>
+            {sarvam && <button className="link" onClick={() => void readSample()}>{w('Read the sample live')}</button>}
+          </div>
+          <p className="small">{w('The sample is a made-up knee sheet, already typed in.')}</p>
 
           <section className="terms">
-            <p>This app repeats a sheet you already have. It does not give medical advice or check your form.</p>
-            <p>Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.</p>
-            <p>If you turn on the microphone, your voice is sent to Sarvam to recognise commands. This app keeps no copy of your sheet, voice or session after you close it. Cover names and phone numbers before you take a photo.</p>
+            <p><Icon name="shield" /><span>{w('This app repeats a sheet you already have. It does not give medical advice or check your form.')}</span></p>
+            <p><Icon name="sheet" /><span>{w('Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.')}</span></p>
+            <p><Icon name="mic" /><span>{w('If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your sheet, voice or session after you close it. Cover names and phone numbers before you take a photo.')}</span></p>
+            <p><Icon name="camera" /><span>{w('The camera is optional and works like a mirror. The picture stays on your phone and is never recorded, sent or checked.')}</span></p>
           </section>
         </main>
       )}
 
       {step.at === 'reading' && (
         <main className="reading" aria-live="polite">
-          {image && <img src={image} alt="The sheet you sent" />}
-          <h1>Reading your sheet</h1>
-          <p>This can take up to a minute. You will check every detail before anything is spoken.</p>
-          <button onClick={() => { showImage(null); reading.current?.abort(); setStep({ at: 'confirm', plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] } }) }}>Type it in instead</button>
+          {image && <img src={image} alt={w('The sheet you sent')} />}
+          <h1>{w('Reading your sheet')}</h1>
+          <p>{w('This can take up to a minute. You will check every detail before anything is spoken.')}</p>
+          <button onClick={() => { showImage(null); reading.current?.abort(); setStep({ at: 'confirm', plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] } }) }}>{w('Type it in instead')}</button>
         </main>
       )}
 
-      {step.at === 'confirm' && <Confirm initial={step.plan} image={image} onConfirm={(plan) => setStep({ at: 'ready', plan })} />}
+      {step.at === 'confirm' && <Confirm lang={lang} initial={step.plan} image={image} onConfirm={(plan) => setStep({ at: 'ready', plan })} />}
       {step.at === 'ready' && (
-        <Ready plan={step.plan} lang={lang} setLang={setLang} sarvam={sarvam}
+        <Ready plan={step.plan} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
           onBack={(plan) => setStep({ at: 'confirm', plan: { ...plan, confirmed_at: null } })}
-          onStart={(plan, mic) => setStep({ at: 'session', plan, mic })} />
+          onStart={(plan, mic, figures) => setStep({ at: 'session', plan, mic, figures })} />
       )}
       {step.at === 'session' && (
-        <SessionScreen plan={step.plan} lang={lang} sarvam={sarvam} withMic={step.mic} onDone={(session) => setStep({ at: 'summary', session, lang })} onBack={() => setStep({ at: 'ready', plan: step.plan })} />
+        <SessionScreen plan={step.plan} lang={lang} sarvam={sarvam} withMic={step.mic} figures={step.figures} who={who} onDone={(session) => setStep({ at: 'summary', session })} onBack={() => setStep({ at: 'ready', plan: step.plan })} />
       )}
-      {step.at === 'summary' && <Summary session={step.session} onReset={reset} />}
+      {step.at === 'summary' && <Summary session={step.session} lang={lang} sarvam={sarvam} onReset={reset} />}
     </>
   )
 }

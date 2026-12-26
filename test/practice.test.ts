@@ -1,0 +1,25 @@
+import { expect, it } from 'vitest'
+import { PRACTICE_WORD, practicePrompt } from '../src/shared/lines.ts'
+import { leftover, practised } from '../src/shared/practice.ts'
+import type { Lang } from '../src/shared/types.ts'
+
+const LANGS: Lang[] = ['hi-IN', 'en-IN', 'kn-IN']
+it('accepts the word shown on the screen, and ways people say it', () => {
+  for (const l of LANGS) expect(practised(PRACTICE_WORD[l]), l).toBe('heard')
+  for (const t of ['ruko', 'रुको जरा', 'ruk jao', 'stop']) expect(practised(t), t).toBe('heard')
+})
+it('is never passed by our own prompt', () => {
+  for (const l of LANGS) expect(practised(practicePrompt(l)), l).toBeNull()
+})
+it('is not passed by other words or commands', () => {
+  for (const t of ['', 'haan bolo', 'शुरू', 'agla']) expect(practised(t), t).toBeNull()
+})
+it('treats pain as pain, even with the practice word', () => {
+  for (const t of ['dard ho raha hai', 'ruko dard ho raha hai', 'seene mein dard']) expect(practised(t), t).toBe('pain')
+})
+it('drops the rest of the practice sentence, but never a pain report in it', () => {
+  expect(leftover({ type: 'final', text: 'रुको', utterance: 3 }, 3)).toBe(true)
+  expect(leftover({ type: 'final', text: 'रुको', utterance: 4 }, 3)).toBe(false)
+  expect(leftover({ type: 'final', text: 'रुको दर्द हो रहा है', utterance: 3 }, 3)).toBe(false)
+  expect(leftover({ type: 'final', text: 'रुको', utterance: 0 }, null)).toBe(false)
+})

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { createSession, reduce, type Session } from '../src/shared/engine.ts'
+import { createSession, current, reduce, type Session } from '../src/shared/engine.ts'
+import { render } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
 import { samplePlan } from '../src/shared/sample.ts'
@@ -49,4 +50,34 @@ it('sends only unknown finished speech to the model', () => {
 })
 it('ends the session when "stop" becomes "stop the session"', () => {
   expect(hear(session(), ['stop', 'stop the session']).events).toEqual(['pause', 'stop'])
+})
+
+/** Speaks the way the app does: whatever line the session is on. */
+function overTheApp(texts: string[], someone = false, s = reduce(createSession(confirmPlan(samplePlan(), 1)), { type: 'START' }, 0), utterance = 1, r = new VoiceRouter()) {
+  for (const [i, text] of [...texts, texts.at(-1)!].entries()) {
+    const speaking = s.line && render(s.line, current(s), 'hi-IN')
+    const out = r.route({ type: i === texts.length ? 'final' : 'partial', text, utterance }, speaking, s, someone)
+    if (out && 'event' in out) s = reduce(s, out.event, 0)
+  }
+  return { s, r }
+}
+it('pain said over the app stops the session, however the words are split', () => {
+  for (const texts of [['दर्द', 'दर्द हो रहा', 'दर्द हो रहा है।'], ['दर्द', 'दर्द हो रहा है।'], ['दर्द', 'दर्द हो', 'दर्द हो रहा है'], ['मुझे दर्द', 'मुझे दर्द हो रहा है']]) {
+    expect(overTheApp(texts).s.phase, texts.join(' / ')).toBe('pain_stopped')
+  }
+})
+it('"no pain" said over the app still does not stop the session', () => {
+  expect(overTheApp(['दर्द', 'दर्द नहीं है']).s).toMatchObject({ phase: 'paused', asking_pain: false })
+})
+it('repeating it over the question counts, but the question alone does not', () => {
+  const s = reduce(reduce(createSession(confirmPlan(samplePlan(), 1)), { type: 'START' }, 0), { type: 'INTENT', intent: 'possible_pain', via: 'voice' }, 0)
+  expect(s.asking_pain).toBe(true)
+  expect(overTheApp(['दर्द हो रहा है'], true, s).s.phase).toBe('pain_stopped')
+  expect(overTheApp(['क्या आपको', 'क्या आपको दर्द हो रहा है'], false, s).s.phase).toBe('paused')
+})
+it('our own instruction that mentions pain does not stop the session', () => {
+  const plan = samplePlan()
+  plan.exercises[0]!.spoken['hi-IN'] = 'दर्द शुरू होने तक घुटना मोड़िए।'
+  const s = reduce(createSession(confirmPlan(plan, 1)), { type: 'START' }, 0)
+  expect(overTheApp(['दर्द', 'दर्द शुरू होने तक', 'दर्द शुरू होने तक घुटना मोड़िए'], false, s).s.phase).not.toBe('pain_stopped')
 })

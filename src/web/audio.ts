@@ -11,6 +11,7 @@ export class Speaker {
   private heldAt = 0
   private id = 0
   private sounding = false
+  private slow = false
   /** The words being spoken right now, used to recognise our own echo. */
   text: string | null = null
   onFallback: (() => void) | null = null
@@ -38,6 +39,19 @@ export class Speaker {
     return c
   }
 
+  /** A late voice is worse than the phone's own, above all for a pain message. Once it has been late, hardly wait. */
+  private async clipSoon(text: string): Promise<string> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<never>((_, rej) => {
+      timer = setTimeout(() => { this.slow = true; rej(new Error('late')) }, this.slow ? 300 : 3500)
+    })
+    try {
+      const url = await Promise.race([this.clip(text), late])
+      this.slow = false
+      return url
+    } finally { clearTimeout(timer) }
+  }
+
   /** Fetches ahead, a few at a time. Failures are retried when the prompt is needed. */
   async prepare(texts: string[]) {
     if (!this.useSarvam) return
@@ -53,7 +67,7 @@ export class Speaker {
     const play = async (): Promise<true> => {
       if (this.useSarvam) {
         try {
-          const url = await this.clip(text)
+          const url = await this.clipSoon(text)
           if (live) await this.playClip(url, text)
           return true
         } catch { this.sounding = false; if (live) this.onFallback?.() }
@@ -102,6 +116,8 @@ export class Speaker {
 
   /** A number for the clip that is sounding now. The phone's own backup voice cannot be paused reliably, so it does not count. */
   get playing(): number | null { return this.text !== null && this.sounding ? this.id : null }
+  /** False while it is holding its breath for someone else. */
+  get speaking() { return this.text !== null && !(this.sounding && this.el.paused) }
   /** Go quiet for a moment, then carry on from just before that point. */
   hold() {
     this.heldAt = this.el.currentTime
