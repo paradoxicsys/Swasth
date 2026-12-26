@@ -49,9 +49,9 @@ export function Ready({ plan: confirmed, lang, setLang, sarvam, onBack, onStart 
   return (
     <main className="ready">
       <h1>Choose how it speaks</h1>
-      <div className="langs" role="radiogroup" aria-label="Language">
+      <div className="langs" role="group" aria-label="Language">
         {LANGS.map((l) => (
-          <button key={l.id} role="radio" aria-checked={lang === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{l.note}</small>}</button>
+          <button key={l.id} aria-pressed={lang === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{l.note}</small>}</button>
         ))}
       </div>
 

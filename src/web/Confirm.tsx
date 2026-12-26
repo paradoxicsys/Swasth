@@ -7,6 +7,8 @@ const LABEL: Record<FieldName, string> = {
   hold_seconds: 'Hold (seconds)', sets: 'Sets', rest_seconds: 'Rest between sets (seconds)', frequency_text: 'How often', precautions_text: 'Warning on the sheet',
 }
 
+const SIDE = { left: 'Left', right: 'Right', both: 'Both' }
+
 export function Confirm({ initial, image, onConfirm }: { initial: Plan; image: string | null; onConfirm: (p: Plan) => void }) {
   const [plan, setPlan] = useState(initial)
   const change = (id: string, fn: (e: Exercise) => Exercise) => setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (e.id === id ? fn(e) : e)) }))
@@ -41,6 +43,9 @@ export function Confirm({ initial, image, onConfirm }: { initial: Plan; image: s
 
 function Card({ e, n, manual, change }: { e: Exercise; n: number; manual: boolean; change: (fn: (e: Exercise) => Exercise) => void }) {
   const [opened, setOpened] = useState<FieldName[]>(manual ? ['name', 'instruction_text', 'side', 'repetitions', 'hold_seconds', 'sets', 'rest_seconds'] : ['name'])
+  const [editing, setEditing] = useState(manual || !e.name)
+  // A doubtful detail stays open while the user corrects it, even once it is no longer doubtful.
+  const [doubtful] = useState(() => FIELDS.filter((f) => e.fields[f].status === 'uncertain'))
   const shown = FIELDS.filter((f) => e[f] !== null || e.fields[f].status === 'uncertain' || opened.includes(f))
   const missing = FIELDS.filter((f) => !shown.includes(f))
   if (e.excluded) {
@@ -54,8 +59,15 @@ function Card({ e, n, manual, change }: { e: Exercise; n: number; manual: boolea
   return (
     <section className="card" aria-label={e.name ?? `Exercise ${n}`}>
       {e.source_text && <blockquote><span>On the sheet</span>{e.source_text}</blockquote>}
-      {shown.map((f) => <Field key={f} e={e} f={f} change={change} />)}
-      {missing.length > 0 && (
+      {!editing && (
+        <dl className="read">
+          {FIELDS.filter((f) => e[f] !== null && !doubtful.includes(f)).map((f) => <div key={f}><dt>{LABEL[f]}</dt><dd>{f === 'side' ? SIDE[e.side!] : e[f]}</dd></div>)}
+        </dl>
+      )}
+      {(editing ? shown : doubtful).map((f) => <Field key={f} e={e} f={f} manual={manual} change={change} />)}
+      {!editing && missing.length > 0 && <p className="small">Not found on your sheet, so it will not be spoken: {missing.map((f) => LABEL[f].replace(' (seconds)', '').toLowerCase()).join(', ')}.</p>}
+      {!editing && <button className="link" onClick={() => setEditing(true)}>Edit details</button>}
+      {editing && missing.length > 0 && (
         <div className="missing">
           <p>{manual ? 'Add if your sheet says it:' : 'Not found on your sheet, so it will not be spoken. Add it only if the sheet says it:'}</p>
           {missing.map((f) => <button key={f} className="chip" onClick={() => setOpened((o) => [...o, f])}>{LABEL[f].replace(' (seconds)', '')}</button>)}
@@ -66,7 +78,7 @@ function Card({ e, n, manual, change }: { e: Exercise; n: number; manual: boolea
   )
 }
 
-function Field({ e, f, change }: { e: Exercise; f: FieldName; change: (fn: (e: Exercise) => Exercise) => void }) {
+function Field({ e, f, manual, change }: { e: Exercise; f: FieldName; manual: boolean; change: (fn: (e: Exercise) => Exercise) => void }) {
   const meta = e.fields[f]
   const id = `${e.id}-${f}`
   const set = (v: string) => change((x) => editField(x, f, v.trim() === '' ? null : isNumberField(f) ? Number(v) : v))
@@ -88,7 +100,7 @@ function Field({ e, f, change }: { e: Exercise; f: FieldName; change: (fn: (e: E
       ) : (
         <input id={id} maxLength={f === 'name' ? 100 : 300} value={value} onChange={(ev) => set(ev.target.value)} />
       )}
-      <p className="state">{state}{showConfidence && `, ${Math.round(meta.confidence! * 100)}% sure`}</p>
+      {!manual && <p className="state">{state}{showConfidence && `, ${Math.round(meta.confidence! * 100)}% sure`}</p>}
       {uncertain && <button className="accept" onClick={() => change((x) => acceptField(x, f))}>{e[f] === null ? 'Leave it empty' : 'This is right'}</button>}
     </div>
   )

@@ -33,6 +33,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `src/shared/safety.ts` | Pain and stop words, echo handling, Prism thresholds |
 | `src/shared/plan.ts` | Checks extracted fields against the sheet's own words |
 | `src/shared/numbers.ts` | Works out which field each number on the sheet belongs to |
+| `src/shared/bargein.ts` | Makes the prompt go quiet when someone talks over it |
 | `src/shared/lines.ts` | Every sentence the app can speak |
 | `src/server/sarvam.ts` | The only file that knows Sarvam's URLs and models |
 | `src/web/` | Screens, microphone and playback |

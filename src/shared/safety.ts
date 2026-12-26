@@ -20,6 +20,17 @@ const QUESTIONS: Record<Topic, string[]> = {
     'ಎಷ್ಟು ಉಳಿದಿದೆ', 'eshtu ulidide',
   ],
 }
+// Words that can surround such a question without changing it. With any other word, such as
+// "which leg, my knee is burning", the classifier has to read the whole sentence.
+const FILLER = new Set(('is it this the do does i should use now please are there in to left more reps times set of ok okay and so '
+  + 'hai hain h ab abhi aur mein me se ka ki ke karna karni karne wala wali bhai ji to toh is iss set baar baki baaki '
+  + 'है हैं अब अभी और में से का की के करना करनी करने वाला वाली जी तो इस सेट बार बाकी').split(' '))
+function isWholeQuestion(t: string, phrase: string): boolean {
+  const padded = ` ${t} `
+  const at = padded.indexOf(` ${phrase}`)
+  const rest = padded.slice(0, at) + padded.slice(padded.indexOf(' ', at + phrase.length + 1))
+  return rest.split(' ').every((w) => !w || FILLER.has(w))
+}
 export const topicOf = (phrase?: string): Topic | null =>
   (['side', 'left'] as const).find((t) => QUESTIONS[t].some((p) => normalise(p) === phrase)) ?? null
 
@@ -38,8 +49,8 @@ const P: [Intent, string[]][] = [
   ]],
   ['pain_or_problem', [
     'pain', 'pains', 'painful', 'paining', 'hurt', 'hurts', 'hurting', 'ouch', 'ow', 'aching', 'cramp', 'cramps', 'feeling faint', 'feel sick', 'not feeling well', 'feel unwell',
-    'kheench', 'khinch', 'खिंच', 'खींच', 'dard', 'dukh raha', 'dukhne', 'dukh gaya', 'dukh gayi', 'dukh rahi', 'dukh rha', 'dukhta', 'takleef', 'taklif', 'jalan', 'aah', 'tabiyat',
-    'दर्द', 'दुख रहा', 'दुखने', 'दुख गया', 'दुख गई', 'दुख रही', 'दुखता', 'तकलीफ', 'तकलीफ़', 'जलन', 'पेन हो', 'पेन है', 'आह', 'तबीयत', 'तबियत',
+    'kheench', 'khinch', 'खिंच', 'खींच', 'dard', 'dukh raha', 'dukh rahe', 'dukhne', 'dukh gaya', 'dukh gayi', 'dukh rahi', 'dukh rha', 'dukhta', 'takleef', 'taklif', 'jalan', 'aah', 'tabiyat',
+    'दर्द', 'दुख रहा', 'दुख रहे', 'दुखने', 'दुख गया', 'दुख गई', 'दुख रही', 'दुखता', 'तकलीफ', 'तकलीफ़', 'जलन', 'पेन हो', 'पेन है', 'आह', 'तबीयत', 'तबियत',
     'ನೋವು', 'ನೋವಾಗ', 'ನೋಯ', 'novu', 'noyuttide', 'novagtide',
   ]],
   ['stop', [
@@ -97,6 +108,7 @@ export function matchKeyword(transcript: string): { intent: Intent; phrase: stri
   for (const [intent, phrases] of COMPILED) {
     const phrase = phrases.find((p) => has(t, p))
     if (!phrase) continue
+    if (intent === 'question' && !phrases.some((p) => has(t, p) && isWholeQuestion(t, p))) return null
     if (intent === 'pain_or_problem' && NEGATION.test(t) && !UNBEARABLE.test(t)) return { intent: 'possible_pain', phrase }
     return { intent, phrase }
   }
@@ -123,6 +135,27 @@ export function interpret(transcript: string, speaking: string | null): { intent
     return hit.intent === 'pause' || hit.intent === 'stop' ? { ...hit, intent: 'pause' } : { ...hit, intent: 'possible_pain' }
   }
   return 'echo'
+}
+
+/** The speech service writes हाँ and हां for the same word. */
+export const heardWords = (s: string): string[] => normalise(s).replaceAll('\u0901', '\u0902').split(' ').filter(Boolean)
+
+/** What is left of a transcript once whole phrases of our own prompts are taken out of it. */
+export function withoutOurs(transcript: string, prompts: string[]): string {
+  let words = heardWords(transcript)
+  for (const prompt of prompts) {
+    const said = ` ${heardWords(prompt).join(' ')} `
+    const kept: string[] = []
+    for (let i = 0; i < words.length;) {
+      let n = 0
+      while (i + n < words.length && said.includes(` ${words.slice(i, i + n + 1).join(' ')} `)) n++
+      // One or two shared words could just as well be the user.
+      if (n >= 3) i += n
+      else kept.push(words[i++]!)
+    }
+    words = kept
+  }
+  return words.join(' ')
 }
 
 export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, intent: 0.6 }

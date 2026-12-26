@@ -1,5 +1,5 @@
 import type { Line } from './engine.ts'
-import { numberIsTraceable, sideIsTraceable, textIsTraceable } from './plan.ts'
+import { normalise, numberIsTraceable, sideIsTraceable, textIsTraceable } from './plan.ts'
 import type { Exercise, FieldName } from './types.ts'
 
 // Shows the user which of the sheet's own words the app is speaking from.
@@ -16,11 +16,15 @@ export interface SheetPart { text: string; lit: boolean; warning: boolean }
 export function sheetParts(e: Exercise, line: Line | null): SheetPart[] {
   if (!e.source_text) return []
   const fields = (line && SPOKEN[line.kind]) ?? []
-  return (e.source_text.match(/.+?(?:[.;,।](?=\s|$)|\s[-–—](?=\s)|\n|$)\s*/gsu) ?? []).map((text) => ({
+  const parts = (e.source_text.match(/.+?(?:[.;,।](?=\s|$)|\s[-–—](?=\s)|\n|$)\s*/gsu) ?? []).map((text) => ({
     text,
     lit: fields.some((f) => says(e, f, text)),
     warning: !!e.precautions_text && textIsTraceable(text, e.precautions_text),
   }))
+  // The screen drops its own warning line when the strip shows one, so the strip must hold every word of it.
+  const shown = new Set(normalise(parts.filter((p) => p.warning).map((p) => p.text).join(' ')).split(' '))
+  const whole = normalise(e.precautions_text ?? '').split(' ').every((w) => shown.has(w))
+  return whole ? parts : parts.map((p) => ({ ...p, warning: false }))
 }
 
 function says(e: Exercise, f: FieldName, text: string): boolean {

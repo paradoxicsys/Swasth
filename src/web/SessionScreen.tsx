@@ -38,6 +38,10 @@ export function SessionScreen({ plan, lang, sarvam, withMic, onDone, onBack }: {
   const infoLang = info === EN ? 'en' : lang
   const e = current(s)
   const done = useRef(false)
+  // These two moments replace every button, so move the reader to the new message instead of losing its place.
+  const phaseRef = useRef<HTMLParagraphElement>(null)
+  const urgent = s.phase === 'pain_stopped' ? 'stopped' : s.asking_pain ? 'asking' : null
+  useEffect(() => { if (urgent) phaseRef.current?.focus({ preventScroll: true }) }, [urgent])
   useEffect(() => { if (s.phase === 'summary' && !done.current) { done.current = true; onDone(s) } }, [s, onDone])
 
   if (s.seq === 0) {
@@ -63,7 +67,7 @@ export function SessionScreen({ plan, lang, sarvam, withMic, onDone, onBack }: {
       <div className="now" lang={lang}>
         <p className="count" lang={infoLang}>{info.of(s.index + 1, s.exercises.length)}</p>
         <h1>{e.name}</h1>
-        <p className="phase" aria-live="polite">{t[PHASE[s.phase] ?? 'ready']}</p>
+        <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{t[PHASE[s.phase] ?? 'ready']}</p>
         {big !== null && <p className="big">{big}</p>}
         {!stopped && (
           <p className="where">
@@ -76,7 +80,7 @@ export function SessionScreen({ plan, lang, sarvam, withMic, onDone, onBack }: {
         {parts.length > 0 && (
           <div className="strip">
             <b lang={infoLang}>{info.sheet}</b>
-            <p lang="und">{parts.map((p, i) => <Fragment key={i}>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.warning ? <strong>{p.text.trimEnd()}</strong> : p.text.trimEnd()}{' '}</Fragment>)}</p>
+            <p lang="und">{parts.map((p, i) => <Fragment key={i}>{p.warning ? <strong>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.text.trimEnd()}</strong> : p.lit ? <mark>{p.text.trimEnd()}</mark> : p.text.trimEnd()}{' '}</Fragment>)}</p>
           </div>
         )}
         {e.precautions_text && !stopped && !parts.some((p) => p.warning) && <p className="warn"><span lang={infoLang}>{info.warning}</span>: {e.precautions_text}</p>}

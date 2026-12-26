@@ -24,7 +24,7 @@ export type Line =
   /** Answers read from the confirmed plan and the count so far. */
   | { kind: 'side' }
   | { kind: 'left'; n: number; unit: 'reps' | 'seconds' | 'sheet_reps'; set: number }
-  | { kind: 'not_on_sheet' }
+  | { kind: 'not_on_sheet'; topic: Topic }
   | { kind: 'pain' }
   | { kind: 'severe' }
   | { kind: 'finished' }
@@ -199,12 +199,12 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   const answer = (x: Session, topic: Topic | null): Line => {
     const e = current(x)
     if (!topic) return { kind: 'cannot_answer' }
-    if (topic === 'side') return { kind: e.side ? 'side' : 'not_on_sheet' }
+    if (topic === 'side') return e.side ? { kind: 'side' } : { kind: 'not_on_sheet', topic }
     const doing = x.phase === 'paused' ? x.resume_to : x.phase
     const working = doing === 'exercising' || doing === 'holding'
     const seconds = e.duration_seconds ?? (e.repetitions ? null : e.hold_seconds)
     if (seconds) return { kind: 'left', unit: 'seconds', set: x.set, n: working && x.remaining_ms !== null ? Math.ceil(x.remaining_ms / 1000) : seconds }
-    if (!e.repetitions) return { kind: 'not_on_sheet' }
+    if (!e.repetitions) return { kind: 'not_on_sheet', topic }
     // Without a hold the user sets the pace, so the app does not know how many are done.
     return e.hold_seconds ? { kind: 'left', unit: 'reps', set: x.set, n: e.repetitions - x.rep + 1 } : { kind: 'left', unit: 'sheet_reps', set: x.set, n: e.repetitions }
   }

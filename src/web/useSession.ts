@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createSession, current, reduce, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
+import { BargeIn } from '../shared/bargein.ts'
 import { promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter } from '../shared/router.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, Speaker, type MicStatus } from './audio.ts'
 
 export const DEBUG = new URLSearchParams(location.search).has('debug')
+/** Messages that must be heard in full, whatever noise there is. */
+const URGENT = new Set(['pain', 'severe'])
 export interface DebugRow { heard: string; result: string; ms: number | null }
 
 /** Connects the engine to the speaker, the microphone and the clock. The engine makes every decision. */
@@ -19,6 +22,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
   const speaker = useRef<Speaker | null>(null)
   const micRef = useRef<Mic | null>(null)
   const router = useRef(new VoiceRouter())
+  const bargeIn = useRef(new BargeIn())
   const utteranceFrom = useRef<number | null>(null)
 
   const dispatch = useCallback((ev: SessionEvent) => {
@@ -43,13 +47,13 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
 
   const hear = useCallback((m: SttMessage) => {
     if (m.type === 'speech_start') utteranceFrom.current = performance.now()
-    const out = router.current.route(m, speaker.current?.text ?? null, live.current)
+    const out = router.current.route(m, speaker.current?.text ?? null, live.current, bargeIn.current.someone)
     const note = (result: string) => {
       if (!DEBUG || !('text' in m)) return
       const ms = utteranceFrom.current === null ? null : Math.round(performance.now() - utteranceFrom.current)
       setDebug((d) => [{ heard: m.text, result, ms }, ...d].slice(0, 30))
     }
-    if (!out) return
+    if (!out) return m.type === 'final' ? note('ignored: our own voice, or already handled') : undefined
     if ('event' in out) {
       dispatch(out.event)
       return note(out.event.type === 'INTENT' ? out.event.intent : out.event.type)
@@ -67,6 +71,13 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
       .catch(() => note('Prism unavailable'))
   }, [command, dispatch, sarvam])
 
+  const level = useCallback((loud: number) => {
+    const sp = speaker.current
+    const act = bargeIn.current.frame(loud, sp?.playing ?? null, !URGENT.has(live.current.line?.kind ?? ''))
+    if (act === 'hold') sp?.hold()
+    if (act === 'release') sp?.release()
+  }, [])
+
   /** Must run inside a tap. */
   const start = useCallback((withMic: boolean) => {
     const sp = (speaker.current = new Speaker(lang, sarvam))
@@ -74,11 +85,11 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
     sp.unlock()
     void sp.prepare(urgentPrompts(lang))
     if (withMic) {
-      micRef.current = new Mic(lang, hear, setMic)
+      micRef.current = new Mic(lang, hear, setMic, level)
       void micRef.current.start()
     }
     dispatch({ type: 'START' })
-  }, [dispatch, hear, lang, sarvam])
+  }, [dispatch, hear, lang, level, sarvam])
 
   useEffect(() => {
     let last = performance.now()

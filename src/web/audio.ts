@@ -1,3 +1,4 @@
+import { loudness } from '../shared/bargein.ts'
 import type { Lang, SttMessage } from '../shared/types.ts'
 
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='
@@ -7,6 +8,9 @@ export class Speaker {
   private el = new Audio()
   private clips = new Map<string, Promise<string>>()
   private cut: (() => void) | null = null
+  private heldAt = 0
+  private id = 0
+  private sounding = false
   /** The words being spoken right now, used to recognise our own echo. */
   text: string | null = null
   onFallback: (() => void) | null = null
@@ -52,7 +56,7 @@ export class Speaker {
           const url = await this.clip(text)
           if (live) await this.playClip(url, text)
           return true
-        } catch { if (live) this.onFallback?.() }
+        } catch { this.sounding = false; if (live) this.onFallback?.() }
       }
       if (live) await this.browserVoice(text)
       return true
@@ -68,8 +72,16 @@ export class Speaker {
       this.el.onerror = () => rej(new Error('playback'))
       this.el.src = url
       this.text = text
-      this.el.play().catch(rej)
+      this.play().catch(rej)
     })
+  }
+
+  /** Pausing before sound has started looks like a playback failure, so note when it really starts. */
+  private async play() {
+    const id = this.id
+    this.sounding = false
+    await this.el.play()
+    if (id === this.id) this.sounding = true
   }
 
   private browserVoice(text: string) {
@@ -88,10 +100,27 @@ export class Speaker {
     })
   }
 
+  /** A number for the clip that is sounding now. The phone's own backup voice cannot be paused reliably, so it does not count. */
+  get playing(): number | null { return this.text !== null && this.sounding ? this.id : null }
+  /** Go quiet for a moment, then carry on from just before that point. */
+  hold() {
+    this.heldAt = this.el.currentTime
+    this.el.pause()
+  }
+  release() {
+    if (this.playing === null) return
+    const id = this.id
+    // Step back a little: browsers can lose the last part of a word when they pause.
+    this.el.currentTime = Math.max(0, this.heldAt - 0.3)
+    void this.play().catch(() => { if (id === this.id) this.el.onerror?.(new Event('error')) })
+  }
+
   stop() {
     this.cut?.()
     this.cut = null
     this.text = null
+    this.id++
+    this.sounding = false
     this.el.onended = this.el.onerror = null
     this.el.pause()
     if ('speechSynthesis' in window) speechSynthesis.cancel()
@@ -115,7 +144,7 @@ export class Mic {
   private ready = false
   private retry: ReturnType<typeof setTimeout> | undefined
 
-  constructor(private lang: Lang, private onMessage: (m: SttMessage) => void, private onStatus: (s: MicStatus) => void) {}
+  constructor(private lang: Lang, private onMessage: (m: SttMessage) => void, private onStatus: (s: MicStatus) => void, private onLevel: (level: number) => void) {}
 
   /** Says "listening" only when sound is really reaching the server. */
   private report() {
@@ -130,7 +159,8 @@ export class Mic {
     if (this.stopped || !this.stream) return
     if (this.ctx && this.ctx.state !== 'running') await this.ctx.resume().catch(() => {})
     if (this.stopped) return
-    if (!this.ws || this.ws.readyState >= WebSocket.CLOSING) { clearTimeout(this.retry); this.retries = 0; this.connect() }
+    // Until start() has made the first connection, there is nothing to pick up.
+    if (this.ws && this.ws.readyState >= WebSocket.CLOSING) { clearTimeout(this.retry); this.retries = 0; this.connect() }
     this.report()
   }
 
@@ -146,6 +176,7 @@ export class Mic {
       await ctx.audioWorklet.addModule('/pcm-worklet.js')
       const node = new AudioWorkletNode(ctx, 'pcm', { numberOfOutputs: 0 })
       node.port.onmessage = (e: MessageEvent<ArrayBuffer>) => {
+        this.onLevel(loudness(new Int16Array(e.data)))
         if (this.ws?.readyState === WebSocket.OPEN && this.ws.bufferedAmount < 64_000) this.ws.send(e.data)
       }
       ctx.createMediaStreamSource(this.stream).connect(node)
@@ -161,6 +192,7 @@ export class Mic {
 
   private connect() {
     if (this.stopped) return
+    this.ready = false
     const ws = (this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/stt?lang=${this.lang}`))
     ws.binaryType = 'arraybuffer'
     ws.onmessage = (e) => {
