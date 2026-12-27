@@ -71,7 +71,7 @@ const INTENTS: Partial<Record<Intent, string>> = {
   question: 'Asks a question about the exercise or their health', other: 'Background talk or anything else',
 }
 
-export interface PrismAnswer { pain: number; severe: number; unclear: number; intent: number; top: Intent }
+export interface PrismAnswer { pain: number; severe: number; unclear: number; intent: number; halt: number; top: Intent }
 
 export async function classify(transcript: string): Promise<PrismAnswer> {
   const res = await call('Prism', '/v2/systemone', json({
@@ -88,7 +88,8 @@ export async function classify(transcript: string): Promise<PrismAnswer> {
   const top = (a.intent?.choice ?? 'other') as Intent
   const p = (k: string) => a[k]?.noul
   if (p('pain') === undefined || p('severe') === undefined || !(top in INTENTS)) throw new SarvamError('Prism', 502, 'unexpected reply')
-  return { pain: p('pain')!, severe: p('severe')!, unclear: p('unclear') ?? 0, intent: a.intent?.probabilities?.[top] ?? 0, top }
+  const each = a.intent?.probabilities ?? {}
+  return { pain: p('pain')!, severe: p('severe')!, unclear: p('unclear') ?? 0, intent: each[top] ?? 0, halt: (each.stop ?? 0) + (each.pause ?? 0), top }
 }
 
 export interface Upload { data: Buffer; filename: string; mime: string }

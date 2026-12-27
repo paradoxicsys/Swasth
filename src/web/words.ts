@@ -70,7 +70,7 @@ export const HINDI: Record<string, string> = {
   // Set up
   'Your plan for today': 'आज की एक्सरसाइज़', 'Speak Hindi, English or Kannada. It answers in the language you use.': 'हिंदी, अंग्रेज़ी या कन्नड़ में बोलिए। जवाब उसी भाषा में मिलेगा।',
   'If you speak Hindi:': 'अगर आप हिंदी में बोलें:', 'If you speak English:': 'अगर आप अंग्रेज़ी में बोलें:',
-  'Voice language': 'आवाज़ की भाषा', trial: 'परीक्षण', 'Who should show you the exercises?': 'एक्सरसाइज़ कौन करके दिखाए?', Man: 'पुरुष', Woman: 'महिला',
+  Language: 'भाषा', 'Voice language': 'आवाज़ की भाषा', trial: 'परीक्षण', 'Who should show you the exercises?': 'एक्सरसाइज़ कौन करके दिखाए?', Man: 'पुरुष', Woman: 'महिला',
   'Writing this in your language': 'आपकी भाषा में लिखा जा रहा है', 'Some instructions could not be put into this language. They stay in the sheet’s own words.': 'कुछ निर्देश इस भाषा में नहीं लिखे जा सके। वे शीट के अपने शब्दों में ही रहेंगे।',
   'Check that each picture and instruction means the same as your sheet.': 'देख लीजिए कि हर तस्वीर और निर्देश का मतलब आपकी शीट जैसा ही है।',
   '{name}: start and end position': '{name}: शुरू और आख़िर की स्थिति', 'Is this what your physio showed you?': 'क्या फ़िज़ियो ने यही दिखाया था?', 'Yes, show it': 'हाँ, यही', 'No, use words': 'नहीं, सिर्फ़ शब्द',

@@ -43,6 +43,20 @@ describe('model probabilities', () => {
     expect(decide(p, 'next')).toBe('next')
     expect(decide({ ...p, intent: 0.4 }, 'next')).toBe('other')
   })
+  it('pauses when "stop" and "pause" are only likely together', () => {
+    expect(decide({ ...p, intent: 0.28, halt: 0.5 }, 'stop')).toBe('pause')
+    expect(decide({ ...p, intent: 0.3, halt: 0.45 }, 'completed')).toBe('pause')
+    expect(decide({ ...p, intent: 0.3, halt: 0.1 }, 'completed')).toBe('other')
+    // A clear answer still stands.
+    expect(decide({ ...p, intent: 0.62, halt: 0.36 }, 'resume')).toBe('resume')
+  })
+  it('does not ask about pain after "I have no problem", but does when there may be some', () => {
+    expect(decide({ ...p, pain: 0.05 }, 'pain_or_problem')).toBe('other')
+    expect(decide({ ...p, pain: 0.2 }, 'pain_or_problem')).toBe('possible_pain')
+    expect(decide({ ...p, pain: 0.05, intent: 0.9 }, 'pain_or_problem')).toBe('other')
+    // A problem that is not pain, said with a wish to stop, still halts.
+    expect(decide({ ...p, pain: 0.1, intent: 0.45, halt: 0.45 }, 'pain_or_problem')).toBe('pause')
+  })
 })
 
 it('reads the answer to the pain question', () => {

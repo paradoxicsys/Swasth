@@ -69,7 +69,7 @@ export type Intent =
 export interface Classification {
   intent: Intent
   /** Raw model output, kept for debugging. */
-  probabilities: { pain: number; severe: number; unclear: number; intent: number }
+  probabilities: { pain: number; severe: number; unclear: number; intent: number; halt?: number }
   thresholds: Record<string, number>
 }
 

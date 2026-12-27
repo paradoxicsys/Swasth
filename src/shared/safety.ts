@@ -240,17 +240,23 @@ export function settle(meaning: Intent, maybeOurs: boolean, word?: Intent): Inte
   return maybeOurs ? null : meaning
 }
 
-export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, intent: 0.6, halt: 0.4 }
+export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, faint_pain: 0.15, intent: 0.6, halt: 0.35 }
 
-/** Pain outranks whatever else the classifier thinks was said. */
-export function decide(p: { pain: number; severe: number; unclear: number; intent: number }, top: Intent): Intent {
+/**
+ * Pain outranks whatever else the classifier thinks was said.
+ * `halt`: how likely it is that they want to stop or pause, whichever of the two it is.
+ */
+export function decide(p: { pain: number; severe: number; unclear: number; intent: number; halt?: number }, top: Intent): Intent {
   if (p.severe >= THRESHOLDS.severe) return p.severe >= 0.6 || p.pain >= THRESHOLDS.pain ? 'severe_symptom' : 'possible_pain'
   if (p.pain >= THRESHOLDS.pain) return 'pain_or_problem'
   if (p.pain >= THRESHOLDS.possible_pain) return 'possible_pain'
-  if (top === 'pain_or_problem') return 'possible_pain'
-  if (p.intent >= THRESHOLDS.intent) return top
+  // "I have no problem" is about problems too, but then the pain answer is next to nothing.
+  if (top === 'pain_or_problem' && p.pain >= THRESHOLDS.faint_pain) return 'possible_pain'
+  if (top !== 'pain_or_problem' && p.intent >= THRESHOLDS.intent) return top
   // Probably "stop", but not surely. A pause is easy to undo, and carrying on is not.
-  return (top === 'stop' || top === 'pause') && p.intent >= THRESHOLDS.halt ? 'pause' : 'other'
+  // "That's enough now" is part stop and part pause, so neither may look likely on its own.
+  const halt = p.halt ?? (top === 'stop' || top === 'pause' ? p.intent : 0)
+  return halt >= THRESHOLDS.halt ? 'pause' : 'other'
 }
 
 const YES = [...trialWords('yes').map(normalise), 'yes', 'yeah', 'yep', 'haan', 'han', 'ha', 'haa', 'ji', 'हाँ', 'हां', 'हा', 'जी', 'ಹೌದು', 'haudu', 'houdu']

@@ -5,7 +5,7 @@ import { cameraMove, FormTracker, ViewCheck, type Point, type Seen } from '../sh
 import { languageOf } from '../shared/language.ts'
 import { isTrial } from '../shared/trial.ts'
 import { cuePrompts, practicePrompt, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
-import { leftover, practised } from '../shared/practice.ts'
+import { leftover, practiceAnswer, practised } from '../shared/practice.ts'
 import { VoiceRouter } from '../shared/router.ts'
 import { settle } from '../shared/safety.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
@@ -20,6 +20,9 @@ const TIMED = new Set<Session['phase']>(['exercising', 'holding', 'resting'])
 const CHECKS = new Set<Session['phase']>(['instructing', 'ready', 'resting', 'paused'])
 /** Body points kept for tuning, with ?debug=1 only: about two minutes. Never pictures. */
 const KEEP = 1500
+const meaningOf = (text: string): Promise<Classification> =>
+  fetch('/api/classify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(5000) })
+    .then((r) => (r.ok ? (r.json() as Promise<Classification>) : Promise.reject(new Error())))
 export interface DebugRow { heard: string; result: string; ms: number | null }
 
 /** Connects the engine to the speaker, the microphone and the clock. The engine makes every decision. */
@@ -35,6 +38,10 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   const [practice, setPractice] = useState<'off' | 'trying' | 'heard'>('off')
   const practising = useRef(false)
   const practiceWords = useRef<number | null>(null)
+  /** The practice sentence during which our own prompt could be heard. */
+  const promptOver = useRef<number | null>(null)
+  /** Counts connections, because each one numbers its sentences from the start. */
+  const connection = useRef(0)
   const soon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const live = useRef(session)
   const speaker = useRef<Speaker | null>(null)
@@ -100,20 +107,40 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   }, [dispatch])
 
   const hear = useCallback((m: SttMessage) => {
-    if (m.type === 'ready') practiceWords.current = null
+    if (m.type === 'ready') { practiceWords.current = promptOver.current = null; connection.current++ }
+    if (practising.current && 'utterance' in m && speaker.current?.echo) promptOver.current = m.utterance
     if (practising.current && (m.type === 'partial' || m.type === 'final')) {
       const got = practised(m.text)
+      const from = connection.current
+      const passed = () => {
+        if (practiceWords.current !== null) return
+        // On a newer connection this number belongs to another sentence, which must not be dropped.
+        if (from === connection.current) practiceWords.current = m.utterance
+        speaker.current?.stop()
+        setPractice('heard')
+        clearTimeout(soon.current)
+        soon.current = setTimeout(begin, 1300)
+      }
       if (DEBUG && m.type === 'final') setDebug((d) => [{ heard: m.text, result: `practice: ${got ?? 'not the word'}`, ms: null }, ...d].slice(0, 30))
       // The first word tried is enough to choose the language of the whole session.
       if (got) follow(m.text)
       // Pain said now is a real report, so the session opens only to stop.
       if (got === 'pain') begin()
       else {
-        if (got !== 'heard' || practiceWords.current !== null) return
-        practiceWords.current = m.utterance
-        speaker.current?.stop()
-        setPractice('heard')
-        soon.current = setTimeout(begin, 1300)
+        if (got === 'heard') passed()
+        // Said or spelled another way: go by what it means, as the session does.
+        else if (sarvam && m.type === 'final' && m.text.trim()) {
+          const maybeOurs = promptOver.current === m.utterance && !bargeIn.current.someone
+          void meaningOf(m.text.trim().slice(0, 300)).then((c) => {
+            const means = practiceAnswer(c.intent, !practising.current, maybeOurs)
+            if (DEBUG) setDebug((d) => [{ heard: m.text, result: `practice, Prism: ${c.intent}`, ms: null }, ...d].slice(0, 30))
+            if (!means) return
+            if (!maybeOurs) follow(m.text)
+            if (means === 'heard') return passed()
+            if (means === 'pain') begin()
+            command(c.intent, 'model')
+          }, () => {})
+        }
         return
       }
     }
@@ -151,8 +178,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
       return note(out.word ?? 'no keyword')
     }
     const askedAt = live.current.seq
-    fetch('/api/classify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: out.classify }), signal: AbortSignal.timeout(5000) })
-      .then((r) => (r.ok ? (r.json() as Promise<Classification>) : Promise.reject(new Error())))
+    meaningOf(out.classify)
       .then((c) => {
         note(`Prism: ${c.intent} ${JSON.stringify(c.probabilities)}`)
         const safety = c.intent === 'severe_symptom' || c.intent === 'pain_or_problem' || c.intent === 'possible_pain'
