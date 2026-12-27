@@ -803,3 +803,11 @@ h1:focus, .phase:focus { outline: none; }
   .call:not(.duo) .scene.scene:has(.invite) > .figure.figure { transform: translateX(-9%); }
   .call:not(.duo) .scene.scene .mirror.invite.invite { width: 18rem; }
 }
+/* With no microphone, saying stop does nothing, so at the user's own speed Pause is never hidden behind a tap. */
+@media (min-width: 18.01em) {
+  .call.call.quiet.unheard:not(.paused) .more { display: flex; justify-content: center; }
+  .call.call.quiet.unheard .more button:not(:first-child) { display: none; }
+}
+.call .foot .caption.note { display: block; color: #b4480a; font-weight: 600; }
+/* When the camera fails its message lifts the picture's layer, so the status line is lifted above the guide too. */
+.call:not(.duo):has(.invite.failed) > .top { z-index: 9; pointer-events: none; }

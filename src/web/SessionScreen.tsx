@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { correctionLeads, isSecondTap } from '../shared/screen.ts'
 import { current, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
 import { cameraMove, viewOf, type FormCue, type Seen } from '../shared/form.ts'
 import { PRACTICE_WORD, render } from '../shared/lines.ts'
@@ -37,7 +38,7 @@ const EN: Info = {
   learn: 'How to do it', following: 'Following you', onlyMirror: 'Mirror only. The camera cannot check this one.',
   live: { fast: 'Slower', high: 'A little lower', upright: 'Stay tall', lean: 'Chest up', shoulders: 'Shoulders still', level: 'Chin level', elbow: 'Straighten elbow', knee_bent: 'Straighten knee', knees_close: 'Knees together', heels: 'Heels down', hips_low: 'Hips up', hips_high: 'Hips lower', shallow: 'Rest if tired' },
   counted: 'counted by the camera', noCamera: 'The camera is not counting',
-  camera: { ask: 'Follow along with your camera', stays: 'The picture stays on your device. The first time, this downloads about 10 MB.', later: 'Not now', on: 'Turn on camera', off: 'Turn off your camera', starting: 'Opening', failed: 'The camera is blocked or missing', grow: 'Make the camera picture large', shrink: 'Make the guide large' },
+  camera: { ask: 'Follow along with your camera', stays: 'The picture stays on your device. The first time, this downloads about 10 MB.', later: 'Not now', on: 'Turn on camera', off: 'Turn off your camera', starting: 'Opening', failed: 'The camera is blocked or missing', lost: 'The camera stopped', grow: 'Make the camera picture large', shrink: 'Make the guide large' },
   sample: 'Sample', ask: (q) => `Try asking “${q}”`,
   trying: 'Say', anyTime: 'You can say this at any time to pause.', gotIt: 'Heard you', skipTry: 'Start without trying',
   next: 'After this', last: 'This is the last set', check: { ok: 'Ready', not_seen: 'Move back', head_not_seen: 'Show head and shoulders', sideways: 'Turn to the side', face_me: 'Face the camera', other_side: 'Turn around' },
@@ -59,7 +60,7 @@ const INFO: Record<Exclude<Lang, Trial>, Info> = {
     learn: 'कैसे करें', following: 'देख रहा हूँ', onlyMirror: 'सिर्फ़ आईना। कैमरा इसे जाँच नहीं सकता।',
     live: { fast: 'धीरे', high: 'थोड़ा नीचे', upright: 'सीधे रहिए', lean: 'छाती ऊपर', shoulders: 'कंधे स्थिर', level: 'ठोड़ी सीधी', elbow: 'कोहनी सीधी', knee_bent: 'घुटना सीधा', knees_close: 'घुटने साथ', heels: 'एड़ियाँ नीचे', hips_low: 'कमर ऊपर', hips_high: 'कमर नीचे', shallow: 'थकान हो तो आराम' },
     counted: 'कैमरे ने गिने', noCamera: 'कैमरा नहीं गिन रहा',
-    camera: { ask: 'कैमरे के साथ एक्सरसाइज़ कीजिए', stays: 'वीडियो फ़ोन में ही रहता है। पहली बार लगभग 10 MB डाउनलोड होगा।', later: 'अभी नहीं', on: 'कैमरा चालू करें', off: 'कैमरा बंद करें', starting: 'खुल रहा है', failed: 'कैमरा नहीं मिला', grow: 'कैमरा बड़ा करें', shrink: 'गाइड बड़ा करें' },
+    camera: { ask: 'कैमरे के साथ एक्सरसाइज़ कीजिए', stays: 'वीडियो फ़ोन में ही रहता है। पहली बार लगभग 10 MB डाउनलोड होगा।', later: 'अभी नहीं', on: 'कैमरा चालू करें', off: 'कैमरा बंद करें', starting: 'खुल रहा है', failed: 'कैमरा नहीं मिला', lost: 'कैमरा बंद हो गया', grow: 'कैमरा बड़ा करें', shrink: 'गाइड बड़ा करें' },
     sample: 'नमूना', ask: (q) => `पूछिए “${q}”`,
     trying: 'बोलिए', anyTime: 'आप कभी भी यह बोलकर रोक सकते हैं।', gotIt: 'सुन लिया', skipTry: 'बिना आज़माए शुरू करें',
     next: 'इसके बाद', last: 'यह आख़िरी सेट है', check: { ok: 'तैयार', not_seen: 'पीछे जाइए', head_not_seen: 'सिर और कंधे दिखाइए', sideways: 'साइड में घूमिए', face_me: 'कैमरे की ओर देखिए', other_side: 'घूम जाइए' },
@@ -135,6 +136,11 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   // At the user's own speed only they know when the set is over, so Done takes the place of Pause.
   const own = working && !counted && !timed
   const stopped = s.phase === 'pain_stopped'
+  // What the large button does. When that changes, a quick second tap was meant for the old one.
+  const main = practice !== 'off' ? 'try' : own ? 'done' : working ? 'pause' : 'start'
+  const button = useRef<{ does: string; at: number | null }>({ does: main, at: null })
+  useLayoutEffect(() => { if (button.current.does !== main) button.current = { does: main, at: performance.now() } }, [main])
+  const press = (intent: 'completed' | 'resume') => { if (!isSecondTap(button.current.at, performance.now())) command(intent) }
   const status = [info.mic[mic], (camera.status === 'denied' || camera.status === 'lost') && info.noCamera, backupVoice && info.phoneVoice, !awake && info.mayDim].filter(Boolean).join(' · ')
   const questions = QUESTIONS[lang]
   const hint = mic === 'listening' && !waiting && awake && !backupVoice && questions ? info.ask(questions[(s.index + s.set) % questions.length]!) : null
@@ -216,9 +222,12 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
     : !seen ? null
     : seen.view !== 'ok' ? { tone: seen.view, text: info.check[seen.view] }
     : seen.live ? { tone: 'fix', text: info.live[seen.live] } : { tone: 'ok calm', text: info.following }
-  const reopen = closed && !camera.view && !asking && practice === 'off'
+  const reopen = (closed || camera.status === 'lost') && !camera.view && !asking && practice === 'off'
   // A correction takes the place of the main word, so there is one thing to read and one place to look.
-  const fix = move && chip && !chip.tone.startsWith('ok') && chip.tone !== 'mirror' ? chip.text : null
+  const wrong = move && chip && !chip.tone.startsWith('ok') && chip.tone !== 'mirror' ? chip.text : null
+  const fix = correctionLeads(s.phase, !!s.asking_pain) ? wrong : null
+  // Before moving it is only a note under the word. While paused the words there matter more.
+  const note = working || s.phase === 'paused' ? null : wrong
   const lesson = s.line?.kind === 'form' ? s.line.n : null
   const tip = move && working && !caption ? teaching(move.id, shown)[POINTS - 1] : null
 
@@ -265,7 +274,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   }
 
   return (
-    <main ref={stage} className={`stage ${s.phase} ${move ? 'call' : ''} ${move && duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''} ${fix ? 'fixing' : ''}`} onClick={touch} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
+    <main ref={stage} className={`stage ${s.phase} ${move ? 'call' : ''} ${move && duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''} ${fix ? 'fixing' : ''} ${own && mic !== 'listening' ? 'unheard' : ''}`} onClick={touch} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
       <div className="top">
         <p className={`mic ${mic} ${camera.status === 'denied' || camera.status === 'lost' ? 'trouble' : ''}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>
         <p className="count" lang={infoLang} aria-label={info.of(s.index + 1, s.exercises.length)}>{s.index + 1} / {s.exercises.length}</p>
@@ -292,7 +301,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
         <div className="glow" style={{ transform: `scale(${left})` }} />
         {camera.view
         ? <div className="side"><Watch view={camera.view} ready={camera.status === 'on'} tag={null} words={info.camera} lang={infoLang} large={large && !!move} onSwap={swap} onClose={() => { setAnswered(true); setClosed(true); camera.close() }} />{upNext}</div>
-        : asking && <AskCamera words={info.camera} lang={infoLang} failed={broken} onOpen={() => { setAnswered(true); camera.open() }} onNo={() => { setAnswered(true); setTold(true) }} />}
+        : asking && <AskCamera words={info.camera} lang={infoLang} failed={broken} lost={camera.status === 'lost'} onOpen={() => { setAnswered(true); camera.open() }} onNo={() => { setAnswered(true); setTold(true) }} />}
         {reopen && <button className="reopen" lang={infoLang} onClick={camera.open}><Icon name="camera" />{info.camera.on}</button>}
         {chip && !move && <p className={`check ${chip.tone}`} role="status" lang={infoLang}>{chip.text}</p>}
         {move
@@ -315,6 +324,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
               <div>
               <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{fix ?? (lesson === null ? word : `${info.learn} · ${lesson + 1}/${POINTS}`)}</p>
               {move && chip?.tone === 'mirror' && <p className="caption only" lang={infoLang}>{chip.text}</p>}
+              {note && <p className="caption note" lang={infoLang}>{note}</p>}
               {tip && <p className="caption" lang={infoLang}>{tip}</p>}
               {camera.check && camera.check !== 'ok' && s.phase === 'ready' && spot && <p className="caption" lang={infoLang}>{info.watch[viewOf(spot)]}</p>}
               {caption && <p className="caption">{render(s.line!, e, lang)}</p>}
@@ -347,7 +357,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
             <button onClick={() => command('stop')}>{t.end}</button>
             {s.phase === 'paused' && move && 'mediaDevices' in navigator && !camera.view && !asking && !reopen && <button lang={infoLang} onClick={camera.open}>{info.cam}</button>}
           </div>
-          {own ? <button className="primary" onClick={() => command('completed')}>{t.done}</button> : working ? <button className="primary" onClick={() => command('pause')}>{t.pause}</button> : <button className="primary" onClick={() => command('resume')}>{s.phase === 'instructing' ? t.startNow : t.start}</button>}
+          {own ? <button className="primary" onClick={() => press('completed')}>{t.done}</button> : working ? <button className="primary" onClick={() => command('pause')}>{t.pause}</button> : <button className="primary" onClick={() => press('resume')}>{s.phase === 'instructing' ? t.startNow : t.start}</button>}
           <button className="danger" onClick={() => command('pain_or_problem')}>{t.pain}</button>
         </div>
       )}
