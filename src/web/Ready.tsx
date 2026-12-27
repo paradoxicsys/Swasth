@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MOVE_MS } from '../shared/engine.ts'
+import { cameraMove } from '../shared/form.ts'
 import { render } from '../shared/lines.ts'
 import { moveFor } from '../shared/moves.ts'
 import { sameNumbers } from '../shared/plan.ts'
 import type { Lang, Plan } from '../shared/types.ts'
+import { loadPose } from './camera.ts'
 import { Stills } from './Figure.tsx'
 import { Icon } from './Icon.tsx'
 import type { Who } from './person.ts'
+import { DEBUG } from './useSession.ts'
 import { words } from './words.ts'
 
 // Kannada stays marked as a trial until docs/EVALUATION.md records a full spoken test.
@@ -23,13 +26,15 @@ const WORDS: Record<Lang, [string, string][]> = {
 const WORDING_LIMIT_MS = 25_000
 
 export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onBack, onStart }: {
-  plan: Plan; lang: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[]) => void
+  plan: Plan; lang: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean) => void
 }) {
   const [plan, setPlan] = useState(confirmed)
   const [wording, setWording] = useState<'idle' | 'loading' | 'failed'>('idle')
   // We drew the figures for our own sample. On anyone else's sheet, only they know what they were shown.
   const [same, setSame] = useState<Record<string, boolean>>(() => (confirmed.source === 'sample' ? Object.fromEntries(confirmed.exercises.map((e) => [e.id, true])) : {}))
   const [editing, setEditing] = useState<string[]>([])
+  const [camera, setCamera] = useState<'off' | 'loading' | 'on' | 'failed'>('off')
+  const chosen = useRef(false)
   const w = words(lang)
   const active = plan.exercises.filter((e) => !e.excluded)
   const setSpoken = (id: string, text: string) => setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (e.id === id ? { ...e, spoken: { ...e.spoken, [lang]: text } } : e)) }))
@@ -57,8 +62,14 @@ export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onB
 
   const changedNumbers = active.filter((e) => e.instruction_text && e.spoken[lang] !== undefined && !sameNumbers(e.instruction_text, e.spoken[lang]!))
   const usesHoldPacing = active.some((e) => e.repetitions && e.hold_seconds && !e.duration_seconds)
-  const begin = (mic: boolean) => onStart(plan, mic, active.filter((e) => same[e.id] && moveFor(e)).map((e) => e.id))
-  const blocked = wording === 'loading' || changedNumbers.length > 0
+  const begin = (mic: boolean) => onStart(plan, mic, active.filter((e) => same[e.id] && moveFor(e)).map((e) => e.id), camera === 'on')
+  const watched = 'mediaDevices' in navigator ? active.filter((e) => cameraMove(e, DEBUG)) : []
+  const useCamera = (on: boolean) => {
+    chosen.current = on
+    setCamera(on ? 'loading' : 'off')
+    if (on) loadPose().then(() => chosen.current && setCamera('on'), () => chosen.current && setCamera('failed'))
+  }
+  const blocked = camera === 'loading' || wording === 'loading' || changedNumbers.length > 0
 
   return (
     <main className="ready">
@@ -118,6 +129,20 @@ export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onB
         </ol>
         {usesHoldPacing && <p className="small">{w('The app leaves {n} seconds to move into and out of each hold. That gap is the app’s, not your sheet’s. Say “slower” to make it longer.', { n: MOVE_MS / 1000 })}</p>}
       </section>
+
+      {watched.length > 0 && (
+        <section className="who">
+          <h2 id="count">{w('Should the camera count for you?')}</h2>
+          <p className="small">{w('For: {list}', { list: watched.map((e) => e.name).join(', ') })}</p>
+          <div className="yesno" role="group" aria-labelledby="count">
+            <button aria-pressed={camera === 'on' || camera === 'loading'} onClick={() => useCamera(true)}>{w('Yes, use camera')}</button>
+            <button aria-pressed={camera === 'off' || camera === 'failed'} onClick={() => useCamera(false)}>{w('No camera')}</button>
+          </div>
+          {camera === 'loading' && <p className="notice" role="status">{w('Getting the camera ready')}</p>}
+          {camera === 'failed' && <p className="notice bad" role="alert">{w('Camera counting could not load. You can start without it.')}</p>}
+          <p className="small">{w('It counts and gives simple cues. It can be wrong, it cannot tell if an exercise is safe for you, and it does not replace your physio.')} {w('The picture stays on your phone. The first time, this downloads about 10 MB.')}</p>
+        </section>
+      )}
 
       <section>
         <h2>{w('What you can say')}</h2>

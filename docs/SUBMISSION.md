@@ -73,8 +73,8 @@ Each detail is shown with the words it came from. Uncertain details are highligh
 **What if the patient reports pain?**  
 Guidance stops immediately, the event is logged, and the app does not tell the patient to continue or judge whether the pain is normal.
 
-**Why not use the camera to check form?**  
-Because incorrect form feedback would be unsafe and unreliable in this scope. The MVP solves adherence, pacing, language, and reporting without pretending to replace the physiotherapist.
+**Does the camera check form?**  
+Only as an optional extra for a few exercises. It counts repetitions and gives gentle cues such as "Your heels seem to lift". Video stays on the phone. It can be wrong, it never says an exercise is safe or done correctly, and it does not replace the physiotherapist.
 
 **Why a PWA instead of a native app?**  
 A patient or judge can open one link/QR code with no install friction. The core engine is platform-independent, so a native wrapper can come later for reminders and deeper OS integration.

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Session } from '../shared/engine.ts'
 import { emptyExercise } from '../shared/plan.ts'
-import { samplePlan } from '../shared/sample.ts'
+import { samplePlan, workoutPlan } from '../shared/sample.ts'
 import type { Move } from '../shared/moves.ts'
 import type { ExtractStatus, Lang, Plan } from '../shared/types.ts'
 import { Confirm } from './Confirm.tsx'
@@ -18,7 +18,7 @@ type Step =
   | { at: 'reading' }
   | { at: 'confirm'; plan: Plan }
   | { at: 'ready'; plan: Plan }
-  | { at: 'session'; plan: Plan; mic: boolean; figures: string[] }
+  | { at: 'session'; plan: Plan; mic: boolean; camera: boolean; figures: string[] }
   | { at: 'summary'; session: Session }
 
 const SAMPLE_IMAGE = '/samples/sheet-1-knee.png'
@@ -136,13 +136,14 @@ export function App() {
             <button className="link" onClick={() => { showImage(null); setStep({ at: 'confirm', plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] } }) }}>{w('Type it in')}</button>
             {sarvam && <button className="link" onClick={() => void readSample()}>{w('Read the sample live')}</button>}
           </div>
+          <div className="row"><button className="link" onClick={() => { showImage(null); setStep({ at: 'confirm', plan: workoutPlan() }) }}>{w('Try a workout with the camera')}</button></div>
           <p className="small">{w('The sample is a made-up knee sheet, already typed in.')}</p>
 
           <section className="terms">
-            <p><Icon name="shield" /><span>{w('This app repeats a sheet you already have. It does not give medical advice or check your form.')}</span></p>
+            <p><Icon name="shield" /><span>{w('This app repeats a sheet you already have. It does not give medical advice.')}</span></p>
             <p><Icon name="sheet" /><span>{w('Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.')}</span></p>
             <p><Icon name="mic" /><span>{w('If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your sheet, voice or session after you close it. Cover names and phone numbers before you take a photo.')}</span></p>
-            <p><Icon name="camera" /><span>{w('The camera is optional and works like a mirror. The picture stays on your phone and is never recorded, sent or checked.')}</span></p>
+            <p><Icon name="camera" /><span>{w('The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for a few exercises. It can be wrong. The picture stays on your phone and is never recorded or sent.')}</span></p>
           </section>
         </main>
       )}
@@ -160,10 +161,10 @@ export function App() {
       {step.at === 'ready' && (
         <Ready plan={step.plan} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
           onBack={(plan) => setStep({ at: 'confirm', plan: { ...plan, confirmed_at: null } })}
-          onStart={(plan, mic, figures) => setStep({ at: 'session', plan, mic, figures })} />
+          onStart={(plan, mic, figures, camera) => setStep({ at: 'session', plan, mic, figures, camera })} />
       )}
       {step.at === 'session' && (
-        <SessionScreen plan={step.plan} lang={lang} sarvam={sarvam} withMic={step.mic} figures={step.figures} who={who} onDone={(session) => setStep({ at: 'summary', session })} onBack={() => setStep({ at: 'ready', plan: step.plan })} />
+        <SessionScreen plan={step.plan} lang={lang} sarvam={sarvam} withMic={step.mic} withCamera={step.camera} figures={step.figures} who={who} onDone={(session) => setStep({ at: 'summary', session })} onBack={() => setStep({ at: 'ready', plan: step.plan })} />
       )}
       {step.at === 'summary' && <Summary session={step.session} lang={lang} sarvam={sarvam} onReset={reset} />}
     </>

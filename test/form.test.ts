@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest'
+import { createSession, reduce, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
+import { cameraMove, FormTracker, moveOf, type Cue, type Move, type Point } from '../src/shared/form.ts'
+import { confirmPlan } from '../src/shared/plan.ts'
+import { samplePlan, workoutPlan } from '../src/shared/sample.ts'
+import real from './fixtures/real-moves.json' with { type: 'json' }
+
+const rad = (d: number) => (d * Math.PI) / 180
+const blank = (): Point[] => Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.95 }))
+const put = (ps: Point[], left: number, x: number, y: number) => { for (const i of [left, left + 1]) ps[i] = { x, y, visibility: 0.95 } }
+
+interface Pose { knee?: number; lean?: number; heel?: number }
+/** A side-on stick figure, feet on the floor. `heel` is lift as a share of the shin. */
+function standing({ knee = 175, lean = 5, heel = 0 }: Pose): Point[] {
+  const ps = blank()
+  const shin = 0.22, thigh = 0.22, trunk = 0.28
+  const bend = 180 - knee
+  const ankle = { x: 0.5, y: 0.9 - heel * shin }
+  const k = { x: ankle.x + shin * Math.sin(rad(bend * 0.4)), y: ankle.y - shin * Math.cos(rad(bend * 0.4)) }
+  const hip = { x: k.x - thigh * Math.sin(rad(bend * 0.6)), y: k.y - thigh * Math.cos(rad(bend * 0.6)) }
+  put(ps, 27, ankle.x, ankle.y); put(ps, 25, k.x, k.y); put(ps, 23, hip.x, hip.y)
+  put(ps, 11, hip.x + trunk * Math.sin(rad(lean)), hip.y - trunk * Math.cos(rad(lean)))
+  put(ps, 29, 0.48, 0.92 - heel * shin); put(ps, 31, 0.58, 0.93)
+  return ps
+}
+function plank({ elbow = 170, hips = 0 }: { elbow?: number; hips?: number }): Point[] {
+  const ps = blank()
+  const arm = 0.13, half = rad((180 - elbow) / 2)
+  const shoulder = { x: 0.3, y: 0.8 - 2 * arm * Math.cos(half) }
+  put(ps, 15, 0.3, 0.8); put(ps, 13, 0.3 + arm * Math.sin(half), 0.8 - arm * Math.cos(half)); put(ps, 11, shoulder.x, shoulder.y)
+  put(ps, 25, 0.7, 0.75); put(ps, 23, 0.52, (shoulder.y + 0.75) / 2 + 0.02 + hips * 0.42)
+  return ps
+}
+/** 12 pictures a second, as a phone would manage. Runs `n` repetitions and stands still between them. */
+function reps(tr: FormTracker, n: number, pose: (depth: number) => Point[], { ms = 2600, from = 0, mayCue = true } = {}) {
+  let t = from, count = 0
+  const cues: Cue[] = [], step = 80
+  const feed = (depth: number) => { const r = tr.frame(pose(depth), 1, t, mayCue); if (r.rep) count++; if (r.cue) cues.push(r.cue); t += step }
+  for (let i = 0; i < 8; i++) feed(0)
+  for (let r = 0; r < n; r++) {
+    for (let at = 0; at < ms; at += step) feed(Math.sin((at / ms) * Math.PI))
+    for (let i = 0; i < 8; i++) feed(0)
+  }
+  return { count, cues, t }
+}
+const squat = (over: { depth?: number; lean?: number; heel?: number } = {}) => (d: number) =>
+  standing({ knee: 175 - (over.depth ?? 85) * d, lean: 5 + (over.lean ?? 35) * d, heel: (over.heel ?? 0) * d })
+
+describe('which exercises the camera is offered for', () => {
+  it.each([['Squats', 'squat'], ['Bodyweight squat', 'squat'], ['स्क्वाट', 'squat'], ['स्क्वाट्स', 'squat'], ['Reverse lunges', 'lunge'], ['Push-ups', 'pushup'], ['Knee push up', 'pushup'],
+    ['Wall squat', null], ['Single-leg squat', null], ['Squat jumps', null], ['Side lunges', null], ['Wall push-ups', null], ['Heel slides', null], ['', null]])('%s', (name, move) => expect(moveOf(name)).toBe(move))
+  it('is not offered on the physio sample, for holds, or for moves that have not been tested', () => {
+    expect(samplePlan().exercises.every((e) => !cameraMove(e, true))).toBe(true)
+    const [sq, lu] = workoutPlan().exercises
+    expect([cameraMove(sq!), cameraMove(lu!), cameraMove(lu!, true), cameraMove({ ...sq!, hold_seconds: 5 })]).toEqual(['squat', null, 'lunge', null])
+  })
+})
+
+describe('squats', () => {
+  it('counts good ones and says nothing', () => expect(reps(new FormTracker('squat'), 10, squat())).toMatchObject({ count: 10, cues: [] }))
+  it('does not count small dips', () => expect(reps(new FormTracker('squat'), 5, squat({ depth: 30 })).count).toBe(0))
+  it.each([['heels', squat({ heel: 0.25 }), 2600], ['lean', squat({ lean: 70 }), 2600], ['fast', squat(), 900]] as const)('notices %s', (cue, pose, ms) => {
+    const r = reps(new FormTracker('squat'), 5, pose, { ms })
+    expect(new Set(r.cues)).toEqual(new Set([cue]))
+    expect(r.count).toBe(5)
+  })
+  it('compares depth only with the user’s own first ones', () => {
+    const tr = new FormTracker('squat')
+    const a = reps(tr, 4, squat({ depth: 95 }))
+    expect(reps(tr, 3, squat({ depth: 60 }), { from: a.t }).cues).toEqual(['shallow'])
+    expect(reps(new FormTracker('squat'), 8, squat({ depth: 60 })).cues).toEqual([])
+  })
+  it('ignores one odd repetition, and does not nag', () => {
+    const tr = new FormTracker('squat')
+    const a = reps(tr, 1, squat({ heel: 0.25 }))
+    const b = reps(tr, 3, squat(), { from: a.t })
+    expect([...a.cues, ...b.cues]).toEqual([])
+    expect(reps(tr, 6, squat({ heel: 0.25 }), { from: b.t }).cues.length).toBeLessThanOrEqual(3)
+  })
+  it('waits when someone is speaking', () => {
+    const tr = new FormTracker('squat')
+    const a = reps(tr, 3, squat({ heel: 0.25 }), { mayCue: false })
+    expect(a.cues).toEqual([])
+    expect(reps(tr, 1, squat({ heel: 0.25 }), { from: a.t }).cues).toEqual(['heels'])
+  })
+  it('judges nothing it cannot see, and asks once to be shown more', () => {
+    const hide = (d: number) => squat({ heel: 0.3, lean: 80 })(d).map((p, i) => (i >= 27 ? { ...p, visibility: 0.2 } : p))
+    expect(reps(new FormTracker('squat'), 5, hide)).toMatchObject({ count: 0, cues: ['not_seen'] })
+    const tr = new FormTracker('squat')
+    expect(Array.from({ length: 60 }, (_, i) => tr.frame(null, 1, i * 100).cue).filter(Boolean)).toEqual(['not_seen'])
+  })
+  it('asks a user facing the camera to turn', () => {
+    const front = (d: number) => squat()(d).map((p, i) => (i === 11 ? { ...p, x: p.x - 0.12 } : i === 12 ? { ...p, x: p.x + 0.12 } : p))
+    expect(reps(new FormTracker('squat'), 3, front)).toMatchObject({ count: 0, cues: ['sideways'] })
+  })
+  it('does not join two halves of a repetition across a gap', () => {
+    const tr = new FormTracker('squat')
+    for (let i = 0; i < 5; i++) tr.frame(squat()(0), 1, i * 80)
+    for (let i = 5; i < 10; i++) tr.frame(squat()(1), 1, i * 80)
+    expect([0, 1, 2].some((i) => tr.frame(squat()(0), 1, 5000 + i * 80).rep)).toBe(false)
+  })
+})
+
+// Body points MediaPipe found in two public-domain videos, "Muscle Strengthening at Home" on Wikimedia Commons. No pictures.
+describe('a real person', () => {
+  const replay = (move: 'squat' | 'pushup') => {
+    const { aspect, joints, frames } = real[move], tr = new FormTracker(move)
+    let count = 0
+    const cues: Cue[] = []
+    for (const [t, ...v] of frames) {
+      const ps = blank()
+      joints.forEach((j, i) => { ps[j] = { x: v[i * 3]!, y: v[i * 3 + 1]!, visibility: v[i * 3 + 2]! } })
+      const r = tr.frame(ps, aspect, t!)
+      if (r.rep) count++
+      if (r.cue) cues.push(r.cue)
+    }
+    return { count, cues: [...new Set(cues)] }
+  }
+  it('half squats at an angle to the camera: counted, asked to turn, form not judged', () => expect(replay('squat')).toEqual({ count: 5, cues: ['sideways'] }))
+  it('knee push-ups: counted, nothing to say', () => expect(replay('pushup')).toEqual({ count: 3, cues: [] }))
+})
+
+describe('lunges and push-ups', () => {
+  it('lunge: counts when both knees bend, not a step', () => {
+    expect(reps(new FormTracker('lunge'), 5, squat({ lean: 10 }))).toMatchObject({ count: 5, cues: [] })
+    const step = (d: number) => { const p = squat({ lean: 5 })(d), s = standing({}); for (const i of [25, 27]) p[i] = { ...s[i]!, x: s[i]!.x + p[23]!.x - s[23]!.x }; return p }
+    expect(reps(new FormTracker('lunge'), 5, step).count).toBe(0)
+  })
+  it.each([[0, []], [0.16, ['hips_low']], [-0.24, ['hips_high']]] as const)('push-up with hips off by %s', (hips, cues) => {
+    const r = reps(new FormTracker('pushup'), 4, (d) => plank({ elbow: 170 - 85 * d, hips }))
+    expect(r.count).toBe(4)
+    expect([...new Set(r.cues)]).toEqual(cues)
+  })
+  it('push-up: standing with bent arms is not one', () => {
+    const arms = (d: number) => { const p = standing({}), q = plank({ elbow: 170 - 85 * d }); for (const i of [13, 14, 15, 16]) p[i] = { ...q[i]!, x: q[i]!.x - q[11]!.x + p[11]!.x, y: q[i]!.y - q[11]!.y + p[11]!.y }; return p }
+    expect(reps(new FormTracker('pushup'), 4, arms).count).toBe(0)
+  })
+})
+
+describe('the camera inside a session', () => {
+  const run = (s: Session, ...evs: SessionEvent[]) => evs.reduce((x, e) => reduce(x, e, 0), s)
+  const say = (intent: 'resume' | 'pause' | 'pain_or_problem' | 'possible_pain' | 'completed' | 'stop'): SessionEvent => ({ type: 'INTENT', intent, via: 'voice' })
+  const rep: SessionEvent = { type: 'CAMERA_REP' }, heels: SessionEvent = { type: 'CAMERA_CUE', cue: 'heels' }
+  const begin = () => run(createSession(confirmPlan(workoutPlan(), 1)), { type: 'START' })
+  const working = () => run(begin(), say('resume'))
+
+  it('counts and speaks while exercising, and never ends the set', () => {
+    const s = run(working(), ...Array<SessionEvent>(30).fill(rep), heels)
+    expect(s).toMatchObject({ phase: 'exercising', set: 1, seen: 30, line: { kind: 'cue', cue: 'heels' } })
+    expect(run(s, say('completed'), say('resume'))).toMatchObject({ set: 2, seen: 0 })
+  })
+  it.each(['pause', 'possible_pain', 'pain_or_problem', 'stop', 'completed'] as const)('does nothing after %s', (i) => {
+    const s = run(working(), say(i))
+    expect(run(s, rep, heels, { type: 'CAMERA_CUE', cue: 'not_seen' })).toBe(s)
+  })
+  it('may help with framing before the start, but not judge', () => {
+    const s = run(begin(), { type: 'SPEECH_DONE', seq: 1 })
+    expect(s.phase).toBe('ready')
+    expect(run(s, heels, rep)).toBe(s)
+    expect(run(s, { type: 'CAMERA_CUE', cue: 'sideways' })).toMatchObject({ phase: 'ready', line: { kind: 'cue' } })
+  })
+  it('reports what it counted, apart from what the user reported', () => {
+    const s = run(working(), rep, rep, heels, rep, heels, say('pain_or_problem'))
+    expect(summarise(s)[0]).toMatchObject({ outcome: 'stopped_pain', camera: { reps: 3, cues: [['heels', 2]] } })
+    expect(summarise(s)[1]!.camera).toBeNull()
+  })
+})

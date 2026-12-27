@@ -34,6 +34,8 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `src/shared/plan.ts` | Checks extracted fields against the sheet's own words |
 | `src/shared/numbers.ts` | Works out which field each number on the sheet belongs to |
 | `src/shared/bargein.ts` | Makes the prompt go quiet when someone talks over it |
+| `src/shared/form.ts` | Counts repetitions and picks cues from body points |
+| `src/web/camera.ts` | Camera and on-device pose tracking |
 | `src/shared/lines.ts` | Every sentence the app can speak |
 | `src/server/sarvam.ts` | The only file that knows Sarvam's URLs and models |
 | `src/web/` | Screens, microphone and playback |
@@ -48,6 +50,17 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 - "No pain" pauses and asks. It is never ignored.
 - A translated instruction that changes a number is rejected.
 - The only timing the app adds is a 3-second gap around holds, and the app tells the user so.
+
+## Camera (optional, off by default)
+
+For a few exercises the phone's camera can count repetitions and give simple spoken cues. MediaPipe Pose Landmarker Lite (`@mediapipe/tasks-vision`, Apache-2.0) finds body points on the phone. Plain rules in `form.ts` do the rest, and no AI model writes the advice.
+
+- Offered for squats only. Lunges and push-ups have rules too, but appear only with `?debug=1` until they pass the test on real phones.
+- The user stands side-on. At an angle it only counts. Facing the camera, it asks them to turn.
+- A cue needs the same thing in two repetitions in a row, and is never spoken during a pause, the pain question or after a pain stop.
+- The count never ends a set. The user still says "done".
+- **The limits are the team's guesses.** No physio has reviewed them, and they have not been tested on real phones.
+- `?debug=1` shows the measured angle and can save body points, never pictures, for tuning.
 
 ## Sarvam services
 
@@ -65,7 +78,7 @@ The end-of-session summary is built from the event log by code, not by a model, 
 
 ## Privacy
 
-There are no accounts, database, or request logs. The plan and session live in the browser tab. The server holds a finished reading in memory until the browser collects it, for 15 minutes at most. Sheets are sent to Sarvam for reading, and audio for speech recognition. Sarvam may retain uploaded documents and results under its data policy. Its docs disagree on how long and describe no way to delete them sooner, so we quote no period. The app says this before anyone uploads.
+There are no accounts, database, or request logs. Camera pictures are read on the phone and never sent or saved. MediaPipe would send usage metrics to Google, so `index.html` has a rule that blocks connections to other websites. The plan and session live in the browser tab. The server holds a finished reading in memory until the browser collects it, for 15 minutes at most. Sheets are sent to Sarvam for reading, and audio for speech recognition. Sarvam may retain uploaded documents and results under its data policy. Its docs disagree on how long and describe no way to delete them sooner, so we quote no period. The app says this before anyone uploads.
 
 ## Sample sheets
 
