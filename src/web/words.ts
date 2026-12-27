@@ -9,6 +9,7 @@ export const HINDI: Record<string, string> = {
   'See the exercises': 'एक्सरसाइज़ देखिए', 'Watch any of them move. Add only the ones your physio gave you, as many as you need.': 'किसी को भी दबाकर चलते हुए देखिए। सिर्फ़ वही जोड़िए जो फ़िज़ियो ने बताई हैं, जितनी भी हों।',
   'Continue with {n}': '{n} के साथ आगे बढ़ें', 'This only shows the movement. Do what your physio told you, in the amount they wrote.': 'यह सिर्फ़ तरीका दिखाता है। उतना ही कीजिए जितना फ़िज़ियो ने लिखा है।',
   Close: 'बंद करें', 'Take it out': 'हटा दें', 'It is on my sheet': 'मेरी शीट में है',
+  'Knee and leg': 'घुटना और पैर', 'Back and spine': 'पीठ और कमर', Shoulder: 'कंधा', 'Pelvic tilt': 'कमर फ़र्श पर दबाना', Bridge: 'कूल्हे उठाना (ब्रिज)', 'Cat camel': 'पीठ गोल करना (कैट कैमल)', Pendulum: 'हाथ झुलाना (पेंडुलम)', 'Wall walk': 'दीवार पर उँगलियाँ चलाना', 'Shoulder blade squeeze': 'कंधे की हड्डियाँ पीछे मिलाना',
   'Seated knee extension': 'बैठकर घुटना सीधा करना', 'Straight leg raise': 'सीधा पैर उठाना', 'Heel slides': 'एड़ी खिसकाना', Squats: 'स्क्वाट', 'Knee to chest': 'घुटना छाती तक', 'Ankle pumps': 'पंजे ऊपर-नीचे', 'Seated heel raises': 'बैठकर एड़ियाँ उठाना',
   // Home
   'Your physio’s sheet, shown and spoken.': 'फ़िज़ियो की शीट, अब देखिए और सुनिए।',

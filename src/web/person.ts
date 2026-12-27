@@ -1,10 +1,9 @@
-import { Bone, BufferAttribute, Group, MeshStandardMaterial, Quaternion, SkinnedMesh, Vector3 } from 'three'
+import { Bone, BufferAttribute, Group, Matrix4, MeshStandardMaterial, Quaternion, SkinnedMesh, Vector3 } from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 // The two people are from Microsoft Rocketbox (MIT, see public/LICENSE-ROCKETBOX.md). Facing +x, so the right side is +z.
 
-type Side = 'L' | 'R'
 export type Who = 'man' | 'woman'
 
 const files: Partial<Record<Who, Promise<ArrayBuffer>>> = {}
@@ -17,10 +16,10 @@ export async function readPerson(data: ArrayBuffer): Promise<Group> {
 }
 
 /** The joint names used by the movements, and what this skeleton calls them. */
-const NAMES: Record<string, string> = { spine01: 'Spine1', neck01: 'Neck', head: 'Head' }
+const NAMES: Record<string, string> = { spine01: 'Spine1', spine02: 'Spine2', neck01: 'Neck', head: 'Head' }
 for (const s of ['L', 'R']) Object.assign(NAMES, {
   [`upperleg01.${s}`]: `${s}_Thigh`, [`lowerleg01.${s}`]: `${s}_Calf`, [`foot.${s}`]: `${s}_Foot`, [`toe1-1.${s}`]: `${s}_Toe0`,
-  [`upperarm01.${s}`]: `${s}_UpperArm`, [`lowerarm01.${s}`]: `${s}_Forearm`, [`wrist.${s}`]: `${s}_Hand`,
+  [`clavicle.${s}`]: `${s}_Clavicle`, [`upperarm01.${s}`]: `${s}_UpperArm`, [`lowerarm01.${s}`]: `${s}_Forearm`, [`wrist.${s}`]: `${s}_Hand`,
 })
 
 /** A warmer skin tone and darker hair, and a colour on the working leg. Clothes keep their own colours. */
@@ -47,7 +46,8 @@ function dress(material: MeshStandardMaterial) {
   }
 }
 
-export function makePerson(model: Group, working: Side[]) {
+/** `working` names the bones whose part of the body is coloured. */
+export function makePerson(model: Group, working: string[]) {
   const root = new Group(), turned = new Group()
   turned.rotation.y = Math.PI / 2
   turned.add(model)
@@ -62,9 +62,9 @@ export function makePerson(model: Group, working: Side[]) {
 
   for (const mesh of meshes) {
     const boneSet = (names: string[]) => new Set(names.map((n) => mesh.skeleton.bones.indexOf(bones[index.get(n)!]!)))
-    const legs = [boneSet(working.flatMap((s) => [`${s}_Thigh`, `${s}_Calf`])), boneSet(['L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'Pelvis', 'Spine'])]
+    const legs = [boneSet(working), boneSet(['L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'Pelvis', 'Spine'])]
     const { skinIndex, skinWeight, position } = mesh.geometry.attributes
-    // How much of each point belongs to the working leg, and to either leg or the hips.
+    // How much of each point belongs to the working part, and to either leg or the hips.
     const busy = new Float32Array(position!.count * 2)
     for (let v = 0; v < position!.count; v++) for (let j = 0; j < 4; j++) legs.forEach((set, n) => { if (set.has(skinIndex!.getComponent(v, j))) busy[v * 2 + n]! += skinWeight!.getComponent(v, j) })
     mesh.geometry.setAttribute('busy', new BufferAttribute(busy, 2))
@@ -99,6 +99,16 @@ export function makePerson(model: Group, working: Side[]) {
       turn.setFromUnitVectors(from, to)
       if (twist) turn.premultiply(new Quaternion().setFromAxisAngle(to, twist))
       put(i, turn.multiply(now))
+    },
+    /** Lays the hand with its fingers and its palm facing the given ways. */
+    palm(s: 'L' | 'R', fingers: Vector3, facing: Vector3) {
+      const basis = (f: Vector3, p: Vector3) => {
+        const x = f.clone().normalize(), z = p.clone().addScaledVector(x, -p.dot(x)).normalize()
+        return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, z.clone().cross(x), z))
+      }
+      const f0 = between(`${s}_Hand`, `${s}_Finger2`), across = between(`${s}_Finger1`, `${s}_Finger4`)
+      const p0 = s === 'R' ? f0.clone().cross(across) : across.clone().cross(f0)
+      put(find(`wrist.${s}`), basis(fingers, facing).multiply(basis(f0, p0).invert()))
     },
     /** Turns the bone to a fixed angle in the side view, whatever its parents do. */
     level(name: string, angle: number) { put(find(name), turn.setFromAxisAngle(side, angle)) },

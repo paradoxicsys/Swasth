@@ -71,6 +71,25 @@ describe('which exercises get a moving figure', () => {
     ['a towel', { name: 'Knee to chest', instruction_text: 'Pull with a towel.' }],
   ])('shows words for %s', (_, change) => { expect(moveFor({ ...back, ...change })).toBeNull() })
 
+  const bare = { ...slide, side: null, instruction_text: null, precautions_text: null, source_text: null }
+  it('shows the back and shoulder movements', () => {
+    expect(moveFor({ ...bare, name: 'Pelvic tilt', instruction_text: 'Peeth ke bal letiye. Kamar ko zameen ki taraf dabaiye.' })).toEqual({ id: 'pelvic_tilt', side: 'both' })
+    expect(moveFor({ ...bare, name: 'Glute bridge', instruction_text: 'Lie on your back, knees bent. Lift your hips.' })).toEqual({ id: 'bridge', side: 'both' })
+    expect(moveFor({ ...bare, name: 'Cat-cow' })).toEqual({ id: 'cat_camel', side: 'both' })
+    expect(moveFor({ ...bare, name: 'Pendulum', side: 'left', instruction_text: 'Stand and lean forward on a table. Let the arm swing.' })).toEqual({ id: 'pendulum', side: 'left' })
+    expect(moveFor({ ...bare, name: 'Wall walk', side: 'right', instruction_text: 'Fingers up the wall' })).toEqual({ id: 'wall_walk', side: 'right' })
+    expect(moveFor({ ...bare, name: 'Scap squeeze' })).toEqual({ id: 'blade_squeeze', side: 'both' })
+  })
+  it.each([
+    ['a seated pelvic tilt', { name: 'Pelvic tilt', instruction_text: 'Sit on a chair and tilt.' }], ['a one-leg bridge', { name: 'Bridge', instruction_text: 'Lift your hips on one leg.' }],
+    ['a bridge on one side', { name: 'Bridge', side: 'left' as const }], ['a bridge with a ball', { name: 'Bridge', instruction_text: 'Squeeze a ball.' }], ['a side bridge', { name: 'Side bridge' }],
+    ['a seated cat cow', { name: 'Cat cow', instruction_text: 'Baithkar kijiye.' }],
+    ['pendulum circles', { name: 'Pendulum', side: 'left' as const, instruction_text: 'Make small circles.' }], ['a side to side pendulum', { name: 'Pendulum', side: 'left' as const, instruction_text: 'Swing side to side.' }],
+    ['a pendulum with a weight', { name: 'Pendulum', side: 'left' as const, instruction_text: 'Hold a 1 kg weight.' }], ['a pendulum with no side', { name: 'Pendulum' }], ['a pendulum with both arms', { name: 'Pendulum', side: 'both' as const }],
+    ['a sideways wall walk', { name: 'Wall walk', side: 'left' as const, instruction_text: 'Stand side on to the wall.' }], ['a wall walk with no side', { name: 'Wall walk' }],
+    ['a squeeze with a band', { name: 'Scapular squeeze', instruction_text: 'Pull the band.' }], ['a squeeze lying down', { name: 'Scapular retraction', instruction_text: 'Lie on your stomach.' }],
+  ])('shows words, not a figure, for %s', (_, change) => { expect(moveFor({ ...bare, ...change })).toBeNull() })
+
   it('reads the source text too, in case a detail did not reach the other fields', () => {
     expect(moveFor({ ...knee, source_text: `${knee.source_text} Use red theraband.` })).toBeNull()
   })
@@ -79,7 +98,7 @@ describe('which exercises get a moving figure', () => {
     const got = readdirSync('samples').filter((f) => f.endsWith('.json')).flatMap((f) =>
       (JSON.parse(readFileSync(`samples/${f}`, 'utf8')) as { exercises: Parameters<typeof buildExercise>[0][] }).exercises
         .map((raw, i) => buildExercise(raw, `x${i}`, {})).filter(moveFor).map((e) => e.name))
-    expect([...new Set(got)].sort()).toEqual(['Ankle pumps', 'Heel slides', 'Seated heel raises', 'Seated knee extension', 'Seedha pair uthana'])
+    expect([...new Set(got)].sort()).toEqual(['Ankle pumps', 'Cat camel', 'Heel slides', 'Pelvic tilt', 'Pendulum', 'Scap squeeze', 'Seated heel raises', 'Seated knee extension', 'Seedha pair uthana', 'Wall walk'])
   })
 })
 

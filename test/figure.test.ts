@@ -84,4 +84,60 @@ describe.each(['man', 'woman'])('the movements of the %s', (who) => {
     expect(knee.x).toBeLessThan(f.at('upperleg01.R', 1).x)
     for (const k of STEPS) expect(f.at('foot.L', k).distanceTo(f.at('foot.L', 0))).toBeLessThan(0.005)
   })
+
+  const still = (f: ReturnType<typeof look>, bones: string[], within = 0.006) => { for (const b of bones) for (const k of STEPS) expect(f.at(b, k).distanceTo(f.at(b, 0)), `${b} at ${k}`).toBeLessThan(within) }
+
+  it('pelvic tilt: starts with a small arch and flattens it, while the chest and feet stay still', () => {
+    const f = look('pelvic_tilt', 'both')
+    still(f, ['foot.L', 'foot.R', 'spine01', 'spine02', 'upperarm01.L', 'upperarm01.R'], 0.012)
+    // The pelvis turns backwards by 10 to 20 degrees and the hips hardly leave the floor.
+    const turn = (k: number) => { const v = f.at('spine01', k).sub(f.at('upperleg01.R', k)); return Math.atan2(v.y, -v.x) * DEG }
+    expect(turn(0) - turn(1)).toBeGreaterThan(10); expect(turn(0) - turn(1)).toBeLessThan(20)
+    expect(Math.abs(f.at('upperleg01.R', 1).y - 0.115)).toBeLessThan(0.05)
+  })
+
+  it('bridge: hips rise until knees, hips and shoulders are in line, with shoulders and feet on the floor', () => {
+    const f = look('bridge', 'both')
+    still(f, ['foot.L', 'foot.R', 'upperarm01.L', 'upperarm01.R'])
+    const knee = f.at('lowerleg01.R', 1), hip = f.at('upperleg01.R', 1), shoulder = f.at('upperarm01.R', 1)
+    for (const v of [knee, hip, shoulder]) v.z = 0
+    expect(knee.sub(hip).angleTo(shoulder.sub(hip)) * DEG).toBeGreaterThan(175)
+    expect(hip.y - f.at('upperleg01.R', 0).y).toBeGreaterThan(0.12)
+  })
+
+  it('cat camel: hands under the shoulders, knees under the hips, and only the back rounds', () => {
+    const f = look('cat_camel', 'both')
+    still(f, ['wrist.L', 'wrist.R', 'lowerleg01.L', 'lowerleg01.R', 'foot.L', 'foot.R'], 0.01)
+    for (const k of STEPS) {
+      expect(Math.abs(f.at('wrist.R', k).x - f.at('upperarm01.R', k).x)).toBeLessThan(0.12)
+      expect(Math.abs(f.at('lowerleg01.R', k).x - f.at('upperleg01.R', k).x)).toBeLessThan(0.02)
+    }
+    const rise = (k: number) => f.at('spine02', k).y - (f.at('upperleg01.R', k).y + f.at('upperarm01.R', k).y) / 2
+    expect(rise(1) - rise(0)).toBeGreaterThan(0.08)
+  })
+
+  it.each(['left', 'right'] as const)('pendulum, %s: the good hand stays on the table and the other arm swings straight, below the shoulder', (side) => {
+    const f = look('pendulum', side), [me, good] = side === 'left' ? ['L', 'R'] : ['R', 'L']
+    still(f, [`wrist.${good}`, `upperarm01.${me}`, 'foot.L', 'foot.R'])
+    expect(f.at(`wrist.${good}`, 0).y).toBeCloseTo(0.81, 1)
+    const swing = (k: number) => f.at(`wrist.${me}`, k).x - f.at(`upperarm01.${me}`, k).x
+    expect(swing(0)).toBeLessThan(-0.1); expect(swing(1)).toBeGreaterThan(0.1)
+    for (const k of STEPS) { const s = f.at(`upperarm01.${me}`, k), w = f.at(`wrist.${me}`, k); expect(s.distanceTo(w)).toBeGreaterThan(0.44); expect(s.y - w.y).toBeGreaterThan(0.4); expect(w.y).toBeGreaterThan(0.3) }
+  })
+
+  it.each(['left', 'right'] as const)('wall walk, %s: the hand climbs the wall in a straight line and the shoulder does not lift', (side) => {
+    const f = look('wall_walk', side), me = side === 'left' ? 'L' : 'R'
+    still(f, [`upperarm01.${me}`, 'foot.L', 'foot.R'])
+    for (const k of STEPS) expect(Math.abs(f.at(`wrist.${me}`, k).x - f.at(`wrist.${me}`, 0).x)).toBeLessThan(0.006)
+    expect(f.at(`wrist.${me}`, 0).y).toBeLessThan(f.at(`upperarm01.${me}`, 0).y)
+    expect(f.at(`wrist.${me}`, 1).y).toBeGreaterThan(f.at('head', 1).y + 0.1)
+  })
+
+  it('shoulder blade squeeze: the shoulders go back, not up', () => {
+    const f = look('blade_squeeze', 'both')
+    for (const s of ['L', 'R']) {
+      expect(f.at(`upperarm01.${s}`, 0).x - f.at(`upperarm01.${s}`, 1).x).toBeGreaterThan(0.05)
+      expect(f.at(`upperarm01.${s}`, 1).y).toBeLessThanOrEqual(f.at(`upperarm01.${s}`, 0).y + 0.005)
+    }
+  })
 })
