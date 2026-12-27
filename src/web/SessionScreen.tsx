@@ -61,8 +61,8 @@ const QUESTIONS: Partial<Record<Lang, string[]>> = { 'en-IN': ['how many left?',
 /** Lines the figure, the number or the big word already shows. */
 const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start'])
 
-export function SessionScreen({ plan, lang, sarvam, withMic, withCamera, figures, who, onDone, onBack }: { plan: Plan; lang: Lang; sarvam: boolean; withMic: boolean; withCamera: boolean; figures: string[]; who: Who; onDone: (s: Session) => void; onBack: () => void }) {
-  const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, wakeMic, heard, pulse, practice, begin } = useSession(plan, lang, sarvam)
+export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera, figures, who, onDone, onBack }: { plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; withMic: boolean; withCamera: boolean; figures: string[]; who: Who; onDone: (s: Session) => void; onBack: () => void }) {
+  const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, wakeMic, heard, pulse, practice, begin } = useSession(plan, lang, setLang, sarvam)
   const [noFigure, setNoFigure] = useState(false)
   const [large, setLarge] = useState(false)
   const t = T[lang]

@@ -10,7 +10,7 @@ import { Stills } from './Figure.tsx'
 import { Icon } from './Icon.tsx'
 import type { Who } from './person.ts'
 import { DEBUG } from './useSession.ts'
-import { words } from './words.ts'
+import { inHindi, words } from './words.ts'
 
 // Kannada stays marked as a trial until docs/EVALUATION.md records a full spoken test.
 export const LANGS: { id: Lang; name: string; note?: string }[] = [
@@ -35,26 +35,36 @@ export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onB
   const [editing, setEditing] = useState<string[]>([])
   const [camera, setCamera] = useState<'off' | 'loading' | 'on' | 'failed'>('off')
   const chosen = useRef(false)
+  const changed = useRef(new Set<string>())
   const w = words(lang)
   const active = plan.exercises.filter((e) => !e.excluded)
-  const setSpoken = (id: string, text: string) => setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (e.id === id ? { ...e, spoken: { ...e.spoken, [lang]: text } } : e)) }))
+  // A change here is not in the other language yet, so that falls back to the sheet's own words.
+  const setSpoken = (id: string, text: string) => setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (e.id === id ? { ...e, spoken: { [lang]: text } } : e)) }))
+  // They may answer in the other language, so its wording has to be checked here too.
+  const other = lang === 'hi-IN' ? 'en-IN' : lang === 'en-IN' ? 'hi-IN' : null
 
   useEffect(() => {
-    const need = plan.exercises.filter((e) => !e.excluded && e.instruction_text && e.spoken[lang] === undefined)
-    if (!need.length || !sarvam) return setWording('idle')
     const abort = new AbortController()
     const limit = setTimeout(() => abort.abort('slow'), WORDING_LIMIT_MS)
-    setWording('loading')
-    fetch('/api/wording', {
-      method: 'POST', headers: { 'content-type': 'application/json' }, signal: abort.signal,
-      body: JSON.stringify({ lang, texts: need.map((e) => e.instruction_text) }),
-    }).then(async (r) => {
+    /** Adds the wording for one language. False if any of it is missing. */
+    const write = async (l: Lang): Promise<boolean> => {
+      const need = plan.exercises.filter((e) => !e.excluded && e.instruction_text && e.spoken[l] === undefined)
+      if (!need.length || !sarvam) return true
+      const r = await fetch('/api/wording', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, signal: abort.signal,
+        body: JSON.stringify({ lang: l, texts: need.map((e) => e.instruction_text) }),
+      })
       if (!r.ok) throw new Error()
       const { texts } = (await r.json()) as { texts: (string | null)[] }
       const byId = new Map(need.map((e, i) => [e.id, texts[i]]))
-      setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (byId.get(e.id) ? { ...e, spoken: { ...e.spoken, [lang]: byId.get(e.id)! } } : e)) }))
-      setWording(texts.some((t) => !t) ? 'failed' : 'idle')
-    }).catch(() => { if (!abort.signal.aborted || abort.signal.reason === 'slow') setWording('failed') }).finally(() => clearTimeout(limit))
+      // If the user has changed the wording meanwhile, theirs stands.
+      setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (byId.get(e.id) && !changed.current.has(e.id) ? { ...e, spoken: { ...e.spoken, [l]: byId.get(e.id)! } } : e)) }))
+      return texts.every(Boolean)
+    }
+    setWording('loading')
+    // Without the second one, the sheet's own words are spoken.
+    if (other) write(other).catch(() => {})
+    write(lang).then((all) => setWording(all ? 'idle' : 'failed')).catch(() => { if (!abort.signal.aborted || abort.signal.reason === 'slow') setWording('failed') }).finally(() => clearTimeout(limit))
     return () => { clearTimeout(limit); abort.abort() }
     // Runs once per language: later edits belong to the user.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -79,6 +89,7 @@ export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onB
           <button key={l.id} aria-pressed={lang === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{w(l.note)}</small>}</button>
         ))}
       </div>
+      {sarvam && <p className="small">{w('Speak Hindi, English or Kannada. It answers in the language you use.')}</p>}
 
       <section>
         {active.some((e) => moveFor(e)) && (
@@ -117,8 +128,9 @@ export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onB
                 {(plan.source !== 'sample' || open) && question}
                 {spoken && !open && <p className="spoken" lang={lang}>{spoken}</p>}
                 {spoken && open && (
-                  <textarea lang={lang} rows={2} maxLength={600} aria-label={w('Spoken wording for {name}', { name: e.name! })} value={spoken} onChange={(ev) => { setEditing((x) => (x.includes(e.id) ? x : [...x, e.id])); setSpoken(e.id, ev.target.value) }} />
+                  <textarea lang={lang} rows={2} maxLength={600} aria-label={w('Spoken wording for {name}', { name: e.name! })} value={spoken} onChange={(ev) => { setEditing((x) => (x.includes(e.id) ? x : [...x, e.id])); changed.current.add(e.id); setSpoken(e.id, ev.target.value) }} />
                 )}
+                {sarvam && other && e.spoken[other] && e.spoken[other] !== e.instruction_text && <p className="small">{inHindi(other) ? w('If you speak Hindi:') : w('If you speak English:')} <span lang={other}>{e.spoken[other]}</span></p>}
                 {wrong && <p className="bad">{w('The numbers here differ from your sheet.')}</p>}
                 {spoken !== e.instruction_text && <p className="small">{w('Your sheet:')} {e.instruction_text}</p>}
                 {e.precautions_text && <p className="warn"><span className="hidden">{w('Warning on your sheet:')} </span>{e.precautions_text}</p>}
