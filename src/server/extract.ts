@@ -10,7 +10,7 @@ const int = (description: string) => ({ type: 'integer', description })
 const EXERCISE = {
   type: 'object',
   properties: {
-    name: str('Exercise name exactly as written on the sheet'),
+    name: str('Exercise name as written on the sheet, without any words that have a line drawn through them'),
     instruction_text: str('How to do the exercise, exactly as written. Leave out counts, holds, sets and rest.'),
     side: { type: 'string', enum: ['left', 'right', 'both'], description: 'Only if the sheet states the side for this exercise' },
     repetitions: int('Repetitions in one set, only if written'),
@@ -20,6 +20,7 @@ const EXERCISE = {
     rest_seconds: int('Rest between sets in seconds, only if written'),
     frequency_text: str('How often to do it, exactly as written'),
     precautions_text: str('Any warning for this exercise, exactly as written'),
+    crossed_out_text: str('Every word or number in this exercise that has a line drawn through it or is scribbled out, separated by commas'),
     source_text: str('All the words on the sheet about this exercise, copied exactly, including numbers and unclear marks'),
   },
 }

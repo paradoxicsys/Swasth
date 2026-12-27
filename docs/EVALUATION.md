@@ -144,3 +144,19 @@ Five more pages were written by hand and photographed on a phone. Three have a w
 - "12 times" in untidy writing was read as 10 in all 4 full readings with the app's own code. It was highlighted in the 3 where that was recorded.
 - A crossed-out "Wall push" was read as part of the next name in 3 of 3 runs before this change and 0 of 1 after. In one of the three it was not highlighted.
 
+### Crossed-out words, 28 Dec
+
+Document AI's text reading copies crossed-out words as if they were still there. The reader is now asked for the exercise name without them, and for a list of what is crossed out in each exercise. Any value that uses something on that list is highlighted.
+
+| Two photographed pages with a crossed-out name | Right name, in runs that finished |
+| --- | --- |
+| Before | 2 of 6 |
+| After | 10 of 10 |
+
+- The crossed-out words were listed in all 6 runs where the list was recorded. The highlight itself is covered by unit tests; the values were already right in the live runs, so it was not needed.
+- On a made-up sheet in a handwriting font, an exercise that was crossed out completely came back as an empty card, so the user has to name it or leave it out. "Right foot" beside a crossed-out "left" was read as both feet, and was highlighted.
+- The crossed-out 5 on sample sheet 3 is still read as 5 and is not listed. It is highlighted because of its question marks.
+- On sample sheet 1, the exercise names were highlighted without need in 2 of 4 runs.
+- A second reading with Parse was tried as a check on numbers and not used. It also read the untidy "12" as 10, and it misread numbers that were right.
+- About 1 reading in 12 timed out after 90 seconds, at a similar rate before and after this change.
+
