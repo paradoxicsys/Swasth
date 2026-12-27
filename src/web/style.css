@@ -19,7 +19,12 @@ section { margin-top: 2rem; }
 .small, .state { font-size: .875rem; color: var(--quiet); }
 .bar { position: relative; gap: .9rem; display: flex; justify-content: flex-end; align-items: center; min-height: 3.25rem; padding: env(safe-area-inset-top) 1.125rem 0; }
 .brand { font-weight: 700; font-size: 1.2rem; letter-spacing: -.03em; margin-right: auto; }
-.tongue { width: auto; max-width: 11rem; min-height: 2.75rem; padding: .2rem .95rem; border: 0; border-radius: 2rem; font: inherit; font-weight: 600; font-size: 1rem; color: var(--ink); background: var(--paper); cursor: pointer; }
+/* The pill shows only the language in use. The phone's own menu lies over it, unseen. */
+.lang { position: relative; flex: none; display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: 0 .7rem 0 .8rem; border-radius: 2rem; font-weight: 600; font-size: 1rem; line-height: 1; white-space: nowrap; color: var(--ink); background: var(--paper); }
+.lang .icon { flex: none; width: 1.2rem; height: 1.2rem; }
+.lang .icon:last-of-type { width: 1.05rem; height: 1.05rem; opacity: .65; }
+.lang .tongue { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; font-size: 1rem; opacity: 0; cursor: pointer; }
+.lang:focus-within:has(:focus-visible) { outline: 3px solid var(--accent, #14553f); outline-offset: 2px; }
 .bar .link { font-size: .9rem; }
 .steps { position: absolute; inset: auto 1.125rem -.35rem; display: flex; gap: .35rem; }
 .steps i { flex: 1; height: .25rem; border-radius: 1rem; background: #d9d1c2; }
@@ -846,7 +851,7 @@ h1:focus, .phase:focus { outline: none; }
 @media (max-width: 20rem) { .bar { flex-wrap: wrap; } .bar .me { max-width: 100%; } .account .yesno { grid-template-columns: 1fr; } }
 @media (max-width: 20rem) { .setup .two { grid-template-columns: minmax(0, 1fr); } .setup .two > * { min-width: 0; overflow-wrap: anywhere; } }
 .bar .me { flex: 0 1 auto; min-width: 0; } .bar .me span { overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 27rem) { .bar:has(.me) { gap: .4rem; } .bar:has(.me) select { width: auto; max-width: 7rem; padding-inline: .8rem 1.4rem; } .bar .me { max-width: 7rem; padding-inline: .7rem; } }
+@media (max-width: 27rem) { .bar:has(.me) { gap: .4rem; } .bar .me { max-width: 7rem; padding-inline: .7rem; } }
 @media (max-width: 20rem) { .bar:has(+ .setup) { position: relative; } }
 
 /* Everything that can be tapped looks like a button. The exercise screen keeps its own. */
@@ -870,7 +875,6 @@ main:not(.stage) .row { gap: .6rem; }
 .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 18em) { .three, .amounts .pick { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; } .amounts .link { white-space: normal; } .amounts h2, .amounts button { overflow-wrap: anywhere; min-width: 0; } }
 .bar .link { white-space: nowrap; flex: none; }
-@media (max-width: 27rem) { .bar .tongue { min-width: 0; flex-shrink: 1; } }
 @media (max-width: 18em) {
   .ways > .button, .ways > button { flex-direction: column; align-items: flex-start; gap: .6rem; } .ways span { min-width: 0; overflow-wrap: anywhere; }
   .amounts .title { flex-direction: column; align-items: flex-start; } .amounts .title .movepic { max-width: 100%; }
@@ -885,3 +889,8 @@ main:not(.stage) .row { gap: .6rem; }
 .typed .title .movepic { width: 7rem; } .typed .yesno .ok { background: var(--ink); color: #fff; }
 .notice.undo { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
 .which span { flex-wrap: wrap; } .which span button { min-height: 2.75rem; width: 2.75rem; padding: 0; border-radius: 50%; font-size: 1rem; background: #e6dfd2; } .which span button.done { background: #cfe5d6; } .which span button[aria-current] { background: var(--brand); color: #fff; }
+/* Everything in the top bar shares one height and one size of letter. */
+.bar { gap: .5rem; }
+.bar .link:not(.back), .bar .me { min-height: 2.75rem; padding-block: 0; font-size: 1rem; line-height: 1; }
+.bar:not(:has(+ .stage)) { padding-top: calc(env(safe-area-inset-top) + .5rem); padding-bottom: .35rem; }
+@media (max-width: 21rem) { .lang .icon:first-child { display: none; } .lang, .bar .link:not(.back), .bar .me { padding-inline: .7rem; } .bar { gap: .35rem; } }

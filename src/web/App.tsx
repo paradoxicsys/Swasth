@@ -249,9 +249,10 @@ export function App() {
       <header className="bar">
         {page.at === 'setup' || page.at === 'session' ? <span className="brand">Swasth</span> : <button className="link back" onClick={back}><Icon name="back" />{w('Back')}</button>}
         {page.at !== 'session' && (
+          <span className="lang"><Icon name="globe" /><span lang={lang}>{LANGS.find((l) => l.id === lang)?.name}</span><Icon name="down" />
           <select className="tongue" aria-label={w('Language')} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
             {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
-          </select>
+          </select></span>
         )}
         {accounts && page.at === 'setup' && <button className="me" onClick={() => go('account')}><Icon name="person" /><span>{name ? name.split(' ')[0] : w('Log in')}</span></button>}
         {!['setup', 'session', 'account', 'add', 'pick'].includes(page.at) && <button className="link" onClick={reset}>{leave}</button>}
