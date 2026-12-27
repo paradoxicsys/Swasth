@@ -701,3 +701,17 @@ h1:focus, .phase:focus { outline: none; }
 .duo.duo.lesson { grid-template-columns: minmax(0, .7fr) minmax(0, 1.5fr) minmax(0, 1.05fr); }
 .duo.duo.duo.lesson .foot .phase { font-size: 1.15rem; }
 .duo.duo.duo.lesson .foot .caption { font-size: 1.5rem; line-height: 1.35; }
+/* Where the camera was, a way back to it. It stays, because nothing else on the screen says how. */
+.reopen { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; width: auto; min-height: 2.9rem; margin: 0 0 .6rem; padding: .3rem 1rem; border-radius: 2rem; font-size: .95rem; font-weight: 600; line-height: 1.15; background: #fff; color: var(--ink); }
+.reopen .icon { flex: none; width: 1.35rem; height: 1.35rem; }
+.scene:not(.wordy) > .reopen { position: absolute; z-index: 3; right: 1rem; top: .6rem; }
+@media (min-width: 18.01em) {
+  .call .scene > .reopen { top: calc(.8rem + env(safe-area-inset-top)); background: var(--glass); box-shadow: var(--rim); -webkit-backdrop-filter: blur(26px) saturate(1.3); backdrop-filter: blur(26px) saturate(1.3); }
+  .call:not(.duo) .scene > .reopen { flex-direction: column; gap: .2rem; width: 6.4rem; padding: .6rem .5rem; border-radius: 1.2rem; font-size: .88rem; }
+  .call:has(.reopen) > .strip { max-width: calc(100% - 7.4rem); }
+}
+.duo.duo:has(.reopen) > .strip { max-width: none; }
+.duo.duo .scene > .reopen { right: 0; top: 0; min-height: 3.2rem; padding: .3rem 1.3rem; font-size: 1.05rem; }
+@media (prefers-reduced-transparency: reduce) { .call .scene > .reopen { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (max-width: 18em) { .scene:not(.wordy) > .reopen { top: auto; bottom: .3rem; min-height: 2.2rem; font-size: .75rem; } }
+@media (min-width: 40em) and (min-aspect-ratio: 1/1) and (max-height: 500px) { .call.call:has(.reopen, .mirror) > .strip { max-width: 34%; } }

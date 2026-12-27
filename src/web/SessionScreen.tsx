@@ -100,6 +100,8 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   const [swapped, setSwapped] = useState(false)
   // Asked for once, before moving. Those who came for camera counting have answered already.
   const [answered, setAnswered] = useState(withCamera)
+  // Closing the camera is not a no to it: a button stays where the picture was.
+  const [closed, setClosed] = useState(false)
   // Each time the camera fails it is said once.
   const [told, setTold] = useState(false)
   const broken = camera.status === 'denied' || camera.status === 'lost'
@@ -217,6 +219,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
     : seen.view !== 'ok' ? { tone: seen.view, text: info.check[seen.view] }
     : seen.live ? { tone: 'fix', text: info.live[seen.live] } : { tone: 'ok calm', text: info.following }
   const asking = 'mediaDevices' in navigator && (broken ? !told : !answered && !working && (duo || practice === 'off'))
+  const reopen = closed && !camera.view && !asking && practice === 'off'
   const lesson = s.line?.kind === 'form' ? s.line.n : null
   const tip = move && working && !caption ? teaching(move.id, shown)[POINTS - 1] : null
 
@@ -289,8 +292,9 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
       <div className={`scene ${move ? '' : 'wordy'}`}>
         <div className="glow" style={{ transform: `scale(${left})` }} />
         {camera.view
-        ? <div className="side"><Watch view={camera.view} ready={camera.status === 'on'} tag={null} words={info.camera} lang={infoLang} large={large && !!move} onSwap={swap} onClose={camera.close} />{upNext}</div>
+        ? <div className="side"><Watch view={camera.view} ready={camera.status === 'on'} tag={null} words={info.camera} lang={infoLang} large={large && !!move} onSwap={swap} onClose={() => { setAnswered(true); setClosed(true); camera.close() }} />{upNext}</div>
         : asking && <AskCamera words={info.camera} lang={infoLang} failed={broken} onOpen={() => { setAnswered(true); camera.open() }} onNo={() => { setAnswered(true); setTold(true) }} />}
+        {reopen && <button className="reopen" lang={infoLang} onClick={camera.open}><Icon name="camera" />{info.camera.on}</button>}
         {chip && <p className={`check ${chip.tone}`} role="status" lang={infoLang}>{chip.text}</p>}
         {move
         ? <Figure key={move.id + move.side} move={move} who={who} at={at} label={`${e.name}, ${word}`} onFail={() => setNoFigure(true)} />
@@ -341,7 +345,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
             <button onClick={() => command('repeat')}>{t.repeat}</button>
             <button onClick={() => command('skip')}>{t.skip}</button>
             <button onClick={() => command('stop')}>{t.end}</button>
-            {s.phase === 'paused' && move && 'mediaDevices' in navigator && !camera.view && !asking && <button lang={infoLang} onClick={camera.open}>{info.cam}</button>}
+            {s.phase === 'paused' && move && 'mediaDevices' in navigator && !camera.view && !asking && !reopen && <button lang={infoLang} onClick={camera.open}>{info.cam}</button>}
           </div>
           {own ? <button className="primary" onClick={() => command('completed')}>{t.done}</button> : working ? <button className="primary" onClick={() => command('pause')}>{t.pause}</button> : <button className="primary" onClick={() => command('resume')}>{s.phase === 'instructing' ? t.startNow : t.start}</button>}
           <button className="danger" onClick={() => command('pain_or_problem')}>{t.pain}</button>
