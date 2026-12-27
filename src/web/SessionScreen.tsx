@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { current, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
 import { cameraMove, viewOf, type FormCue, type Seen } from '../shared/form.ts'
 import { PRACTICE_WORD, render } from '../shared/lines.ts'
@@ -158,12 +158,11 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   const calm = s.phase === 'resting' || (!move && (s.phase === 'instructing' || s.phase === 'ready'))
   const lastSet = !after && s.set >= (e.sets ?? 1) && calm
 
-  // Only what the exercise needs is on the screen. The rest comes with a tap, or a mouse, and leaves again.
+  // Only what the exercise needs is on the screen. The rest comes with a tap and leaves again. A laptop has room for it.
   const [extras, setExtras] = useState(false)
   const [taps, setTaps] = useState(0)
   const [hinted, setHinted] = useState(false)
-  const moved = useRef(0)
-  const fixed = !move || practice !== 'off' || !!s.asking_pain
+  const fixed = !move || duo || practice !== 'off' || !!s.asking_pain
   useEffect(() => { setExtras(false) }, [working, s.phase, s.index])
   useEffect(() => {
     if (!extras || fixed) return
@@ -182,12 +181,8 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
     setTaps(taps + 1)
   }
   const show = () => { if (!fixed) { setExtras(true); setTaps((n) => n + 1) } }
-  const mouse = (ev: PointerEvent) => {
-    // A tap also counts as a small movement, so only a real mouse on the wide layout is followed.
-    if (!duo || ev.pointerType !== 'mouse' || !(ev.movementX || ev.movementY) || ev.timeStamp - moved.current < 500) return
-    moved.current = ev.timeStamp
-    show()
-  }
+
+  const asking = 'mediaDevices' in navigator && (broken ? !told : !answered && !working && (duo || practice === 'off'))
 
   // The panels change height with their words, so the picture is told how much room they leave.
   useLayoutEffect(() => {
@@ -199,13 +194,16 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
       const head = strip.getBoundingClientRect().bottom - all.top
       const base = all.bottom - Math.min(...[foot, pad, ...(duo ? [strip] : [])].map((x) => x.getBoundingClientRect().top))
       el.style.setProperty('--head', `${Math.round(head)}px`)
+      const ask = el.querySelector('.ask')?.getBoundingClientRect()
+      const joined = ask && !duo && ask.width > all.width * .7
+      el.style.setProperty('--panel', `${Math.round(base + (joined ? ask.height + 16 : 0))}px`)
       el.style.setProperty('--base', `${Math.round(base)}px`)
     }
     const watch = new ResizeObserver(fit)
-    for (const x of [el, part('top'), part('strip'), part('foot'), part('pad')]) watch.observe(x)
+    for (const x of [el, part('top'), part('strip'), part('foot'), part('pad'), el.querySelector('.ask')]) if (x) watch.observe(x)
     fit()
     return () => watch.disconnect()
-  }, [!move, stopped, s.phase, practice === 'off', duo])
+  }, [!move, stopped, s.phase, practice === 'off', duo, asking, broken])
 
   // Without a figure there is nothing to swap with.
   const swap = move && !duo ? () => setSwapped((l) => !l) : undefined
@@ -218,8 +216,9 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
     : !seen ? null
     : seen.view !== 'ok' ? { tone: seen.view, text: info.check[seen.view] }
     : seen.live ? { tone: 'fix', text: info.live[seen.live] } : { tone: 'ok calm', text: info.following }
-  const asking = 'mediaDevices' in navigator && (broken ? !told : !answered && !working && (duo || practice === 'off'))
   const reopen = closed && !camera.view && !asking && practice === 'off'
+  // A correction takes the place of the main word, so there is one thing to read and one place to look.
+  const fix = move && chip && !chip.tone.startsWith('ok') && chip.tone !== 'mirror' ? chip.text : null
   const lesson = s.line?.kind === 'form' ? s.line.n : null
   const tip = move && working && !caption ? teaching(move.id, shown)[POINTS - 1] : null
 
@@ -266,7 +265,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   }
 
   return (
-    <main ref={stage} className={`stage ${s.phase} ${move ? 'call' : ''} ${move && duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''}`} onClick={touch} onPointerMove={mouse} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
+    <main ref={stage} className={`stage ${s.phase} ${move ? 'call' : ''} ${move && duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''} ${fix ? 'fixing' : ''}`} onClick={touch} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
       <div className="top">
         <p className={`mic ${mic} ${camera.status === 'denied' || camera.status === 'lost' ? 'trouble' : ''}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>
         <p className="count" lang={infoLang} aria-label={info.of(s.index + 1, s.exercises.length)}>{s.index + 1} / {s.exercises.length}</p>
@@ -274,7 +273,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
 
       <div className="strip">
         {plan.source === 'sample' && <span className="pill" lang={infoLang}>{info.sample}</span>}
-        <h1>{hindi ?? e.name}{hindi && <small lang="und">{e.name}</small>}{move && s.exercises.length > 1 && (s.phase === 'instructing' || !quiet) && <span className="nth" aria-hidden="true">{s.index + 1}/{s.exercises.length}</span>}</h1>
+        <h1>{hindi ?? e.name}{hindi && <small lang="und">{e.name}</small>}{move && s.exercises.length > 1 && (s.phase === 'instructing' || (!quiet && !duo)) && <span className="nth" aria-hidden="true">{s.index + 1}/{s.exercises.length}</span>}</h1>
         {!waiting && plain.length > 0 && (
           <div className="words-on-sheet" ref={strip} tabIndex={0} role="group" aria-label={info.sheet}>
             <p lang="und">{plain.map((p, i) => <Fragment key={i}>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.text.trimEnd()}{' '}</Fragment>)}</p>
@@ -295,27 +294,27 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
         ? <div className="side"><Watch view={camera.view} ready={camera.status === 'on'} tag={null} words={info.camera} lang={infoLang} large={large && !!move} onSwap={swap} onClose={() => { setAnswered(true); setClosed(true); camera.close() }} />{upNext}</div>
         : asking && <AskCamera words={info.camera} lang={infoLang} failed={broken} onOpen={() => { setAnswered(true); camera.open() }} onNo={() => { setAnswered(true); setTold(true) }} />}
         {reopen && <button className="reopen" lang={infoLang} onClick={camera.open}><Icon name="camera" />{info.camera.on}</button>}
-        {chip && <p className={`check ${chip.tone}`} role="status" lang={infoLang}>{chip.text}</p>}
+        {chip && !move && <p className={`check ${chip.tone}`} role="status" lang={infoLang}>{chip.text}</p>}
         {move
         ? <Figure key={move.id + move.side} move={move} who={who} at={at} label={`${e.name}, ${word}`} onFail={() => setNoFigure(true)} />
         : <p className="say" lang={lang}>{e.spoken[lang] ?? e.instruction_text ?? e.name}</p>}
         {!camera.view && upNext}
         {large && swap && <button className="swap guide" aria-label={info.camera.shrink} lang={infoLang} onClick={swap} />}
-        {quiet && !hinted && working && !duo && <p className="morehint" lang={infoLang}>{info.more}</p>}
       </div>
 
       <div className="foot" lang={lang}>
         <div className="now">
           {practice !== 'off' ? (
             <div className="try" aria-live="polite" lang={infoLang}>
-              <p className="where">{practice === 'heard' ? info.gotIt : info.trying}</p>
+              <p className="where">{practice === 'heard' ? info.gotIt : mic === 'listening' ? info.trying : info.mic[mic]}</p>
               <p className={`word ${practice === 'heard' ? 'got' : ''}`} lang={lang}>{practice === 'heard' ? <Icon name="check" /> : null}{PRACTICE_WORD[lang]}</p>
               <p className="caption">{withCamera && spot ? info.watch[viewOf(spot)] : info.anyTime}</p>
             </div>
           ) : (
             <>
               <div>
-              <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{lesson === null ? word : `${info.learn} · ${lesson + 1}/${POINTS}`}</p>
+              <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{fix ?? (lesson === null ? word : `${info.learn} · ${lesson + 1}/${POINTS}`)}</p>
+              {move && chip?.tone === 'mirror' && <p className="caption only" lang={infoLang}>{chip.text}</p>}
               {tip && <p className="caption" lang={infoLang}>{tip}</p>}
               {camera.check && camera.check !== 'ok' && s.phase === 'ready' && spot && <p className="caption" lang={infoLang}>{info.watch[viewOf(spot)]}</p>}
               {caption && <p className="caption">{render(s.line!, e, lang)}</p>}
@@ -340,6 +339,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
         </div>
       ) : (
         <div className="pad" lang={lang}>
+          {quiet && !hinted && working && <p className="morehint wide" lang={infoLang}>{info.more}</p>}
           <div className="more wide">
             {working && !own ? <button onClick={() => command('completed')}>{t.done}</button> : s.phase !== 'paused' && <button onClick={() => command('pause')}>{t.pause}</button>}
             <button onClick={() => command('repeat')}>{t.repeat}</button>

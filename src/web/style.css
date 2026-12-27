@@ -317,7 +317,7 @@ h1:focus, .phase:focus { outline: none; }
   .stage { height: auto; min-height: 100dvh; overflow: visible; }
   .scene:not(.wordy) { flex: none; overflow: hidden; height: 11rem; margin: 0 -1rem; }
   .scene.wordy { flex: none; overflow: visible; }
-  .stage > .pad { position: sticky; bottom: 0; z-index: 3; padding: .5rem; background: #eaf2ea; }
+  .stage > .pad { position: sticky; bottom: 0; z-index: 3; padding: .5rem; background: #f4efea; }
   .stage > .pad > .more.more { display: flex; gap: .25rem; }
   .stage > .pad > .more.more button { flex: 1 1 auto; min-height: 2.2rem; padding: .2rem 0; font-size: .7rem; white-space: nowrap; background: #fff; }
   .stage .upnext.upnext { display: none; }
@@ -534,7 +534,7 @@ h1:focus, .phase:focus { outline: none; }
   .call.quiet:not(.paused) .more { display: none; }
   .call.quiet:not(.paused) > .top, .call:has(.try) > .top { bottom: calc(var(--base) + .7rem); }
   /* Once under way, ordinary status is only read out by a screen reader. Trouble, and what was heard, is still shown. */
-  .call:not(:has(.try)) > .top .mic:not(.lost, .denied, .trouble):not(:has(.heard)) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .call > .top .mic:not(.lost, .denied, .trouble):not(:has(.heard)) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .call .glow { opacity: .6; }
   .call .more { position: absolute; left: 1rem; right: 1rem; bottom: calc(var(--base) + .6rem); max-width: 34rem; margin-inline: auto; }
   .call .words-on-sheet, .call .upnext, .call .more, .call > .top > * { animation: appear .25s ease-out; }
@@ -649,7 +649,7 @@ h1:focus, .phase:focus { outline: none; }
 
   /* One sheet of glass carries the word and the buttons. */
   .call:not(.ready)::after, .call.ready::after { content: ''; position: absolute; z-index: 3; left: .5rem; right: .5rem; bottom: calc(.4rem + env(safe-area-inset-bottom)); height: calc(var(--base) + .2rem); border-radius: 2rem; pointer-events: none; }
-  .call::after, .call .more button, .call > .top .mic, .morehint, .call .ask, .call:has(.mirror.large) > .strip {
+  .call::after, .call > .top .mic, .duo .ask, .call:has(.mirror.large) > .strip {
     background: var(--glass) !important; box-shadow: var(--rim) !important; -webkit-backdrop-filter: blur(26px) saturate(1.3) brightness(1.05); backdrop-filter: blur(26px) saturate(1.3) brightness(1.05);
   }
   .call:has(.mirror.large) > .foot { background: none; padding: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -685,7 +685,7 @@ h1:focus, .phase:focus { outline: none; }
   .call:not(.duo) .scene.scene:has(.invite) > .figure.figure { height: calc(100% - .4rem - var(--base) - .8rem); }
   .call .scene.scene:not(:has(.mirror.large)) > .figure.figure { inset: .4rem 0 auto; height: calc(100% - 1.2rem - var(--base)); }
 }
-@media (prefers-reduced-transparency: reduce) { .call::after, .call .more button, .call > .top .mic, .morehint, .call .ask, .call:has(.mirror.large) > .strip { background: #fff !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-reduced-transparency: reduce) { .call::after, .call > .top .mic, .duo .ask, .call:has(.mirror.large) > .strip { background: #fff !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (max-height: 740px) and (min-width: 18.01em) { .call:not(.duo):has(.invite) .words-on-sheet { display: none; } }
 /* Colour behind the large question, so that its glass can be seen as glass. */
 .duo.duo .mirror.invite::before { content: ''; position: absolute; inset: 0; border-radius: 1.6rem; background: radial-gradient(45% 40% at 18% 14%, #f4bf9f, #f4bf9f00), radial-gradient(50% 45% at 88% 88%, #aab6ea, #aab6ea00), radial-gradient(40% 40% at 84% 10%, #f7dcc0, #f7dcc000); }
@@ -715,3 +715,86 @@ h1:focus, .phase:focus { outline: none; }
 @media (prefers-reduced-transparency: reduce) { .call .scene > .reopen { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (max-width: 18em) { .scene:not(.wordy) > .reopen { top: auto; bottom: .3rem; min-height: 2.2rem; font-size: .75rem; } }
 @media (min-width: 40em) and (min-aspect-ratio: 1/1) and (max-height: 500px) { .call.call:has(.reopen, .mirror) > .strip { max-width: 34%; } }
+
+/*
+ * One panel. Everything that can be pressed or read while exercising is inside it, as one piece: no loose pills on the
+ * picture. Same corners (1.6rem), same gap (.75rem) and same edges everywhere.
+ */
+@media (min-width: 18.01em) {
+  .call { --edge: .75rem; --round: 1.6rem; }
+  .call.call { padding: calc(1rem + env(safe-area-inset-top)) calc(var(--edge) + .9rem) calc(var(--edge) + .9rem + env(safe-area-inset-bottom)); gap: .8rem; }
+  .call.call.call::after { left: var(--edge); right: var(--edge); bottom: calc(var(--edge) + env(safe-area-inset-bottom)); height: calc(var(--panel) - var(--edge) + .9rem); border-radius: var(--round); }
+  .call.call > .pad { gap: .7rem; padding: 0; }
+  .call.call > .pad > button { min-height: 4rem; border-radius: 1.1rem; font-size: 1.35rem; }
+  .call.call > .pad > button.primary { background: var(--brand); box-shadow: none; }
+  .call.call > .pad > button.danger { background: var(--stop); box-shadow: none; }
+
+  /* The smaller choices are plain words in one row under the two that matter. */
+  .call.call .more { position: static; order: 3; display: flex; justify-content: space-between; gap: 0; width: 100%; max-width: none; margin: -.2rem 0 -.5rem; }
+  .call.call .more button { flex: 1 1 auto; min-height: 2.75rem; padding: 0 .3rem; border-radius: .8rem; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 1rem; font-weight: 500; color: #3d4742; }
+  .call.call .more button:hover { background: #18271f0d; }
+  .call.call .morehint { position: static; order: 3; transform: none; margin: -.2rem 0 -.3rem; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; text-align: center; font-size: .92rem; font-weight: 400; color: var(--quiet); }
+
+  /* One dot for the microphone, without rings. */
+  .call.call .foot { gap: .6rem; }
+  .call.call .foot .orb { width: .8rem; height: .8rem; background: none; } .call.call .foot .orb i { width: .8rem; height: .8rem; }
+  .call.call .foot .orb:not(.listening, [data-speaking='true']) i { background: #a9a59c; }
+  .call.call .foot .orb.listening i, .call.call .foot .orb[data-speaking='true'] i { background: #1d8a63; }
+  .call.fixing .foot .phase { color: #b4480a; }
+  .call.fixing .foot .orb i { background: #e8641b !important; }
+  .call.call .foot .caption.only { display: block; font-size: .95rem; color: var(--quiet); }
+
+  /* The camera question is the top part of the same panel. */
+  .call:not(.duo) .scene.scene .mirror.invite.invite { z-index: 5; inset: auto calc(var(--edge) + .9rem) calc(var(--base) + 12px); }
+  .call:not(.duo) > .scene.scene:has(.invite) { z-index: 5; }
+  .call:not(.duo) .ask { padding: 0 0 .8rem; border-radius: 0; background: none; border-bottom: 1px solid #18271f1f; gap: .5rem .8rem; }
+  .call:not(.duo) .ask p { font-size: .9rem; }
+  .call .ask.ask button { min-height: 2.9rem; border-radius: 1rem; background: none; font-weight: 500; }
+  .call .ask.ask button.primary { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 6px 16px -10px #18271f80; }
+  .call:not(.duo) .scene.scene:not(:has(.mirror.large)) > .figure.figure { bottom: auto; height: calc(100% - var(--head) - var(--panel) - 1.2rem); }
+  .call.call > .top { bottom: calc(var(--panel) + 1.2rem) !important; }
+  .call .scene > .reopen, .call .scene > .mirror:not(.invite, .large), .call .side > .mirror:not(.large) { border-radius: 1.1rem !important; }
+}
+/* A laptop: two equal cards and a bar, on the same edges. */
+.duo.duo.duo { --edge: 1.25rem; padding: var(--edge) calc(var(--edge) + 1.4rem) calc(var(--edge) + 1.1rem); gap: calc(.75rem + 1.1rem) 2rem; }
+.duo.duo.duo.duo::after { left: var(--edge); right: var(--edge); bottom: var(--edge); height: calc(var(--base) - var(--edge) + 1.1rem); border-radius: 1.6rem; }
+.duo.duo.duo > .scene.scene.scene { margin: 0 -1.4rem; }
+.duo.duo.duo > .strip, .duo.duo.duo > .pad { padding: 0; }
+.duo.duo.duo .scene.scene.scene > .mirror.mirror.mirror:not(.large), .duo.duo.duo .scene.scene.scene .mirror.mirror.watch { height: 100%; width: calc(50% - .375rem); }
+.duo.duo.duo .scene.scene.scene > .figure.figure.figure { height: 100%; }
+.duo.duo.duo .scene.scene.scene:has(.mirror) > .figure.figure.figure { left: calc(50% + .375rem); width: calc(50% - .375rem); border-radius: 1.6rem; background: #ffffff8c; box-shadow: inset 0 0 0 1px #ffffffb3; }
+.duo.duo.duo .ask.ask { border-radius: 1.6rem; }
+.duo.duo.duo .ask.ask button { min-height: 3.4rem; }
+.duo.duo.duo .ask.ask button.primary { background: var(--brand); color: #fff; }
+.duo.duo.duo .scene > .reopen { top: .4rem; right: .4rem; border-radius: 1.1rem; }
+.duo.duo.duo .mirror .shut { display: grid; }
+@media (min-width: 40em) and (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .call.call > .pad { right: calc(var(--edge) + .9rem); bottom: calc(var(--edge) + .7rem); width: 20rem; gap: .5rem; }
+  .call.call > .pad > button { min-height: 3rem; }
+  .call.call > .foot { left: calc(var(--edge) + .9rem); bottom: calc(var(--edge) + .9rem); }
+  .call:not(.duo) .scene.scene .mirror.invite.invite { inset: .6rem 1rem auto auto; }
+  .call:not(.duo) .ask { padding: 1rem; border: 0; border-radius: 1.6rem; background: #ffffffd9; }
+  .call:not(.duo) .scene.scene:not(:has(.mirror.large)) > .figure.figure { height: calc(100% - 1.4rem - var(--panel)); }
+}
+@media (min-width: 18.01em) {
+  /* The question lies above the panel's glass, but must never catch a tap meant for the buttons under it. */
+  .call:not(.duo) > .scene.scene:has(.invite) { pointer-events: none; }
+  .call .ask { pointer-events: auto; }
+  .call .ask p { text-wrap: balance; }
+  .call.call.call .more { width: 100%; }
+  .call.call.call .more button { white-space: nowrap; }
+  .call:not(.duo) .counter { flex-direction: column; align-items: flex-start; }
+}
+.duo.duo.duo.duo .more { width: 100%; }
+.call .mirror .shut svg { background: #18271fb8; }
+.duo.duo.duo.duo.duo > .top { top: calc(var(--edge) + .6rem); bottom: auto !important; }
+/* The plain versions, for very large text or without the figure, wear the same colours. */
+.stage:not(.call, .pain_stopped), .stage.call { --air: linear-gradient(180deg, #f7efe8, #f5f1ee 40%, #f4efea); }
+.stage:not(.call, .pain_stopped)::before { background: none; }
+.stage .strip mark { background: none; padding: 0; font-weight: 500; color: var(--ink); }
+.stage .strip .pill { background: #18271f12; color: var(--ink); }
+.stage .more button { background: #fff; font-weight: 500; }
+.stage .pad > button.primary, .stage:not(.pain_stopped) .pad > button.danger { box-shadow: none; }
+.stage .pad > button.primary { background: var(--brand); } .stage:not(.pain_stopped) .pad > button.danger { background: var(--stop); }
+.stage .mirror.invite .ask { background: #fff; }
+@media (min-width: 18.01em) { .call:not(.duo) .mirror.invite .ask { background: none; } }
