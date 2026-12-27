@@ -1,0 +1,105 @@
+# Tests every pull request. When main changes, tests it and then puts it live on AWS.
+#
+# This repo is public, and so are these logs. The live service's settings include
+# the Sarvam key: never print the deployment, and always narrow aws output with --query.
+name: Test and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One deploy at a time. A running one always finishes.
+    concurrency:
+      group: deploy-swasth
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # to sign in to AWS without a stored password
+    env:
+      SERVICE: swasth
+      IMAGE: 571973773203.dkr.ecr.ap-south-1.amazonaws.com/swasth:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the image
+        run: docker build --platform linux/amd64 -t "$IMAGE" .
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::571973773203:role/swasth-github-deploy
+          aws-region: ap-south-1
+
+      - name: Upload the image
+        run: |
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${IMAGE%%/*}"
+          docker push "$IMAGE"
+
+      - name: Deploy with the live service's own settings
+        id: deploy
+        run: |
+          umask 077
+          live="$RUNNER_TEMP/live.json"
+          next="$RUNNER_TEMP/next.json"
+          trap 'rm -f "$live" "$next"' EXIT
+
+          aws lightsail get-container-services --service-name "$SERVICE" \
+            --query 'containerServices[0].currentDeployment' --output json > "$live"
+          key=$(jq -er '.containers.app.environment.SARVAM_API_KEY' "$live")
+          echo "::add-mask::$key"
+
+          jq --arg service "$SERVICE" --arg image "$IMAGE" \
+            '{serviceName: $service, containers: (.containers | .app.image = $image), publicEndpoint}' \
+            "$live" > "$next"
+          version=$(aws lightsail create-container-service-deployment \
+            --cli-input-json "file://$next" \
+            --query 'containerService.nextDeployment.version' --output text)
+          [[ "$version" =~ ^[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Wait until it is live
+        env:
+          VERSION: ${{ steps.deploy.outputs.version }}
+        run: |
+          for _ in $(seq 90); do
+            state=$(aws lightsail get-container-service-deployments --service-name "$SERVICE" \
+              --query "deployments[?version==\`$VERSION\`].state | [0]" --output text)
+            echo "Deployment $VERSION: $state"
+            case "$state" in
+              ACTIVE) break ;;
+              FAILED) echo "::error::AWS could not start this version."; exit 1 ;;
+            esac
+            sleep 10
+          done
+          [ "$state" = ACTIVE ]
+
+          url=$(aws lightsail get-container-services --service-name "$SERVICE" \
+            --query 'containerServices[0].url' --output text)
+          curl -fsS --retry 5 --retry-all-errors --max-time 15 "${url}api/health"
