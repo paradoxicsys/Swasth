@@ -21,7 +21,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `npm test` | Engine, safety, validation and server tests. No key or network needed |
 | `npm run check` | Type check |
 | `npm run smoke` | Calls all five Sarvam services for real |
-| `npm run compare` | Scores Extract against Parse + 105B on the sample sheets |
+| `npm run compare` | Scores Extract against Parse + 105B on the sample sheets. Add `-- <site address>` to score a deployed app without a key |
 | `npm run heldout` | Checks collected phrases for repeats before the spoken test |
 
 ## How it fits together
