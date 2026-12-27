@@ -28,6 +28,7 @@ export const rawExerciseSchema = z.object({
   rest_seconds: num.default(null),
   frequency_text: text.default(null),
   precautions_text: text.default(null),
+  crossed_out_text: text.default(null),
   source_text: text.default(null),
 })
 export type RawExercise = z.infer<typeof rawExerciseSchema>
@@ -62,6 +63,17 @@ export function textIsTraceable(value: string, source: string): boolean {
   const have = new Set(normalise(source).split(' '))
   const words = normalise(value).split(' ').filter(Boolean)
   return words.length > 0 && words.filter((w) => have.has(w)).length / words.length >= 0.7
+}
+
+/** Does this value use something the sheet has crossed out? The reader copies those words as if they were still there. */
+export function usesCrossedOut(f: FieldName, value: string | number, crossedOut: string): boolean {
+  return crossedOut.split(/[,;\n]/).map(normalise).filter(Boolean).some((gone) => {
+    if (f === 'side') return sideIsTraceable(value as Side, gone)
+    if (typeof value === 'string') return ` ${normalise(value)} `.includes(` ${gone} `)
+    const numbers = (gone.match(/\d+/g) ?? []).map(Number)
+    // A crossed-out "1 min" is 60 seconds.
+    return numbers.includes(value) || (f.endsWith('_seconds') && numbers.some((n) => n * 60 === value))
+  })
 }
 
 export type Confidences = Partial<Record<FieldName, number | null>>
@@ -101,6 +113,7 @@ export function buildExercise(raw: unknown, id: string, confidences: Confidences
     } else if (f === 'side') {
       if (!sideIsTraceable(value as Side, source)) reason = 'The side was not found in the sheet’s words'
     } else if (!textIsTraceable(value, source)) reason = 'This wording differs from the sheet'
+    if (!reason && r.crossed_out_text && usesCrossedOut(f, value, r.crossed_out_text)) reason = 'This may be crossed out on the sheet'
     if (!reason && confidence === null) reason = 'The reader gave no confidence for this'
     if (!reason && confidence !== null && confidence < CONFIDENCE_FLOOR) reason = 'Hard to read on the sheet'
     fields[f] = { status: reason ? 'uncertain' : 'read', confidence, source_text: source, ...(reason && { reason }) }
