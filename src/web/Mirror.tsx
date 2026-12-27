@@ -1,9 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from './Icon.tsx'
 
-export interface MirrorWords { on: string; off: string; starting: string; failed: string }
+export interface MirrorWords { on: string; off: string; starting: string; failed: string; grow: string; shrink: string }
+
+/** A tap on the picture swaps it with the guide. Closing the camera has its own button. */
+export function Controls({ words, large, onSwap, onClose }: { words: MirrorWords; large: boolean; onSwap?: () => void; onClose: () => void }) {
+  return (
+    <>
+      {onSwap && <button className="swap" aria-label={large ? words.shrink : words.grow} onClick={onSwap} />}
+      <button className="shut" aria-label={words.off} onClick={onClose}><Icon name="close" /></button>
+    </>
+  )
+}
 
 /** The user's own camera, like the small picture in a video call. Nothing reads, keeps or sends it. */
-export function Mirror({ words, lang, onChange }: { words: MirrorWords; lang: string; onChange: () => void }) {
+export function Mirror({ words, lang, large, onSwap, onChange }: { words: MirrorWords; lang: string; large: boolean; onSwap?: () => void; onChange: () => void }) {
   const [state, setState] = useState<'off' | 'starting' | 'on' | 'failed'>('off')
   const video = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
@@ -36,9 +47,9 @@ export function Mirror({ words, lang, onChange }: { words: MirrorWords; lang: st
   }
 
   return (
-    <button className={`mirror ${state}`} lang={lang} aria-label={state === 'on' ? words.off : undefined} onClick={() => void toggle()}>
+    <div className={`mirror ${state} ${large && state === 'on' ? 'large' : ''}`} lang={lang}>
       <video ref={video} muted playsInline />
-      {state !== 'on' && <span>{state === 'off' ? words.on : words[state]}</span>}
-    </button>
+      {state === 'on' ? <Controls words={words} large={large} onSwap={onSwap} onClose={() => void toggle()} /> : <button className="open" onClick={() => void toggle()}>{state === 'off' ? words.on : words[state]}</button>}
+    </div>
   )
 }

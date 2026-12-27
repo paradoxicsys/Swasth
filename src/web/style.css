@@ -231,6 +231,11 @@ h1:focus, .phase:focus { outline: none; }
 .mirror video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0; }
 .mirror.on video { opacity: 1; }
 .mirror span { position: relative; }
+.mirror button { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: .4rem; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; font-weight: 600; }
+.mirror button:focus-visible { outline: 3px solid #ffc53d; outline-offset: -4px; }
+/* The mark is small, the area that takes the tap is 44 px. */
+.mirror .shut { inset: 0 0 auto auto; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; }
+.mirror .shut svg { width: 1.6rem; height: 1.6rem; padding: .3rem; border-radius: 50%; background: #0f3f30d9; }
 .stage > .pad { position: relative; z-index: 1; margin: 0 -1rem calc(-.8rem - env(safe-area-inset-bottom)); padding: .3rem 1.2rem calc(1.1rem + env(safe-area-inset-bottom)); }
 .pad { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
 .pad > button, .pad > .button { min-height: 4.6rem; font-size: 1.55rem; font-weight: 700; padding: .3rem .5rem; line-height: 1.15; }
@@ -429,3 +434,31 @@ h1:focus, .phase:focus { outline: none; }
 .recent summary .pill { margin-left: .5rem; font-size: .8rem; }
 .recent ol { padding: 0 1rem .9rem; font-size: .95rem; color: var(--quiet); gap: .2rem; }
 .recent .hurt { color: var(--stop-dark); font-weight: 600; }
+
+/* One tap swaps the guide and the camera picture. */
+.scene:not(.wordy) .mirror.large.large { inset: .3rem 1rem; width: auto; height: auto; }
+.scene:not(.wordy) .mirror.large.large video { object-fit: contain; }
+.scene:not(.wordy):has(.mirror.large) > .figure { z-index: 2; pointer-events: none; inset: auto 1.5rem .8rem auto; width: 6.4rem; height: 7.4rem; border-radius: 1.1rem; background: #f4f1e8; box-shadow: 0 14px 30px -14px #18271f90; -webkit-mask-image: none; mask-image: none; }
+.scene:not(.wordy) .mirror.on:not(.watch):not(.large) { width: 5.4rem; height: 7rem; }
+@media (max-height: 740px) { .scene:not(.wordy):has(.mirror.large) > .figure { width: 5.2rem; height: 6rem; } }
+
+/* Can the camera see enough? Large, because it is read from across the room. */
+.check { position: absolute; z-index: 3; left: 50%; bottom: .5rem; transform: translateX(-50%); padding: .25rem 1.1rem; border-radius: 2rem; background: #ffc53d; color: #18271f; font-size: 1.7rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.check.ok { background: var(--brand); color: #fff; }
+.scene:not(.wordy):has(.check):not(:has(.mirror.large)) > .figure { height: calc(100% - 3.2rem); }
+/* Clear of the small guide, which stays low so that the close button above it can be reached. */
+.scene:not(.wordy):has(.mirror.large) .check { left: calc((100% - 6.8rem) / 2); font-size: 1.5rem; }
+/* While the camera counts, it and the next exercise share the right edge, and the person and the check keep the left. */
+.scene:not(.wordy) .side { position: absolute; z-index: 1; right: 1rem; top: 1.1rem; width: 7.2rem; display: grid; gap: .4rem; }
+.scene:not(.wordy) .side .mirror.watch:not(.large) { position: relative; right: 0; top: 0; width: 100%; }
+.scene:not(.wordy) .side .upnext { position: static; width: auto; }
+.side .movepic { display: none; }
+.scene:not(.wordy):has(.mirror.large) .side { position: static; }
+.scene:not(.wordy):has(.mirror.large) .side .upnext { position: absolute; width: 5.9rem; }
+.scene:not(.wordy):not(:has(.mirror.large)) .check { left: calc((100% - 7.6rem) / 2); }
+@media (max-height: 740px) { .scene:not(.wordy) .side { top: .7rem; width: 5.4rem; } .check, .scene:not(.wordy):has(.mirror.large) .check { font-size: 1.35rem; } .scene:not(.wordy):not(:has(.mirror.large)) .check { left: calc((100% - 5.8rem) / 2); } }
+@media (min-aspect-ratio: 1/1) and (min-width: 40em) { .scene:not(.wordy) .side { width: 11rem; } .scene:not(.wordy):not(:has(.mirror.large)) .check { left: calc((100% - 11.4rem) / 2); } }
+.wordy .check { position: static; transform: none; width: fit-content; margin: 0 auto .6rem; }
+
+/* Hidden overflow can still be scrolled by the browser, for example to reach a button. Clipped overflow cannot. */
+.stage { overflow-x: clip; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createSession, reduce, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
-import { cameraMove, FormTracker, moveOf, type Cue, type Move, type Point } from '../src/shared/form.ts'
+import { cameraMove, FormTracker, moveOf, ViewCheck, type Cue, type Move, type Point } from '../src/shared/form.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { samplePlan, workoutPlan } from '../src/shared/sample.ts'
 import real from './fixtures/real-moves.json' with { type: 'json' }
@@ -163,5 +163,30 @@ describe('the camera inside a session', () => {
     const s = run(working(), rep, rep, heels, rep, heels, say('pain_or_problem'))
     expect(summarise(s)[0]).toMatchObject({ outcome: 'stopped_pain', camera: { reps: 3, cues: [['heels', 2]] } })
     expect(summarise(s)[1]!.camera).toBeNull()
+  })
+})
+
+describe('camera check before the counting starts', () => {
+  const wide = (ps: Point[]) => ps.map((p, i) => (i === 12 ? { ...p, x: p.x + 0.25 } : p))
+  const cut = (ps: Point[]) => ps.map((p, i) => (i >= 27 ? { ...p, y: 1.2 } : p))
+  const after = (v: ViewCheck, pose: Point[] | null, from: number, ms = 1000) => { let out = null; for (let t = from; t <= from + ms; t += 80) out = v.frame(pose, 1, t); return out }
+  it('says what to put right, then ready', () => {
+    const v = new ViewCheck('squat')
+    expect(after(v, null, 0)).toBe('not_seen')
+    expect(after(v, cut(standing({})), 2000)).toBe('not_seen')
+    expect(after(v, wide(standing({})), 4000)).toBe('sideways')
+    expect(after(v, standing({}), 6000, 2000)).toBe('ok')
+  })
+  it('does not flicker on one bad picture', () => {
+    const v = new ViewCheck('squat')
+    after(v, standing({}), 0)
+    expect(v.frame(null, 1, 1100)).toBe('ok')
+    expect(v.frame(standing({}), 1, 1180)).toBe('ok')
+  })
+  it('still notices turning while the person is bent', () => {
+    const v = new ViewCheck('squat')
+    after(v, standing({}), 0)
+    after(v, standing({ knee: 100 }), 1100)
+    expect(after(v, wide(standing({ knee: 100 })), 2200)).toBe('sideways')
   })
 })

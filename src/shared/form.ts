@@ -93,7 +93,7 @@ export class FormTracker {
 
   /** `aspect` is width over height. `mayCue` is false while anyone is speaking: the cue then waits for a later repetition. */
   frame(points: Point[] | null, aspect: number, t: number, mayCue = true): Seen {
-    const both = points && points.length >= 33 ? ([0, 1] as const).map((side) => this.body(points, side, aspect)) : null
+    const both = this.sides(points, aspect)
     const view = both ? this.judgeView(both) : 'not_seen'
     if (view === 'not_seen' || this.turned > FRONT_ON) return this.unseen(view === 'ok' ? 'sideways' : view, t, mayCue)
     if (view === 'ok') this.badSince = null
@@ -126,6 +126,15 @@ export class FormTracker {
     return { rep: false, cue: null, view, angle: this.angle }
   }
 
+  /** Only whether the camera can see enough. Counts nothing and says nothing. */
+  look(points: Point[] | null, aspect: number): Seen['view'] {
+    const both = this.sides(points, aspect)
+    return both ? this.judgeView(both) : 'not_seen'
+  }
+
+  private sides(points: Point[] | null, aspect: number): Body[] | null {
+    return points && points.length >= 33 ? ([0, 1] as const).map((side) => this.body(points, side, aspect)) : null
+  }
   private body(points: Point[], side: 0 | 1, aspect: number): Body {
     return Object.fromEntries(Object.entries(LEFT).map(([j, i]) => {
       const p = points[i + side]!
@@ -206,4 +215,23 @@ export class FormTracker {
     return view
   }
   private restart() { this.at = 'wait'; this.angle = null; this.lean = 0; this.streak.clear() }
+}
+
+const STEADY_MS = 400
+
+/** What to show before the counting starts. A new answer has to last a moment, so the words do not flicker. */
+export class ViewCheck {
+  private form: FormTracker
+  private next: Seen['view'] | null = null
+  private since = 0
+  private shown: Seen['view'] | null = null
+
+  constructor(readonly move: Move) { this.form = new FormTracker(move) }
+
+  frame(points: Point[] | null, aspect: number, t: number): Seen['view'] | null {
+    const view = this.form.look(points, aspect)
+    if (view !== this.next) { this.next = view; this.since = t }
+    if (t - this.since >= STEADY_MS) this.shown = view
+    return this.shown
+  }
 }
