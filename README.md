@@ -56,8 +56,11 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 
 The phone's camera follows the body all through a session. It counts repetitions, shows one short word the moment something needs attention, and says it gently ("Gently. Try taking a little more time."). MediaPipe Pose Landmarker Lite (`@mediapipe/tasks-vision`, Apache-2.0) finds body points on the phone. Plain rules in `form.ts` do the rest, and no AI model writes the advice.
 
-- Follows 18 of the 23 drawn exercises. Pelvic tilt, quad set, cat camel, shoulder blade squeeze and knee to chest hardly show in body points, so there it is only a mirror and says so. Lunges and push-ups appear only with `?debug=1`.
+- Follows 22 of the 23 drawn exercises. A shoulder blade squeeze hardly shows from any side, so there it is only a mirror and says so. Lunges and push-ups appear only with `?debug=1`.
 - On a real sheet it teaches and judges only after the user says that our figure is what their physio showed them.
+- Cat camel and quad set also use SpinePose small, which finds points along the back (`spine.worker.ts`). It runs on the phone in its own thread and is downloaded, about 16 MB, only for those two. If it cannot load, they are mirror-only.
+- **SpinePose's weights may not be used commercially** (CC BY-NC 4.0, `public/models/SPINEPOSE-LICENSE.txt`). Take them out before Swasth is sold.
+- Pelvic tilt and quad set are small movements, so they are measured from where each person rests. Knee to chest follows the hands, because they hide the knee: it cannot tell if the knee comes along.
 - Most movements are done side-on. Neck rotation and hip abduction face the camera. It asks the user to turn or move if it cannot see enough.
 - A problem has to last about a third of a second. The voice then waits at least 4.5 seconds between cues, and repeats the same one at most three times in a set. The screen always shows it.
 - It never speaks during a pause, the pain question or after a pain stop. It never makes a hold longer.
