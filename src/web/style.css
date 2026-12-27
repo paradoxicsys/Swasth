@@ -4,7 +4,7 @@
   /* One continuous surface: warm light around the person, thinning to white where the controls are. No edge anywhere. */
   --air: radial-gradient(60% 34% at 50% 36%, #ffffffe6, #ffffff00), linear-gradient(180deg, #efe6d5 0, #e9e8d9 34%, #e6f0e6 56%, #fff 78%);
   --wash: radial-gradient(70% 30% at 50% 22%, #ffffffb3, #ffffff00), linear-gradient(180deg, #efe6d5 0, #e9e8d9 26%, #e3efe4 62%, #eef5ef 100%);
-  font: 112.5%/1.5 'Geist Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Kannada', system-ui, sans-serif;
+  font: 112.5%/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Devanagari Variable', 'Noto Sans Kannada', system-ui, sans-serif;
   color: var(--ink); background: var(--ground); -webkit-text-size-adjust: 100%;
 }
 * { box-sizing: border-box; }
@@ -145,7 +145,7 @@ blockquote span { display: block; font-weight: 600; font-size: .85rem; color: va
 .movepic.flip { transform: scaleX(-1); }
 .movepic.cropped { object-fit: cover; object-position: top; }
 .title h2 { margin: 0; font-size: 1.4rem; overflow-wrap: anywhere; }
-.title h2 small { display: block; font: 500 .95rem/1.4 'Geist Variable', sans-serif; color: var(--quiet); letter-spacing: 0; }
+.title h2 small { display: block; font: 500 .95rem/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--quiet); letter-spacing: 0; }
 .pill { background: var(--signal); color: var(--ink); border-radius: 2rem; padding: .15rem .8rem; font-size: .92rem; font-weight: 600; white-space: nowrap; }
 .counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(3.6rem, 1fr)); gap: .4rem; }
 .counts div { background: var(--ground); border-radius: 1rem; padding: .7rem .4rem .55rem; display: flex; flex-direction: column-reverse; justify-content: flex-end; text-align: center; }
@@ -226,9 +226,9 @@ h1:focus, .phase:focus { outline: none; }
 .orb.listening i { background: radial-gradient(circle at 35% 30%, #7fd3a4, var(--brand) 70%); transform: scale(calc(1 + var(--loud) * .7)); animation: breathe 1.6s ease-in-out infinite alternate; }
 .orb[data-speaking='true'] i { background: radial-gradient(circle at 35% 30%, #7fd3a4, var(--brand) 70%); animation: talk .5s ease-in-out infinite alternate; }
 @keyframes talk { to { transform: scale(1.3); } }
-.mic.denied, .mic.lost { background: #fff; color: var(--stop-dark); border-radius: .6rem; padding: .35rem .7rem; font-weight: 600; }
+.mic.denied, .mic.lost, .mic.trouble { background: #fff; color: var(--stop-dark); border-radius: .6rem; padding: .35rem .7rem; font-weight: 600; }
 .strip { position: relative; z-index: 1; background: linear-gradient(180deg, #ffffffeb, #ffffffb8); border-radius: 1.4rem; padding: .7rem .9rem .8rem; box-shadow: 0 14px 30px -20px #18271f40; }
-.strip h1, :lang(hi) > body .strip h1 { font: 650 1.15rem/1.3 'Geist Variable', 'Noto Sans Devanagari Variable', sans-serif; letter-spacing: -.02em; }
+.strip h1, :lang(hi) > body .strip h1 { font: 650 1.15rem/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Devanagari Variable', sans-serif; letter-spacing: -.02em; }
 .strip h1 small { display: block; font-weight: 500; font-size: .82em; color: var(--quiet); }
 .strip .pill { float: right; font-size: .78rem; line-height: 1.5; letter-spacing: 0; }
 .words-on-sheet { color: var(--quiet); line-height: 1.45; max-height: 4.35em; overflow-y: auto; scrollbar-width: none; margin-top: .15rem; }
@@ -530,7 +530,7 @@ h1:focus, .phase:focus { outline: none; }
   .call.quiet:not(.paused) .more { display: none; }
   .call.quiet:not(.paused) > .top, .call.ready > .top { bottom: calc(var(--base) + .7rem); }
   /* Once under way, ordinary status is only read out by a screen reader. Trouble, and what was heard, is still shown. */
-  .call:not(.ready) > .top .mic:not(.lost, .denied):not(:has(.heard)) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .call:not(.ready) > .top .mic:not(.lost, .denied, .trouble):not(:has(.heard)) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .call .glow { opacity: .6; }
   .call .more { position: absolute; left: 1rem; right: 1rem; bottom: calc(var(--base) + .6rem); max-width: 34rem; margin-inline: auto; }
   .call .words-on-sheet, .call .upnext, .call .more, .call > .top > * { animation: appear .25s ease-out; }
@@ -539,18 +539,12 @@ h1:focus, .phase:focus { outline: none; }
   .call .scene.scene:not(:has(.mirror.large)) > .figure.cropped { -webkit-mask-image: linear-gradient(#000 74%, #0000 98%); mask-image: linear-gradient(#000 74%, #0000 98%); }
 
   /* The small picture stays in one place: the top right corner. */
-  .call .scene.scene:has(.mirror.large) > .figure.figure, .call .scene.scene .side:not(:has(.large)), .call .scene.scene > .mirror:not(.large) { inset: calc(.8rem + env(safe-area-inset-top)) 1rem auto auto; }
-  .call .scene .mirror:not(.on, .watch) { width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: 50%; background: #fff; color: var(--brand); }
-  .call .mirror .open { display: grid; place-items: center; } .call .mirror .open svg { width: 1.5rem; height: 1.5rem; }
-  .call .mirror.off .open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .call .scene .mirror.starting.starting, .call .scene .mirror.failed.failed { width: 6.4rem; height: auto; min-height: 3rem; border-radius: 1.2rem; }
-  .call .mirror.starting .open, .call .mirror.failed .open { position: static; } .call .mirror.starting .open svg, .call .mirror.failed .open svg { display: none; }
-  .call.quiet.exercising .mirror:not(.on, .watch), .call.quiet.holding .mirror:not(.on, .watch) { visibility: hidden; }
+  .call .scene.scene:has(.mirror.large) > .figure.figure, .call .scene.scene .side:not(:has(.large)), .call .scene.scene > .mirror:not(.large, .invite) { inset: calc(.8rem + env(safe-area-inset-top)) 1rem auto auto; }
   .call.quiet .mirror .shut { display: none; }
   .call .swap.guide { position: absolute; z-index: 3; right: 1rem; top: calc(.8rem + env(safe-area-inset-top)); width: 6.4rem; height: 7.4rem; min-height: 0; padding: 0; background: none; box-shadow: none; }
 
   /* The camera as the main picture. The words now lie on a room we cannot predict, so here they do need a panel. */
-  .call .scene.scene .mirror.large.large { position: absolute; inset: 0; width: auto; height: auto; border: 0; border-radius: 0; box-shadow: none; background: #dfe8de; }
+  .call .scene.scene .mirror.large.large { position: absolute; inset: 0; width: auto; height: auto; border: 0; border-radius: 0; box-shadow: none; background: #ebe6e1; }
   .call .scene.scene .mirror.large.large video { object-fit: cover; }
   /* A sideways picture on an upright screen would lose the arms, so it is shown whole. */
   .call .scene.scene .mirror.watch.large.large:not(.tall) video { object-fit: contain; }
@@ -577,17 +571,14 @@ h1:focus, .phase:focus { outline: none; }
 .duo.duo:not(.instructing, .ready) > .strip h1 { font-size: 1.3rem; }
 .duo.duo.duo .counter .big { font-size: clamp(6rem, 15vh, 9rem); }
 .duo.duo .scene.scene.scene > .figure.figure.figure { inset: 0; width: 100%; height: 100%; }
-.duo.duo .scene.scene.scene:has(.mirror.on, .mirror.watch) > .figure.figure.figure { left: calc(50% + .75rem); width: calc(50% - .75rem); }
+.duo.duo .scene.scene.scene:has(.mirror) > .figure.figure.figure { left: calc(50% + .75rem); width: calc(50% - .75rem); }
 .duo.duo.duo .scene.scene .side.side { position: static; }
-.duo.duo.duo .scene.scene .mirror.on.on, .duo.duo.duo .scene.scene .mirror.watch.watch { position: absolute; inset: 0 auto 0 0; width: calc(50% - .75rem); height: 100%; max-width: none; aspect-ratio: auto !important; border: 0; border-radius: 1.6rem; box-shadow: none; background: #dfe8de; container-type: size; }
+.duo.duo.duo .scene.scene .mirror.on.on, .duo.duo.duo .scene.scene .mirror.invite.invite, .duo.duo.duo .scene.scene .mirror.watch.watch { position: absolute; inset: 0 auto 0 0; width: calc(50% - .75rem); height: 100%; max-width: none; aspect-ratio: auto !important; border: 0; border-radius: 1.6rem; box-shadow: none; background: #ebe6e1; container-type: size; }
 .duo.duo .mirror.mirror.watch video, .duo.duo .mirror.mirror.watch canvas { object-fit: contain; }
 @container (max-aspect-ratio: 4/3) { .duo.duo .mirror.mirror.watch:not(.tall) video, .duo.duo .mirror.mirror.watch:not(.tall) canvas { object-fit: cover; } }
-.duo.duo.duo .scene.scene > .mirror:not(.on, .watch) { inset: 0 0 auto auto; z-index: 3; width: auto; height: 3rem; border-radius: 2rem; }
-.duo.duo.duo .mirror .open { position: relative; z-index: 1; display: flex; align-items: center; gap: .5rem; padding: 0 1.2rem; height: 100%; font-size: 1rem; }
-.duo.duo.duo .mirror.off .open span { position: static; width: auto; height: auto; clip-path: none; }
 .duo.duo .mirror .shut { width: 3.4rem; height: 3.4rem; }
 .duo.duo.duo.duo > .top { left: 50%; right: auto; transform: translateX(-50%); top: 1.2rem; bottom: auto; }
-.duo.duo .scene:has(.mirror.on, .mirror.watch) .glow { left: 75%; }
+.duo.duo .scene:has(.mirror) .glow { left: 75%; }
 .duo.duo.duo .more { left: auto; right: 2rem; width: min(30rem, 50% - 3rem); bottom: calc(var(--base) + .8rem); }
 .duo.duo.duo .scene.scene.scene .upnext.upnext { position: absolute; z-index: 2; left: 0; top: 0; width: 8rem; }
 .duo.duo.duo .scene.scene:has(.mirror.on, .mirror.watch) .upnext.upnext.upnext { left: calc(50% + .75rem); }
@@ -615,10 +606,87 @@ h1:focus, .phase:focus { outline: none; }
 .counter { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0 .8rem; margin: .2rem 0 .1rem; }
 .counter .big { font-size: 7.4rem; }
 .counter .big b { display: inline-block; font-weight: 700; animation: tick .3s ease-out; }
-.counter.clock .big b { animation: none; } .counter.clock .big small { margin-left: .3em; }
+.counter.clock .big b { animation: none; } .counter.clock .big small { margin-left: .1em; }
 .counter .where { font-size: 1.25rem; color: var(--quiet); }
 @media (max-height: 740px) { .counter .big { font-size: 5.8rem; } }
 @keyframes tick { from { transform: scale(1.18); } }
 @keyframes appear { from { opacity: 0; } }
 /* Only while the camera is really on and large. */
 .scene:not(:has(.mirror.large)) > .swap.guide { display: none; }
+
+/* The camera is asked for in the open, in the place it will take, and a no gives that place back. */
+.mirror.invite.invite { position: static; float: none; width: auto; height: auto; margin: 0 0 .6rem; padding: 0; border: 0; overflow: visible; background: none; color: var(--ink); box-shadow: none; }
+.invite video { display: none; }
+.ask { display: grid; grid-template-columns: auto 1fr; gap: .7rem .9rem; align-items: center; padding: 1rem; border-radius: 1.6rem; background: #fff; text-align: left; }
+.ask .icon { width: 1.7rem; height: 1.7rem; }
+.ask b { display: block; font-size: 1.1rem; line-height: 1.3; font-weight: 600; }
+.ask p { font-size: .92rem; line-height: 1.4; color: var(--quiet); }
+.ask .answers { grid-column: 1 / -1; display: grid; grid-template-columns: 1.4fr 1fr; gap: .5rem; }
+.mirror .ask button { position: static; width: auto; height: auto; min-height: 3rem; padding: .3rem .8rem; border-radius: 1.1rem; font-size: 1rem; font-weight: 600; background: #18271f12; color: var(--ink); }
+.mirror .ask button.primary { background: var(--brand); color: #fff; }
+@media (max-width: 18em) { .scene:has(.invite):not(.wordy) { height: auto; } .scene:has(.invite) > .figure { height: 11rem; bottom: auto; } .scene:not(.wordy) .mirror.invite.invite { margin: 11.5rem 1rem 0; } .ask .answers { grid-template-columns: 1fr; } }
+
+/* One typeface, two weights, normal spacing. */
+.stage { --glass: linear-gradient(135deg, #ffffff80, #ffffff2e 45%, #ffffff57); --rim: inset 0 1px 0 #fffffff2, inset 1px 0 0 #ffffff80, inset 0 -1px 0 #ffffff59, 0 0 0 1px #ffffff4d, 0 24px 50px -22px #2b22185c; }
+.stage .big, .stage .counter .big b, .stage .phase, .stage .strip h1, .stage .pad > button { font-weight: 600; letter-spacing: -.015em; }
+.stage .big { color: var(--ink); letter-spacing: -.045em; }
+.stage .big small { letter-spacing: 0; font-weight: 500; }
+.stage .where, .stage .strip .nth { font-weight: 500; }
+.stage .warn { font-weight: 500; }
+
+@media (min-width: 18.01em) {
+  /* Daylight in a room: warm on one side, sky on the other, so the glass has something to bend. */
+  .call.call { background: radial-gradient(52% 48% at 4% 100%, #f3d2bd, #f3d2bd00), radial-gradient(56% 50% at 100% 98%, #c9cfec, #c9cfec00), radial-gradient(50% 40% at 100% 0, #f7e3d6, #f7e3d600), radial-gradient(60% 45% at 50% 38%, #fff, #fff0), #f5f1ee; }
+  .call .words-on-sheet { font-size: 1.05rem; line-height: 1.5; }
+  .call .strip mark { background: none; padding: 0; font-weight: 400; color: var(--ink); }
+  .call .glow { opacity: .8; background: radial-gradient(closest-side, #f9ddc0 0 45%, #fbe9d8 75%, #fbe9d800); }
+
+  .call.call::before { background: radial-gradient(28% 40% at 50% 50%, #ffffffe6, #fff3ea66 55%, #ffffff00); }
+
+  /* One sheet of glass carries the word and the buttons. */
+  .call:not(.ready)::after, .call.ready::after { content: ''; position: absolute; z-index: 3; left: .5rem; right: .5rem; bottom: calc(.4rem + env(safe-area-inset-bottom)); height: calc(var(--base) + .2rem); border-radius: 2rem; pointer-events: none; }
+  .call::after, .call .more button, .call > .top .mic, .morehint, .call .ask, .call:has(.mirror.large) > .strip, .call .check {
+    background: var(--glass) !important; box-shadow: var(--rim) !important; -webkit-backdrop-filter: blur(26px) saturate(1.3) brightness(1.05); backdrop-filter: blur(26px) saturate(1.3) brightness(1.05);
+  }
+  .call:has(.mirror.large) > .foot { background: none; padding: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .call .more button { color: var(--ink); }
+  .call .check { color: var(--ink); }
+  .call .scene.scene:not(:has(.mirror.large)) > .figure.figure { inset: var(--head) 0 calc(var(--base) + .8rem); height: calc(100% - var(--head) - var(--base) - .8rem); }
+  .call > .pad > button.primary { background: linear-gradient(180deg, #1d7a5a, #0f5a41); box-shadow: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff1f; }
+  .call > .pad > button.danger { background: linear-gradient(180deg, #d5404b, #b8232f); box-shadow: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff1f; }
+  .call > .pad { padding: 0 .3rem .1rem; }
+  .call .more { bottom: calc(var(--base) + 1.2rem); }
+  .call.quiet:not(.paused) > .top, .call.ready > .top, .morehint { bottom: calc(var(--base) + 1.2rem); }
+
+  /* On a phone the question lies above the glass, and the guide makes room for it. */
+  .call .scene.scene .mirror.invite.invite { position: absolute; z-index: 2; inset: auto .5rem calc(var(--base) + 1.1rem); margin: 0; }
+  .call:not(.duo) .scene.scene:has(.invite) > .figure.figure { height: calc(100% - var(--head) - var(--base) - 11rem); bottom: auto; }
+  .call:has(.invite) .more { display: none; }
+}
+.duo.duo.duo.duo::after { left: 1.2rem; right: 1.2rem; bottom: .8rem; height: calc(var(--base) + .2rem); border-radius: 2.4rem; }
+.duo.duo { padding-bottom: 1.9rem; }
+.duo.duo > .pad { padding: 0 .4rem 0 0; }
+.duo.duo > .strip { padding-left: .8rem; }
+.duo.duo .scene.scene.scene > .figure.figure.figure { height: calc(100% - .4rem); }
+.duo.duo .scene.scene.scene > .mirror.mirror.mirror:not(.large) { height: calc(100% - .6rem); }
+.duo.duo.duo .scene.scene .mirror.invite.invite { background: none; overflow: visible; }
+.duo.duo.duo .ask.ask { height: 100%; grid-template-columns: 1fr; align-content: center; justify-items: center; text-align: center; gap: 1.2rem; padding: 2rem; }
+.duo.duo.duo .ask .icon { width: 3.4rem; height: 3.4rem; stroke-width: 1.4; }
+.duo.duo.duo .ask b { font-size: 1.8rem; letter-spacing: -.015em; }
+.duo.duo.duo .ask p { font-size: 1.05rem; }
+.duo.duo.duo .ask .answers { width: min(100%, 24rem); }
+.duo.duo.duo .ask button { min-height: 3.6rem; font-size: 1.1rem; }
+@media (min-width: 40em) and (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .call.call > .strip { max-width: 34%; }
+  .call .scene.scene .mirror.invite.invite { inset: .6rem 1rem auto auto; width: 20rem; }
+  .call:not(.duo) .scene.scene:has(.invite) > .figure.figure { height: calc(100% - .4rem - var(--base) - .8rem); }
+  .call .scene.scene:not(:has(.mirror.large)) > .figure.figure { inset: .4rem 0 auto; height: calc(100% - 1.2rem - var(--base)); }
+}
+@media (prefers-reduced-transparency: reduce) { .call::after, .call .more button, .call > .top .mic, .morehint, .call .ask, .call:has(.mirror.large) > .strip, .call .check { background: #fff !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (max-height: 740px) and (min-width: 18.01em) { .call:not(.duo):has(.invite) .words-on-sheet { display: none; } }
+/* Colour behind the large question, so that its glass can be seen as glass. */
+.duo.duo .mirror.invite::before { content: ''; position: absolute; inset: 0; border-radius: 1.6rem; background: radial-gradient(45% 40% at 18% 14%, #f4bf9f, #f4bf9f00), radial-gradient(50% 45% at 88% 88%, #aab6ea, #aab6ea00), radial-gradient(40% 40% at 84% 10%, #f7dcc0, #f7dcc000); }
+.duo.duo .mirror.invite .ask { position: relative; }
+.stage.call:not(.pain_stopped) > .pad > button:not(.primary, .danger) { background: #18271f12; }
+.call .try .word { color: var(--ink); font-weight: 600; }
+.duo.duo.duo.duo.ready > .top { left: auto; right: 1.6rem; transform: none; max-width: 19rem; }

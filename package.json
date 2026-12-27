@@ -30,7 +30,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@fontsource-variable/geist": "^6.0.0",
     "@fontsource-variable/noto-sans-devanagari": "^6.0.0",
     "@fontsource/instrument-serif": "^6.0.0",
     "@fontsource/tiro-devanagari-hindi": "^6.0.0",

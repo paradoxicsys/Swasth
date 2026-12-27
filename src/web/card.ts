@@ -4,7 +4,7 @@ import type { SummaryRow } from '../shared/engine.ts'
 export interface Card { title: string; when: string; tally: string; of: string; pain: string | null; rows: { name: string; outcome: SummaryRow['outcome']; result: string; detail: string }[]; notes: string | null; foot: string }
 
 const W = 1080, PAD = 72, INNER = W - PAD * 2
-const SANS = "'Geist Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Kannada', sans-serif", SERIF = "'Instrument Serif', 'Tiro Devanagari Hindi', serif"
+const SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Devanagari Variable', 'Noto Sans Kannada', sans-serif", SERIF = "'Instrument Serif', 'Tiro Devanagari Hindi', serif"
 const INK = '#17211d', QUIET = '#4d5a54', GREEN = '#125c44', RED = '#8f1a24'
 
 /** Breaks text into lines, and a word that is wider than a line into pieces, so nothing is ever cut off. */

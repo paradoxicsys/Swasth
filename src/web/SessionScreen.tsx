@@ -23,14 +23,14 @@ const T: Record<Exclude<Lang, Trial>, Record<Label, string>> = {
   'hi-IN': { instructing: 'सुनिए', ready: 'तैयार हो जाइए', exercising: 'कीजिए', holding: 'होल्ड', resting: 'आराम', paused: 'रुका हुआ है', stopped: 'रोक दिया', start: 'शुरू', startNow: 'अभी शुरू', pause: 'रुको', pain: 'दर्द है', done: 'हो गया', repeat: 'फिर से', skip: 'छोड़ो', end: 'बंद करो', yes: 'हाँ, दर्द है', no: 'दर्द नहीं है', summary: 'सारांश देखें', rep: 'बार', set: 'सेट' },
   'kn-IN': { instructing: 'ಕೇಳಿ', ready: 'ಸಿದ್ಧರಾಗಿ', exercising: 'ಮಾಡಿ', holding: 'ಹಿಡಿದಿಡಿ', resting: 'ವಿಶ್ರಾಂತಿ', paused: 'ನಿಂತಿದೆ', stopped: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ', start: 'ಶುರು', startNow: 'ಈಗ ಶುರು', pause: 'ನಿಲ್ಲಿಸಿ', pain: 'ನೋವಿದೆ', done: 'ಆಯ್ತು', repeat: 'ಮತ್ತೆ', skip: 'ಬಿಡಿ', end: 'ಮುಗಿಸಿ', yes: 'ಹೌದು, ನೋವಿದೆ', no: 'ನೋವಿಲ್ಲ', summary: 'ಸಾರಾಂಶ ನೋಡಿ', rep: 'ಬಾರಿ', set: 'ಸೆಟ್' },
 }
-type Info = { more: string; of: (n: number, all: number) => string; sheet: string; warning: string; phoneVoice: string; mayDim: string; sample: string; ask: (q: string) => string; watch: string; counted: string; noCamera: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; next: string; last: string; check: Record<Seen['view'], string>; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
+type Info = { cam: string; more: string; of: (n: number, all: number) => string; sheet: string; warning: string; phoneVoice: string; mayDim: string; sample: string; ask: (q: string) => string; watch: string; counted: string; noCamera: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; next: string; last: string; check: Record<Seen['view'], string>; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
 const EN: Info = {
-  more: 'Tap the screen for more',
+  cam: 'Camera', more: 'Tap the screen for more',
   of: (n, all) => `Exercise ${n} of ${all}`, sheet: 'On your sheet', warning: 'Warning on your sheet', 
   phoneVoice: 'Using this phone’s own voice', mayDim: 'Your screen may turn off',
   
   watch: 'Stand 2 to 3 metres away, with one side towards the camera. The picture stays on your phone.', counted: 'counted by the camera', noCamera: 'The camera is not counting',
-  camera: { on: 'Turn on camera', off: 'Turn off your camera', starting: 'Opening', failed: 'No camera', grow: 'Make the camera picture large', shrink: 'Make the guide large' },
+  camera: { ask: 'See yourself next to the guide', stays: 'The picture stays on your device.', later: 'Not now', on: 'Turn on camera', off: 'Turn off your camera', starting: 'Opening', failed: 'The camera is blocked or missing', grow: 'Make the camera picture large', shrink: 'Make the guide large' },
   sample: 'Sample', ask: (q) => `Try asking “${q}”`,
   trying: 'Say', anyTime: 'You can say this at any time to pause.', gotIt: 'Heard you', skipTry: 'Start without trying',
   next: 'After this', last: 'This is the last set', check: { ok: 'Ready', not_seen: 'Move back', sideways: 'Turn to the side' },
@@ -41,12 +41,12 @@ const EN: Info = {
 const INFO: Record<Exclude<Lang, Trial>, Info> = {
   'en-IN': EN, 'kn-IN': EN,
   'hi-IN': {
-    more: 'और देखने के लिए स्क्रीन छुएँ',
+    cam: 'कैमरा', more: 'और देखने के लिए स्क्रीन छुएँ',
     of: (n, all) => `एक्सरसाइज़ ${n} / ${all}`, sheet: 'आपकी शीट पर', warning: 'शीट पर चेतावनी', 
     phoneVoice: 'फ़ोन की अपनी आवाज़ चल रही है', mayDim: 'स्क्रीन बंद हो सकती है',
     
     watch: 'कैमरे से 2 से 3 मीटर दूर, उसकी तरफ़ साइड करके खड़े होइए। वीडियो फ़ोन में ही रहता है।', counted: 'कैमरे ने गिने', noCamera: 'कैमरा नहीं गिन रहा',
-    camera: { on: 'कैमरा चालू करें', off: 'कैमरा बंद करें', starting: 'खुल रहा है', failed: 'कैमरा नहीं मिला', grow: 'कैमरा बड़ा करें', shrink: 'गाइड बड़ा करें' },
+    camera: { ask: 'गाइड के साथ खुद को भी देखिए', stays: 'वीडियो आपके फ़ोन में ही रहता है।', later: 'अभी नहीं', on: 'कैमरा चालू करें', off: 'कैमरा बंद करें', starting: 'खुल रहा है', failed: 'कैमरा नहीं मिला', grow: 'कैमरा बड़ा करें', shrink: 'गाइड बड़ा करें' },
     sample: 'नमूना', ask: (q) => `पूछिए “${q}”`,
     trying: 'बोलिए', anyTime: 'आप कभी भी यह बोलकर रोक सकते हैं।', gotIt: 'सुन लिया', skipTry: 'बिना आज़माए शुरू करें',
     next: 'इसके बाद', last: 'यह आख़िरी सेट है', check: { ok: 'तैयार', not_seen: 'पीछे जाइए', sideways: 'साइड में घूमिए' },
@@ -85,6 +85,9 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   useLayoutEffect(() => { start(withMic, withCamera) }, [])
   const [noFigure, setNoFigure] = useState(false)
   const [swapped, setSwapped] = useState(false)
+  // Asked for once, before moving. Those who came for camera counting have answered already.
+  const [answered, setAnswered] = useState(withCamera)
+  const [mirrorOn, setMirrorOn] = useState(false)
   const duo = useWide()
   // A laptop has room for both side by side, so there is nothing to swap.
   const large = swapped && !duo
@@ -234,7 +237,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   return (
     <main ref={stage} className={`stage ${s.phase} ${move ? 'call' : ''} ${move && duo ? 'duo' : ''} ${quiet ? 'quiet' : ''}`} onClick={touch} onPointerMove={mouse} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
       <div className="top">
-        <p className={`mic ${mic}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>
+        <p className={`mic ${mic} ${camera.status === 'denied' || camera.status === 'lost' ? 'trouble' : ''}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>
         <p className="count" lang={infoLang} aria-label={info.of(s.index + 1, s.exercises.length)}>{s.index + 1} / {s.exercises.length}</p>
       </div>
 
@@ -248,7 +251,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
         )}
         {big !== null && practice === 'off' && (
           <div className={`counter ${timed ? 'clock' : ''}`}>
-            <p className="big"><b key={big}>{big}</b>{timed ? <small>s</small> : (pacing || watched || kept) && e.repetitions && <small>/{e.repetitions}</small>}</p>
+            <p className="big"><b key={big}>{big}</b>{timed ? <small>{lang === 'hi-IN' ? 'से' : 's'}</small> : (pacing || watched || kept) && e.repetitions && <small>/{e.repetitions}</small>}</p>
             {e.sets && <p className="where">{t.set} {s.set}/{e.sets}</p>}
           </div>
         )}
@@ -259,7 +262,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
         <div className="glow" style={{ transform: `scale(${left})` }} />
         {camera.view
         ? <div className="side"><Watch view={camera.view} ready={camera.status === 'on'} tag={null} words={info.camera} lang={infoLang} large={large && !!move} onSwap={swap} onClose={camera.close} />{upNext}</div>
-        : !(withCamera && waiting) && <Mirror words={info.camera} lang={infoLang} large={large && !!move} onSwap={swap} onChange={wakeMic} />}
+        : !(withCamera && waiting) && <Mirror words={info.camera} lang={infoLang} large={large && !!move} offer={!answered && !working && (duo || practice === 'off')} onAnswer={(on) => { setAnswered(true); setMirrorOn(on) }} onSwap={swap} onChange={wakeMic} />}
         {camera.check && <p className={`check ${camera.check}`} role="status" lang={infoLang}>{info.check[camera.check]}</p>}
         {move
         ? <Figure key={move.id + move.side} move={move} who={who} at={at} label={`${e.name}, ${word}`} onFail={() => setNoFigure(true)} />
@@ -308,6 +311,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
             <button onClick={() => command('repeat')}>{t.repeat}</button>
             <button onClick={() => command('skip')}>{t.skip}</button>
             <button onClick={() => command('stop')}>{t.end}</button>
+            {s.phase === 'paused' && move && answered && !withCamera && !mirrorOn && <button lang={infoLang} onClick={() => setAnswered(false)}>{info.cam}</button>}
           </div>
           {own ? <button className="primary" onClick={() => command('completed')}>{t.done}</button> : working ? <button className="primary" onClick={() => command('pause')}>{t.pause}</button> : <button className="primary" onClick={() => command('resume')}>{s.phase === 'instructing' ? t.startNow : t.start}</button>}
           <button className="danger" onClick={() => command('pain_or_problem')}>{t.pain}</button>
