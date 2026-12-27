@@ -1,5 +1,6 @@
 import type { Line, Reason } from './engine.ts'
 import type { Cue } from './form.ts'
+import { TRIAL, TRIAL_COPY, TRIAL_WORDS, type Trial } from './trial.ts'
 import type { Exercise, FieldName, Lang, Side } from './types.ts'
 
 // Every sentence the app can speak. Numbers come only from confirmed fields.
@@ -31,7 +32,7 @@ type Copy = {
   planNotSheet: [string, string]
 }
 
-const ALL: Record<Exclude<Lang, 'kn-IN'>, Copy> & { 'kn-IN': Omit<Copy, 'warning' | 'upcoming' | 'why' | 'told'> } = {
+const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'warning' | 'upcoming' | 'why' | 'told'> } = {
   'en-IN': {
     side: { left: 'Left side.', right: 'Right side.', both: 'Both sides.' },
     reps: (n) => `${n} times.`, duration: (n) => `For ${n} seconds.`, hold: (n) => `Hold each one for ${n} seconds.`,
@@ -148,9 +149,12 @@ const ALL: Record<Exclude<Lang, 'kn-IN'>, Copy> & { 'kn-IN': Omit<Copy, 'warning
   },
 }
 
-// Kannada says these in English until a native speaker has checked a translation.
+// Kannada says these in English until a native speaker has checked a translation. So do the languages on trial for `upcoming` and `why`.
 const { warning, upcoming, why, told } = ALL['en-IN']
-const COPY: Record<Lang, Copy> = { ...ALL, 'kn-IN': { ...ALL['kn-IN'], warning, upcoming, why, told } }
+const COPY: Record<Lang, Copy> = {
+  ...ALL, 'kn-IN': { ...ALL['kn-IN'], warning, upcoming, why, told },
+  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why }])) as Record<Trial, Copy>),
+}
 
 const sentence = (s: string) => (/[.।!?]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`)
 
@@ -202,7 +206,10 @@ export function promptsFor(e: Exercise, lang: Lang): string[] {
 }
 export const practicePrompt = (lang: Lang) => COPY[lang].fixed.practice
 /** The word to try, exactly as the user would say it to pause. */
-export const PRACTICE_WORD: Record<Lang, string> = { 'hi-IN': 'रुको', 'en-IN': 'Stop', 'kn-IN': 'ನಿಲ್ಲಿಸಿ' }
+export const PRACTICE_WORD: Record<Lang, string> = {
+  'hi-IN': 'रुको', 'en-IN': 'Stop', 'kn-IN': 'ನಿಲ್ಲಿಸಿ',
+  ...(Object.fromEntries(TRIAL.map((l) => [l, TRIAL_WORDS[l].hints[0]![0]])) as Record<Trial, string>),
+}
 const whyPrompts = (lang: Lang) => Object.values(COPY[lang].why).map((t) => `${t} ${COPY[lang].goOn}`)
 export const cuePrompts = (lang: Lang) => Object.values(COPY[lang].cue)
 export const urgentPrompts = (lang: Lang) => Object.values(COPY[lang].fixed)

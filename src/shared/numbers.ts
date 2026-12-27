@@ -3,14 +3,19 @@ import type { NumberField } from './types.ts'
 // Finds which number on a sheet belongs to which field, from the words beside it: "10 baar", "5 second roke",
 // "Hold for 5 seconds", "10 x 2". Where the words could mean two things it gives no answer, so the user is asked.
 
+/** Malayalam letters that already contain a vowel-killer. Transcripts write them both ways. */
+const CHILLU: Record<string, string> = { 'ൺ': 'ണ്', 'ൻ': 'ന്', 'ർ': 'ര്', 'ൽ': 'ല്', 'ൾ': 'ള്', 'ൿ': 'ക്' }
+
 /** One spelling for characters that real sheets and transcripts write in several ways. Digits become ASCII. */
 export function foldScript(s: string): string {
   return s
     .normalize('NFC')
-    .replace(/\u093c/g, '') // nukta, and chandrabindu below: spelled both ways in real transcripts
+    .replace(/[\u200b-\u200d]/g, '') // invisible joiners, which transcripts leave out
+    .replace(/[\u093c\u09bc\u0a3c\u0abc\u0b3c]/g, '') // nukta, and chandrabindu below: spelled both ways in real transcripts
     .replace(/\u0901/g, '\u0902')
-    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x0966))
-    .replace(/[೦-೯]/g, (d) => String(d.charCodeAt(0) - 0x0ce6))
+    .replace(/[ൺ-ൿ]/g, (c) => CHILLU[c]!)
+    // Every Indian script has its own block of 128 characters, with the digits in the same place.
+    .replace(/[\u0966-\u0d6f]/g, (d) => (/\p{Nd}/u.test(d) ? String((d.charCodeAt(0) - 0x0966) % 0x80) : d))
 }
 
 type Kind = 'reps' | 'times' | 'sets' | 'sec' | 'min' | 'hold' | 'rest' | 'x' | 'of' | 'day' | 'filler' | 'other'

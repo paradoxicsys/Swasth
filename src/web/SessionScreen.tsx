@@ -13,11 +13,12 @@ import { hindiName, MovePicture } from './Library.tsx'
 import { Mirror, type MirrorWords } from './Mirror.tsx'
 import { Orb } from './Orb.tsx'
 import type { Who } from './person.ts'
+import { isTrial, type Trial } from '../shared/trial.ts'
 import { Watch } from './Watch.tsx'
 import { DEBUG, useSession } from './useSession.ts'
 
 type Label = 'tap' | 'instructing' | 'ready' | 'exercising' | 'holding' | 'resting' | 'paused' | 'stopped' | 'start' | 'pause' | 'pain' | 'done' | 'repeat' | 'skip' | 'end' | 'yes' | 'no' | 'summary' | 'rep' | 'set'
-const T: Record<Lang, Record<Label, string>> = {
+const T: Record<Exclude<Lang, Trial>, Record<Label, string>> = {
   'en-IN': { tap: 'Tap to begin', instructing: 'Listen', ready: 'Get ready', exercising: 'Move', holding: 'Hold', resting: 'Rest', paused: 'Paused', stopped: 'Stopped', start: 'Start', pause: 'Pause', pain: 'I have pain', done: 'Done', repeat: 'Repeat', skip: 'Skip', end: 'End', yes: 'Yes, pain', no: 'No pain', summary: 'See summary', rep: 'Rep', set: 'Set' },
   'hi-IN': { tap: 'शुरू करने के लिए दबाएँ', instructing: 'सुनिए', ready: 'तैयार हो जाइए', exercising: 'कीजिए', holding: 'होल्ड', resting: 'आराम', paused: 'रुका हुआ है', stopped: 'रोक दिया', start: 'शुरू', pause: 'रुको', pain: 'दर्द है', done: 'हो गया', repeat: 'फिर से', skip: 'छोड़ो', end: 'बंद करो', yes: 'हाँ, दर्द है', no: 'दर्द नहीं है', summary: 'सारांश देखें', rep: 'बार', set: 'सेट' },
   'kn-IN': { tap: 'ಶುರು ಮಾಡಲು ಒತ್ತಿ', instructing: 'ಕೇಳಿ', ready: 'ಸಿದ್ಧರಾಗಿ', exercising: 'ಮಾಡಿ', holding: 'ಹಿಡಿದಿಡಿ', resting: 'ವಿಶ್ರಾಂತಿ', paused: 'ನಿಂತಿದೆ', stopped: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ', start: 'ಶುರು', pause: 'ನಿಲ್ಲಿಸಿ', pain: 'ನೋವಿದೆ', done: 'ಆಯ್ತು', repeat: 'ಮತ್ತೆ', skip: 'ಬಿಡಿ', end: 'ಮುಗಿಸಿ', yes: 'ಹೌದು, ನೋವಿದೆ', no: 'ನೋವಿಲ್ಲ', summary: 'ಸಾರಾಂಶ ನೋಡಿ', rep: 'ಬಾರಿ', set: 'ಸೆಟ್' },
@@ -35,8 +36,8 @@ const EN: Info = {
   settle: 'Sit or lie down somewhere comfortable.', danger: 'Chest pain, trouble breathing, numbness or feeling faint? Get medical help now.', call: 'Call 112',
   mic: { off: 'Buttons only', starting: 'Connecting microphone', listening: 'Listening', denied: 'No microphone. Use the buttons.', lost: 'Voice control lost. Use the buttons.' },
 }
-// Kannada uses the English text here until a native speaker has checked it.
-const INFO: Record<Lang, Info> = {
+// Kannada and the languages on trial use the English text here until a native speaker has checked it.
+const INFO: Record<Exclude<Lang, Trial>, Info> = {
   'en-IN': EN, 'kn-IN': EN,
   'hi-IN': {
     of: (n, all) => `एक्सरसाइज़ ${n} / ${all}`, sheet: 'आपकी शीट पर', warning: 'शीट पर चेतावनी', willAsk: 'फ़ोन माइक इस्तेमाल करने की इजाज़त माँगेगा।', willTap: 'आप स्क्रीन के बटन इस्तेमाल करेंगे।', back: 'वापस जाएँ',
@@ -65,8 +66,9 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, wakeMic, heard, pulse, practice, begin } = useSession(plan, lang, setLang, sarvam)
   const [noFigure, setNoFigure] = useState(false)
   const [large, setLarge] = useState(false)
-  const t = T[lang]
-  const info = INFO[lang]
+  const shown = isTrial(lang) ? 'en-IN' : lang
+  const t = T[shown]
+  const info = INFO[shown]
   const infoLang = info === EN ? 'en' : lang
   const e = current(s)
   const move = !noFigure && figures.includes(e.id) ? moveFor(e) : null

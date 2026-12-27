@@ -10,6 +10,8 @@ export const VOICES: Record<Lang, string> = {
   'hi-IN': 'ritu_hi_medical',
   'en-IN': 'shubh_en_narration_gentle',
   'kn-IN': 'hamsa_kn_narration',
+  'ta-IN': 'meenakshi_ta_narration', 'te-IN': 'lavanya_te_narration', 'bn-IN': 'roopa_bn_conversational', 'mr-IN': 'mrunal_mr_narration',
+  'gu-IN': 'pooja_gu_conversational', 'ml-IN': 'nimisha_ml_companion', 'pa-IN': 'harpreet_pa_narration', 'od-IN': 'soumya_or_stories',
 }
 
 export const apiKey = () => process.env.SARVAM_API_KEY?.trim() ?? ''
@@ -74,7 +76,7 @@ export interface PrismAnswer { pain: number; severe: number; unclear: number; in
 export async function classify(transcript: string): Promise<PrismAnswer> {
   const res = await call('Prism', '/v2/systemone', json({
     model: MODELS.prism,
-    state: { situation: 'A patient is doing home exercises, guided by a voice app. This is what the microphone heard. It may be Hindi, Hinglish, English or Kannada.', heard: transcript },
+    state: { situation: 'A patient is doing home exercises, guided by a voice app. This is what the microphone heard. It may be Hindi, Hinglish, English or another Indian language.', heard: transcript },
     questions: {
       intent: { type: 'choice', instructions: 'What does the speaker want the app to do?', criteria: INTENTS },
       pain: { type: 'noul', instructions: 'Is the speaker reporting pain, discomfort, dizziness or another physical problem?' },
@@ -115,7 +117,8 @@ export async function waitForJob(jobId: string, timeoutMs = 90_000): Promise<unk
 
 export function sttUrl(lang: Lang): string {
   const q = new URLSearchParams({
-    model: MODELS.stt, language_code: lang, stream_type: 'fast', mode: 'transcribe', endpointing: 'vad',
+    // Odia is `or-IN` here and `od-IN` in the other services.
+    model: MODELS.stt, language_code: lang === 'od-IN' ? 'or-IN' : lang, stream_type: 'fast', mode: 'transcribe', endpointing: 'vad',
     encoding: 'linear16', sample_rate: '16000', silence_duration_ms: '500',
   })
   return `wss://api.sarvam.ai/speech-to-text-realtime/ws?${q}`

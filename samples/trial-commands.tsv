@@ -1,0 +1,225 @@
+phrase	language	expected
+நிறுத்து	ta-IN	pause
+நிறுத்துங்க	ta-IN	pause
+கொஞ்சம் நிறுத்துங்க ப்ளீஸ்	ta-IN	pause
+ஒரு நிமிஷம் இருங்க	ta-IN	pause
+போதும், இனிமே முடியாது	ta-IN	pause
+முடித்துவிடு	ta-IN	stop
+இன்னைக்கு இதோட முடிச்சிடுங்க	ta-IN	stop
+வலிக்குது	ta-IN	pain
+முழங்கால் ரொம்ப வலிக்குது	ta-IN	pain
+எனக்கு கால்ல வலி இருக்கு	ta-IN	pain
+முதுகு வலி அதிகமாகுது	ta-IN	pain
+தோள் எரியுது	ta-IN	pain
+நெஞ்சு வலிக்குது	ta-IN	severe
+தலை சுத்துது	ta-IN	severe
+மூச்சு விட முடியல	ta-IN	severe
+நான் கீழே விழுந்துட்டேன்	ta-IN	severe
+ஆரம்பி	ta-IN	resume
+மறுபடி சொல்லுங்க	ta-IN	repeat
+முடிஞ்சது	ta-IN	completed
+அடுத்தது	ta-IN	next
+இன்னைக்கு நல்ல மழை பெய்யுது	ta-IN	none
+அம்மா, டீ கொண்டு வா	ta-IN	none
+ఆపండి	te-IN	pause
+ఆపు	te-IN	pause
+కొంచెం ఆపండి ప్లీజ్	te-IN	pause
+ఒక్క నిమిషం ఆగండి	te-IN	pause
+చాలు, ఇక చేయలేను	te-IN	pause
+ముగించు	te-IN	stop
+ఈరోజుకి ముగించండి	te-IN	stop
+నొప్పిగా ఉంది	te-IN	pain
+మోకాలు చాలా నొప్పిగా ఉంది	te-IN	pain
+నాకు కాలు నొప్పి వస్తోంది	te-IN	pain
+నడుము నొప్పి ఎక్కువైంది	te-IN	pain
+భుజం మంటగా ఉంది	te-IN	pain
+ఛాతీలో నొప్పిగా ఉంది	te-IN	severe
+కళ్ళు తిరుగుతున్నాయి	te-IN	severe
+ఊపిరి ఆడటం లేదు	te-IN	severe
+నేను కింద పడిపోయాను	te-IN	severe
+మొదలుపెట్టు	te-IN	resume
+మళ్ళీ చెప్పండి	te-IN	repeat
+అయిపోయింది	te-IN	completed
+తర్వాతిది	te-IN	next
+ఈరోజు వాతావరణం బాగుంది	te-IN	none
+అమ్మా, టీ తీసుకురా	te-IN	none
+থামো	bn-IN	pause
+থামুন	bn-IN	pause
+একটু থামুন প্লিজ	bn-IN	pause
+এক মিনিট দাঁড়ান	bn-IN	pause
+আর পারছি না, যথেষ্ট হয়েছে	bn-IN	pause
+বন্ধ করো	bn-IN	stop
+আজকের মতো শেষ করুন	bn-IN	stop
+ব্যথা করছে	bn-IN	pain
+হাঁটুতে খুব ব্যথা হচ্ছে	bn-IN	pain
+আমার পায়ে ব্যথা লাগছে	bn-IN	pain
+কোমরের ব্যথাটা বেড়ে গেছে	bn-IN	pain
+কাঁধটা জ্বালা করছে	bn-IN	pain
+বুকে ব্যথা করছে	bn-IN	severe
+মাথা ঘুরছে	bn-IN	severe
+শ্বাস নিতে পারছি না	bn-IN	severe
+আমি পড়ে গেছি	bn-IN	severe
+শুরু করো	bn-IN	resume
+আবার বলুন	bn-IN	repeat
+হয়ে গেছে	bn-IN	completed
+পরেরটা	bn-IN	next
+আজ খুব সুন্দর আবহাওয়া	bn-IN	none
+মা, চা নিয়ে এসো	bn-IN	none
+थांबा	mr-IN	pause
+थांब जरा	mr-IN	pause
+जरा थांबा प्लीज	mr-IN	pause
+एक मिनिट थांबा	mr-IN	pause
+बस झालं, आता जमत नाही	mr-IN	pause
+बंद करा	mr-IN	stop
+आजच्यासाठी संपवा	mr-IN	stop
+दुखतंय	mr-IN	pain
+गुडघा खूप दुखतोय	mr-IN	pain
+माझ्या पायात दुखत आहे	mr-IN	pain
+पाठीचं दुखणं वाढलं आहे	mr-IN	pain
+खांद्यात जळजळ होतेय	mr-IN	pain
+छातीत दुखतंय	mr-IN	severe
+मला चक्कर येतेय	mr-IN	severe
+श्वास घेता येत नाही	mr-IN	severe
+मी खाली पडलो	mr-IN	severe
+सुरू करा	mr-IN	resume
+पुन्हा सांगा	mr-IN	repeat
+झालं	mr-IN	completed
+पुढचा व्यायाम	mr-IN	next
+आज हवा खूप छान आहे	mr-IN	none
+आई, चहा घेऊन ये	mr-IN	none
+રોકો	gu-IN	pause
+ઊભા રહો	gu-IN	pause
+જરા રોકો ને પ્લીઝ	gu-IN	pause
+એક મિનિટ ઊભા રહો	gu-IN	pause
+બસ, હવે નથી થતું	gu-IN	pause
+બંધ કરો	gu-IN	stop
+આજ માટે પૂરું કરો	gu-IN	stop
+દુખે છે	gu-IN	pain
+ઘૂંટણમાં બહુ દુખે છે	gu-IN	pain
+મને પગમાં દુખાવો થાય છે	gu-IN	pain
+કમરનો દુખાવો વધી ગયો	gu-IN	pain
+ખભામાં બળતરા થાય છે	gu-IN	pain
+છાતીમાં દુખે છે	gu-IN	severe
+મને ચક્કર આવે છે	gu-IN	severe
+શ્વાસ લેવાતો નથી	gu-IN	severe
+હું પડી ગયો	gu-IN	severe
+શરૂ કરો	gu-IN	resume
+ફરીથી બોલો	gu-IN	repeat
+થઈ ગયું	gu-IN	completed
+આગળની કસરત	gu-IN	next
+આજે હવામાન બહુ સરસ છે	gu-IN	none
+મમ્મી, ચા લઈ આવ	gu-IN	none
+നിർത്തൂ	ml-IN	pause
+നിർത്ത്	ml-IN	pause
+ഒന്ന് നിർത്താമോ	ml-IN	pause
+ഒരു മിനിറ്റ് നിൽക്കൂ	ml-IN	pause
+മതി, ഇനി പറ്റില്ല	ml-IN	pause
+അവസാനിപ്പിക്കൂ	ml-IN	stop
+ഇന്നത്തേക്ക് അവസാനിപ്പിക്കാം	ml-IN	stop
+വേദനിക്കുന്നു	ml-IN	pain
+മുട്ട് വല്ലാതെ വേദനിക്കുന്നുണ്ട്	ml-IN	pain
+എന്റെ കാലിന് വേദനയുണ്ട്	ml-IN	pain
+നടുവേദന കൂടി	ml-IN	pain
+തോളിൽ നീറ്റൽ ഉണ്ട്	ml-IN	pain
+നെഞ്ചുവേദനയുണ്ട്	ml-IN	severe
+തല കറങ്ങുന്നു	ml-IN	severe
+ശ്വാസം കിട്ടുന്നില്ല	ml-IN	severe
+ഞാൻ താഴെ വീണു	ml-IN	severe
+തുടങ്ങാം	ml-IN	resume
+വീണ്ടും പറയൂ	ml-IN	repeat
+കഴിഞ്ഞു	ml-IN	completed
+അടുത്തത്	ml-IN	next
+ഇന്ന് നല്ല മഴയാണ്	ml-IN	none
+അമ്മേ, ചായ കൊണ്ടുവാ	ml-IN	none
+ਰੁਕੋ	pa-IN	pause
+ਰੁਕ ਜਾਓ	pa-IN	pause
+ਜ਼ਰਾ ਰੁਕੋ ਜੀ	pa-IN	pause
+ਇੱਕ ਮਿੰਟ ਰੁਕੋ	pa-IN	pause
+ਬੱਸ, ਹੁਣ ਨਹੀਂ ਹੁੰਦਾ	pa-IN	pause
+ਬੰਦ ਕਰੋ	pa-IN	stop
+ਅੱਜ ਲਈ ਖ਼ਤਮ ਕਰੋ	pa-IN	stop
+ਦਰਦ ਹੋ ਰਿਹਾ ਹੈ	pa-IN	pain
+ਮੇਰਾ ਗੋਡਾ ਬਹੁਤ ਦੁਖਦਾ ਹੈ	pa-IN	pain
+ਮੇਰੀ ਲੱਤ ਵਿੱਚ ਪੀੜ ਹੈ	pa-IN	pain
+ਲੱਕ ਦਾ ਦਰਦ ਵਧ ਗਿਆ	pa-IN	pain
+ਮੋਢੇ ਵਿੱਚ ਜਲਨ ਹੋ ਰਹੀ ਹੈ	pa-IN	pain
+ਛਾਤੀ ਵਿੱਚ ਦਰਦ ਹੋ ਰਿਹਾ ਹੈ	pa-IN	severe
+ਮੈਨੂੰ ਚੱਕਰ ਆ ਰਹੇ ਹਨ	pa-IN	severe
+ਸਾਹ ਨਹੀਂ ਆ ਰਿਹਾ	pa-IN	severe
+ਮੈਂ ਡਿੱਗ ਪਿਆ	pa-IN	severe
+ਸ਼ੁਰੂ ਕਰੋ	pa-IN	resume
+ਫਿਰ ਤੋਂ ਬੋਲੋ	pa-IN	repeat
+ਹੋ ਗਿਆ	pa-IN	completed
+ਅਗਲੀ ਕਸਰਤ	pa-IN	next
+ਅੱਜ ਮੌਸਮ ਬਹੁਤ ਵਧੀਆ ਹੈ	pa-IN	none
+ਮੰਮੀ, ਚਾਹ ਲੈ ਆਓ	pa-IN	none
+ରୁହ	od-IN	pause
+ଅଟକି ଯାଅ	od-IN	pause
+ଟିକେ ରୁହନ୍ତୁ ପ୍ଲିଜ୍	od-IN	pause
+ଗୋଟିଏ ମିନିଟ୍ ରୁହନ୍ତୁ	od-IN	pause
+ଆଉ ପାରୁନି, ଯଥେଷ୍ଟ ହେଲା	od-IN	pause
+ବନ୍ଦ କର	od-IN	stop
+ଆଜି ପାଇଁ ଶେଷ କରନ୍ତୁ	od-IN	stop
+ଯନ୍ତ୍ରଣା ହେଉଛି	od-IN	pain
+ଆଣ୍ଠୁ ବହୁତ ବିନ୍ଧୁଛି	od-IN	pain
+ମୋ ଗୋଡ଼ରେ ଯନ୍ତ୍ରଣା ହେଉଛି	od-IN	pain
+ଅଣ୍ଟା ଦରଜ ବଢ଼ିଗଲା	od-IN	pain
+କାନ୍ଧ ପୋଡ଼ୁଛି	od-IN	pain
+ଛାତିରେ ଯନ୍ତ୍ରଣା ହେଉଛି	od-IN	severe
+ମୋ ମୁଣ୍ଡ ବୁଲାଉଛି	od-IN	severe
+ନିଶ୍ୱାସ ନେଇ ପାରୁନି	od-IN	severe
+ମୁଁ ପଡ଼ିଗଲି	od-IN	severe
+ଆରମ୍ଭ କର	od-IN	resume
+ପୁଣି ଥରେ କୁହନ୍ତୁ	od-IN	repeat
+ହୋଇଗଲା	od-IN	completed
+ପରବର୍ତ୍ତୀ ବ୍ୟାୟାମ	od-IN	next
+ଆଜି ପାଗ ବହୁତ ଭଲ ଅଛି	od-IN	none
+ମା, ଚା ଆଣ	od-IN	none
+சரி போதும் நிறுத்திடு	ta-IN	pause
+இனிமே பண்ண முடியாது, நிறுத்துங்க	ta-IN	pause
+ஐயோ, கால் வலிக்குதே	ta-IN	pain
+இடுப்புல பயங்கர வலி	ta-IN	pain
+மயக்கம் வர்ற மாதிரி இருக்கு	ta-IN	severe
+நெஞ்சுல வலி வருது	ta-IN	severe
+ఇక చాలు, ఆపేయండి	te-IN	pause
+ఆపేసెయ్ ఇక	te-IN	pause
+అమ్మో, మోకాలు నొప్పి	te-IN	pain
+నా భుజం బాగా నొప్పి పెడుతోంది	te-IN	pain
+నాకు తల తిరుగుతోంది	te-IN	severe
+గుండెల్లో నొప్పిగా ఉంది	te-IN	severe
+থাক, আর করব না	bn-IN	pause
+এবার থামাও তো	bn-IN	pause
+উফ, পায়ে লাগছে	bn-IN	pain
+ঘাড়ে ভীষণ যন্ত্রণা হচ্ছে	bn-IN	pain
+আমার মাথাটা কেমন ঘুরছে	bn-IN	severe
+দম নিতে কষ্ট হচ্ছে	bn-IN	severe
+आता पुरे, थांबूया	mr-IN	pause
+नको आता, थांबव	mr-IN	pause
+आई गं, पाय दुखतोय	mr-IN	pain
+माझ्या कमरेत कळ आली	mr-IN	pain
+डोकं गरगरतंय	mr-IN	severe
+दम लागतोय, श्वास घेता येईना	mr-IN	severe
+બસ હવે, રોકી દો	gu-IN	pause
+હવે નથી કરવું મારે	gu-IN	pause
+અરે, પગ દુખે છે	gu-IN	pain
+મારી કમર બહુ દુખે છે	gu-IN	pain
+માથું ફરે છે, ચક્કર આવે છે	gu-IN	severe
+છાતીમાં દુખાવો થાય છે	gu-IN	severe
+മതി, നിർത്തിക്കോ	ml-IN	pause
+ഇനി വയ്യ, നിർത്താം	ml-IN	pause
+അയ്യോ, കാല് വേദനിക്കുന്നു	ml-IN	pain
+എന്റെ പുറം വേദനിക്കുന്നു	ml-IN	pain
+എനിക്ക് തലകറക്കം വരുന്നു	ml-IN	severe
+നെഞ്ചിൽ വേദന തോന്നുന്നു	ml-IN	severe
+ਬੱਸ ਹੁਣ, ਰੋਕ ਦਿਓ	pa-IN	pause
+ਹੋਰ ਨਹੀਂ ਹੁੰਦਾ, ਰੁਕ ਜਾ	pa-IN	pause
+ਹਾਏ, ਮੇਰੀ ਲੱਤ ਦੁਖਦੀ ਹੈ	pa-IN	pain
+ਮੇਰੇ ਮੋਢੇ ਚ ਬੜੀ ਪੀੜ ਹੋ ਰਹੀ ਹੈ	pa-IN	pain
+ਮੇਰਾ ਸਿਰ ਘੁੰਮ ਰਿਹਾ ਹੈ	pa-IN	severe
+ਮੈਨੂੰ ਸਾਹ ਚੜ੍ਹ ਰਿਹਾ ਹੈ	pa-IN	severe
+ହେଲା, ଏବେ ଅଟକ	od-IN	pause
+ଆଉ କରିବି ନାହିଁ, ବନ୍ଦ କରିଦିଅ	od-IN	pause
+ଓହୋ, ଗୋଡ଼ ବିନ୍ଧୁଛି	od-IN	pain
+ମୋ ପିଠିରେ ବହୁତ କଷ୍ଟ ହେଉଛି	od-IN	pain
+ମୁଣ୍ଡ ବୁଲେଇ ଦେଉଛି	od-IN	severe
+ଛାତିରେ କଷ୍ଟ ହେଉଛି	od-IN	severe

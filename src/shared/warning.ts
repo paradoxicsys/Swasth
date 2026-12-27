@@ -6,7 +6,7 @@ import { heardWords, isSafetyIntent, matchKeyword, nearly } from './safety.ts'
 const LETTERS: [RegExp, string][] = [
   [/ph/g, 'f'], [/x/g, 'ks'], [/c(?=[eiy])/g, 's'], [/[sc]h/g, 's'], [/[kcgq]/g, 'k'], [/[szj]/g, 's'], [/[td]/g, 't'], [/[pb]/g, 'p'], [/[fvw]/g, 'f'], [/[nm]/g, 'n'],
 ]
-// Devanagari and Kannada keep the same order in Unicode, so one table serves both.
+// Every Indian script keeps the same order in Unicode, 128 apart, so one table serves them all.
 const INDIC: [number, number, string][] = [
   [0x02, 0x02, 'n'], [0x15, 0x18, 'k'], [0x19, 0x19, 'n'], [0x1a, 0x1d, 's'], [0x1e, 0x1e, 'n'], [0x1f, 0x22, 't'], [0x23, 0x23, 'n'], [0x24, 0x27, 't'], [0x28, 0x29, 'n'],
   [0x2a, 0x2a, 'p'], [0x2b, 0x2b, 'f'], [0x2c, 0x2d, 'p'], [0x2e, 0x2e, 'n'], [0x30, 0x31, 'r'], [0x32, 0x34, 'l'], [0x35, 0x35, 'f'], [0x36, 0x38, 's'], [0x5c, 0x5d, 't'],
@@ -15,9 +15,10 @@ const INDIC: [number, number, string][] = [
 /** The consonants of a word, roughly. The speech service may write our "Dard badhe" as "दर्द बढ़े". */
 export function sound(word: string): string {
   let out = ''
-  for (const ch of word.normalize('NFC')) {
+  // Two letters that sound as one: Malayalam writes "tt" with its r, and Tamil writes "f" with a mark before its p.
+  for (const ch of word.normalize('NFC').replaceAll('റ്റ', 'ട്ട').replaceAll('ஃப', 'f')) {
     const c = ch.codePointAt(0)!
-    const at = c >= 0x0900 && c < 0x0980 ? c - 0x0900 : c >= 0x0c80 && c < 0x0d00 ? c - 0x0c80 : null
+    const at = c >= 0x0900 && c < 0x0d80 ? (c - 0x0900) % 0x80 : null
     out += at === null ? ch : (INDIC.find(([from, to]) => at >= from && at <= to)?.[2] ?? '')
   }
   for (const [from, to] of LETTERS) out = out.replace(from, to)

@@ -3,6 +3,7 @@ import { createSession, current, reduce, type Session, type SessionEvent, type V
 import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, FormTracker, ViewCheck, type Point, type Seen } from '../shared/form.ts'
 import { languageOf } from '../shared/language.ts'
+import { isTrial } from '../shared/trial.ts'
 import { cuePrompts, practicePrompt, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { leftover, practised } from '../shared/practice.ts'
 import { VoiceRouter } from '../shared/router.ts'
@@ -75,7 +76,8 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   /** Reply in the language the user has just spoken. Words that fit any language change nothing. */
   const follow = useCallback((words?: string) => {
     const spoken = words ? languageOf(words) : null
-    if (!spoken || spoken === tongue.current) return
+    // A language on trial was chosen by hand, and its words are not known well enough to leave it by ear.
+    if (!spoken || spoken === tongue.current || isTrial(tongue.current)) return
     tongue.current = spoken
     onLang(spoken)
     micRef.current?.listenIn(spoken)

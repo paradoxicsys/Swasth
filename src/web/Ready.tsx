@@ -4,6 +4,7 @@ import { cameraMove } from '../shared/form.ts'
 import { render } from '../shared/lines.ts'
 import { moveFor } from '../shared/moves.ts'
 import { sameNumbers } from '../shared/plan.ts'
+import { isTrial, TRIAL, TRIAL_WORDS, type Trial } from '../shared/trial.ts'
 import type { Lang, Plan } from '../shared/types.ts'
 import { loadPose } from './camera.ts'
 import { Stills } from './Figure.tsx'
@@ -12,14 +13,17 @@ import type { Who } from './person.ts'
 import { DEBUG } from './useSession.ts'
 import { inHindi, words } from './words.ts'
 
-// Kannada stays marked as a trial until docs/EVALUATION.md records a full spoken test.
+// A language stays marked as a trial until docs/EVALUATION.md records a full spoken test.
 export const LANGS: { id: Lang; name: string; note?: string }[] = [
   { id: 'hi-IN', name: 'हिन्दी' }, { id: 'en-IN', name: 'English' }, { id: 'kn-IN', name: 'ಕನ್ನಡ', note: 'trial' },
+  { id: 'ta-IN', name: 'தமிழ்', note: 'trial' }, { id: 'te-IN', name: 'తెలుగు', note: 'trial' }, { id: 'bn-IN', name: 'বাংলা', note: 'trial' }, { id: 'mr-IN', name: 'मराठी', note: 'trial' },
+  { id: 'gu-IN', name: 'ગુજરાતી', note: 'trial' }, { id: 'ml-IN', name: 'മലയാളം', note: 'trial' }, { id: 'pa-IN', name: 'ਪੰਜਾਬੀ', note: 'trial' }, { id: 'od-IN', name: 'ଓଡ଼ିଆ', note: 'trial' },
 ]
 const WORDS: Record<Lang, [string, string][]> = {
   'hi-IN': [['शुरू', 'start'], ['रुको', 'pause'], ['फिर से', 'repeat'], ['हो गया', 'done'], ['अगला', 'next'], ['कौन सा पैर?', 'which side'], ['कितने बचे?', 'how many left'], ['दर्द हो रहा है', 'stop for pain'], ['बंद करो', 'end']],
   'en-IN': [['start', ''], ['stop', 'pause'], ['repeat', ''], ['done', ''], ['next', ''], ['which side?', ''], ['how many left?', ''], ['it hurts', 'stop for pain'], ['end session', '']],
   'kn-IN': [['ಶುರು', 'start'], ['ನಿಲ್ಲಿಸಿ', 'pause'], ['ಮತ್ತೆ ಹೇಳಿ', 'repeat'], ['ಆಯ್ತು', 'done'], ['ಮುಂದೆ', 'next'], ['ನೋವು', 'stop for pain'], ['ಮುಗಿಸಿ', 'end']],
+  ...(Object.fromEntries(TRIAL.map((l) => [l, TRIAL_WORDS[l].hints])) as Record<Trial, [string, string][]>),
 }
 
 /** After this the sheet's own words are used, so a stuck service cannot block the session. */
@@ -89,7 +93,7 @@ export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onB
           <button key={l.id} aria-pressed={lang === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{w(l.note)}</small>}</button>
         ))}
       </div>
-      {sarvam && <p className="small">{w('Speak Hindi, English or Kannada. It answers in the language you use.')}</p>}
+      {sarvam && <p className="small">{w(isTrial(lang) ? 'This language is new here and has not been checked by a native speaker. The screen stays in English.' : 'Speak Hindi, English or Kannada. It answers in the language you use.')}</p>}
 
       <section>
         {active.some((e) => moveFor(e)) && (
