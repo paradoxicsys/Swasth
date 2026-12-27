@@ -32,6 +32,12 @@ export function hindiName(e: Exercise, lang: Lang): string | null {
   return known ? words(lang)(known.name) : null
 }
 
+/** The person doing this movement, when we have drawn it. The left side is the right side in a mirror. */
+export function MovePicture({ e, who }: { e: Exercise; who: Who }) {
+  const move = moveFor(e)
+  return move && <img className={`movepic ${move.side === 'left' ? 'flip' : ''} ${move.id === 'blade_squeeze' ? 'cropped' : ''}`} src={`/moves/${who}-${move.id}.webp`} alt="" width="480" height="400" />
+}
+
 /** For looking, and for picking the ones already on the user's sheet. It never suggests an exercise. */
 export function Library({ who, setWho, w, onUse }: { who: Who; setWho: (who: Who) => void; w: Words; onUse: (names: string[]) => void }) {
   const [open, setOpen] = useState<(typeof LIBRARY)[number] | null>(null)

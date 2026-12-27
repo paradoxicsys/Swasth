@@ -170,7 +170,7 @@ export function App() {
         </main>
       )}
 
-      {step.at === 'confirm' && <Confirm lang={lang} initial={step.plan} image={image} onConfirm={(plan) => setStep({ at: 'ready', plan })} />}
+      {step.at === 'confirm' && <Confirm lang={lang} who={who} initial={step.plan} image={image} onConfirm={(plan) => setStep({ at: 'ready', plan })} />}
       {step.at === 'ready' && (
         <Ready plan={step.plan} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
           onBack={(plan) => setStep({ at: 'confirm', plan: { ...plan, confirmed_at: null } })}
@@ -179,7 +179,7 @@ export function App() {
       {step.at === 'session' && (
         <SessionScreen plan={step.plan} lang={lang} sarvam={sarvam} withMic={step.mic} figures={step.figures} who={who} onDone={(session) => setStep({ at: 'summary', session })} onBack={() => setStep({ at: 'ready', plan: step.plan })} />
       )}
-      {step.at === 'summary' && <Summary session={step.session} lang={lang} sarvam={sarvam} onReset={reset} />}
+      {step.at === 'summary' && <Summary session={step.session} lang={lang} who={who} sarvam={sarvam} onReset={reset} />}
     </>
   )
 }

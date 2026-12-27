@@ -20,7 +20,7 @@ const T: Record<Lang, Record<Label, string>> = {
   'hi-IN': { tap: 'शुरू करने के लिए दबाएँ', instructing: 'सुनिए', ready: 'तैयार हो जाइए', exercising: 'कीजिए', holding: 'होल्ड', resting: 'आराम', paused: 'रुका हुआ है', stopped: 'रोक दिया', start: 'शुरू', pause: 'रुको', pain: 'दर्द है', done: 'हो गया', repeat: 'फिर से', skip: 'छोड़ो', end: 'बंद करो', yes: 'हाँ, दर्द है', no: 'दर्द नहीं है', summary: 'सारांश देखें', rep: 'बार', set: 'सेट' },
   'kn-IN': { tap: 'ಶುರು ಮಾಡಲು ಒತ್ತಿ', instructing: 'ಕೇಳಿ', ready: 'ಸಿದ್ಧರಾಗಿ', exercising: 'ಮಾಡಿ', holding: 'ಹಿಡಿದಿಡಿ', resting: 'ವಿಶ್ರಾಂತಿ', paused: 'ನಿಂತಿದೆ', stopped: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ', start: 'ಶುರು', pause: 'ನಿಲ್ಲಿಸಿ', pain: 'ನೋವಿದೆ', done: 'ಆಯ್ತು', repeat: 'ಮತ್ತೆ', skip: 'ಬಿಡಿ', end: 'ಮುಗಿಸಿ', yes: 'ಹೌದು, ನೋವಿದೆ', no: 'ನೋವಿಲ್ಲ', summary: 'ಸಾರಾಂಶ ನೋಡಿ', rep: 'ಬಾರಿ', set: 'ಸೆಟ್' },
 }
-type Info = { of: (n: number, all: number) => string; sheet: string; warning: string; willAsk: string; willTap: string; back: string; phoneVoice: string; mayDim: string; sample: string; madeUp: string; ask: (q: string) => string; prop: string; mirror: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; mic: Record<MicStatus, string> }
+type Info = { of: (n: number, all: number) => string; sheet: string; warning: string; willAsk: string; willTap: string; back: string; phoneVoice: string; mayDim: string; sample: string; madeUp: string; ask: (q: string) => string; prop: string; mirror: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
 const EN: Info = {
   of: (n, all) => `Exercise ${n} of ${all}`, sheet: 'On your sheet', warning: 'Warning on your sheet', willAsk: 'Your phone will ask to use the microphone.', willTap: 'You will use the buttons on the screen.', back: 'Go back',
   phoneVoice: 'Using this phone’s own voice', mayDim: 'Your screen may turn off',
@@ -28,6 +28,7 @@ const EN: Info = {
   camera: { on: 'Turn on camera', off: 'Turn off your camera', starting: 'Opening', failed: 'No camera' },
   sample: 'Sample', madeUp: 'This is a made-up sheet, not a treatment plan.', ask: (q) => `Try asking “${q}”`,
   trying: 'Say', anyTime: 'You can say this at any time to pause.', gotIt: 'Heard you', skipTry: 'Start without trying',
+  settle: 'Sit or lie down somewhere comfortable.', danger: 'Chest pain, trouble breathing, numbness or feeling faint? Get medical help now.', call: 'Call 112',
   mic: { off: 'Buttons only', starting: 'Connecting microphone', listening: 'Listening', denied: 'No microphone. Use the buttons.', lost: 'Voice control lost. Use the buttons.' },
 }
 // Kannada uses the English text here until a native speaker has checked it.
@@ -40,6 +41,7 @@ const INFO: Record<Lang, Info> = {
     camera: { on: 'कैमरा चालू करें', off: 'कैमरा बंद करें', starting: 'खुल रहा है', failed: 'कैमरा नहीं मिला' },
     sample: 'नमूना', madeUp: 'यह बनाई हुई शीट है, इलाज की योजना नहीं।', ask: (q) => `पूछिए “${q}”`,
     trying: 'बोलिए', anyTime: 'आप कभी भी यह बोलकर रोक सकते हैं।', gotIt: 'सुन लिया', skipTry: 'बिना आज़माए शुरू करें',
+    settle: 'आराम से बैठ जाइए या लेट जाइए।', danger: 'सीने में दर्द, साँस लेने में तकलीफ़, सुन्नपन या चक्कर? अभी डॉक्टरी मदद लीजिए।', call: '112 पर कॉल करें',
     mic: { off: 'सिर्फ़ बटन', starting: 'माइक जुड़ रहा है', listening: 'सुन रहा हूँ', denied: 'माइक नहीं मिला। बटन दबाइए।', lost: 'आवाज़ सुनना बंद हो गया। बटन दबाइए।' },
   },
 }
@@ -102,16 +104,26 @@ export function SessionScreen({ plan, lang, sarvam, withMic, figures, who, onDon
   }, [kind, s.index])
 
   if (stopped) {
+    // Full red is kept for an emergency. Pain gets a calm screen that is still impossible to mistake for the exercise.
+    const severe = s.line?.kind === 'severe'
     return (
-      <main className="stage pain_stopped" lang={lang}>
+      <main className={`stage pain_stopped ${severe ? 'severe' : ''}`} lang={lang}>
         <p className={`mic ${mic}`} role="status" lang={infoLang}>{status}</p>
         <div className="halt">
-          <p className="phase" ref={phaseRef} tabIndex={-1} aria-live="polite">{t.stopped}</p>
+          <div className="head">
+            <span className="sign" aria-hidden="true"><Icon name="stop" /></span>
+            <p className="phase" ref={phaseRef} tabIndex={-1} aria-live="polite">{t.stopped}</p>
+          </div>
           <p className="caption">{render(s.line!, e, lang)}</p>
-          <p className="count">{e.name}</p>
+          {!severe && (
+            <ul className="next" lang={infoLang}>
+              <li><Icon name="pause" /><p>{info.settle}</p></li>
+              <li className="help"><Icon name="stop" /><p>{info.danger}</p><a className="button" href="tel:112">{info.call}</a></li>
+            </ul>
+          )}
         </div>
         <div className="pad">
-          {s.line?.kind === 'severe' && <a className="button danger wide" href="tel:112">112</a>}
+          {severe && <a className="button danger wide" href="tel:112" lang={infoLang}>{info.call}</a>}
           <button className="wide" onClick={() => dispatch({ type: 'FINISH' })}>{t.summary}</button>
         </div>
         {DEBUG && <Debug rows={debug} hear={hear} state={s.phase} />}

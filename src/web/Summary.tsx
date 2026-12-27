@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { cardPicture } from './card.ts'
 import { Icon, type IconName } from './Icon.tsx'
+import { MovePicture } from './Library.tsx'
+import type { Who } from './person.ts'
 import type { Lang } from '../shared/types.ts'
 import { matchKeyword } from '../shared/safety.ts'
 import { SpokenNote } from './SpokenNote.tsx'
@@ -30,7 +32,7 @@ export function describe(r: SummaryRow, w: Words): string {
   return bits.join(w('. '))
 }
 
-export function Summary({ session, lang, sarvam, onReset }: { session: Session; lang: Lang; sarvam: boolean; onReset: () => void }) {
+export function Summary({ session, lang, who, sarvam, onReset }: { session: Session; lang: Lang; who: Who; sarvam: boolean; onReset: () => void }) {
   const w = words(lang)
   const [notes, setNotes] = useState('')
   const [sendFailed, setSendFailed] = useState(false)
@@ -103,7 +105,7 @@ export function Summary({ session, lang, sarvam, onReset }: { session: Session; 
       <ol>
         {rows.map((r, i) => (
           <li key={i} className={r.outcome}>
-            <span className="mark"><Icon name={MARK[r.outcome]} /></span>
+            <span className="who"><MovePicture e={session.exercises[i]!} who={who} /><span className="mark"><Icon name={MARK[r.outcome]} /></span></span>
             <div>
               <h2>{r.name}</h2>
               <p className="outcome">{w(OUTCOME[r.outcome])}</p>
