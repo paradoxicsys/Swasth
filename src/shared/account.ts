@@ -30,6 +30,25 @@ export function readKept(raw: unknown): Kept | null {
   return r.success ? { ...r.data, mine: r.data.mine ? readMine(r.data.mine) : null } as Kept : null
 }
 
+/** Every field repeats the sheet's words for its exercise. Stored once, a long Hindi sheet takes a tenth of the room. */
+export function pack(k: Kept): unknown {
+  if (!k.mine) return k
+  const exercises = k.mine.plan.exercises.map((e) => ({
+    ...e, fields: Object.fromEntries(Object.entries(e.fields).map(([f, m]) => { const { source_text: s, ...rest } = m; return [f, s === e.source_text ? rest : m] })),
+  }))
+  return { ...k, mine: { ...k.mine, plan: { ...k.mine.plan, exercises } } }
+}
+/** Undoes `pack`. Whatever does not look right is left for `readKept` to refuse. */
+export function unpack(raw: unknown): unknown {
+  const k = raw as { mine?: { plan?: { exercises?: unknown } } } | null
+  const list = k?.mine?.plan?.exercises
+  if (!Array.isArray(list)) return raw
+  const exercises = list.map((e: { source_text?: unknown; fields?: object } | null) => (e?.fields && typeof e.fields === 'object'
+    ? { ...e, fields: Object.fromEntries(Object.entries(e.fields).map(([f, m]) => [f, m && typeof m === 'object' && !('source_text' in m) ? { ...m, source_text: e.source_text } : m])) }
+    : e))
+  return { ...k, mine: { ...k!.mine, plan: { ...k!.mine!.plan, exercises } } }
+}
+
 /** This phone and the account, put together. Nothing is lost unless it was changed later or deleted. */
 export function merge(phone: Kept, account: Kept): Kept {
   const gone = [...new Set([...phone.gone, ...account.gone])].sort((a, b) => b - a).slice(0, MOST_GONE)

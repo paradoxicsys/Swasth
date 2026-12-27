@@ -281,7 +281,7 @@ export function App() {
           <section className="terms">
             <p><Icon name="shield" /><span>{w('This app repeats a sheet you already have. It does not give medical advice.')}</span></p>
             <p><Icon name="sheet" /><span>{w('Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.')}</span></p>
-            <p><Icon name="mic" /><span>{w('If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.')}</span></p>
+            <p><Icon name="mic" /><span>{w('If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.')}{accounts && ` ${w('If you make an account, your exercises and the past sessions you keep are stored in it too.')}`}</span></p>
             <p><Icon name="camera" /><span>{w('The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for most exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.')}</span></p>
           </section>
         </main>
@@ -307,7 +307,7 @@ export function App() {
         <SessionScreen key={page.key} plan={now.current.plan!} lang={lang} setLang={hearLang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} figures={now.current.start.figures} who={who}
           {...(underWay(now.current.session) && { earlier: now.current.session! })} onChange={follow} onDone={(session) => { keep({ session }); swap('summary') }} />
       ) : underWay(now.current.session) && <Resume session={now.current.session!} lang={lang} onContinue={takeUp} onEnd={endEarly} onLeave={reset} />)}
-      {page.at === 'account' && <AccountPage lang={lang} name={synced === 'expired' ? null : name} synced={synced} onRetry={saveUp} onChange={(n) => { setName(n); setSynced(n ? 'ok' : 'waiting'); readPhone(); home() }} />}
+      {page.at === 'account' && <AccountPage lang={lang} name={synced === 'expired' ? null : name} synced={synced} onRetry={saveUp} onChange={(n, cleared) => { setName(n); setSynced(n ? 'ok' : 'waiting'); readPhone(); if (cleared) reset(); else home() }} />}
       {page.at === 'summary' && <Summary onAccount={accounts && !name && !sample ? () => go('account') : null} key={page.key} draft={now.current.notes ?? ''} onDraft={note} session={now.current.session!} sample={sample} kept={kept} setKept={setKept} saved={!sample && !!mine && !unsaved} lang={lang} who={who} sarvam={sarvam} onReset={reset} />}
     </>
   )

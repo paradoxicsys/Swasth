@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildApp } from '../src/server/app.ts'
-import { join, merge, mustChoose, nothing, phoneNumber, readKept, type Kept } from '../src/shared/account.ts'
+import { join, merge, mustChoose, nothing, pack, phoneNumber, readKept, unpack, type Kept } from '../src/shared/account.ts'
 import { confirmPlan, editField, emptyExercise } from '../src/shared/plan.ts'
 
 const mine = (name: string) => ({ plan: confirmPlan({ source: 'manual', confirmed_at: null, exercises: [editField(emptyExercise('ex1'), 'name', name)] }, 5), figures: [], mic: false, camera: false, at: 6 })
@@ -40,6 +40,53 @@ describe('putting a phone and an account together', () => {
   })
 })
 
+it('stores the words of the sheet once, and gives them back as they were', () => {
+  const k = kept({ mine: mine('Squats'), mineAt: 1 })
+  expect(unpack(JSON.parse(JSON.stringify(pack(k))))).toEqual(JSON.parse(JSON.stringify(k)))
+  for (const odd of [null, 1, {}, { mine: 1 }, { mine: { plan: { exercises: [null, { fields: 1 }] } } }]) expect(() => unpack(odd)).not.toThrow()
+})
+
+describe('two people on one phone', () => {
+  const A = 'aaaaaaaa-1111-4111-8111-111111111111', B = 'bbbbbbbb-1111-4111-8111-111111111111'
+  let box: Map<string, string>, sent: { method: string; url: string; body: any }[], loggedIn: string
+  beforeEach(() => {
+    box = new Map(); sent = []; loggedIn = B
+    vi.stubGlobal('localStorage', { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => void box.set(k, v), removeItem: (k: string) => void box.delete(k) })
+    vi.stubGlobal('fetch', async (url: string, init: any) => {
+      sent.push({ method: init.method, url, body: init.body && JSON.parse(init.body) })
+      return new Response(JSON.stringify({ id: loggedIn, name: 'B', data: nothing() }))
+    })
+    box.set('swasth-account', JSON.stringify({ id: A, name: 'A' }))
+    box.set('swasth-exercises', JSON.stringify(mine('Squats')))
+    box.set('swasth-history', JSON.stringify({ on: true, past: [past(3)] }))
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+  const body = { phone: '9876543210', password: 'long enough' }
+
+  it('never puts the first one\'s exercises or sessions in the account of the second', async () => {
+    const { enter, settle, hasAccount } = await import('../src/web/account.ts')
+    const o = await enter('login', body)
+    expect([o.others, o.phone]).toEqual([true, nothing()])
+    expect(box.has('swasth-exercises')).toBe(true) // nothing is taken off before they agree
+    await settle(o)
+    expect(sent.at(-1)).toMatchObject({ method: 'PUT', body: { mine: null, past: [] } })
+    expect(box.has('swasth-exercises')).toBe(false)
+    expect(JSON.parse(box.get('swasth-history')!)).toEqual({ on: false, past: [] })
+    expect(hasAccount()).toBe('B')
+  })
+  it('does not sync into a login that is not theirs', async () => {
+    const { sync } = await import('../src/web/account.ts')
+    expect(await sync()).toEqual({ state: 'expired', changed: false })
+    expect(sent.map((x) => x.method)).toEqual(['GET'])
+  })
+  it('still joins the phone when the same person logs in again', async () => {
+    loggedIn = A
+    const { enter } = await import('../src/web/account.ts')
+    const o = await enter('login', body)
+    expect([o.others, o.phone.past.length, o.phone.mine?.plan.exercises[0]!.name]).toEqual([false, 1, 'Squats'])
+  })
+})
+
 describe('the account server, with Supabase faked', () => {
   const ID = '11111111-1111-4111-8111-111111111111'
   const jwt = `h.${Buffer.from(JSON.stringify({ sub: ID })).toString('base64url')}.s`
@@ -69,7 +116,7 @@ describe('the account server, with Supabase faked', () => {
   })
   it('signs up, and keeps the login where page scripts cannot read it', async () => {
     const r = await (await buildApp()).inject(post('signup', asha))
-    expect(r.json()).toEqual({ name: 'Asha', data: nothing() })
+    expect(r.json()).toEqual({ id: ID, name: 'Asha', data: nothing() })
     expect(r.body).not.toContain(jwt)
     for (const c of r.headers['set-cookie'] as string[]) expect(c).toMatch(/Path=\/api\/account; HttpOnly; SameSite=Strict/)
     expect(calls[0]!.body.email).toBe('919876543210@swasth.invalid')
@@ -116,10 +163,25 @@ describe('the account server, with Supabase faked', () => {
     answer = () => [200, []]
     expect((await put(nothing())).statusCode).toBe(502)
   })
+  it('saves a long Hindi plan whole, in far less room than the database allows', async () => {
+    const app = await buildApp(), long = 'धीरे-धीरे घुटना सीधा कीजिए और रुकिए। '.repeat(20)
+    const m = mine('Squats'), one = m.plan.exercises[0]!
+    const fields = Object.fromEntries(Object.entries(one.fields).map(([f, x]) => [f, { ...x, source_text: long }])) as typeof one.fields
+    m.plan.exercises = Array.from({ length: 30 }, (_, i) => ({ ...one, id: `e${i}`, source_text: long, fields }))
+    const data = kept({ mine: m, mineAt: 4 })
+    expect(JSON.stringify(data).length).toBeGreaterThan(64 * 1024)
+    expect((await app.inject({ method: 'PUT', url: '/api/account', headers: { cookie: cookies }, payload: data })).statusCode).toBe(200)
+    const stored = calls.at(-1)!.body.data
+    expect(Buffer.byteLength(JSON.stringify(stored))).toBeLessThan(150_000)
+    answer = (_url, method) => (method === 'GET' ? [200, [{ name: 'Asha', data: stored }]] : [400, { code: '23514' }])
+    expect((await app.inject({ url: '/api/account', headers: { cookie: cookies } })).json().data).toEqual(JSON.parse(JSON.stringify(data)))
+    const full = await app.inject({ method: 'PUT', url: '/api/account', headers: { cookie: cookies }, payload: data })
+    expect([full.statusCode, full.json().message]).toEqual([413, expect.stringContaining('too much to save')])
+  })
   it('repairs an account whose first save was cut off', async () => {
     answer = (url, method) => (url.includes('/auth/') ? [200, good] : method === 'GET' ? [200, []] : [201, null])
     const r = await (await buildApp()).inject(post('login', { phone: '9000000002', password: 'x' }))
-    expect(r.json()).toEqual({ name: 'Swasth', data: nothing() })
+    expect(r.json()).toEqual({ id: ID, name: 'Swasth', data: nothing() })
     expect(calls.at(-1)).toMatchObject({ method: 'POST', body: { id: ID, name: 'Swasth' } })
   })
   it('logs out and deletes, and takes the login off the phone', async () => {

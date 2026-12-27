@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { MIN_PASSWORD, nothing, phoneNumber, readKept } from '../shared/account.ts'
+import { MIN_PASSWORD, nothing, pack, phoneNumber, readKept, unpack, type Kept } from '../shared/account.ts'
 
 // The browser never talks to Supabase. This server passes each person's own login on, and the database rules
 // in db/setup.sql decide what that person may reach. No key here can read anyone else's row.
@@ -11,6 +11,7 @@ const config = () => {
 export const accounts = () => !!config()
 
 class AccountError extends Error { constructor(readonly status: number, message: string) { super(message) } }
+const FULL = 'There is too much to save in the account. Your exercises are still on this phone.'
 const DOWN = 'Accounts are not reachable now. Your exercises are still on this phone.'
 
 async function call(path: string, init: { method: string; token?: string; body?: unknown; prefer?: string }) {
@@ -74,6 +75,7 @@ export async function accountRoutes(app: FastifyInstance) {
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof AccountError) return reply.code(err.status).send({ message: err.message })
     if (err instanceof z.ZodError) return reply.code(400).send({ message: 'That request was not valid.' })
+    if ((err as { statusCode?: number }).statusCode === 413) return reply.code(413).send({ message: FULL })
     // Never the body: it can hold a password.
     console.error(JSON.stringify({ account_failed: (err as Error).name }))
     return reply.code(500).send({ message: DOWN })
@@ -84,23 +86,26 @@ export async function accountRoutes(app: FastifyInstance) {
     if (!r.ok) throw new AccountError(502, DOWN)
     return (r.body as unknown as { name: string; data: unknown }[] | null)?.[0] ?? null
   }
-  const save = async (t: string, row: { name?: string; data: unknown }) => {
-    const id = claimsIn(t).sub
+  const save = async (t: string, given: { name?: string; data: Kept }) => {
+    const id = claimsIn(t).sub, row = { ...given, data: pack(given.data) }
     const r = row.name
       ? await call('/rest/v1/profiles?on_conflict=id', { method: 'POST', token: t, prefer: 'resolution=merge-duplicates,return=minimal', body: { id, ...row, updated_at: new Date().toISOString() } })
       : await call(`/rest/v1/profiles?id=eq.${id}`, { method: 'PATCH', token: t, prefer: 'return=representation', body: { data: row.data, updated_at: new Date().toISOString() } })
     if (r.status === 401) throw new AccountError(401, 'Log in again.')
+    // The database has its own limit on the size of a row.
+    if (r.code === '23514') throw new AccountError(413, FULL)
     // An update that touched no row looks like success, and would lose the user's changes silently.
     if (!r.ok || (!row.name && !(r.body as unknown as unknown[] | null)?.length)) throw new AccountError(502, DOWN)
   }
 
   const open = async (t: string) => {
     const row = await load(t)
-    if (row) return { name: row.name, data: readKept(row.data) ?? nothing() }
+    const id = claimsIn(t).sub
+    if (row) return { id, name: row.name, data: readKept(unpack(row.data)) ?? nothing() }
     // The sign-up was cut off before its row was written.
     const name = claimsIn(t).user_metadata?.name?.trim() || 'Swasth'
     await save(t, { name, data: nothing() })
-    return { name, data: nothing() }
+    return { id, name, data: nothing() }
   }
 
   app.post('/api/account/signup', async (req, reply) => {
@@ -117,7 +122,7 @@ export async function accountRoutes(app: FastifyInstance) {
     }
     const t = remember(reply, r.body)
     await save(t, { name: b.name, data: nothing() })
-    return { name: b.name, data: nothing() }
+    return { id: claimsIn(t).sub, name: b.name, data: nothing() }
   })
   app.post('/api/account/login', async (req, reply) => {
     const b = who.parse(req.body), phone = named(b.phone)
@@ -131,7 +136,8 @@ export async function accountRoutes(app: FastifyInstance) {
     return open(remember(reply, r.body))
   })
   app.get('/api/account', async (req, reply) => open(await token(req, reply)))
-  app.put('/api/account', async (req, reply) => {
+  // Forty exercises with long Hindi instructions are far more than the 64 KB that other requests may have.
+  app.put('/api/account', { bodyLimit: 2 * 1024 * 1024 }, async (req, reply) => {
     const data = readKept(req.body)
     if (!data) throw new AccountError(400, 'That request was not valid.')
     await save(await token(req, reply), { data })

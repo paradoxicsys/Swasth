@@ -15,6 +15,7 @@
 - One TypeScript repo: Vite + React frontend, Fastify backend
 - One HTTPS deployment; backend proxies Sarvam HTTP and realtime WebSocket traffic
 - No accounts, database, dashboard, or medical Q&A
+- Changed 28 Dec: accounts are optional and use a small database (#63). The app works the same without one
 - Changed 26 Dec: optional on-device camera cues, off by default. If squats have not passed on real phones by 27 Dec 18:00 IST, the option is hidden
 - Hindi/Hinglish + English first; Kannada only if proven by 27 Dec noon
 - Deterministic session engine; LLM never improvises session instructions
