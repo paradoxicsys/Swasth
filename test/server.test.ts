@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { confidencesFor } from '../src/server/extract.ts'
+import { confidencesFor, withSheetConfidence, withSheetWarning } from '../src/server/extract.ts'
 import { buildApp, sniff } from '../src/server/app.ts'
 
 const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0])
@@ -78,4 +78,26 @@ describe('server, with Sarvam faked from its documented replies', () => {
 it('treats an unknown annotation shape as no confidence', () => {
   expect(confidencesFor({ exercises: 'odd' }, 0).name).toBeNull()
   expect(confidencesFor(null, 0).name).toBeNull()
+})
+
+it('puts a warning for the whole sheet on every exercise, and keeps an exercise\'s own', () => {
+  const raw = { sheet_warning_text: '* No lifting *', exercises: [
+    { name: 'Chin tuck', source_text: '1. Chin tuck x10', precautions_text: null },
+    { name: 'Side bend', source_text: '2. Side bend, go slow', precautions_text: 'go slow' },
+    { name: 'Shrugs', source_text: '3. Shrugs. No lifting', precautions_text: 'No lifting.' },
+    { name: 'Bridge', source_text: null, precautions_text: null },
+  ] }
+  const out = (withSheetWarning(raw) as { exercises: { precautions_text: string; source_text: string | null }[] }).exercises
+  expect(out.map((e) => e.precautions_text)).toEqual(['No lifting', 'go slow; No lifting', 'No lifting.', 'No lifting'])
+  expect(out.map((e) => e.source_text)).toEqual(['1. Chin tuck x10\nNo lifting', '2. Side bend, go slow\nNo lifting', '3. Shrugs. No lifting', null])
+  for (const none of [null, '', ' ** ', 7]) expect(withSheetWarning({ ...raw, sheet_warning_text: none })).toEqual({ ...raw, sheet_warning_text: none })
+  expect(withSheetWarning(null)).toBeNull()
+})
+
+it('is only as sure of a joined warning as of its less sure line', () => {
+  const raw = { sheet_warning_text: 'No lifting', exercises: [{ precautions_text: null }, { precautions_text: 'go slow' }] }
+  const notes = { sheet_warning_text: { confidence: 0.9 }, exercises: [{ precautions_text: { confidence: 0 } }, { precautions_text: { confidence: 0.5 } }] }
+  expect(withSheetConfidence(raw, notes, 0).precautions_text).toBe(0.9)
+  expect(withSheetConfidence(raw, notes, 1).precautions_text).toBe(0.5)
+  expect(withSheetConfidence(raw, {}, 0).precautions_text).toBeNull()
 })

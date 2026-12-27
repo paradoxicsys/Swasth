@@ -113,3 +113,24 @@ describe('prepared answers for the sample sheets', () => {
     })
   }
 })
+
+describe('words crossed out on the sheet', () => {
+  const sure = Object.fromEntries(FIELDS.map((f) => [f, 1]))
+  const read = (raw: object) => buildExercise(raw, 'a', sure).fields
+  const wall = { name: 'Wall walk', repetitions: 5, source_text: 'Wall push Wall walk - 5 times' }
+
+  it('asks about a value that uses one, however sure the reader is', () => {
+    expect(read({ ...wall, name: 'Wall push wall walk', crossed_out_text: 'Wall push' }).name).toMatchObject({ status: 'uncertain', reason: 'This may be crossed out on the sheet' })
+    expect(read({ name: 'Bridge', repetitions: 10, source_text: 'Bridge - 10 times', crossed_out_text: '10' }).repetitions.status).toBe('uncertain')
+    expect(read({ name: 'Pendulum', duration_seconds: 60, source_text: 'Pendulum - 1 min', crossed_out_text: '1 min' }).duration_seconds.status).toBe('uncertain')
+    expect(read({ name: 'Pendulum', side: 'left', source_text: 'Pendulum - left arm', crossed_out_text: 'left' }).side.status).toBe('uncertain')
+    expect(read({ name: 'ब्रिज', repetitions: 8, source_text: 'ब्रिज - ८ बार', crossed_out_text: '८ बार' }).repetitions.status).toBe('uncertain')
+  })
+
+  it('leaves the values that replaced it alone', () => {
+    const f = read({ ...wall, crossed_out_text: 'Wall push, 15' })
+    expect([f.name.status, f.repetitions.status]).toEqual(['read', 'read'])
+    for (const none of [null, '', ' , ']) expect(read({ ...wall, crossed_out_text: none }).name.status).toBe('read')
+  })
+})
+

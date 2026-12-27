@@ -114,3 +114,49 @@ Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **
 | English | | |
 | Kannada | | |
 | Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi, Odia (each needs its own row once tested) | | |
+
+### Exercises that went missing from handwritten sheets (#35), 28 Dec
+
+The instruction to leave a detail empty when it is unclear or has a question mark made the reader drop the whole exercise. It now says to keep the exercise and leave out only that detail.
+
+| Sheet | Before | After |
+| --- | --- | --- |
+| Sheet 3, handwriting style | 2 of 3 exercises, 3 runs of 3 | 3 of 3, 3 runs of 3 |
+| Sheet B, handwriting style | 2 of 3 exercises, 3 runs of 3 | 3 of 3, 3 runs of 3 |
+| A page written by hand and photographed on a phone | 2 of 3 on the live site, 1 run | 3 of 3, 3 runs of 3 |
+| The four typed sheets | not run again | 3 of 3, 1 run each |
+
+- The repetitions marked "reps?" stay empty.
+- The crossed-out "5 ??" hold on sheet 3 is still read as 5, but it is highlighted and has to be confirmed.
+- On the photo, the crossed-out "Wall pu" was read as "Wall for" and joined to the next name. That name is highlighted too.
+
+### Warnings that went missing from handwritten sheets, 28 Dec
+
+Five more pages were written by hand and photographed on a phone. Three have a warning written once, below the list. The reader is now asked for that line on its own, and the app puts it on every exercise next to any warning of its own.
+
+| Page | Exercises found | Runs that lost the warning, before | After |
+| --- | --- | --- | --- |
+| Back, English | 4 of 4 | 1 of 3 | 0 of 3 |
+| Knee, Hindi | 3 of 3 | 3 of 3 | 0 of 3 |
+| Neck and shoulder, messy | 5 of 5 | 3 of 3 | 0 of 3 |
+
+- The other two pages have no warning, and none was added (1 run each). The warnings on the six sample sheets were also right (1 run each).
+- "12 times" in untidy writing was read as 10 in all 4 full readings with the app's own code. It was highlighted in the 3 where that was recorded.
+- A crossed-out "Wall push" was read as part of the next name in 3 of 3 runs before this change and 0 of 1 after. In one of the three it was not highlighted.
+
+### Crossed-out words, 28 Dec
+
+Document AI's text reading copies crossed-out words as if they were still there. The reader is now asked for the exercise name without them, and for a list of what is crossed out in each exercise. Any value that uses something on that list is highlighted.
+
+| Two photographed pages with a crossed-out name | Right name, in runs that finished |
+| --- | --- |
+| Before | 2 of 6 |
+| After | 10 of 10 |
+
+- The crossed-out words were listed in all 6 runs where the list was recorded. The highlight itself is covered by unit tests; the values were already right in the live runs, so it was not needed.
+- On a made-up sheet in a handwriting font, an exercise that was crossed out completely came back as an empty card, so the user has to name it or leave it out. "Right foot" beside a crossed-out "left" was read as both feet, and was highlighted.
+- The crossed-out 5 on sample sheet 3 is still read as 5 and is not listed. It is highlighted because of its question marks.
+- On sample sheet 1, the exercise names were highlighted without need in 2 of 4 runs.
+- A second reading with Parse was tried as a check on numbers and not used. It also read the untidy "12" as 10, and it misread numbers that were right.
+- About 1 reading in 12 timed out after 90 seconds, at a similar rate before and after this change.
+
