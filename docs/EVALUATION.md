@@ -160,3 +160,14 @@ Document AI's text reading copies crossed-out words as if they were still there.
 - A second reading with Parse was tried as a check on numbers and not used. It also read the untidy "12" as 10, and it misread numbers that were right.
 - About 1 reading in 12 timed out after 90 seconds, at a similar rate before and after this change.
 
+### Slow readings, 28 Dec
+
+Each stage of 24 readings of three handwritten pages was timed, sent about 2 seconds apart.
+
+- Sending took 0.2 to 0.5 seconds and queueing under 3 seconds. The rest was Document AI's own work.
+- In `advanced` mode 11 of 18 readings took 13 to 29 seconds. Five took 98 to 106 seconds, and two were still running at 150. All seven had been picked up within 3 seconds and then showed no progress. The app gives up at 90.
+- `basic` mode took 4 to 7 seconds in 6 of 6 readings, but made more mistakes: it missed a hold, and read "x15" as 5. The app stays on `advanced`.
+- Photos enlarged to three times the width got stuck in 4 of 6 readings, against 2 of 6 at their own size and 1 of 6 at half size. Half size also misread numbers.
+
+A second reading now starts if there is no answer after 20 seconds, and a third after 40. The first answer wins. With this, 18 of 18 readings finished: median 18 seconds, slowest 38, using 23 readings from Sarvam.
+
