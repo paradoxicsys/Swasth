@@ -3,11 +3,11 @@ import { Icon } from './Icon.tsx'
 
 export interface MirrorWords { on: string; off: string; starting: string; failed: string; grow: string; shrink: string }
 
-/** A tap on the picture swaps it with the guide. Closing the camera has its own button. */
+/** A tap on the small picture makes it the large one. Closing the camera has its own button. */
 export function Controls({ words, large, onSwap, onClose }: { words: MirrorWords; large: boolean; onSwap?: () => void; onClose: () => void }) {
   return (
     <>
-      {onSwap && <button className="swap" aria-label={large ? words.shrink : words.grow} onClick={onSwap} />}
+      {onSwap && !large && <button className="swap" aria-label={words.grow} onClick={onSwap} />}
       <button className="shut" aria-label={words.off} onClick={onClose}><Icon name="close" /></button>
     </>
   )
