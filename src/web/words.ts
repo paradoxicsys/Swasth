@@ -6,7 +6,7 @@ export const HINDI: Record<string, string> = {
   // Every screen
   'Step {n} of 3': '3 में से कदम {n}', 'Delete and start over': 'मिटाएँ, नई शुरुआत करें', Back: 'पीछे',
   // The library on the home screen
-  'See the exercises': 'एक्सरसाइज़ देखिए', 'Watch any of them move. Add only the ones your physio gave you, as many as you need.': 'किसी को भी दबाकर चलते हुए देखिए। सिर्फ़ वही जोड़िए जो फ़िज़ियो ने बताई हैं, जितनी भी हों।',
+  'See the exercises': 'एक्सरसाइज़ देखिए', 'Point at a picture to see it move. Press + for the ones your physio gave you.': 'माउस तस्वीर पर लाइए, वह चलने लगेगी। जो फ़िज़ियो ने बताई हैं, उन पर + दबाइए।', 'Hold a picture to see it move. Tap + for the ones your physio gave you.': 'तस्वीर को दबाए रखिए, वह चलने लगेगी। जो फ़िज़ियो ने बताई हैं, उन पर + दबाइए।',
   'Continue with {n}': '{n} के साथ आगे बढ़ें', 'This only shows the movement. Do what your physio told you, in the amount they wrote.': 'यह सिर्फ़ तरीका दिखाता है। उतना ही कीजिए जितना फ़िज़ियो ने लिखा है।',
   Close: 'बंद करें', 'Take it out': 'हटा दें', 'It is on my sheet': 'मेरी शीट में है',
   'Knee and leg': 'घुटना और पैर', 'Back and spine': 'पीठ और कमर', Shoulder: 'कंधा', 'Pelvic tilt': 'कमर फ़र्श पर दबाना', Bridge: 'कूल्हे उठाना (ब्रिज)', 'Cat camel': 'पीठ गोल करना (कैट कैमल)', Pendulum: 'हाथ झुलाना (पेंडुलम)', 'Wall walk': 'दीवार पर उँगलियाँ चलाना', 'Shoulder blade squeeze': 'कंधे की हड्डियाँ पीछे मिलाना',
@@ -16,11 +16,16 @@ export const HINDI: Record<string, string> = {
   // Home
   'Your physio’s sheet, shown and spoken.': 'फ़िज़ियो की शीट, अब देखिए और सुनिए।',
   'Prop up your phone and follow along. It counts with you and stops when you say so.': 'फ़ोन सामने टिकाइए और साथ-साथ कीजिए। यह आपके साथ गिनता है और आपके कहते ही रुक जाता है।',
-  'Try the demo': 'डेमो आज़माएँ', 'Check the sample sheet': 'नमूना शीट जाँचें', 'Use my own sheet': 'मेरी शीट की फ़ोटो', 'Type it in': 'लिखकर भरें', 'Read the sample live': 'नमूना अभी पढ़वाएँ',
+  'Try the demo': 'डेमो आज़माएँ', 'See it read a sample sheet': 'नमूना शीट पढ़वाकर देखें', 'Photo of my sheet': 'मेरी शीट की फ़ोटो', 'Pick my exercises': 'मेरी एक्सरसाइज़ चुनें', 'Squats, counted by camera': 'स्क्वाट, कैमरा गिनेगा', 'Type it in': 'लिखकर भरें',
   'Photo reading is not connected on this server yet.': 'इस सर्वर पर फ़ोटो पढ़ना अभी चालू नहीं है।',
-  'The demo uses a made-up knee sheet, already typed in. It is not a treatment plan.': 'डेमो में घुटने की एक काल्पनिक शीट है, जो पहले से भरी हुई है। यह इलाज की योजना नहीं है।',
+  'The demo and the squats are made-up samples, not a treatment plan.': 'डेमो और स्क्वाट सिर्फ़ नमूने हैं, इलाज की योजना नहीं।',
+  'Your phone may ask for the microphone. If you say no, use the buttons.': 'फ़ोन माइक की इजाज़त माँग सकता है। मना करने पर बटन इस्तेमाल कीजिए।',
+  'Camera counting downloads about 10 MB the first time, and it can be wrong.': 'कैमरे की गिनती पहली बार क़रीब 10 MB डाउनलोड करती है, और ग़लत भी हो सकती है।',
+  // Amounts for the exercises picked by picture
+  'Pictures not answered yet: {n}. Those exercises will show words only.': 'इतनी तस्वीरों का जवाब बाकी है: {n}। उनमें सिर्फ़ शब्द दिखेंगे।',
+  'How much of each?': 'हर एक कितनी बार?', 'Copy the amounts from your sheet. Leave empty what it does not say.': 'शीट से गिनती भर दीजिए। जो नहीं लिखा, उसे खाली छोड़ दीजिए।',
+  'Choose the side, or you will see words and no figure.': 'तरफ़ चुनिए, नहीं तो तस्वीर की जगह सिर्फ़ शब्द दिखेंगे।', 'Add rest, warnings or other details': 'आराम, चेतावनी या और बातें जोड़ें',
   'This app repeats a sheet you already have. It does not give medical advice.': 'यह ऐप आपकी शीट ही दोहराता है। यह इलाज की सलाह नहीं देता।',
-  'Try a workout with the camera': 'कैमरे के साथ वर्कआउट आज़माएँ',
   'Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.': 'शीट पढ़ने के लिए Sarvam को भेजी जाती है। Sarvam अपनी डेटा नीति के अनुसार शीट और नतीजे रख सकता है। असली शीट नहीं भेजनी हो तो नमूना चुनें या लिखकर भरें।',
   'If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your sheet or voice. It keeps no session after you close it, unless you turn on a short history on this phone. Cover names and phone numbers before you take a photo.': 'माइक चालू करने पर आपकी आवाज़ बात समझने और आपका नोट लिखने के लिए Sarvam को भेजी जाती है। यह ऐप आपकी शीट या आवाज़ की कोई कॉपी नहीं रखता। बंद करने के बाद सेशन भी नहीं रखता, जब तक आप इस फ़ोन पर छोटा इतिहास रखना न चुनें। फ़ोटो लेने से पहले नाम और फ़ोन नंबर ढक दें।',
   'The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for a few exercises. It can be wrong. The picture stays on your phone and is never recorded or sent.': 'कैमरा ज़रूरी नहीं है। यह आईने का काम करता है, और आप चाहें तो कुछ एक्सरसाइज़ में गिनती भी करता है और छोटे सुझाव देता है। इससे गलती हो सकती है। वीडियो फ़ोन में ही रहता है। उसे न रिकॉर्ड किया जाता है, न भेजा जाता है।',

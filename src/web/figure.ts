@@ -12,7 +12,7 @@ const ARM: ReadonlySet<MoveId> = new Set(['pendulum', 'wall_walk', 'arm_raise'])
 /** Where the work is not in one arm or leg. */
 const COLOURED: Partial<Record<MoveId, string[]>> = {
   pelvic_tilt: ['Pelvis', 'Spine'], bridge: ['Pelvis', 'L_Thigh', 'R_Thigh'], cat_camel: ['Spine', 'Spine1', 'Spine2'], blade_squeeze: ['Spine2', 'L_Clavicle', 'R_Clavicle'],
-  bird_dog: ['Pelvis', 'Spine', 'Spine1'], neck_turn: [],
+  bird_dog: ['Pelvis', 'Spine', 'Spine1'], neck_turn: ['Neck'],
 }
 
 /** Which of the standing ones need a chair to hold. */
