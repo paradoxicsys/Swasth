@@ -25,7 +25,7 @@ type Step =
   | { at: 'reading' }
   | { at: 'confirm'; plan: Plan }
   | { at: 'amounts'; plan: Plan }
-  | { at: 'ready'; plan: Plan }
+  | { at: 'ready'; plan: Plan; camera?: boolean }
   | { at: 'session'; plan: Plan; mic: boolean; camera: boolean; figures: string[] }
   | { at: 'summary'; session: Session; sample: boolean }
 
@@ -119,7 +119,7 @@ export function App() {
   const launch = (plan: Plan, mic: boolean, figures = drawn(plan), camera = false) => flushSync(() => setStep({ at: 'session', plan, mic, camera, figures }))
   // Only our own samples may skip the checks: they are already typed in, and they are nobody's treatment.
   // A language on trial has no reviewed wording for them, so its plan page writes it and says it is new.
-  const tryPlan = (plan: Plan, camera = false) => (isTrial(lang) ? setStep({ at: 'ready', plan }) : launch(plan, sarvam, undefined, camera))
+  const tryPlan = (plan: Plan, camera = false) => (isTrial(lang) ? setStep({ at: 'ready', plan, camera }) : launch(plan, sarvam, undefined, camera))
   const tryNow = () => { showImage(SAMPLE_IMAGE); tryPlan(confirmPlan(samplePlan(), Date.now())) }
   const tryCamera = () => {
     const all = workoutPlan()
@@ -197,7 +197,7 @@ export function App() {
       {step.at === 'confirm' && <Confirm lang={lang} who={who} initial={step.plan} image={image} onConfirm={(plan) => setStep({ at: 'ready', plan })} />}
       {step.at === 'amounts' && <Amounts initial={step.plan} lang={lang} who={who} sarvam={sarvam} onStart={(plan, mic) => launch(plan, mic)} onMore={(plan) => setStep({ at: 'confirm', plan })} />}
       {step.at === 'ready' && (
-        <Ready plan={step.plan} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
+        <Ready plan={step.plan} withCamera={!!step.camera} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
           onBack={(plan) => setStep({ at: 'confirm', plan: { ...plan, confirmed_at: null } })}
           onStart={launch} />
       )}

@@ -29,8 +29,8 @@ const WORDS: Record<Lang, [string, string][]> = {
 /** After this the sheet's own words are used, so a stuck service cannot block the session. */
 const WORDING_LIMIT_MS = 25_000
 
-export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onBack, onStart }: {
-  plan: Plan; lang: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean) => void
+export function Ready({ plan: confirmed, withCamera, lang, setLang, who, setWho, sarvam, onBack, onStart }: {
+  plan: Plan; withCamera: boolean; lang: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean) => void
 }) {
   const [plan, setPlan] = useState(confirmed)
   const [wording, setWording] = useState<'idle' | 'loading' | 'failed'>('idle')
@@ -83,6 +83,9 @@ export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onB
     setCamera(on ? 'loading' : 'off')
     if (on) loadPose().then(() => chosen.current && setCamera('on'), () => chosen.current && setCamera('failed'))
   }
+  // They asked for the camera on the first page.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (withCamera) useCamera(true) }, [])
   const unanswered = active.filter((e) => moveFor(e) && same[e.id] === undefined).length
   const blocked = camera === 'loading' || wording === 'loading' || changedNumbers.length > 0
 

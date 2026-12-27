@@ -251,8 +251,8 @@ export function decide(p: { pain: number; severe: number; unclear: number; inten
   if (p.pain >= THRESHOLDS.pain) return 'pain_or_problem'
   if (p.pain >= THRESHOLDS.possible_pain) return 'possible_pain'
   // "I have no problem" is about problems too, but then the pain answer is next to nothing.
-  if (top === 'pain_or_problem') return p.pain >= THRESHOLDS.faint_pain ? 'possible_pain' : 'other'
-  if (p.intent >= THRESHOLDS.intent) return top
+  if (top === 'pain_or_problem' && p.pain >= THRESHOLDS.faint_pain) return 'possible_pain'
+  if (top !== 'pain_or_problem' && p.intent >= THRESHOLDS.intent) return top
   // Probably "stop", but not surely. A pause is easy to undo, and carrying on is not.
   // "That's enough now" is part stop and part pause, so neither may look likely on its own.
   const halt = p.halt ?? (top === 'stop' || top === 'pause' ? p.intent : 0)

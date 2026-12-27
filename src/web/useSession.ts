@@ -5,7 +5,7 @@ import { cameraMove, FormTracker, ViewCheck, type Point, type Seen } from '../sh
 import { languageOf } from '../shared/language.ts'
 import { isTrial } from '../shared/trial.ts'
 import { cuePrompts, practicePrompt, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
-import { leftover, practised, practisedMeaning } from '../shared/practice.ts'
+import { leftover, practiceAnswer, practised } from '../shared/practice.ts'
 import { VoiceRouter } from '../shared/router.ts'
 import { settle } from '../shared/safety.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
@@ -38,6 +38,10 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   const [practice, setPractice] = useState<'off' | 'trying' | 'heard'>('off')
   const practising = useRef(false)
   const practiceWords = useRef<number | null>(null)
+  /** The practice sentence during which our own prompt could be heard. */
+  const promptOver = useRef<number | null>(null)
+  /** Counts connections, because each one numbers its sentences from the start. */
+  const connection = useRef(0)
   const soon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const live = useRef(session)
   const speaker = useRef<Speaker | null>(null)
@@ -103,14 +107,18 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   }, [dispatch])
 
   const hear = useCallback((m: SttMessage) => {
-    if (m.type === 'ready') practiceWords.current = null
+    if (m.type === 'ready') { practiceWords.current = promptOver.current = null; connection.current++ }
+    if (practising.current && 'utterance' in m && speaker.current?.echo) promptOver.current = m.utterance
     if (practising.current && (m.type === 'partial' || m.type === 'final')) {
       const got = practised(m.text)
+      const from = connection.current
       const passed = () => {
         if (practiceWords.current !== null) return
-        practiceWords.current = m.utterance
+        // On a newer connection this number belongs to another sentence, which must not be dropped.
+        if (from === connection.current) practiceWords.current = m.utterance
         speaker.current?.stop()
         setPractice('heard')
+        clearTimeout(soon.current)
         soon.current = setTimeout(begin, 1300)
       }
       if (DEBUG && m.type === 'final') setDebug((d) => [{ heard: m.text, result: `practice: ${got ?? 'not the word'}`, ms: null }, ...d].slice(0, 30))
@@ -122,12 +130,15 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
         if (got === 'heard') passed()
         // Said or spelled another way: go by what it means, as the session does.
         else if (sarvam && m.type === 'final' && m.text.trim()) {
+          const maybeOurs = promptOver.current === m.utterance && !bargeIn.current.someone
           void meaningOf(m.text.trim().slice(0, 300)).then((c) => {
-            if (!practising.current) return
-            const means = practisedMeaning(c.intent)
+            const means = practiceAnswer(c.intent, !practising.current, maybeOurs)
             if (DEBUG) setDebug((d) => [{ heard: m.text, result: `practice, Prism: ${c.intent}`, ms: null }, ...d].slice(0, 30))
-            if (means === 'heard') passed()
-            if (means === 'pain') { begin(); command(c.intent, 'model') }
+            if (!means) return
+            if (!maybeOurs) follow(m.text)
+            if (means === 'heard') return passed()
+            if (means === 'pain') begin()
+            command(c.intent, 'model')
           }, () => {})
         }
         return
