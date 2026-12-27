@@ -1,6 +1,7 @@
 import type { Session, SessionEvent } from './engine.ts'
 import { heardWords, interpret, isSafetyIntent, matchKeyword, painAnswer, saysMore, withoutOurs } from './safety.ts'
 import type { Intent, SttMessage } from './types.ts'
+import { withoutWarning } from './warning.ts'
 
 /**
  * `safetyOnly`: this may be our own voice misheard, so the model may report pain or pause, but give no other command.
@@ -15,6 +16,8 @@ const RANK: Partial<Record<Intent, number>> = { pause: 1, possible_pain: 2, stop
  * Ordinary commands wait for the final text, so "agla" cannot fire twice.
  */
 export class VoiceRouter {
+  /** How far our own reading of a warning had got when the last sentence ended. */
+  private reached: { prompt: string; at: number } | null = null
   private heard = new Map<number, { speaking: string | null; said: Set<string>; rank: number }>()
 
   /**
@@ -36,10 +39,10 @@ export class VoiceRouter {
 
     const final = m.type === 'final'
     if (final) this.heard.delete(m.utterance)
-    const { hit, text } = this.settle(m.text, u.speaking, [...u.said], someone, s.asking_pain)
+    const { hit, text } = this.settleWarning(m.text, u.speaking, [...u.said], someone, s, final)
     if (hit === 'echo') {
       // The question ends in the very words people use for pain. If somebody spoke over it, believe them.
-      if (s.asking_pain && someone && painAnswer(m.text) === 'yes') return { event: { type: 'PAIN_ANSWER', pain: true, via: 'voice' } }
+      if (s.asking_pain && someone && painAnswer(text) === 'yes') return { event: { type: 'PAIN_ANSWER', pain: true, via: 'voice' } }
       return null
     }
 
@@ -62,6 +65,27 @@ export class VoiceRouter {
     if (!rank && saysMore(text, intent)) return { classify: text.trim().slice(0, 300), word: intent, ...(doubtful && { safetyOnly: true as const }) }
     u.rank = rank
     return { event: { type: 'INTENT', intent, via: 'voice', phrase: hit.phrase } }
+  }
+
+  /** Our own reading of the sheet's warning says "stop" and "pain". Take it out first, then judge what is left. */
+  private settleWarning(text: string, speaking: string | null, said: string[], someone: boolean, s: Session, final: boolean): ReturnType<VoiceRouter['settle']> {
+    for (const e of s.exercises) for (const prompt of said) {
+      const warning = e.precautions_text?.trim()
+      if (!warning || !prompt.includes(warning)) continue
+      const echo = withoutWarning(text, prompt, warning, this.reached?.prompt === prompt ? this.reached.at : -1)
+      if (!echo || (!echo.sure && someone && !echo.led)) continue
+      const out = echo.rest ? this.settle(echo.rest, null, said, someone, s.asking_pain) : { hit: 'echo' as const, text: '' }
+      if (final) this.reached = { prompt, at: echo.at }
+      const theirs = out.hit && out.hit !== 'echo' && isSafetyIntent(out.hit.intent)
+      if (theirs || (!echo.split && echo.sure)) return out
+      // Cut off at a breath, straight after our own words, with no other voice heard: still us.
+      if (!echo.split && (!final || (echo.led && !someone))) return { hit: 'echo', text: '' }
+      // It could be either of us. More words would have told us, but none came: halt, and never ignore it.
+      const hit = matchKeyword(echo.split ?? text)
+      if (!hit || !isSafetyIntent(hit.intent)) return out
+      return { hit: { ...hit, intent: hit.intent === 'stop' || hit.intent === 'pause' ? 'pause' : 'possible_pain' }, text }
+    }
+    return this.settle(text, speaking, said, someone, s.asking_pain)
   }
 
   /** One transcript can hold our prompt and the user's words together. Judge the user's part. */
@@ -93,5 +117,5 @@ export class VoiceRouter {
     return { hit, text }
   }
 
-  reset() { this.heard.clear() }
+  reset() { this.heard.clear(); this.reached = null }
 }

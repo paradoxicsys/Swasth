@@ -1,5 +1,5 @@
 import type { Cue, FormCue } from './form.ts'
-import { topicOf, type Topic } from './safety.ts'
+import { topicOf, type Question, type Topic } from './safety.ts'
 import type { Exercise, Intent, Plan } from './types.ts'
 
 // The session is a state machine. Models may label what was said; only this file
@@ -9,8 +9,14 @@ export type Phase =
   | 'setup' | 'confirming_plan' | 'instructing' | 'ready' | 'exercising' | 'holding'
   | 'resting' | 'paused' | 'pain_stopped' | 'completed' | 'summary'
 
+/** Why the session is paused, for when the user asks. */
+export type Reason = 'heard' | 'button' | 'phone' | 'check' | 'question'
+
 export type Line =
-  | { kind: 'instruction' }
+  /** `more`: the sheet's warning comes next, so it is not yet time to start. */
+  | { kind: 'instruction'; more?: true }
+  /** `go`: the user has already said start. */
+  | { kind: 'warning'; go?: true }
   | { kind: 'count'; n: number }
   | { kind: 'hold' }
   | { kind: 'release' }
@@ -26,10 +32,13 @@ export type Line =
   | { kind: 'side' }
   | { kind: 'left'; n: number; unit: 'reps' | 'seconds' | 'sheet_reps'; set: number }
   | { kind: 'not_on_sheet'; topic: Topic }
+  /** null: this is the last exercise. */
+  | { kind: 'upcoming'; name: string | null }
+  | { kind: 'why'; reason: Reason | 'rest' | 'ready' | 'going' }
   /** What the camera seems to see. */
   | { kind: 'cue'; cue: Cue }
-  | { kind: 'pain' }
-  | { kind: 'severe' }
+  /** `why`: the user asked why we stopped. */
+  | { kind: 'pain' | 'severe'; why?: true }
   | { kind: 'finished' }
   | { kind: 'ended' }
 
@@ -70,6 +79,9 @@ export interface Session {
   remaining_ms: number | null
   resume_to: Phase | null
   asking_pain: boolean
+  paused_for: Reason | null
+  /** Exercises whose warning has been spoken. Once is enough. */
+  warned: string[]
   pace: number
   /** Repetitions the camera has counted since this set was started. It never ends a set. */
   seen: number
@@ -109,7 +121,7 @@ export function createSession(plan: Plan): Session {
   if (!exercises.length || exercises.some((e) => e.needs_confirmation)) throw new Error('The plan still has details to check.')
   return {
     phase: 'ready', exercises, index: 0, set: 1, rep: 1, cue: 'move', remaining_ms: null, resume_to: null,
-    asking_pain: false, pace: 1, seen: 0, progress: Object.fromEntries(exercises.map((e) => [e.id, freshProgress()])),
+    asking_pain: false, paused_for: null, warned: [], pace: 1, seen: 0, progress: Object.fromEntries(exercises.map((e) => [e.id, freshProgress()])),
     log: [], seq: 0, line: null,
   }
 }
@@ -130,8 +142,11 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     log: [...x.log, { at, type, exercise_id: x.exercises[x.index]?.id ?? null, set: x.set, rep: x.rep, via, ...(phrase && { phrase }) }],
   })
 
+  const toWarn = (x: Session): boolean => !!current(x).precautions_text?.trim() && !x.warned.includes(current(x).id)
+  const warned = (x: Session): Session => (toWarn(x) ? { ...x, warned: [...x.warned, current(x).id] } : x)
+
   const instruct = (x: Session): Session =>
-    say({ ...patch(x, { outcome: 'started', partial_reps: 0 }), phase: 'instructing', rep: 1, seen: 0, cue: 'move', remaining_ms: null, resume_to: null, asking_pain: false }, { kind: 'instruction' })
+    say({ ...patch(x, { outcome: 'started', partial_reps: 0 }), phase: 'instructing', rep: 1, seen: 0, cue: 'move', remaining_ms: null, resume_to: null, asking_pain: false }, { kind: 'instruction', ...(toWarn(x) && { more: true as const }) })
 
   const goTo = (x: Session, index: number): Session => {
     if (index >= x.exercises.length) {
@@ -178,8 +193,8 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     return x.rep >= e.repetitions! ? endSet(n, false) : beginRep(n, x.rep + 1)
   }
 
-  const pause = (x: Session, line: Line, asking = false): Session =>
-    say({ ...x, phase: 'paused', resume_to: x.phase === 'paused' ? x.resume_to : x.phase, asking_pain: asking }, line)
+  const pause = (x: Session, line: Line, reason: Reason, asking = false): Session =>
+    say({ ...x, phase: 'paused', paused_for: asking || x.phase !== 'paused' ? reason : x.paused_for, resume_to: x.phase === 'paused' ? x.resume_to : x.phase, asking_pain: asking }, line)
 
   const painStop = (x: Session, severe: boolean, via: Via, phrase?: string): Session => {
     const n = log(patch(x, { outcome: 'stopped_pain' }), severe ? 'severe' : 'pain', via, phrase)
@@ -187,7 +202,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   }
 
   const resume = (x: Session, via: Via): Session => {
-    const n = log({ ...x, asking_pain: false }, 'resume', via)
+    const n = log({ ...x, asking_pain: false, paused_for: null }, 'resume', via)
     switch (x.resume_to) {
       case 'resting':
         return x.remaining_ms === null ? beginSet(n) : { ...say(n, null), phase: 'resting', resume_to: null }
@@ -204,9 +219,11 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     }
   }
 
-  const answer = (x: Session, topic: Topic | null): Line => {
+  const answer = (x: Session, topic: Question | null): Line => {
     const e = current(x)
     if (!topic) return { kind: 'cannot_answer' }
+    if (topic === 'upcoming') return { kind: 'upcoming', name: x.exercises[x.index + 1]?.name ?? null }
+    if (topic === 'why') return { kind: 'why', reason: x.phase === 'paused' ? x.paused_for ?? 'heard' : x.phase === 'resting' ? 'rest' : x.phase === 'ready' ? 'ready' : 'going' }
     if (topic === 'side') return e.side ? { kind: 'side' } : { kind: 'not_on_sheet', topic }
     const doing = x.phase === 'paused' ? x.resume_to : x.phase
     const working = doing === 'exercising' || doing === 'holding'
@@ -229,7 +246,10 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
 
     case 'SPEECH_DONE':
       if (ev.seq !== s.seq) return s
-      if (s.phase === 'instructing') return { ...s, phase: 'ready' }
+      if (s.phase === 'instructing') {
+        if (s.line?.kind === 'warning') return s.line.go ? beginSet(warned(s)) : { ...warned(s), phase: 'ready' }
+        return toWarn(s) ? say(s, { kind: 'warning' }) : { ...s, phase: 'ready' }
+      }
       if (s.phase === 'completed') return { ...s, phase: 'summary' }
       return s
 
@@ -250,7 +270,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
 
     case 'PAIN_ANSWER':
       if (!s.asking_pain) return s
-      return ev.pain ? painStop(s, false, ev.via) : pause(s, { kind: 'paused' })
+      return ev.pain ? painStop(s, false, ev.via) : pause(s, { kind: 'paused' }, 'check')
 
     case 'INTENT': {
       const { intent, via, phrase } = ev
@@ -260,11 +280,12 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       if (s.phase === 'pain_stopped') {
         // Nothing restarts guidance after a pain report.
         if (intent === 'repeat') return say(s, s.line)
+        if (intent === 'question' && topicOf(phrase) === 'why' && (s.line?.kind === 'pain' || s.line?.kind === 'severe')) return say(s, { ...s.line, why: true })
         return intent === 'stop' || intent === 'completed' ? say({ ...s, phase: 'summary' }, null) : s
       }
       if (intent === 'pain_or_problem') return painStop(s, false, via, phrase)
       if (s.phase === 'completed') return s
-      if (intent === 'possible_pain') return pause(log(s, 'asked_pain', via, phrase), { kind: 'ask_pain' }, true)
+      if (intent === 'possible_pain') return pause(log(s, 'asked_pain', via, phrase), { kind: 'ask_pain' }, 'check', true)
       if (intent === 'stop') {
         const n = log(patch(s, { outcome: 'stopped_user' }), 'stop', via, phrase)
         return say({ ...n, phase: 'completed', remaining_ms: null, asking_pain: false }, { kind: 'ended' })
@@ -274,10 +295,12 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
 
       switch (intent) {
         case 'pause':
-          return s.phase === 'paused' ? s : pause(log(s, 'pause', via, phrase), { kind: 'paused' })
+          return s.phase === 'paused' ? s : pause(log(s, 'pause', via, phrase), { kind: 'paused' }, via === 'app' ? 'phone' : via === 'touch' ? 'button' : 'heard')
         case 'resume':
           if (s.phase === 'paused') return resume(s, via)
-          if (s.phase === 'ready' || s.phase === 'instructing') return beginSet(s)
+          // Starting early must not skip the warning. Saying it again, while the warning is being read, does.
+          if (s.phase === 'instructing' && s.line?.kind !== 'warning' && toWarn(s)) return say(s, { kind: 'warning', go: true })
+          if (s.phase === 'ready' || s.phase === 'instructing') return beginSet(warned(s))
           return s.phase === 'resting' ? beginSet(s) : s
         case 'repeat':
           return instruct(s)
@@ -294,7 +317,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
         case 'question': {
           const line = answer(s, topicOf(phrase))
           const n = line.kind === 'cannot_answer' || line.kind === 'not_on_sheet' ? log(s, 'unanswered', via, phrase) : s
-          return s.phase === 'ready' ? say(n, line) : pause(n, line)
+          return s.phase === 'ready' ? say(n, line) : pause(n, line, 'question')
         }
         default:
           return s
@@ -333,8 +356,20 @@ export function summarise(s: Session): SummaryRow[] {
       reps_planned: e.repetitions ? e.repetitions * (e.sets ?? 1) : null,
       self_reported: p.self_reported,
       pain_at: pain ? { set: pain.set, rep: pain.rep, severe: pain.type === 'severe' } : null,
-      unanswered: [...new Set(s.log.filter((l) => l.exercise_id === e.id && l.type === 'unanswered').map((l) => topicOf(l.phrase)))],
+      unanswered: [...new Set(s.log.filter((l) => l.exercise_id === e.id && l.type === 'unanswered').map((l) => topicOf(l.phrase)).map((q) => (q === 'side' || q === 'left' ? q : null)))],
       camera: seen ? { reps: seen, cues: [...cues] } : null,
     }
   })
+}
+
+/** One true thing the user did. null after a pain report, or when nothing was finished. It never judges how well. */
+export type Highlight = { kind: 'all'; n: number } | { kind: 'sets'; n: number; name: string } | { kind: 'one'; name: string }
+
+export function highlight(rows: SummaryRow[]): Highlight | null {
+  if (rows.some((r) => r.pain_at || r.outcome === 'stopped_pain')) return null
+  const done = rows.filter((r) => r.outcome === 'completed')
+  if (!done.length) return null
+  if (done.length === rows.length && rows.length > 1) return { kind: 'all', n: rows.length }
+  const most = done.reduce((a, b) => (b.sets_done > a.sets_done ? b : a))
+  return most.sets_done > 1 ? { kind: 'sets', n: most.sets_done, name: most.name } : { kind: 'one', name: most.name }
 }
