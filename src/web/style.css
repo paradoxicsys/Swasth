@@ -482,3 +482,82 @@ h1:focus, .phase:focus { outline: none; }
 
 /* Hidden overflow can still be scrolled by the browser, for example to reach a button. Clipped overflow cannot. */
 .stage { overflow-x: clip; }
+
+/* On a small phone the close button must leave the middle of the picture free, as a tap there swaps the two. */
+@media (max-height: 740px) { .scene:not(.wordy) .mirror:not(.large) .shut { width: 2.2rem; height: 2.2rem; } }
+
+.top .fill { flex: none; width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0; margin: -.5rem -.4rem; background: none; box-shadow: none; }
+.fill svg { width: 2.2rem; height: 2.2rem; padding: .42rem; border-radius: 50%; }
+.top .count { margin-left: auto; white-space: nowrap; }
+
+/*
+ * With a figure, the session is laid out like a video call: the main picture, guide or camera, fills everything, and
+ * the panels are light frosted glass over it. SessionScreen measures the panels: --head is how far the upper ones
+ * reach down and --base how far the lower ones reach up. Very large text keeps the plain layout, which can scroll.
+ */
+@media (min-width: 18.01em) {
+  .call.call { display: flex; max-width: none; min-height: 0; height: 100dvh; gap: .5rem; background: radial-gradient(60% 34% at 50% 36%, #ffffffe6, #ffffff00), linear-gradient(180deg, #efe6d5 0, #e6efe4 60%, #d9ebdd); }
+  .call > .scene.scene { position: absolute; inset: 0; margin: 0; height: auto; }
+  .call > .top, .call > .strip, .call > .foot, .call > .pad { position: relative; z-index: 4; }
+  .call > .strip, .call > .foot, .call > .top .count, .call .fill svg, .call > .top .mic:not(.lost, .denied):not(:has(.heard)), .call .upnext, .call .pad .more button {
+    background: linear-gradient(160deg, #ffffffd1, #ffffffb0); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #ffffff80, 0 14px 34px -20px #18271f80;
+    -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  }
+  .call .words-on-sheet, .call .strip h1 small, .call .upnext small, .call .big small { color: #2f3b34; }
+  .call > .top { min-height: 2.2rem; align-items: flex-start; pointer-events: none; }
+  .call > .top button { pointer-events: auto; }
+  .call > .top .count, .call > .top .mic { border-radius: 1.2rem; padding: .25rem .8rem; }
+  .call > .top .mic { font-size: .82rem; line-height: 1.35; }
+  .call > .top .mic:has(.heard) { padding: 0; font-size: .95rem; }
+  .call > .foot { align-self: center; width: min(100%, 34rem); min-height: 0; margin: auto 0 0; padding: .7rem 1rem; border-radius: 1.6rem; pointer-events: none; }
+  .call > .pad { align-self: center; width: min(100%, 34rem); margin: 0; padding: 0; background: none; }
+  .call.call > .pad > button:not(.primary, .danger) { background: #ffffffe6; }
+
+  /* While moving, only what is needed at that moment. Everything else is one Pause away. */
+  .call.exercising .words-on-sheet, .call.holding .words-on-sheet, .call.exercising .strip h1 small, .call.holding .strip h1 small, .call.exercising .strip .pill, .call.holding .strip .pill,
+  .call.exercising .foot .caption, .call.holding .foot .caption, .call.exercising .more > :not(.fin), .call.holding .more > :not(.fin),
+  .call.exercising > .top .mic:not(.lost, .denied):not(:has(.heard)), .call.holding > .top .mic:not(.lost, .denied):not(:has(.heard)) { display: none; }
+  .call.exercising > .strip, .call.holding > .strip { align-self: flex-start; max-width: calc(100% - 8.5rem); margin-top: -2.7rem; padding: .45rem .9rem; }
+  .call.exercising:has(.mic.lost, .mic.denied, .heard) > .strip, .call.holding:has(.mic.lost, .mic.denied, .heard) > .strip { margin-top: 0; }
+
+  /* The word gets a line of its own over the count, so no language has to break it. */
+  .call .now:has(.big) { display: grid; grid-template-columns: auto 1fr; gap: .3rem .9rem; align-items: end; }
+  .call .now:has(.big) > div { display: contents; }
+  .call .now:has(.big) .phase { grid-area: 1 / 1 / 2 / 3; }
+  .call .now .big { font-size: 5.2rem; grid-area: 2 / 1; }
+  .call .now:has(.big) .where { grid-area: 2 / 2; }
+  .call .now:has(.big) .caption { grid-area: 3 / 1 / 4 / 3; margin: 0; }
+
+  .call .scene.scene:not(:has(.mirror.large)) > .figure.figure { inset: var(--head) 0 var(--base); width: 100%; height: calc(100% - var(--head) - var(--base)); -webkit-mask-image: none; mask-image: none; }
+  .call .scene.scene:not(:has(.mirror.large)) > .figure.cropped { -webkit-mask-image: linear-gradient(#000 74%, #0000 98%); mask-image: linear-gradient(#000 74%, #0000 98%); }
+  .call .scene.scene .mirror.large.large { position: absolute; inset: 0; width: auto; height: auto; border: 0; border-radius: 0; box-shadow: none; }
+  .call .scene.scene .mirror.large.large video { object-fit: cover; }
+  /* A sideways picture on an upright screen would lose the arms, so it is shown whole. */
+  .call .scene.scene .mirror.watch.large.large:not(.tall) video { object-fit: contain; }
+  .call .scene.scene .mirror.watch.large.tall canvas { object-fit: cover; }
+  .call .mirror.large .shut { display: none; }
+  .call .scene.scene:has(.mirror.large) > .figure.figure, .call .scene.scene .side:not(:has(.large)), .call .scene.scene > .mirror:not(.large) { inset: calc(var(--head) + .6rem) 1rem auto auto; }
+  .call .scene.scene .upnext { position: absolute; left: 1rem; right: auto; top: calc(var(--head) + .6rem); width: 5.9rem; }
+  .call .scene.scene .side:not(:has(.large)) .upnext { position: static; width: auto; }
+  .call .scene.scene .check.check, .call .scene.scene .mirror.watch.large .tag { left: 1rem; right: auto; top: auto; bottom: calc(var(--base) + .6rem); transform: none; }
+  .call .scene.scene .mirror.watch.large .tag { padding: .25rem .9rem; font-size: .95rem; }
+}
+@media (min-width: 18.01em) and (min-aspect-ratio: 1/1) and (min-width: 40em) {
+  .call > .strip, .call.exercising > .strip, .call.holding > .strip { position: absolute; left: 1rem; top: calc(3.4rem + env(safe-area-inset-top)); width: fit-content; max-width: min(24rem, 32%); margin: 0; }
+  .call .scene.scene .upnext { top: auto; bottom: 1rem; }
+}
+@media (min-width: 40em) and (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .call .now .big { font-size: 3.2rem; }
+  .call > .pad { position: absolute; right: 1rem; bottom: .6rem; width: 21rem; }
+  .call > .foot { position: absolute; left: 1rem; bottom: .6rem; width: fit-content; max-width: calc(100% - 24rem); padding: .4rem .8rem; }
+  .call .scene.scene > .upnext { display: none; }
+}
+/* Larger text on a phone: the picture keeps its room, and the extras go first. */
+@media (min-width: 18.01em) and (max-width: 21.5em) {
+  .call .words-on-sheet { max-height: 2.9em; }
+  .call .scene.scene .upnext { display: none; }
+  .call > .top .mic:not(.lost, .denied) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* Glass is only decoration: without it, or when the phone is asked for less transparency, the panels are solid. */
+@media (prefers-reduced-transparency: reduce) { .call > .strip, .call > .foot, .call > .top .count, .call .fill svg, .call > .top .mic, .call .upnext, .call .pad .more button { background: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .call > .strip, .call > .foot, .call > .top .count, .call .fill svg, .call .upnext, .call .pad .more button { background: #fffffff2; } }

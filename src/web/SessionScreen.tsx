@@ -23,8 +23,9 @@ const T: Record<Exclude<Lang, Trial>, Record<Label, string>> = {
   'hi-IN': { instructing: 'सुनिए', ready: 'तैयार हो जाइए', exercising: 'कीजिए', holding: 'होल्ड', resting: 'आराम', paused: 'रुका हुआ है', stopped: 'रोक दिया', start: 'शुरू', startNow: 'अभी शुरू', pause: 'रुको', pain: 'दर्द है', done: 'हो गया', repeat: 'फिर से', skip: 'छोड़ो', end: 'बंद करो', yes: 'हाँ, दर्द है', no: 'दर्द नहीं है', summary: 'सारांश देखें', rep: 'बार', set: 'सेट' },
   'kn-IN': { instructing: 'ಕೇಳಿ', ready: 'ಸಿದ್ಧರಾಗಿ', exercising: 'ಮಾಡಿ', holding: 'ಹಿಡಿದಿಡಿ', resting: 'ವಿಶ್ರಾಂತಿ', paused: 'ನಿಂತಿದೆ', stopped: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ', start: 'ಶುರು', startNow: 'ಈಗ ಶುರು', pause: 'ನಿಲ್ಲಿಸಿ', pain: 'ನೋವಿದೆ', done: 'ಆಯ್ತು', repeat: 'ಮತ್ತೆ', skip: 'ಬಿಡಿ', end: 'ಮುಗಿಸಿ', yes: 'ಹೌದು, ನೋವಿದೆ', no: 'ನೋವಿಲ್ಲ', summary: 'ಸಾರಾಂಶ ನೋಡಿ', rep: 'ಬಾರಿ', set: 'ಸೆಟ್' },
 }
-type Info = { of: (n: number, all: number) => string; sheet: string; warning: string; phoneVoice: string; mayDim: string; sample: string; ask: (q: string) => string; watch: string; counted: string; noCamera: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; next: string; last: string; check: Record<Seen['view'], string>; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
+type Info = { fill: string; unfill: string; of: (n: number, all: number) => string; sheet: string; warning: string; phoneVoice: string; mayDim: string; sample: string; ask: (q: string) => string; watch: string; counted: string; noCamera: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; next: string; last: string; check: Record<Seen['view'], string>; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
 const EN: Info = {
+  fill: 'Full screen', unfill: 'Leave full screen',
   of: (n, all) => `Exercise ${n} of ${all}`, sheet: 'On your sheet', warning: 'Warning on your sheet', 
   phoneVoice: 'Using this phone’s own voice', mayDim: 'Your screen may turn off',
   
@@ -40,6 +41,7 @@ const EN: Info = {
 const INFO: Record<Exclude<Lang, Trial>, Info> = {
   'en-IN': EN, 'kn-IN': EN,
   'hi-IN': {
+    fill: 'पूरी स्क्रीन', unfill: 'पूरी स्क्रीन बंद करें',
     of: (n, all) => `एक्सरसाइज़ ${n} / ${all}`, sheet: 'आपकी शीट पर', warning: 'शीट पर चेतावनी', 
     phoneVoice: 'फ़ोन की अपनी आवाज़ चल रही है', mayDim: 'स्क्रीन बंद हो सकती है',
     
@@ -68,6 +70,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   useLayoutEffect(() => { start(withMic, withCamera) }, [])
   const [noFigure, setNoFigure] = useState(false)
   const [large, setLarge] = useState(false)
+  const [full, setFull] = useState(false)
   const shown = isTrial(lang) ? 'en-IN' : lang
   const t = T[shown]
   const info = INFO[shown]
@@ -111,6 +114,34 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   const after = s.exercises[s.index + 1]
   const calm = s.phase === 'resting' || s.phase === 'instructing' || s.phase === 'ready'
   const lastSet = !after && s.set >= (e.sets ?? 1) && (calm || working)
+
+  // The page is laid out like a video call when there is a figure. This only hides the browser's own bars, which an iPhone does not allow.
+  const fill = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {})
+  useEffect(() => {
+    const change = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', change)
+    return () => { document.removeEventListener('fullscreenchange', change); if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}) }
+  }, [])
+
+  // The panels change height with their words, so the picture is told how much room they leave.
+  const stage = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const el = stage.current
+    if (!el || !move) return
+    const part = (name: string) => el.querySelector<HTMLElement>(`:scope > .${name}`)!
+    const fit = () => {
+      const all = el.getBoundingClientRect(), strip = part('strip'), foot = part('foot'), pad = part('pad')
+      const beside = getComputedStyle(strip).position === 'absolute'
+      const head = (beside ? part('top') : strip).getBoundingClientRect().bottom - all.top
+      const base = all.bottom - Math.min(foot.getBoundingClientRect().top, pad.getBoundingClientRect().top)
+      el.style.setProperty('--head', `${Math.round(head)}px`)
+      el.style.setProperty('--base', `${Math.round(base)}px`)
+    }
+    const watch = new ResizeObserver(fit)
+    for (const x of [el, part('top'), part('strip'), part('foot'), part('pad')]) watch.observe(x)
+    fit()
+    return () => watch.disconnect()
+  }, [!move, stopped, s.phase, practice === 'off'])
 
   // Without a figure there is nothing to swap with.
   const swap = move ? () => setLarge((l) => !l) : undefined
@@ -158,10 +189,11 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   }
 
   return (
-    <main className={`stage ${s.phase}`}>
+    <main ref={stage} className={`stage ${s.phase} ${move ? 'call' : ''}`}>
       <div className="top">
         <p className={`mic ${mic}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>
         <p className="count" lang={infoLang} aria-label={info.of(s.index + 1, s.exercises.length)}>{s.index + 1} / {s.exercises.length}</p>
+        {document.fullscreenEnabled && <button className="fill" lang={infoLang} aria-label={full ? info.unfill : info.fill} title={full ? info.unfill : info.fill} onClick={fill}><Icon name={full ? 'shrink' : 'expand'} /></button>}
       </div>
 
       <div className="strip">
@@ -223,7 +255,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
       ) : (
         <div className="pad" lang={lang}>
           <div className="more wide">
-            {working ? <button onClick={() => command('completed')}>{t.done}</button> : s.phase !== 'paused' && <button onClick={() => command('pause')}>{t.pause}</button>}
+            {working ? <button className="fin" onClick={() => command('completed')}>{t.done}</button> : s.phase !== 'paused' && <button onClick={() => command('pause')}>{t.pause}</button>}
             <button onClick={() => command('repeat')}>{t.repeat}</button>
             <button onClick={() => command('skip')}>{t.skip}</button>
             <button onClick={() => command('stop')}>{t.end}</button>
