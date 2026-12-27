@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { createSession, reduce } from '../src/shared/engine.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
-import { matchKeyword, saysMore, settle } from '../src/shared/safety.ts'
+import { matchKeyword, saysMore, settle, withoutOurs } from '../src/shared/safety.ts'
 import { samplePlan } from '../src/shared/sample.ts'
 
 const session = reduce(createSession(confirmPlan(samplePlan(), 1)), { type: 'START' }, 0)
@@ -12,7 +12,7 @@ const hear = (text: string, type: 'partial' | 'final' = 'final') => new VoiceRou
 it.each([
   ['चलो अब खत्म करते हैं।', 'resume'], ['छोड़ो, कल करेंगे।', 'skip'], ['I am done for today.', 'completed'], ['next time I will do more', 'next'],
 ] as const)('lets the meaning of the whole sentence decide: %s', (text, word) => {
-  expect(hear(text)).toEqual({ classify: text, word })
+  expect(hear(text)).toEqual({ classify: text, word, by: withoutOurs(text, []) })
   expect(hear(text, 'partial')).toBeNull()
 })
 

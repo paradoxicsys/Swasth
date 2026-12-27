@@ -159,3 +159,26 @@ it('remembers a prompt for a moment after it ends, because its echo arrives late
   expect([sp.echo, sp.before]).toEqual([null, null])
   now.mockRestore()
 })
+it('moves to another language without losing the sentence being spoken', async () => {
+  const track = { readyState: 'live', muted: false, stop() {} }
+  vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => ({ getAudioTracks: () => [track], getTracks: () => [track] }) } })
+  vi.stubGlobal('AudioContext', class { state = 'running'; audioWorklet = { addModule: async () => {} }; async resume() {} async close() {} createMediaStreamSource() { return { connect() {} } } })
+  vi.stubGlobal('AudioWorkletNode', class { port = {} })
+  FakeSocket.all.length = 0
+  const heard: string[] = []
+  const mic = new Mic('en-IN', (m) => heard.push('text' in m ? m.text : m.type), () => {}, () => {})
+  await mic.start()
+  const tell = (i: number, m: object) => (FakeSocket.all[i] as unknown as WebSocket).onmessage?.({ data: JSON.stringify(m) } as MessageEvent)
+  FakeSocket.all[0]!.readyState = 1
+  tell(0, { type: 'ready' })
+  tell(0, { type: 'speech_start', utterance: 0 })
+  mic.listenIn('hi-IN')
+  expect(FakeSocket.all.length).toBe(2)
+  tell(1, { type: 'ready' })
+  tell(1, { type: 'final', text: 'half a sentence', utterance: 0 })
+  tell(0, { type: 'final', text: 'dard ho raha hai', utterance: 0 })
+  tell(1, { type: 'final', text: 'रुको', utterance: 1 })
+  tell(0, { type: 'final', text: 'late', utterance: 1 })
+  expect(heard).toEqual(['ready', 'speech_start', 'dard ho raha hai', 'ready', 'रुको'])
+  mic.stop()
+})

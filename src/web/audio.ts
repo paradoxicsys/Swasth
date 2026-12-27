@@ -31,7 +31,8 @@ export class Speaker {
   get before(): string | null { return this.words && this.lately(BEFORE_MS) }
   onFallback: (() => void) | null = null
 
-  constructor(private lang: Lang, private useSarvam: boolean) {}
+  /** `lang` changes when the user changes language. */
+  constructor(public lang: Lang, private useSarvam: boolean) {}
 
   unlock() {
     this.el.src = SILENCE
@@ -39,50 +40,52 @@ export class Speaker {
     if ('speechSynthesis' in window) speechSynthesis.getVoices()
   }
 
-  private clip(text: string): Promise<string> {
-    let c = this.clips.get(text)
+  private clip(text: string, lang: Lang): Promise<string> {
+    const key = `${lang}:${text}`
+    let c = this.clips.get(key)
     if (!c) {
       c = fetch('/api/tts', {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang: this.lang }), signal: AbortSignal.timeout(9000),
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang }), signal: AbortSignal.timeout(9000),
       }).then(async (r) => {
         if (!r.ok) throw new Error('tts')
         return URL.createObjectURL(await r.blob())
       })
-      this.clips.set(text, c)
-      c.catch(() => this.clips.delete(text))
+      this.clips.set(key, c)
+      c.catch(() => this.clips.delete(key))
     }
     return c
   }
 
   /** A late voice is worse than the phone's own, above all for a pain message. Once it has been late, hardly wait. */
-  private async clipSoon(text: string): Promise<string> {
+  private async clipSoon(text: string, lang: Lang): Promise<string> {
     let timer: ReturnType<typeof setTimeout> | undefined
     const late = new Promise<never>((_, rej) => {
       timer = setTimeout(() => { this.slow = true; rej(new Error('late')) }, this.slow ? 300 : 3500)
     })
     try {
-      const url = await Promise.race([this.clip(text), late])
+      const url = await Promise.race([this.clip(text, lang), late])
       this.slow = false
       return url
     } finally { clearTimeout(timer) }
   }
 
   /** Fetches ahead, a few at a time. Failures are retried when the prompt is needed. */
-  async prepare(texts: string[]) {
+  async prepare(texts: string[], lang = this.lang) {
     if (!this.useSarvam) return
-    const queue = [...new Set(texts)].filter((t) => !this.clips.has(t))
-    await Promise.all([0, 1, 2, 3].map(async () => { for (let t = queue.shift(); t; t = queue.shift()) await this.clip(t).catch(() => {}) }))
+    const queue = [...new Set(texts)].filter((t) => !this.clips.has(`${lang}:${t}`))
+    await Promise.all([0, 1, 2, 3].map(async () => { for (let t = queue.shift(); t; t = queue.shift()) await this.clip(t, lang).catch(() => {}) }))
   }
 
   /** Resolves true when the prompt was finished, false when it was interrupted. */
   async say(text: string): Promise<boolean> {
+    const lang = this.lang
     this.stop()
     let live = true
     const cut = new Promise<false>((res) => { this.cut = () => { live = false; res(false) } })
     const play = async (): Promise<true> => {
       if (this.useSarvam) {
         try {
-          const url = await this.clipSoon(text)
+          const url = await this.clipSoon(text, lang)
           if (live) await this.playClip(url, text)
           return true
         } catch { this.sounding = false; if (live) this.onFallback?.() }
@@ -177,6 +180,10 @@ export class Mic {
   private ready = false
   private retry: ReturnType<typeof setTimeout> | undefined
 
+  private next: WebSocket | null = null
+  private midSentence = false
+  private sentenceOver: (() => void) | null = null
+
   constructor(private lang: Lang, private onMessage: (m: SttMessage) => void, private onStatus: (s: MicStatus) => void, private onLevel: (level: number) => void) {}
 
   /** Says "listening" only when sound is really reaching the server. */
@@ -212,7 +219,7 @@ export class Mic {
       const node = new AudioWorkletNode(ctx, 'pcm', { numberOfOutputs: 0 })
       node.port.onmessage = (e: MessageEvent<ArrayBuffer>) => {
         this.onLevel(loudness(new Int16Array(e.data)))
-        if (this.ws?.readyState === WebSocket.OPEN && this.ws.bufferedAmount < 64_000) this.ws.send(e.data)
+        for (const ws of [this.ws, this.next]) if (ws?.readyState === WebSocket.OPEN && ws.bufferedAmount < 64_000) ws.send(e.data)
       }
       ctx.createMediaStreamSource(this.stream).connect(node)
       // A phone call or another app can take the microphone away.
@@ -225,15 +232,28 @@ export class Mic {
     this.connect()
   }
 
+  private open(): WebSocket {
+    const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/stt?lang=${this.lang}`)
+    ws.binaryType = 'arraybuffer'
+    return ws
+  }
+
   private connect() {
     if (this.stopped) return
     this.ready = false
-    const ws = (this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/stt?lang=${this.lang}`))
-    ws.binaryType = 'arraybuffer'
+    this.use(this.open())
+  }
+
+  private use(ws: WebSocket) {
+    this.ws = ws
+    this.midSentence = false
     ws.onmessage = (e) => {
+      if (ws !== this.ws) return
       const m = JSON.parse(e.data as string) as SttMessage
       if (m.type === 'ready') { this.retries = 0; this.ready = true; this.report() }
+      if (m.type === 'speech_start') this.midSentence = true
       this.onMessage(m)
+      if (m.type === 'final') { this.midSentence = false; this.sentenceOver?.() }
     }
     ws.onclose = () => {
       if (this.stopped || ws !== this.ws) return
@@ -243,9 +263,39 @@ export class Mic {
     }
   }
 
+  /** Listen in another language. The old connection stays until the new one is ready and the sentence is over, so nothing goes unheard. */
+  listenIn(lang: Lang) {
+    if (this.stopped || lang === this.lang) return
+    this.lang = lang
+    this.next?.close()
+    this.sentenceOver = null
+    if (this.ws?.readyState !== WebSocket.OPEN) return // the next connection will use it
+    const ws = (this.next = this.open())
+    const move = () => {
+      if (this.stopped || ws !== this.next) return
+      this.next = this.sentenceOver = null
+      const old = this.ws
+      this.use(ws)
+      old?.close()
+      this.retries = 0
+      this.ready = true
+      this.onMessage({ type: 'ready' })
+      this.report()
+    }
+    ws.onmessage = (e) => {
+      if ((JSON.parse(e.data as string) as SttMessage).type !== 'ready') return
+      if (!this.midSentence) return move()
+      this.sentenceOver = move
+      setTimeout(move, 3000)
+    }
+    // If it cannot connect, the old one goes on listening.
+    ws.onclose = () => { if (ws === this.next) this.next = this.sentenceOver = null }
+  }
+
   stop() {
     this.stopped = true
     clearTimeout(this.retry)
+    this.next?.close()
     this.ws?.close()
     this.stream?.getTracks().forEach((t) => t.stop())
     if (this.ctx && this.ctx.state !== 'closed') void this.ctx.close()
