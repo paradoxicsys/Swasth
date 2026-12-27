@@ -131,6 +131,9 @@ export function createSession(plan: Plan, teach: string[] = []): Session {
   }
 }
 
+/** A session that was cut off, by a reload for example, is taken up again as a pause. */
+export const suspend = (s: Session): Session => (ACTIVE.has(s.phase) ? { ...s, phase: 'paused', resume_to: s.phase, paused_for: 'button', line: null } : s)
+
 export const current = (s: Session): Exercise => s.exercises[s.index]!
 const ACTIVE = new Set<Phase>(['instructing', 'ready', 'exercising', 'holding', 'resting'])
 export const isActive = (s: Session) => ACTIVE.has(s.phase)

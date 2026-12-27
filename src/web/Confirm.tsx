@@ -15,9 +15,10 @@ const COUNTS: [FieldName, string][] = [['repetitions', 'times'], ['duration_seco
 const SIDE = { left: 'Left', right: 'Right', both: 'Both' }
 
 /** One exercise at a time, so nobody confirms three with a single glance. */
-export function Confirm({ initial, image, lang, who, onConfirm }: { initial: Plan; image: string | null; lang: Lang; who: Who; onConfirm: (p: Plan) => void }) {
+export function Confirm({ initial, index, onDraft, onAt, image, lang, who, onConfirm }: { initial: Plan; index: number; onDraft: (p: Plan) => void; onAt: (index: number) => void; image: string | null; lang: Lang; who: Who; onConfirm: (p: Plan) => void }) {
   const [plan, setPlan] = useState(initial)
-  const [at, setAt] = useState(0)
+  const at = Math.min(index, plan.exercises.length - 1)
+  useEffect(() => { onDraft(plan) }, [plan, onDraft])
   // How many exercises the user has compared with the paper. A missing one looks like a complete plan.
   const [counted, setCounted] = useState<number | null>(null)
   const w = words(lang)
@@ -31,21 +32,14 @@ export function Confirm({ initial, image, lang, who, onConfirm }: { initial: Pla
 
   const ask = last && plan.source === 'document'
   const uncounted = ask && counted !== all
-  const add = () => { setPlan((p) => ({ ...p, exercises: [...p.exercises, emptyExercise(`ex${Date.now()}`)] })); setAt(all) }
-
-  const heading = useRef<HTMLHeadingElement>(null)
-  const first = useRef(true)
-  useEffect(() => {
-    if (first.current) { first.current = false; return }
-    window.scrollTo(0, 0)
-    heading.current?.focus({ preventScroll: true })
-  }, [at])
+  const add = () => { onDraft({ ...plan, exercises: [...plan.exercises, emptyExercise(`ex${Date.now()}`)] }); onAt(all) }
 
   return (
     <main className="confirm">
-      <h1 ref={heading} tabIndex={-1}>{w(manual ? 'Type in your sheet' : 'Check this against your sheet')}</h1>
+      <h1>{w(manual ? 'Type in your sheet' : 'Check this against your sheet')}</h1>
       {at === 0 && <p className="lead">{w(manual ? 'Copy only what your physio wrote. Leave anything else empty.' : 'Only what you confirm here will be spoken. Highlighted details need your check.')}</p>}
       {at === 0 && plan.source === 'sample' && <p className="notice">{w('Sample sheet, already typed in. This is not a live reading and not a treatment plan.')}</p>}
+      {!image && plan.source === 'document' && <p className="notice">{w('The photo is not kept after a reload. Compare with the paper.')}</p>}
       {image && (
         <details className="sheet" open={plan.source === 'document'}>
           <summary>{w('Show the sheet')}</summary>
@@ -77,8 +71,7 @@ export function Confirm({ initial, image, lang, who, onConfirm }: { initial: Pla
         {!problems.length && uncounted && <p role="status">{w('Compare the number of exercises with your sheet.')}</p>}
         {problems.length > 0 && <p role="status">{w(problems[0]!)}{problems.length > 1 && ` ${w('{n} more to fix.', { n: problems.length - 1 })}`}</p>}
         <div className="pair">
-          {at > 0 && <button onClick={() => setAt(at - 1)}>{w('Back')}</button>}
-          <button className="primary" disabled={problems.length > 0 || uncounted} onClick={() => (last ? onConfirm(confirmPlan(plan, Date.now())) : setAt(at + 1))}>{w(e.excluded && !last ? 'Next' : 'This matches my sheet')}</button>
+          <button className="primary" disabled={problems.length > 0 || uncounted} onClick={() => (last ? onConfirm(confirmPlan(plan, Date.now())) : onAt(at + 1))}>{w(e.excluded && !last ? 'Next' : 'This matches my sheet')}</button>
         </div>
       </div>
     </main>

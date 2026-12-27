@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createSession, current, reduce, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
+import { createSession, current, reduce, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, FormTracker, spineFor, ViewCheck, type FormCue, type Point, type Seen } from '../shared/form.ts'
 import { languageOf } from '../shared/language.ts'
@@ -26,9 +26,9 @@ const meaningOf = (text: string): Promise<Classification> =>
 export interface DebugRow { heard: string; result: string; ms: number | null }
 
 /** Connects the engine to the speaker, the microphone and the clock. The engine makes every decision. */
-export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sarvam: boolean, figures: string[]) {
+export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sarvam: boolean, figures: string[], earlier?: Session) {
   const tongue = useRef(lang)
-  const [session, setSession] = useState(() => createSession(plan, figures))
+  const [session, setSession] = useState(() => (earlier ? suspend(earlier) : createSession(plan, figures)))
   /** On a real sheet, only the user knows whether our figure is their exercise. Without a yes we neither teach it nor judge it. */
   const noSpine = useRef(false)
   const [spineLost, setSpineLost] = useState(false)
@@ -272,9 +272,11 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
       camera.current = new Camera(watch, setCameraStatus)
       void camera.current.start(request)
     }
+    // Taking up an earlier session: the word was tried then, so carry straight on.
+    const again = live.current.seq > 0
     if (withMic) {
-      practising.current = true
-      setPractice('trying')
+      practising.current = !again
+      if (!again) setPractice('trying')
       let asked = false
       micRef.current = new Mic(tongue.current, hear, (status) => {
         setMic(status)
@@ -286,10 +288,12 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
         }
       }, level)
       void micRef.current.start(request)
+      if (again) dispatch({ type: 'INTENT', intent: 'resume', via: 'touch' })
       return
     }
+    if (again) return dispatch({ type: 'INTENT', intent: 'resume', via: 'touch' })
     begin()
-  }, [begin, hear, level, sarvam, watch])
+  }, [begin, dispatch, hear, level, sarvam, watch])
 
   useEffect(() => {
     let last = performance.now()

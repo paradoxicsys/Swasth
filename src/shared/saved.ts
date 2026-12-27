@@ -1,0 +1,38 @@
+import { z } from 'zod'
+import { planProblems } from './plan.ts'
+import { FIELDS, NUMBER_FIELDS, TEXT_FIELDS, type Exercise, type FieldMeta, type FieldName, type Plan } from './types.ts'
+
+/** A confirmed plan, with the choices that were made for it. Never a sample, a photo, sound, video or note. */
+export interface Mine { plan: Plan; figures: string[]; mic: boolean; camera: boolean; at: number }
+
+const words = z.string().max(4000).nullable()
+const meta = z.object({ status: z.enum(['read', 'uncertain', 'missing', 'confirmed', 'edited']), confidence: z.number().nullable(), source_text: words, reason: z.string().max(400).optional() })
+const each = <K extends string, V extends z.ZodType>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>
+const exercise = z.object({
+  ...each(TEXT_FIELDS.filter((f) => f !== 'side'), words), ...each(NUMBER_FIELDS, z.number().nullable()),
+  side: z.enum(['left', 'right', 'both']).nullable(),
+  id: z.string().min(1).max(60), source_text: words, confidence: z.number().nullable(), needs_confirmation: z.boolean(), excluded: z.boolean(),
+  fields: z.object(each<FieldName, typeof meta>(FIELDS, meta)), spoken: z.record(z.string(), z.string().max(4000)),
+})
+const mine = z.object({
+  plan: z.object({ source: z.enum(['document', 'manual']), confirmed_at: z.number(), exercises: z.array(exercise).min(1).max(40) }),
+  figures: z.array(z.string()).max(40), mic: z.boolean(), camera: z.boolean(), at: z.number(),
+})
+
+/** What was kept is checked again before it is offered. Anything damaged or not fully confirmed counts as nothing. */
+export function readMine(raw: unknown): Mine | null {
+  const r = mine.safeParse(raw)
+  if (!r.success) return null
+  const m = r.data as Mine
+  const ids = m.plan.exercises.map((e) => e.id)
+  if (new Set(ids).size !== ids.length || planProblems(m.plan).length) return null
+  // A flag that was changed by hand must not hide a doubtful value.
+  return m.plan.exercises.some((e) => !e.excluded && FIELDS.some((f) => (e.fields[f] as FieldMeta).status === 'uncertain')) ? null : m
+}
+
+const SAME = ['name', 'instruction_text', 'precautions_text', 'side', 'source_text'] as const
+/** "Yes, that is what my physio showed me" stands only while the exercise it was said about is unchanged. */
+export const stillShown = (m: Pick<Mine, 'plan' | 'figures'> | null, exercises: Exercise[]) => exercises.filter((e) => {
+  const old = m?.plan.exercises.find((x) => x.id === e.id)
+  return old && m!.figures.includes(e.id) && SAME.every((k) => old[k] === e[k])
+}).map((e) => e.id)
