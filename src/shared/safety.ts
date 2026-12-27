@@ -170,27 +170,26 @@ function nearly(a: string, b: string): boolean {
 
 /** What is left of a transcript once whole phrases of our own prompts are taken out of it. */
 export function withoutOurs(transcript: string, prompts: string[]): string {
-  let words = heardWords(transcript)
-  for (const prompt of prompts) {
-    const ours = heardWords(prompt)
-    const kept: string[] = []
-    for (let i = 0; i < words.length;) {
-      let best = 0
-      for (let j = 0; j < ours.length; j++) {
-        let n = 0, exact = 0
-        while (i + n < words.length && j + n < ours.length && nearly(words[i + n]!, ours[j + n]!)) {
-          if (words[i + n] === ours[j + n]) exact++
-          n++
-        }
-        // One or two shared words could just as well be the user.
-        if (exact >= 3 && n > best) best = n
+  const words = heardWords(transcript)
+  const all = prompts.map(heardWords)
+  const kept: string[] = []
+  // Two prompts can share a phrase, so take the longest run in any of them. One at a time, the first
+  // would eat a piece of the second and leave its last words looking like the user's.
+  for (let i = 0; i < words.length;) {
+    let best = 0
+    for (const ours of all) for (let j = 0; j < ours.length; j++) {
+      let n = 0, exact = 0
+      while (i + n < words.length && j + n < ours.length && nearly(words[i + n]!, ours[j + n]!)) {
+        if (words[i + n] === ours[j + n]) exact++
+        n++
       }
-      if (best) i += best
-      else kept.push(words[i++]!)
+      // One or two shared words could just as well be the user.
+      if (exact >= 3 && n > best) best = n
     }
-    words = kept
+    if (best) i += best
+    else kept.push(words[i++]!)
   }
-  return words.join(' ')
+  return kept.join(' ')
 }
 
 /**

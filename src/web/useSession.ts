@@ -78,7 +78,10 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
     }
     if (leftover(m, practiceWords.current)) return
     if (m.type === 'speech_start') utteranceFrom.current = performance.now()
-    const out = router.current.route(m, speaker.current?.text ?? null, live.current, bargeIn.current.someone)
+    const sp = speaker.current
+    // People answer "are you in pain?" at once, in the question's own words. Only what is sounding now can be its echo.
+    const asking = live.current.asking_pain
+    const out = router.current.route(m, (asking ? sp?.text : sp?.echo) ?? null, live.current, bargeIn.current.someone, asking ? null : sp?.before)
     const note = (result: string) => {
       if (!DEBUG || !('text' in m)) return
       const ms = utteranceFrom.current === null ? null : Math.round(performance.now() - utteranceFrom.current)

@@ -33,6 +33,31 @@ it('is not fooled when our paused prompt is slightly misheard', () => {
   expect(hear(`${heard} बंद करो`, [PAUSED], true)).toBe('stop')
   expect(hear(`${heard} दर्द हो रहा है`, [PAUSED])).toBe('pain_or_problem')
 })
+it('does not finish a set on two of our own prompts heard together', () => {
+  // Real Saaras transcripts, 26 Dec 2026. Nobody had spoken.
+  const e = { ...session.exercises[1]!, name: 'Squats', side: null, repetitions: 8, sets: 2, spoken: { 'hi-IN': 'पैर थोड़े खोलकर खड़े होइए। घुटने मोड़िए, फिर खड़े होइए।' } }
+  const ours = [render({ kind: 'instruction' }, e, 'hi-IN'), render({ kind: 'do_reps' }, e, 'hi-IN')]
+  const tail = '8 बार 2 सेट। तैयार होने पर बोलिए, शुरू। 8 बार अपनी रफ़्तार से। पूरा होने पर बोलिए, हो गया।'
+  expect(hear(tail, ours)).toBeNull()
+  expect(hear(`स्क्वॉट्स: पैर थोड़े खोलकर खड़े होइए, घुटने मोड़िए, फिर खड़े होइए। ${tail}`, ours)).toBeNull()
+  // The last words can also arrive alone, as a sentence of their own.
+  expect(hear('हो गया।', [ours[1]!])).toBeNull()
+  expect(hear('हो गया।', [ours[1]!], true)).toBe('completed')
+  expect(hear(`${tail} हो गया`, ours)).toBe('completed')
+  expect(hear(`${tail} घुटने में दर्द है`, ours)).toBe('pain_or_problem')
+})
+it('knows the end of one prompt when it runs into the next', () => {
+  const e = session.exercises[1]!
+  const before = render({ kind: 'do_reps' }, e, 'hi-IN'), next = render({ kind: 'side' }, e, 'hi-IN')
+  const said = (text: string, someone = false) => {
+    const out = new VoiceRouter().route({ type: 'final', text, utterance: 1 }, next, session, someone, before)
+    return out && 'event' in out && out.event.type === 'INTENT' ? out.event.intent : null
+  }
+  expect(said(`हो गया। ${next}`)).toBeNull()
+  expect(said(`हो गया। ${next}`, true)).toBe('completed')
+  expect(said(`${next} हो गया`)).toBe('completed')
+  expect(said(`दर्द है। ${next}`)).toBe('pain_or_problem')
+})
 it('still ends the session when the user says so after our prompt', () => {
   expect(hear(`${HEARD_PAUSED} बस करो`, [PAUSED])).toBe('stop')
   expect(hear('बंद करो', [INSTRUCTION])).toBe('stop')

@@ -139,3 +139,23 @@ it('a tap while the microphone starts opens one connection, not two', async () =
   expect(FakeSocket.all.length).toBe(2)
   mic.stop()
 })
+
+it('remembers a prompt for a moment after it ends, because its echo arrives late', async () => {
+  const now = vi.spyOn(performance, 'now')
+  now.mockReturnValue(1000)
+  const { sp } = setup()
+  const first = sp.say('first')
+  await vi.waitFor(() => expect(sp.text).toBe('first'))
+  FakeAudio.last.onended?.()
+  await first
+  expect([sp.text, sp.echo, sp.before]).toEqual([null, 'first', null])
+  void sp.say('second')
+  await vi.waitFor(() => expect(sp.text).toBe('second'))
+  expect([sp.echo, sp.before]).toEqual(['second', 'first'])
+  sp.stop()
+  now.mockReturnValue(1400)
+  expect(sp.echo).toBe('second')
+  now.mockReturnValue(1750) // a quick answer from the user
+  expect([sp.echo, sp.before]).toEqual([null, null])
+  now.mockRestore()
+})

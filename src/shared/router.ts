@@ -20,13 +20,15 @@ export class VoiceRouter {
   /**
    * `speaking` is what our own speaker is saying at this moment, if anything.
    * `someone` means the microphone has just heard a voice that was not our speaker.
+   * `before` is the prompt that finished a moment ago: its last words can run into the next one.
    */
-  route(m: SttMessage, speaking: string | null, s: Session, someone = false): Routed {
+  route(m: SttMessage, speaking: string | null, s: Session, someone = false, before: string | null = null): Routed {
     // A new connection numbers its sentences from the start, so the old ones must not silence them.
     if (m.type === 'ready') this.reset()
     if (m.type !== 'speech_start' && m.type !== 'partial' && m.type !== 'final') return null
     let u = this.heard.get(m.utterance)
     if (!u) this.heard.set(m.utterance, (u = { speaking, said: new Set(), rank: 0 }))
+    if (before && !u.said.size) u.said.add(before)
     // Words that made us ask "are you in pain?" came before the question, so they cannot be its echo.
     const prompted = s.asking_pain && u.rank === RANK.possible_pain
     if (speaking && !prompted) u.said.add(speaking)
@@ -72,6 +74,9 @@ export class VoiceRouter {
       const ours = new Set(said.flatMap(heardWords))
       const theirs = rest.split(' ').filter((w) => w && !ours.has(w)).length
       const found = matchKeyword(rest)
+      // Words left at the front, that also end one of our prompts, are the end of that prompt.
+      const tail = heardWords(text).join(' ').startsWith(`${rest} `) && said.some((p) => heardWords(p).join(' ').endsWith(` ${rest}`))
+      if (tail && !someone && !asking) return { hit: 'echo', text }
       // One strange word is usually our own voice misheard, unless somebody was heard or it answers us.
       if (found || theirs > 1 || (rest && someone) || (theirs && asking && painAnswer(rest))) return { hit: found, text: rest }
       return { hit: 'echo', text }

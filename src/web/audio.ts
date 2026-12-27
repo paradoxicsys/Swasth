@@ -3,6 +3,10 @@ import type { Lang, SttMessage } from '../shared/types.ts'
 
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='
 
+// Measured with real speech, 27 Dec 2026: our echo is reported as a prompt ends, a quick "shuru" no sooner than 780 ms after.
+const ECHO_MS = 500
+const BEFORE_MS = 2500
+
 /** Plays one prompt at a time through a single element, which iOS unlocks on the first tap. */
 export class Speaker {
   private el = new Audio()
@@ -12,8 +16,19 @@ export class Speaker {
   private id = 0
   private sounding = false
   private slow = false
-  /** The words being spoken right now, used to recognise our own echo. */
-  text: string | null = null
+  private words: string | null = null
+  private last: { words: string; at: number } | null = null
+  /** The words being spoken right now. */
+  get text(): string | null { return this.words }
+  private set text(words: string | null) {
+    if (words === null && this.words !== null) this.last = { words: this.words, at: performance.now() }
+    this.words = words
+  }
+  private lately(ms: number) { return this.last && performance.now() - this.last.at < ms ? this.last.words : null }
+  /** What our own echo could be saying. The end of a prompt can reach us just after it has finished. */
+  get echo(): string | null { return this.words ?? this.lately(ECHO_MS) }
+  /** The prompt before this one, if it has only just finished. */
+  get before(): string | null { return this.words && this.lately(BEFORE_MS) }
   onFallback: (() => void) | null = null
 
   constructor(private lang: Lang, private useSarvam: boolean) {}
