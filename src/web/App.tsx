@@ -12,6 +12,7 @@ import { Amounts, pickedPlan } from './Amounts.tsx'
 import { Confirm } from './Confirm.tsx'
 import { Figure } from './Figure.tsx'
 import { loadHistory } from './history.ts'
+import { Add } from './Add.tsx'
 import { AccountPage } from './Account.tsx'
 import { claimTab, finishLeaving, hasAccount, sync, tabIsStale, type Synced } from './account.ts'
 import { MineCard } from './Mine.tsx'
@@ -20,7 +21,7 @@ import { Recent } from './Recent.tsx'
 import { Icon } from './Icon.tsx'
 import { ended, keepNow, keepPicks, loadNow, loadPicks, underWay, usePages, type At, type Now } from './pages.ts'
 import { Resume } from './Resume.tsx'
-import { Library, LIBRARY } from './Library.tsx'
+import { Library, LIBRARY, Peek } from './Library.tsx'
 import type { Who } from './person.ts'
 import { LANGS, Ready } from './Ready.tsx'
 import { SessionScreen } from './SessionScreen.tsx'
@@ -252,7 +253,7 @@ export function App() {
           </select>
         )}
         {accounts && page.at === 'setup' && <button className="me" onClick={() => go('account')}><Icon name="person" /><span>{name ? name.split(' ')[0] : w('Log in')}</span></button>}
-        {!['setup', 'session', 'account'].includes(page.at) && <button className="link" onClick={reset}>{leave}</button>}
+        {!['setup', 'session', 'account', 'add', 'pick'].includes(page.at) && <button className="link" onClick={reset}>{leave}</button>}
         {STEPS[page.at] && <span className="steps" role="img" aria-label={w('Step {n} of 3', { n: STEPS[page.at]! })}>{[1, 2, 3].map((n) => <i key={n} className={n <= STEPS[page.at]! ? 'done' : ''} />)}</span>}
       </header>
 
@@ -273,29 +274,16 @@ export function App() {
           <h1>{w('Your physio’s sheet, shown and spoken.')}</h1>
           <p className="lead">{w('Prop up your phone and follow along. It counts with you and stops when you say so.')}</p>
           </>}
-          {error && <p className="notice bad" role="alert">{w(error)} {w('Try again with a clear, well-lit photo, or type the exercises in.')}</p>}
+          {error && <p className="notice bad" role="alert">{w(error)}</p>}
 
           <div className="stack">
-            {mine && <p className="small">{w('A new sheet or typed plan replaces your exercises when you start it.')}</p>}
-            <button className={mine ? '' : 'primary'} disabled={!checked} onClick={tryNow}>{w('Try the demo')}</button>
-            <label className={`button ${sarvam ? '' : 'off'}`}>
-              <Icon name="camera" />{w('Photo of my sheet')}
-              <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={!sarvam}
-                onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f) }} />
-            </label>
-            {checked && !sarvam && <p className="small">{w('Photo reading is not connected on this server yet.')}</p>}
-            <div className="two">
-              <button onClick={() => document.getElementById('library')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{w('Pick my exercises')}</button>
-              {'mediaDevices' in navigator && <button disabled={!checked} onClick={tryCamera}>{w('Squats, counted by camera')}</button>}
-            </div>
-          </div>
-          <div className="row">
-            <button className="link" onClick={() => { showImage(null); open('confirm', { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] }) }}>{w('Type it in')}</button>
-            <button className="link" onClick={() => { if (sarvam) return void readSample(); showImage(SAMPLE_IMAGE); open('confirm', samplePlan()) }}>{w('See it read a sample sheet')}</button>
+            {mine ? <button onClick={() => go('add')}><Icon name="plus" />{w('Add exercises')}</button> : <button className="primary" disabled={!checked} onClick={tryNow}>{w('Try the demo')}</button>}
+            {mine ? <button disabled={!checked} onClick={tryNow}>{w('Try the demo')}</button> : <button onClick={() => go('add')}><Icon name="plus" />{w('Add my exercises')}</button>}
+            {'mediaDevices' in navigator && <button disabled={!checked} onClick={tryCamera}><Icon name="camera" />{w('Squats, counted by camera')}</button>}
           </div>
           <p className="small">{w('The demo and the squats are made-up samples, not a treatment plan.')} {sarvam && w('Your phone may ask for the microphone. If you say no, use the buttons.')} {w('Camera counting downloads about 10 MB the first time, and it can be wrong.')}</p>
 
-          <Library who={who} setWho={setWho} w={w} adding={!!mine} picked={picked} setPicked={setPicked} onUse={pick} />
+          <Peek who={who} w={w} onOpen={() => go('pick')} />
 
           <Recent key={`${synced}${name}`} lang={lang} onDelete={saveUp} />
 
@@ -307,6 +295,11 @@ export function App() {
           </section>
         </main>
       )}
+
+      {page.at === 'add' && <Add lang={lang} sarvam={sarvam} checked={checked} replaces={!!mine} error={error} onPhoto={(f) => void read(f)} onPick={() => go('pick')}
+        onType={() => { showImage(null); open('confirm', { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] }) }}
+        onSample={() => { if (sarvam) return void readSample(); showImage(SAMPLE_IMAGE); open('confirm', samplePlan()) }} />}
+      {page.at === 'pick' && <main className="picking"><Library who={who} setWho={setWho} w={w} adding={!!mine} picked={picked} setPicked={setPicked} onUse={pick} /></main>}
 
       {page.at === 'reading' && (
         <main className="reading" aria-live="polite">

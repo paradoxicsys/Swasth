@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CLOSE_UP, moveFor, type Move, type MoveId } from '../shared/moves.ts'
 import type { Exercise, Lang } from '../shared/types.ts'
 import { Figure } from './Figure.tsx'
@@ -87,27 +87,42 @@ function Card({ m, who, label, onOpen }: { m: (typeof LIBRARY)[number]; who: Who
   )
 }
 
+const partOf = (m: (typeof LIBRARY)[number]): Part => m.part ?? 'Knee and leg'
+const PEEK: MoveId[] = ['squat', 'bridge', 'arm_raise', 'hip_abduction', 'heel_slide', 'neck_turn']
+/** A few on the first page, to show what the app does. */
+export function Peek({ who, w, onOpen }: { who: Who; w: Words; onOpen: () => void }) {
+  return (
+    <section className="library" aria-labelledby="peek">
+      <h2 id="peek">{w('See the exercises')}</h2>
+      <p className="small">{matchMedia('(hover: hover)').matches ? w('Point at a picture to see it move.') : w('Hold a picture to see it move.')}</p>
+      <ul>{PEEK.map((id) => LIBRARY.find((m) => m.id === id)!).map((m) => <li key={m.id}><Card m={m} who={who} label={w(m.name)} onOpen={onOpen} /></li>)}</ul>
+      <button className="every" onClick={onOpen}>{w('See all {n} exercises', { n: LIBRARY.length })}</button>
+    </section>
+  )
+}
+
 /** For looking, and for picking the ones already on the user's sheet. It never suggests an exercise. */
 export function Library({ who, setWho, w, adding, picked, setPicked, onUse }: { who: Who; setWho: (who: Who) => void; w: Words; adding: boolean; picked: string[]; setPicked: (p: string[]) => void; onUse: (names: string[]) => void }) {
   const [open, setOpen] = useState<(typeof LIBRARY)[number] | null>(null)
+  const [part, setPart] = useState<Part | 'All'>('All')
   const box = useRef<HTMLDialogElement>(null)
   const show = (m: (typeof LIBRARY)[number]) => { setOpen(m); box.current?.showModal() }
   const toggle = (name: string) => setPicked(picked.includes(name) ? picked.filter((x) => x !== name) : [...picked, name])
   return (
-    <section className="library" aria-labelledby="library">
-      <h2 id="library">{w('See the exercises')}</h2>
-      <p className="small">{matchMedia('(hover: hover)').matches ? w('Point at a picture to see it move. Press + for the ones your physio gave you.') : w('Hold a picture to see it move. Tap + for the ones your physio gave you.')}</p>
-      {PARTS.map((part) => <Fragment key={part}>
-      <h3>{w(part)}</h3>
+    <section className="library all" aria-labelledby="library">
+      <h1 id="library">{w('Pick from pictures')}</h1>
+      <p className="lead">{matchMedia('(hover: hover)').matches ? w('Point at a picture to see it move. Press + for the ones your physio gave you.') : w('Hold a picture to see it move. Tap + for the ones your physio gave you.')}</p>
+      <div className="parts" role="group" aria-label={w('Body part')}>
+        {(['All', ...PARTS] as const).map((x) => <button key={x} aria-pressed={part === x} onClick={() => setPart(x)}>{w(x)}</button>)}
+      </div>
       <ul>
-        {LIBRARY.filter((m) => (m.part ?? 'Knee and leg') === part).map((m) => (
+        {LIBRARY.filter((m) => part === 'All' || partOf(m) === part).map((m) => (
           <li key={m.id} className={picked.includes(m.name) ? 'picked' : ''}>
             <Card m={m} who={who} label={w(m.name)} onOpen={() => show(m)} />
             <button className="plus" aria-pressed={picked.includes(m.name)} aria-label={`${w('It is on my sheet')}: ${w(m.name)}`} onClick={() => toggle(m.name)}><Icon name={picked.includes(m.name) ? 'check' : 'plus'} /></button>
           </li>
         ))}
       </ul>
-      </Fragment>)}
       {picked.length > 0 && <button className="primary use" onClick={() => onUse(LIBRARY.filter((m) => picked.includes(m.name)).map((m) => m.name))}>{w(adding ? 'Add {n} to my exercises' : 'Continue with {n}', { n: picked.length })}</button>}
 
       <dialog ref={box} className="show" aria-label={open ? w(open.name) : undefined} onClose={() => setOpen(null)} onClick={(e) => { if (e.target === box.current) box.current?.close() }}>

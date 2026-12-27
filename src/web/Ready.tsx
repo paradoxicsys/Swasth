@@ -102,11 +102,11 @@ export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLa
   return (
     <main className="ready">
       <h1>{w('Your plan for today')}</h1>
-      <div className="langs" role="group" aria-label={w('Voice language')}>
-        {LANGS.map((l) => (
-          <button key={l.id} aria-pressed={lang === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{w(l.note)}</small>}</button>
-        ))}
-      </div>
+      <label className="voice"><b>{w('Voice language')}</b>
+        <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+          {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
+        </select>
+      </label>
       {sarvam && <p className="small">{w(isTrial(lang) ? 'This language is new here and has not been checked by a native speaker. The screen stays in English.' : 'Speak Hindi, English or Kannada. It answers in the language you use.')}</p>}
 
       <section>

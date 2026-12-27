@@ -848,3 +848,30 @@ h1:focus, .phase:focus { outline: none; }
 .bar .me { flex: 0 1 auto; min-width: 0; } .bar .me span { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 27rem) { .bar:has(.me) { gap: .4rem; } .bar:has(.me) select { width: auto; max-width: 7rem; padding-inline: .8rem 1.4rem; } .bar .me { max-width: 7rem; padding-inline: .7rem; } }
 @media (max-width: 20rem) { .bar:has(+ .setup) { position: relative; } }
+
+/* Everything that can be tapped looks like a button. The exercise screen keeps its own. */
+main:not(.stage) .link, .bar .link:not(.back) { background: var(--paper); text-decoration: none; font-weight: 600; font-size: 1rem; padding: .4rem 1.1rem; border-radius: 2rem; box-shadow: inset 0 0 0 1.5px var(--line); }
+.bar .link:not(.back) { font-size: .95rem; padding: .3rem .95rem; box-shadow: none; }
+main:not(.stage) .row { gap: .6rem; }
+.adding, .picking { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; } .adding > *, .picking > * { margin: 0; }
+.ways { display: grid; gap: .8rem; }
+.ways > .button, .ways > button { justify-content: flex-start; gap: 1.1rem; min-height: 6.6rem; padding: .9rem 1.2rem; border-radius: 1.8rem; text-align: left; box-shadow: 0 18px 40px -32px #18271f80; }
+.ways .icon { width: 3.6rem; height: 3.6rem; margin: 0; padding: .95rem; border-radius: 1.2rem; background: #e6f0e6; color: var(--brand); }
+.ways img { width: 3.6rem; height: 3.6rem; object-fit: cover; border-radius: 1.2rem; background: #e6f0e6; flex: none; }
+.ways b { display: block; font-size: 1.2rem; } .ways small { display: block; margin-top: .15rem; font-size: .95rem; font-weight: 500; color: var(--quiet); }
+.library .every { width: 100%; margin-top: .4rem; background: var(--ground); }
+.library.all { margin: 0; min-width: 0; } .library.all ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.4rem), 1fr)); margin: 1rem 0 0; padding: 0; overflow: visible; }
+.parts { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1.125rem; padding: .3rem 1.125rem; } .parts button { flex: none; min-height: 2.75rem; padding: .3rem 1.1rem; border-radius: 2rem; }
+.parts [aria-pressed='true'] { background: var(--brand); color: #fff; }
+.voice { display: grid; gap: .35rem; margin: 1rem 0; } .voice select { min-height: 3.5rem; font-size: 1.15rem; font-weight: 600; border-radius: 1.2rem; padding-inline: 1rem; }
+.add .icon { margin-right: .45em; }
+@media (min-width: 60rem) { .picking { max-width: 72rem; } .setup .library .every { width: auto; background: var(--paper); } }
+.setup .stack .icon { margin-right: .5em; } .setup .stack + .small { margin-top: 1rem; }
+.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 18em) { .three, .amounts .pick { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; } .amounts .link { white-space: normal; } .amounts h2, .amounts button { overflow-wrap: anywhere; min-width: 0; } }
+.bar .link { white-space: nowrap; flex: none; }
+@media (max-width: 27rem) { .bar .tongue { min-width: 0; flex-shrink: 1; } }
+@media (max-width: 18em) {
+  .ways > .button, .ways > button { flex-direction: column; align-items: flex-start; gap: .6rem; } .ways span { min-width: 0; overflow-wrap: anywhere; }
+  .amounts .title { flex-direction: column; align-items: flex-start; } .amounts .title .movepic { max-width: 100%; }
+}
