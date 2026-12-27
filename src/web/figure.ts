@@ -42,10 +42,6 @@ export function build(model: Group, { id, side }: Move) {
     if (lying) {
       aim(`upperarm01.${s}`, `lowerarm01.${s}`, -0.1, -1, z * 0.32)
       aim(`lowerarm01.${s}`, `wrist.${s}`, 0.02, -1, z * 0.14, z * -1.2)
-    } else if (!standing && !kneeling) {
-      // Hands rest on the thighs.
-      aim(`upperarm01.${s}`, `lowerarm01.${s}`, 0.12, -1, z * 0.2)
-      aim(`lowerarm01.${s}`, `wrist.${s}`, 0.86, -0.44, z * -0.3, z * -1.2)
     }
   }
 
@@ -119,38 +115,13 @@ export function build(model: Group, { id, side }: Move) {
     for (const leg of legs) leg.set(-Math.PI / 2 + thigh, -Math.PI / 2 - shin, 0, APART)
     const arm = -Math.PI / 2 + 0.08 + 1.4 * late + lean, fore = arm + 0.14 + 0.35 * (k - late)
     for (const [s, z] of [['L', -1], ['R', 1]] as const) {
-      aim(`upperarm01.${s}`, `lowerarm01.${s}`, Math.cos(arm), Math.sin(arm), z * 0.14)
-      aim(`lowerarm01.${s}`, `wrist.${s}`, Math.cos(fore), Math.sin(fore), z * 0.02, z * -1.2)
+      aim(`upperarm01.${s}`, `lowerarm01.${s}`, Math.cos(arm), Math.sin(arm), z * (0.22 - 0.08 * k))
+      aim(`lowerarm01.${s}`, `wrist.${s}`, Math.cos(fore), Math.sin(fore), z * (0.14 - 0.12 * k), z * -1.2)
     }
     bend('neck01', lean * 0.7)
   }
 
-  // Hands start beside the hips and end on the front of the shin, one each side.
   const UPPER = flat('upperarm01.R', 'lowerarm01.R'), FORE = flat('lowerarm01.R', 'wrist.R')
-  const arms = (['L', 'R'] as const).map((s) => {
-    const z = s === 'L' ? -1 : 1
-    const shoulder = person.at(`upperarm01.${s}`).clone().sub(person.root.position.clone().negate())
-    const rest = shoulder.clone()
-      .addScaledVector(new Vector3(-0.1, -1, z * 0.32).normalize(), UPPER)
-      .addScaledVector(new Vector3(0.02, -1, z * 0.14).normalize(), FORE)
-    return { s, z, shoulder, rest }
-  })
-  /** Bends the elbow so that the wrist gets to `to`, in the body's own directions. */
-  const hand = ({ s, z, shoulder }: (typeof arms)[number], to: Vector3, grip: number) => {
-    const line = to.clone().sub(shoulder)
-    const d = Math.min(line.length(), UPPER + FORE - 0.002)
-    line.normalize()
-    const along = (UPPER ** 2 + d ** 2 - FORE ** 2) / (2 * d)
-    const out = new Vector3(-0.5, -0.3, z * 0.8)
-    out.addScaledVector(line, -out.dot(line)).normalize()
-    const elbow = line.clone().multiplyScalar(along).addScaledVector(out, Math.sqrt(Math.max(0, UPPER ** 2 - along ** 2)))
-    const fore = line.clone().multiplyScalar(d).sub(elbow)
-    aim(`upperarm01.${s}`, `lowerarm01.${s}`, elbow.x, elbow.y, elbow.z)
-    aim(`lowerarm01.${s}`, `wrist.${s}`, fore.x, fore.y, fore.z, z * -1.2)
-    // The fingers turn from the arm's own line to lie across the shin.
-    fore.normalize().lerp(new Vector3(0.4, -0.4, -z), grip)
-    aim(`wrist.${s}`, `wrist.${s}`, fore.x, fore.y, fore.z, z * -1.2 * (1 - grip), `lowerarm01.${s}`)
-  }
 
   // From here on, directions and places are the room's own, whatever way the body is turned.
   const up = (v: Vector3) => v.clone().applyAxisAngle(new Vector3(0, 0, 1), -body.rotation.z)
@@ -170,8 +141,16 @@ export function build(model: Group, { id, side }: Move) {
   }
   const hang = (s: 'L' | 'R') => {
     const z = s === 'L' ? -1 : 1
-    point(`upperarm01.${s}`, `lowerarm01.${s}`, V(-0.02, -1, z * 0.16))
-    point(`lowerarm01.${s}`, `wrist.${s}`, V(0.14, -1, z * 0.04), z * -1.2)
+    point(`upperarm01.${s}`, `lowerarm01.${s}`, V(-0.02, -1, z * 0.2))
+    point(`lowerarm01.${s}`, `wrist.${s}`, V(0.14, -1, z * 0.13), z * -1.2)
+  }
+  /** Both arms lie on the floor beside the body, palms down. */
+  const sides = () => {
+    for (const [s, z] of [['L', -1], ['R', 1]] as const) {
+      point(`upperarm01.${s}`, `lowerarm01.${s}`, V(1, -0.1, z * 0.32))
+      point(`lowerarm01.${s}`, `wrist.${s}`, V(1, 0.02, z * 0.14))
+      palm(s, V(1, -0.05, 0), V(0, -1, 0))
+    }
   }
   const other = S === 'L' ? 'R' : 'L'
   const fromHip = (bone: string) => person.at(bone).clone().sub(hipAt).setZ(0)
@@ -181,6 +160,31 @@ export function build(model: Group, { id, side }: Move) {
     const v = fromHip(bone)
     body.rotation.z = Math.PI / 2 + more
     body.position.copy(V(0, LIE)).add(turnZ(v, Math.PI / 2)).sub(turnZ(v, body.rotation.z))
+  }
+  const FRONT = new Vector3(1, 0, 0)
+  const LAP = 0.52, lap = person.girth('upperleg01.R', 'lowerleg01.R', LAP, FRONT)
+  /** The hands lie on top of the thighs, and go up and down with them. */
+  const onLap = (s: 'L' | 'R', thigh: number) => {
+    const z = s === 'L' ? -1 : 1, along = V(Math.cos(thigh), Math.sin(thigh)), top = V(-along.y, along.x)
+    grip(s, V(0, SIT, z * (Math.abs(hipAt.z) + 0.03)).addScaledVector(along, LAP * THIGH).addScaledVector(top, lap + 0.03), V(-1, 0, z * 0.9))
+    palm(s, along.clone().addScaledVector(top, -0.12), top.negate())
+  }
+  const shinTop = person.girth('lowerleg01.R', 'foot.R', 0.25, FRONT), shinSide = person.girth('lowerleg01.R', 'foot.R', 0.1, new Vector3(0, 0, 1))
+  /** The hands leave the floor, go round the knee on both sides and close over the front of the shin, one below the other. */
+  const clasp = (thigh: number, shank: number, t: number) => {
+    const there = ease(Math.max(0, (t - 0.3) / 0.7)), shut = ease(Math.max(0, (t - 0.75) / 0.25)), open = 1 - shut
+    const down = V(Math.cos(shank), Math.sin(shank)), front = V(-down.y, down.x)
+    const knee = body.position.clone().add(V(THIGH * Math.cos(thigh), THIGH * Math.sin(thigh), near * Math.abs(hipAt.z)))
+    sides()
+    for (const [s, z] of [['L', -1], ['R', 1]] as const) {
+      const from = where(`wrist.${s}`), low = s === S ? 0.15 : 0.06
+      const to = knee.clone().addScaledVector(down, low).addScaledVector(front, shinTop + 0.03 + 0.03 * open).add(V(0, 0, z * (shinSide + 0.02 + 0.1 * open)))
+      const way = Math.sin(Math.PI * there)
+      grip(s, from.lerp(to, there).add(V(-0.05 * way, 0.05 * way, z * 0.1 * way)), V(-0.4, -0.6, z))
+      // The fingers point along the shin while the hands come, and turn across it at the end.
+      palm(s, V(1 - there, 0, 0).addScaledVector(down, there * open).addScaledVector(front, there * (0.12 + 0.4 * open)).add(V(0, 0, -z * shut)), V(0, there - 1, 0).addScaledVector(front, -there).add(V(0, 0, -z * there * (0.2 + 0.8 * open))))
+      person.curl(s, 0.3 * shut)
+    }
   }
   const FEET = 0.43 // how far the planted feet are from the hips
   const plant = () => legs.map((leg) => leg.reach(FEET - body.position.x, ANKLE - body.position.y, 0).thigh)[0]!
@@ -221,21 +225,14 @@ export function build(model: Group, { id, side }: Move) {
       anchored('spine01', t)
       bend('spine01', -t)
       plant()
-      for (const [s, z] of [['L', -1], ['R', 1]] as const) {
-        grip(s, where(`upperarm01.${s}`).add(V(0.3, 0.17, z * -0.12)), V(0.2, -0.5, z))
-        palm(s, V(0.5, 0, -z), V(0, -1, 0))
-      }
+      sides()
     },
     /** The shoulders, arms and feet stay on the floor. */
     bridge(k) {
       anchored('upperarm01.R', TOP * k)
       plant()
       bend('neck01', -TOP * k)
-      for (const [s, z] of [['L', -1], ['R', 1]] as const) {
-        point(`upperarm01.${s}`, `lowerarm01.${s}`, V(1, -0.1, z * 0.32))
-        point(`lowerarm01.${s}`, `wrist.${s}`, V(1, 0.02, z * 0.14))
-        palm(s, V(1, -0.05, 0), V(0, -1, 0))
-      }
+      sides()
     },
     cat_camel(k, late) {
       const a = 0.06 - 0.7 * k, b = 0.06 - 0.6 * k
@@ -258,8 +255,8 @@ export function build(model: Group, { id, side }: Move) {
       grip(other, V(0.54, TABLE + 0.05, -near * (SHOULDER + 0.06)), V(-0.4, 0.1, -near))
       palm(other, V(1, 0, 0), V(0, -1, 0))
       const swing = (x: number) => -0.32 + 0.64 * x
-      point(`upperarm01.${S}`, `lowerarm01.${S}`, V(Math.sin(swing(k)), -Math.cos(swing(k)), near * 0.03))
-      point(`lowerarm01.${S}`, `wrist.${S}`, V(Math.sin(swing(late) + 0.05), -Math.cos(swing(late) + 0.05)), near * -1.2)
+      point(`upperarm01.${S}`, `lowerarm01.${S}`, V(Math.sin(swing(k)), -Math.cos(swing(k)), near * 0.1))
+      point(`lowerarm01.${S}`, `wrist.${S}`, V(Math.sin(swing(late) + 0.05), -Math.cos(swing(late) + 0.05), near * 0.1), near * -1.2)
     },
     /** Faces the wall. The fingers climb and the shoulder stays down. */
     wall_walk(k, late) {
@@ -312,6 +309,11 @@ export function build(model: Group, { id, side }: Move) {
       bend('neck01', -0.05 - 0.13 * late - 0.008 * breath)
       body.rotation.z = id === 'knee_extension' ? 0.025 * late : 0
     } else bend('neck01', (id === 'knee_to_chest' ? -0.16 : -0.05) * late)
+    if (id === 'knee_to_chest') {
+      // The hips roll back a little as the knee comes in, and the chest stays down.
+      anchored('spine01', 0.4 * k)
+      bend('spine01', -0.4 * k + 0.014 * breath)
+    }
     for (const leg of legs) {
       const t = leg.works ? k : 0
       if (id === 'ankle_pump') {
@@ -326,20 +328,16 @@ export function build(model: Group, { id, side }: Move) {
         continue
       }
       if (id === 'knee_to_chest') {
-        const { thigh, shank } = leg.reach(0.46, ANKLE - LIE, 0)
+        const { thigh, shank } = leg.reach(0.46 - body.position.x, ANKLE - body.position.y, 0)
         if (!leg.works) continue
-        const up = thigh + (2.15 - thigh) * t, down = shank + (0.05 - shank) * t
-        leg.set(up, down, 1.45 * t)
-        const x = THIGH * Math.cos(up) + 0.13 * Math.cos(down), y = THIGH * Math.sin(up) + 0.13 * Math.sin(down) + 0.08
-        for (const arm of arms) {
-          const shin = new Vector3(y, -x, (leg.s === 'L' ? -1 : 1) * Math.abs(hipAt.z) + arm.z * 0.085)
-          const there = ease(Math.min(1, t * 1.15))
-          hand(arm, arm.rest.clone().lerp(shin, there), there)
-        }
+        const up = thigh + (2.6 - thigh) * t, down = shank + (-0.5 - shank) * t
+        leg.set(up, down, 0.95 * t)
+        clasp(up, down, t)
         continue
       }
       if (id === 'knee_extension') {
         leg.set(0, -Math.PI / 2 + 1.54 * t, 1.5 * t - 0.25 * (t - (leg.works ? late : 0)))
+        onLap(leg.s, 0)
       } else if (id === 'heel_slide') {
         // The heel stays on the floor all the way.
         const far = THIGH + SHANK - 0.004
@@ -347,7 +345,7 @@ export function build(model: Group, { id, side }: Move) {
       } else {
         // The ball of the foot stays where it is and the heel turns up around it.
         const a = -0.6 * t, c = Math.cos(a), n = Math.sin(a)
-        leg.reach(THIGH + ball.x - (ball.x * c - ball.y * n), -SIT + ANKLE + ball.y - (ball.x * n + ball.y * c), a)
+        onLap(leg.s, leg.reach(THIGH + ball.x - (ball.x * c - ball.y * n), -SIT + ANKLE + ball.y - (ball.x * n + ball.y * c), a).thigh)
       }
     }
   }

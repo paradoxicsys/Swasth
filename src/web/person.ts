@@ -60,6 +60,8 @@ export function makePerson(model: Group, working: string[]) {
   const find = (name: string) => index.get(NAMES[name] ?? name) ?? -1
   const rest = bones.map((b) => b.getWorldPosition(new Vector3())), restTurn = bones.map((b) => b.getWorldQuaternion(new Quaternion()))
 
+  // Where the skin is before anything moves. Skin follows its bones, so the mesh's own place does not say it.
+  const atRest = new Map(meshes.map((m) => [m, m.skeleton.bones[0]!.matrixWorld.clone().multiply(m.skeleton.boneInverses[0]!).multiply(m.bindMatrix)]))
   for (const mesh of meshes) {
     const boneSet = (names: string[]) => new Set(names.map((n) => mesh.skeleton.bones.indexOf(bones[index.get(n)!]!)))
     const legs = [boneSet(working), boneSet(['L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'Pelvis', 'Spine'])]
@@ -109,6 +111,33 @@ export function makePerson(model: Group, working: string[]) {
       const f0 = between(`${s}_Hand`, `${s}_Finger2`), across = between(`${s}_Finger1`, `${s}_Finger4`)
       const p0 = s === 'R' ? f0.clone().cross(across) : across.clone().cross(f0)
       put(find(`wrist.${s}`), basis(fingers, facing).multiply(basis(f0, p0).invert()))
+    },
+    /** Closes the fingers around something. */
+    curl(s: 'L' | 'R', angle: number) {
+      const f0 = between(`${s}_Hand`, `${s}_Finger2`), across = between(`${s}_Finger1`, `${s}_Finger4`)
+      const p0 = s === 'R' ? f0.clone().cross(across) : across.clone().cross(f0), axis = f0.clone().cross(p0).normalize()
+      for (const f of [1, 2, 3, 4]) for (const joint of ['', '1', '2']) {
+        const i = find(`${s}_Finger${f}${joint}`)
+        if (i < 0) continue
+        moved(i, now)
+        put(i, now.multiply(turn.setFromAxisAngle(axis, angle)))
+      }
+    },
+    /** How far the skin or cloth is from the middle of the limb, part way (`t`) from one joint to the next, towards `way` at rest. */
+    girth(name: string, next: string, t: number, way: Vector3) {
+      const a = rest[find(name)]!, line = between(name, next), bone = bones[find(name)]!, p = new Vector3()
+      let most = 0
+      for (const mesh of meshes) {
+        const { position, skinIndex, skinWeight } = mesh.geometry.attributes, own = mesh.skeleton.bones.indexOf(bone)
+        for (let v = 0; v < position!.count; v++) {
+          let w = 0
+          for (let j = 0; j < 4; j++) if (skinIndex!.getComponent(v, j) === own) w += skinWeight!.getComponent(v, j)
+          if (w < 0.4) continue
+          p.fromBufferAttribute(position as BufferAttribute, v).applyMatrix4(atRest.get(mesh)!).sub(a)
+          if (Math.abs(p.dot(line) / line.lengthSq() - t) < 0.12) most = Math.max(most, p.addScaledVector(line, -p.dot(line) / line.lengthSq()).dot(way))
+        }
+      }
+      return most
     },
     /** Turns the bone to a fixed angle in the side view, whatever its parents do. */
     level(name: string, angle: number) { put(find(name), turn.setFromAxisAngle(side, angle)) },
