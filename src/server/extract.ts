@@ -86,6 +86,9 @@ const LANGUAGE: Record<Lang, string> = {
   'hi-IN': 'simple everyday Hindi in Devanagari, using the polite aap form',
   'en-IN': 'simple everyday Indian English',
   'kn-IN': 'simple everyday Kannada in Kannada script',
+  'ta-IN': 'simple everyday Tamil in Tamil script', 'te-IN': 'simple everyday Telugu in Telugu script', 'bn-IN': 'simple everyday Bengali in Bengali script',
+  'mr-IN': 'simple everyday Marathi in Devanagari', 'gu-IN': 'simple everyday Gujarati in Gujarati script', 'ml-IN': 'simple everyday Malayalam in Malayalam script',
+  'pa-IN': 'simple everyday Punjabi in Gurmukhi', 'od-IN': 'simple everyday Odia in Odia script',
 }
 
 /** Draft wording for the user to review. Null wherever the model changed a number. */

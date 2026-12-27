@@ -1,6 +1,8 @@
+import type { Trial } from './trial.ts'
+
 // The contract between all three lanes. Change it only with everyone's agreement.
 
-export type Lang = 'hi-IN' | 'en-IN' | 'kn-IN'
+export type Lang = 'hi-IN' | 'en-IN' | 'kn-IN' | Trial
 export type Side = 'left' | 'right' | 'both'
 
 export const NUMBER_FIELDS = ['repetitions', 'duration_seconds', 'hold_seconds', 'sets', 'rest_seconds'] as const

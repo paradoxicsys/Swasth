@@ -11,10 +11,11 @@ import { decide, THRESHOLDS } from '../shared/safety.ts'
 import type { Classification, ExtractStatus, Lang } from '../shared/types.ts'
 import { plainWording, viaExtract, viaParse } from './extract.ts'
 import { LimitError, spend, usage } from './guard.ts'
+import { TRIAL } from '../shared/trial.ts'
 import { apiKey, classify, SarvamError, speak } from './sarvam.ts'
 import { relay } from './stt.ts'
 
-const langSchema = z.enum(['hi-IN', 'en-IN', 'kn-IN'])
+const langSchema = z.enum(['hi-IN', 'en-IN', 'kn-IN', ...TRIAL])
 const LANGS: Lang[] = [...langSchema.options]
 const JOB_TTL_MS = 15 * 60_000
 

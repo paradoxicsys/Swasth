@@ -1,4 +1,5 @@
 import { normalise } from './plan.ts'
+import { trialPhrases, trialWords } from './trial.ts'
 import type { Intent } from './types.ts'
 
 // The deterministic fast path. It runs on every partial transcript, before any model.
@@ -99,7 +100,7 @@ const P: [Intent, string[]][] = [
     'mugitu', 'done', 'finished', 'completed', 'i did it', 'ho gaya', 'hogaya', 'ho gya', 'kar liya', 'kar li', 'हो गया', 'कर लिया', 'डन', 'ಆಯ್ತು', 'ಆಯಿತು', 'ಮುಗಿಯಿತು', 'aytu', 'aayitu',
   ]],
   // "aage" alone means next, but "aage badho" means carry on.
-  ['resume', ['aage badho', 'आगे बढ़ो', 'mundhuvarisi']],
+  ['resume', ['aage badho', 'आगे बढ़ो', 'mundhuvarisi', 'पुढे चालू', 'આગળ વધો', 'આગળ ચાલો', 'ਅੱਗੇ ਵਧੋ', 'ଆଗକୁ ବଢ଼']],
   ['next', ['next', 'agla', 'agli', 'aage', 'agey', 'अगला', 'अगली', 'आगे', 'नेक्स्ट', 'ಮುಂದೆ', 'ಮುಂದಿನ', 'ನೆಕ್ಸ್ಟ್', 'munde', 'mundina']],
   ['resume', [
     'resume', 'continue', 'start', 'start again', 'carry on', 'go on', 'sharu', 'shiru', 'शरू', 'shuru', 'shuru karo', 'chalu', 'chalu karo', 'chalo', 'शुरू', 'शुरु', 'चालू', 'चलो', 'रिज्यूम', 'कंटिन्यू', 'स्टार्ट',
@@ -115,11 +116,18 @@ export const isSafetyIntent = (i: Intent) => HARD.has(i) || i === 'possible_pain
 
 // "No pain" must not end the session, yet "I can't bear the pain" also has a negation.
 // Neither is ignored: both pause and ask.
-const NEGATION = /(^| )(no|not|dont|don t|isnt|isn t|without|nahi|nahin|nhi|नहीं|नही|ಇಲ್ಲ|illa)( |$)/u
-const UNBEARABLE = /(bear|tolerate|stand|sah|bardasht|सह|बर्दाश्त|ತಡೆ)/u
+const NEGATED = /(^| )(no|not|dont|don t|isnt|isn t|without|nahi|nahin|nhi|नहीं|नही|ಇಲ್ಲ|illa)( |$)/u
+const CANNOT_BEAR = /(bear|tolerate|stand|sah|bardasht|सह|बर्दाश्त|ತಡೆ)/u
+
+const NO = new Set(trialWords('no').map(normalise)), NO_PAIN_TRIAL = trialWords('noPain').map(normalise), BEAR = trialWords('bear').map(normalise)
+const negated = (t: string) => NEGATED.test(t) || t.split(' ').some((w) => NO.has(w)) || NO_PAIN_TRIAL.some((p) => has(t, p))
+const unbearable = (t: string) => CANNOT_BEAR.test(t) || BEAR.some((p) => t.includes(p))
+/** "There is no pain", with nothing after it that could turn it round. */
+const saysNoPain = (t: string) => NO_PAIN.test(t) || NO_PAIN_TRIAL.some((p) => ` ${t}`.endsWith(` ${p}`))
 
 const WHY = QUESTIONS.why.map(normalise)
-const COMPILED = P.map(([intent, phrases]) => [intent, phrases.map(normalise)] as const)
+// The languages on trial add their words to the last list of each kind.
+const COMPILED = P.map(([intent, phrases], i) => [intent, [...phrases, ...(P.some(([x], j) => j > i && x === intent) ? [] : trialPhrases(intent))].map(normalise)] as const)
 
 /** Indic words take suffixes, so those phrases also match as a word prefix. */
 function has(hay: string, phrase: string): boolean {
@@ -138,7 +146,7 @@ export function matchKeyword(transcript: string): { intent: Intent; phrase: stri
     const phrase = phrases.find((p) => has(t, p))
     if (!phrase) continue
     if (intent === 'question' && !phrases.some((p) => has(t, p) && isWholeQuestion(t, p))) return null
-    if (intent === 'pain_or_problem' && NEGATION.test(t) && !UNBEARABLE.test(t)) return { intent: 'possible_pain', phrase }
+    if (intent === 'pain_or_problem' && negated(t) && !unbearable(t)) return { intent: 'possible_pain', phrase }
     return { intent, phrase }
   }
   return null
@@ -148,7 +156,7 @@ export function matchKeyword(transcript: string): { intent: Intent; phrase: stri
 // "चलो अब ख़त्म करते हैं" is not "start", and "I am done for today" is not "this set is done".
 const ORDINARY = new Set<Intent>(['repeat', 'skip', 'previous', 'completed', 'next', 'resume'])
 const POLITE = new Set(('a one ones exercise again me my karo kare karein kijiye do dijiye de batao bataiye bolo boliye yeh ye ise isko wapas phir fir idu heli maadi '
-  + 'करो करें कीजिए दो दीजिए दे बताओ बताइए बोलो बोलिए यह ये इसे इसको वापस फिर व्यायाम एक्सरसाइज एक ಹೇಳಿ ಮಾಡಿ ಇದು ವ್ಯಾಯಾಮ').split(' ').map(normalise))
+  + 'करो करें कीजिए दो दीजिए दे बताओ बताइए बोलो बोलिए यह ये इसे इसको वापस फिर व्यायाम एक्सरसाइज एक ಹೇಳಿ ಮಾಡಿ ಇದು ವ್ಯಾಯಾಮ').split(' ').concat(trialWords('polite')).map(normalise))
 
 /** True when an ordinary command word sits in a sentence that says more, so the meaning has to be checked. */
 export function saysMore(transcript: string, intent: Intent): boolean {
@@ -245,7 +253,9 @@ export function decide(p: { pain: number; severe: number; unclear: number; inten
   return (top === 'stop' || top === 'pause') && p.intent >= THRESHOLDS.halt ? 'pause' : 'other'
 }
 
-const YES = ['yes', 'yeah', 'yep', 'haan', 'han', 'ha', 'haa', 'ji', 'हाँ', 'हां', 'हा', 'जी', 'ಹೌದು', 'haudu', 'houdu']
+const YES = [...trialWords('yes').map(normalise), 'yes', 'yeah', 'yep', 'haan', 'han', 'ha', 'haa', 'ji', 'हाँ', 'हां', 'हा', 'जी', 'ಹೌದು', 'haudu', 'houdu']
+/** Marathi for yes. In Hindi it is part of "ठीक हो गया", so it counts only on its own. */
+const MARATHI_YES = /^हो( हो)*$/u
 const NO_PAIN = /(no pain|not (in )?pain|not hurting|dard (nahi|nahin|nhi)|(nahi|nahin|nhi) dard|दर्द (नहीं|नही)|(नहीं|नही) दर्द|ನೋವು ಇಲ್ಲ|ನೋವಿಲ್ಲ|novu illa)/u
 
 /** Reads the reply to "Are you in pain?". Any remaining mention of pain counts as yes. */
@@ -253,8 +263,8 @@ export function painAnswer(transcript: string): 'yes' | 'no' | null {
   const t = normalise(transcript)
   const hit = matchKeyword(t)
   if (hit?.intent === 'severe_symptom') return 'yes'
-  if (NO_PAIN.test(t) && !UNBEARABLE.test(t)) return 'no'
+  if (saysNoPain(t) && !unbearable(t)) return 'no'
   if (hit?.intent === 'pain_or_problem' || (hit?.intent === 'possible_pain' && !MAYBE_HURT.some((p) => normalise(p) === hit.phrase))) return 'yes'
-  if (NEGATION.test(t)) return 'no'
-  return t.split(' ').some((w) => YES.includes(w)) ? 'yes' : null
+  if (negated(t)) return 'no'
+  return MARATHI_YES.test(t) || t.split(' ').some((w) => YES.includes(w)) ? 'yes' : null
 }

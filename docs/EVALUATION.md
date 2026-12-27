@@ -57,6 +57,27 @@ Differences from the original labels: "stop" alone pauses, so an accidental word
 
 **After the fix for #34 (27 Dec):** the nine stop and hurt phrases that kept the session going, and the two dizziness phrases, are now in `test/stop-phrases.test.ts` and pass as typed text, without the model. This is a regression test, not a new score. A new score needs new phrases and real speech.
 
+### Languages on trial, computer voice, 27 Dec
+
+Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. The phrases are in `samples/trial-commands.tsv`. **No native speaker has checked the wording or the phrases**, so this shows that the code works, not that people talk this way.
+
+A Bulbul voice, not the one the app uses, said each phrase to Saaras with light noise. The transcripts then went through the app's own code.
+
+| Test | Result |
+| --- | --- |
+| Stop, pain and severe phrases, after fixing what the first runs missed | 128 of 128 |
+| 48 more of these in another voice, before any fix for them | 43 of 48, without the model |
+| The same 48, after the fixes | 48 of 48, a regression test and not a score |
+| Ordinary talk that halted the app | 0 of 16 |
+| The app's own voice, heard back while it speaks: it halted itself | 0 of 296 |
+
+- Of the 5 missed at first, Prism gave the right answer for the 3 about pain or dizziness, and one chest phrase was taken as ordinary pain. A misheard Telugu "stop" was missed.
+- Its own voice did give 3 harmless commands: "start" once in Telugu, since reworded, and "slower" twice in Marathi, from the English word "Slowly" on the sheet.
+- In the real app, in a browser, each language was practised, started, paused and stopped for pain and for a severe symptom, all by voice. Ordinary talk did not halt it.
+- Left out of the 296: the 4 prompts in each language that have to say "stop" or "pain". By then the session is already halted.
+- If the sheet itself says "pause" or "wait", the app can pause once when it reads those words aloud. In 12 common instructions this happened up to 3 times a language, and not at all in Telugu. Hindi does it too, for "stretch" and "pull".
+- Not tested: a real phone, a real person, room noise, or the user talking over the app's voice in the same recording.
+
 ### Spoken held-out test (Ratnesh)
 
 1. Ask people who have not seen the phrase set how they would tell the app to stop, or that something hurts. Write down their words. Do not show them ours. Keep them in `private/heldout.tsv`, which git ignores, with a header row and four tab-separated columns: phrase, language, meaning (`pain`, `stop` or `severe`), person (P1, P2, not names).
@@ -72,3 +93,4 @@ Differences from the original labels: "stop" alone pauses, so an accidental word
 | Hindi / Hinglish | | |
 | English | | |
 | Kannada | | |
+| Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi, Odia (each needs its own row once tested) | | |

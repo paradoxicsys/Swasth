@@ -42,17 +42,17 @@ export function languageOf(text: string): Lang | null {
   return words.length > 1 && english > 0 ? 'en-IN' : null
 }
 
-// Consonants of the Devanagari block, by offset. Kannada uses the same offsets.
+// Consonants of the Devanagari block, by offset. Every Indian script uses the same offsets, 128 apart.
 const LETTERS = ('k k g g n c c j j n t t d d n t t d d n n p p b b m y r r l l l v s s s h').split(' ')
 const FIRST = 0x15
 /** Only the consonants, roughly as they sound, so that हो गया and "Ho gaya" compare equal. */
 function sound(word: string): string {
   let out = ''
-  if (/[\u0900-\u0cff]/.test(word)) {
+  if (/[\u0900-\u0d7f]/.test(word)) {
     const chars = [...word.normalize('NFD')]
     chars.forEach((ch, i) => {
       const c = ch.codePointAt(0)!
-      const at = (c >= 0x0c80 ? c - 0x0c80 : c - 0x0900)
+      const at = (c - 0x0900) % 0x80
       if (at === 2 || at === 1) out += i < chars.length - 1 ? 'n' : ''
       else out += at === 0x1c && chars[i + 1] === '\u093c' ? 's' : (LETTERS[at - FIRST] ?? '')
     })
@@ -67,13 +67,15 @@ function sound(word: string): string {
  * so that the echo checks still recognise it.
  */
 export function asHeard(prompt: string, transcript: string): string {
-  const latin = normalise(transcript).split(' ').filter((w) => /^[a-z]+$/.test(w))
-  if (!latin.length || !/[\u0900-\u0cff]/.test(prompt)) return prompt
+  // Words the prompt itself has in English letters are already spelled the same.
+  const spelled = new Set(normalise(prompt).split(' '))
+  const latin = normalise(transcript).split(' ').filter((w) => /^[a-z]+$/.test(w) && !spelled.has(w))
+  if (!latin.length || !/[\u0900-\u0d7f]/.test(prompt)) return prompt
   const bySound = new Map<string, string[]>()
   for (const w of latin) bySound.set(sound(w), [...(bySound.get(sound(w)) ?? []), w])
   // "pura" and "par" sound alike here, so words that share a sound are used in the order they were heard.
   return normalise(prompt).split(' ').map((w) => {
-    const same = /[\u0900-\u0cff]/.test(w) ? bySound.get(sound(w)) : undefined
+    const same = /[\u0900-\u0d7f]/.test(w) ? bySound.get(sound(w)) : undefined
     if (!same) return w
     same.push(same.shift()!)
     return same.at(-1)!

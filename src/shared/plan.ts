@@ -33,7 +33,7 @@ export const rawExerciseSchema = z.object({
 export type RawExercise = z.infer<typeof rawExerciseSchema>
 export const rawPlanSchema = z.object({ exercises: z.array(z.unknown()).max(40) })
 
-/** Hindi and Kannada digits to ASCII, lower case, punctuation to spaces. */
+/** Digits of any Indian script to ASCII, lower case, punctuation to spaces. */
 export function normalise(s: string): string {
   return foldScript(s)
     .toLowerCase()
