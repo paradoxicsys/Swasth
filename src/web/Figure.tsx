@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { demo, type Move } from '../shared/moves.ts'
+import { CLOSE_UP, demo, type Move } from '../shared/moves.ts'
 import type { Who } from './person.ts'
 
 // three.js is large, so it is fetched only when a figure is needed.
@@ -10,12 +10,14 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
  * The moving figure. `at` is where the movement should be, from 0 to 1;
  * 'demo' loops a slow example and 'freeze' stays put.
  */
-export function Figure({ move, who, at, label, onFail }: { move: Move; who: Who; at: number | 'demo' | 'freeze'; label: string; onFail?: () => void }) {
+export function Figure({ move, who, at, label, onFail, onShown }: { move: Move; who: Who; at: number | 'demo' | 'freeze'; label: string; onFail?: () => void; onShown?: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const want = useRef(at)
   want.current = at
   const fail = useRef(onFail)
   fail.current = onFail
+  const shown = useRef(onShown)
+  shown.current = onShown
 
   useEffect(() => {
     const c = canvas.current!
@@ -47,13 +49,15 @@ export function Figure({ move, who, at, label, onFail }: { move: Move; who: Who;
         k += (goal - k) * Math.min(1, ms / 90)
         if (Math.abs(goal - k) < 0.001) k = goal
         fig.draw(k, still() ? undefined : now)
+        shown.current?.()
+        shown.current = undefined
       }
       frame = requestAnimationFrame(loop)
     }).catch(() => { if (!gone) fail.current?.() })
     return () => { gone = true; cancelAnimationFrame(frame); undo() }
   }, [move.id, move.side, who])
 
-  return <canvas ref={canvas} className={`figure ${move.id === 'blade_squeeze' ? 'cropped' : ''}`} role="img" aria-label={label} />
+  return <canvas ref={canvas} className={`figure ${CLOSE_UP.has(move.id) ? 'cropped' : ''}`} role="img" aria-label={label} />
 }
 
 /** Start and end positions side by side, for the user to check against what they were shown. */

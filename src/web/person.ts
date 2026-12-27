@@ -22,8 +22,10 @@ for (const s of ['L', 'R']) Object.assign(NAMES, {
   [`clavicle.${s}`]: `${s}_Clavicle`, [`upperarm01.${s}`]: `${s}_UpperArm`, [`lowerarm01.${s}`]: `${s}_Forearm`, [`wrist.${s}`]: `${s}_Hand`,
 })
 
-/** A warmer skin tone and darker hair, and a colour on the working leg. Clothes keep their own colours. */
+/** A warmer skin tone and darker hair, and a colour on the working leg. The man's blue top becomes plain grey, as blue is that colour. */
 function dress(material: MeshStandardMaterial) {
+  const blueTop = material.name === 'm026_body', head = material.name.endsWith('_head')
+  material.customProgramCacheKey = () => `dress-${blueTop}-${head}`
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 busy; varying vec2 vBusy;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBusy = busy;')
@@ -33,17 +35,30 @@ function dress(material: MeshStandardMaterial) {
         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.5, 0.36, 0.265), warm);
         float dark = 1.0 - smoothstep(0.02, 0.075, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * vec3(0.5, 0.42, 0.38), dark * step(diffuseColor.b, diffuseColor.r * 1.1) * (1.0 - smoothstep(0.0, 0.3, vBusy.y)));
+        // One even grey: the folds still show, because they come from the light and not from this colour.
+        float top = ${blueTop ? 'smoothstep(1.2, 1.6, diffuseColor.b / max(diffuseColor.r, 0.002))' : '0.0'};
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.174, 0.18), top);
         // Pale shorts become charcoal, so that the coloured leg stands out against them.
         float high = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), low = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
         // Bare legs get dark sports tights, or the working leg would hardly differ from the other.
         float tights = warm * smoothstep(0.45, 0.6, vBusy.y);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.032, 0.036, 0.044) * (0.6 + 1.6 * high), tights);
         warm *= 1.0 - tights;
-        float cloth = (1.0 - warm) * smoothstep(0.4, 0.7, vBusy.y) * (1.0 - smoothstep(0.35, 0.6, (high - low) / max(high, 0.002)));
+        float cloth = (1.0 - warm) * (1.0 - top) * smoothstep(0.4, 0.7, vBusy.y) * (1.0 - smoothstep(0.35, 0.6, (high - low) / max(high, 0.002)));
         diffuseColor.rgb *= mix(1.0, mix(1.0, 0.11, smoothstep(0.12, 0.4, high)), cloth);
         float light = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.23, 0.06) * (0.35 + 1.1 * sqrt(light)), smoothstep(0.35, 0.9, vBusy.x) * 0.78);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.392, 1.0) * (0.35 + 1.1 * sqrt(light)), smoothstep(0.35, 0.9, vBusy.x) * 0.78${head ? ' * (1.0 - dark)' : ''});`)
   }
+}
+
+const ramp = (from: number, to: number, x: number) => Math.min(1, Math.max(0, (x - from) / (to - from)))
+/**
+ * How much a point belongs to the neck, from the collar up to the jaw and hairline. The neck bone moves too little
+ * skin to show this. `x`, `y` and `z` are metres forward, up and sideways from the base of the neck; it fits both people.
+ */
+const onNeck = (x: number, y: number, z: number) => {
+  const jaw = 0.056 - 0.375 * x, collar = -0.014 - 0.25 * x + 4 * z * z
+  return ramp(jaw + 0.008, jaw - 0.008, y) * ramp(collar - 0.01, collar + 0.01, y) * ramp(0.095, 0.07, Math.abs(z)) * ramp(-0.085, -0.07, x)
 }
 
 /** `working` names the bones whose part of the body is coloured. */
@@ -69,6 +84,15 @@ export function makePerson(model: Group, working: string[]) {
     // How much of each point belongs to the working part, and to either leg or the hips.
     const busy = new Float32Array(position!.count * 2)
     for (let v = 0; v < position!.count; v++) for (let j = 0; j < 4; j++) legs.forEach((set, n) => { if (set.has(skinIndex!.getComponent(v, j))) busy[v * 2 + n]! += skinWeight!.getComponent(v, j) })
+    if (working.includes('Neck')) {
+      // Not his top, and not her loose hair.
+      const bare = !['m026_body', 'f013_opacity'].includes((mesh.material as MeshStandardMaterial).name)
+      const p = new Vector3(), base = rest[find('neck01')]!
+      for (let v = 0; v < position!.count; v++) {
+        p.fromBufferAttribute(position!, v).applyMatrix4(atRest.get(mesh)!).sub(base)
+        busy[v * 2] = bare ? onNeck(p.x, p.y, p.z) : 0
+      }
+    }
     mesh.geometry.setAttribute('busy', new BufferAttribute(busy, 2))
     dress(mesh.material as MeshStandardMaterial)
     mesh.castShadow = mesh.receiveShadow = true
@@ -141,6 +165,8 @@ export function makePerson(model: Group, working: string[]) {
     },
     /** Turns the bone to a fixed angle in the side view, whatever its parents do. */
     level(name: string, angle: number) { put(find(name), turn.setFromAxisAngle(side, angle)) },
+    /** Turns the bone away from its rest about any line, whatever its parents do. */
+    turn(name: string, about: Vector3, angle: number) { put(find(name), turn.setFromAxisAngle(about, angle)) },
     /** Leans the bone forwards or back. The shoulders hang from the neck here, so the neck bends at the head instead. */
     bend(name: string, angle: number) {
       const i = find(name === 'neck01' ? 'head' : name)

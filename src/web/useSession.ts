@@ -16,6 +16,7 @@ export const DEBUG = new URLSearchParams(location.search).has('debug')
 /** Messages that must be heard in full, whatever noise there is. */
 const URGENT = new Set(['pain', 'severe'])
 const SEES = new Set<Session['phase']>(['ready', 'exercising'])
+const TIMED = new Set<Session['phase']>(['exercising', 'holding', 'resting'])
 const CHECKS = new Set<Session['phase']>(['instructing', 'ready', 'resting', 'paused'])
 /** Body points kept for tuning, with ?debug=1 only: about two minutes. Never pictures. */
 const KEEP = 1500
@@ -249,8 +250,9 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
       const ms = now - last
       last = now
       // The phone slept or froze: time that nobody was guided through must not count.
-      if (ms > 2000) command('pause', 'app')
-      else dispatch({ type: 'TICK', ms })
+      // While it is still explaining nothing is being timed, and loading the figure or camera may freeze a slow phone.
+      if (ms <= 2000) dispatch({ type: 'TICK', ms })
+      else if (TIMED.has(live.current.phase)) command('pause', 'app')
     }, 100)
     return () => clearInterval(id)
   }, [command, dispatch])

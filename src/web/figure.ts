@@ -2,23 +2,28 @@ import {
   ACESFilmicToneMapping, BoxGeometry, ExtrudeGeometry, Shape, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial,
   PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, Vector3, WebGLRenderer, type Material, type Object3D,
 } from 'three'
-import { ease, ON_BACK, type Move, type MoveId } from '../shared/moves.ts'
+import { ease, inTurn, ON_BACK, type Move, type MoveId } from '../shared/moves.ts'
 import { loadPerson, makePerson, type Who } from './person.ts'
 
 const at = <T extends Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); return o }
 
-const STANDING: ReadonlySet<MoveId> = new Set(['squat', 'pendulum', 'wall_walk', 'blade_squeeze'])
-const ARM: ReadonlySet<MoveId> = new Set(['pendulum', 'wall_walk'])
+const STANDING: ReadonlySet<MoveId> = new Set(['squat', 'pendulum', 'wall_walk', 'blade_squeeze', 'calf_raise', 'hamstring_curl', 'knee_raise', 'hip_abduction', 'hip_extension', 'arm_raise'])
+const ARM: ReadonlySet<MoveId> = new Set(['pendulum', 'wall_walk', 'arm_raise'])
 /** Where the work is not in one arm or leg. */
 const COLOURED: Partial<Record<MoveId, string[]>> = {
   pelvic_tilt: ['Pelvis', 'Spine'], bridge: ['Pelvis', 'L_Thigh', 'R_Thigh'], cat_camel: ['Spine', 'Spine1', 'Spine2'], blade_squeeze: ['Spine2', 'L_Clavicle', 'R_Clavicle'],
+  bird_dog: ['Pelvis', 'Spine', 'Spine1'], neck_turn: ['Neck'],
 }
+
+/** Which of the standing ones need a chair to hold. */
+const HOLDS: ReadonlySet<MoveId> = new Set(['calf_raise', 'hamstring_curl', 'knee_raise', 'hip_abduction', 'hip_extension'])
+const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z)
 
 export function build(model: Group, { id, side }: Move) {
   const scene = new Scene()
   const paint = (color: string, roughness: number) => new MeshStandardMaterial({ color, roughness })
   const near = side === 'left' ? -1 : 1 // the working leg is always the one nearest the camera
-  const lying = ON_BACK.has(id), kneeling = id === 'cat_camel', standing = STANDING.has(id)
+  const lying = ON_BACK.has(id), kneeling = id === 'cat_camel' || id === 'bird_dog', standing = STANDING.has(id)
   const S = side === 'left' ? 'L' : 'R'
   const person = makePerson(model, COLOURED[id] ?? (side === 'both' ? ['L', 'R'] : [S]).flatMap((s) => (ARM.has(id) ? [`${s}_UpperArm`, `${s}_Forearm`] : [`${s}_Thigh`, `${s}_Calf`])))
   const { aim, level, bend, between } = person
@@ -30,6 +35,10 @@ export function build(model: Group, { id, side }: Move) {
   const hipAt = person.at('upperleg01.R')
   const SIT = SHANK + ANKLE
   const LIE = 0.115 // from the floor to the hip joint, on the back
+
+  // Standing exercises are done holding the back of a firm chair: in front, or beside the body where a knee comes up.
+  const RAIL = 0.95
+  const CHAIR = id === 'knee_raise' ? V(0.2, 0, -near * 0.42) : id === 'sit_to_stand' ? V(-0.07) : standing ? V(0.51) : V()
 
   // The whole body turns and moves about the hips.
   const body = at(new Group(), 0, lying ? LIE : SIT, 0)
@@ -73,18 +82,18 @@ export function build(model: Group, { id, side }: Move) {
     mat.rotation.x = -Math.PI / 2
     mat.receiveShadow = true
     scene.add(mat)
-  } else if (!standing) {
+  } else if (!standing || HOLDS.has(id)) {
     const wood = paint('#8a6a4f', 0.7)
-    const SEAT = SIT - 0.1
+    const SEAT = SIT - 0.1, BACK = standing ? RAIL - SEAT : 0.51
     const box = (w: number, h: number, d: number, x: number, y: number, z: number) => {
-      const m = at(new Mesh(new BoxGeometry(w, h, d), wood), x, y, z)
+      const m = at(new Mesh(new BoxGeometry(w, h, d), wood), x + CHAIR.x, y, z + CHAIR.z)
       m.castShadow = m.receiveShadow = true
       scene.add(m)
     }
     box(0.46, 0.035, 0.46, 0.03, SEAT - 0.018, 0)
     for (const x of [-0.18, 0.24]) for (const z of [-0.2, 0.2]) box(0.028, SEAT - 0.03, 0.028, x, (SEAT - 0.03) / 2, z)
-    for (const z of [-0.2, 0.2]) box(0.028, 0.52, 0.028, -0.18, SEAT + 0.25, z)
-    box(0.024, 0.16, 0.42, -0.18, SEAT + 0.42, 0)
+    for (const z of [-0.2, 0.2]) box(0.028, BACK + 0.01, 0.028, -0.18, SEAT + BACK / 2 - 0.005, z)
+    box(0.024, 0.16, 0.42, -0.18, SEAT + BACK - 0.09, 0)
   }
 
   // A warm main light, and two cool ones from behind that draw a bright edge around the person.
@@ -128,7 +137,6 @@ export function build(model: Group, { id, side }: Move) {
   const point = (bone: string, next: string, v: Vector3, twist = 0) => { const d = up(v); aim(bone, next, d.x, d.y, d.z, twist) }
   const palm = (s: 'L' | 'R', fingers: Vector3, facing: Vector3) => person.palm(s, up(fingers), up(facing))
   const where = (bone: string) => { body.updateMatrixWorld(true); return person.bones[person.find(bone)]!.getWorldPosition(new Vector3()) }
-  const V = (x: number, y: number, z = 0) => new Vector3(x, y, z)
   /** Puts the wrist at `to`, with the elbow bent towards `out`. */
   const grip = (s: 'L' | 'R', to: Vector3, out: Vector3) => {
     const line = to.clone().sub(where(`upperarm01.${s}`)), d = Math.min(line.length(), UPPER + FORE - 0.002)
@@ -218,7 +226,7 @@ export function build(model: Group, { id, side }: Move) {
   }
   const HANDS = (arch(0.06, 0.06).x + arch(-0.64, -0.54).x) / 2
 
-  const more: Partial<Record<MoveId, (k: number, late: number, breath: number) => void>> = {
+  const more: Partial<Record<MoveId, (k: number, late: number, breath: number, swap: boolean) => void>> = {
     /** The low back presses into the floor. The chest and feet do not move. */
     pelvic_tilt(k) {
       const t = -0.13 + 0.26 * k
@@ -281,6 +289,124 @@ export function build(model: Group, { id, side }: Move) {
       }
     },
   }
+  const OUT = V(1), UP = V(0, 1), hold = (s: 'L' | 'R', x: number, z: number) => {
+    grip(s, V(x - 0.055, RAIL + 0.045, z), V(-0.6, -1, s === 'L' ? -0.5 : 0.5))
+    palm(s, V(1, -0.25), V(0.25, -1))
+    person.curl(s, 0.35)
+  }
+  /** Stands tall with both hands on the chair, or with only the far hand when the chair is beside. */
+  const holding = () => {
+    body.rotation.z = 0
+    stand(0.03, 0.02)
+    if (id === 'knee_raise') { hang(S); hold(other, CHAIR.x - 0.18, CHAIR.z + near * 0.1) }
+    else for (const [s, z] of [['L', -1], ['R', 1]] as const) hold(s, CHAIR.x - 0.18, z * 0.15)
+  }
+  const mine = legs.find((l) => l.s === S)!
+  Object.assign(more, {
+    /** Leans forward over the feet first, then rises. The feet do not move. */
+    sit_to_stand(k) {
+      const rise = ease(Math.max(0, (k - 0.28) / 0.72)), tip = Math.sin(Math.PI * Math.min(1, k / 0.9) ** 0.75)
+      const shin = 0.28 + (0.02 - 0.28) * rise + 0.12 * tip * Math.min(1, 4 * rise), low = Math.acos(Math.min(1, (SIT - ANKLE - SHANK * Math.cos(0.28)) / THIGH))
+      const thigh = low + (0.03 - low) * rise
+      // Until the hips lift, the seat holds them where they are.
+      const seated = SHANK * Math.sin(0.28) - THIGH * Math.sin(low), lean = 0.06 + 0.7 * tip - 0.06 * rise
+      const x = SHANK * Math.sin(shin) - THIGH * Math.sin(thigh), y = ANKLE + SHANK * Math.cos(shin) + THIGH * Math.cos(thigh)
+      body.rotation.z = -lean
+      body.position.set(x - seated, y, 0)
+      for (const leg of legs) leg.reach(-seated - body.position.x, ANKLE - y, 0)
+      bend('neck01', lean * 0.75)
+      const off = ease(Math.min(1, k / 0.35)), down = ease(Math.max(0, (k - 0.6) / 0.4))
+      for (const [s, z] of [['L', -1], ['R', 1]] as const) {
+        const a = Math.atan2(ANKLE + SHANK * Math.cos(shin) - y, SHANK * Math.sin(shin) - x), along = V(Math.cos(a), Math.sin(a)), top = V(-along.y, along.x)
+        const shoulder = where(`upperarm01.${s}`)
+        const rest = body.position.clone().setZ(z * (Math.abs(hipAt.z) + 0.03)).addScaledVector(along, LAP * THIGH).addScaledVector(top, lap + 0.03)
+        const fore = shoulder.clone().add(V(0.44, -0.12, -z * 0.03)), side = shoulder.clone().add(V(0.05, -(UPPER + FORE) * 0.985, z * 0.07))
+        grip(s, rest.lerp(fore, off).lerp(side, down), V(-1, -0.4, z * 0.6))
+        palm(s, along.clone().lerp(V(1, -0.1), off).lerp(V(0.12, -1), down), top.clone().negate().lerp(V(0, -1), off).lerp(V(0, 0, -z), down))
+      }
+    },
+    /** The toes of both feet stay flat and the whole body rises over them. */
+    calf_raise(k) {
+      holding()
+      const a = -0.52 * k, c = Math.cos(a), n = Math.sin(a)
+      body.position.add(V(ball.x - (ball.x * c - ball.y * n), ball.y - (ball.x * n + ball.y * c)))
+      for (const leg of legs) { leg.set(-Math.PI / 2 + 0.03, -Math.PI / 2 - 0.02, a, 0.03); level(`toe1-1.${leg.s}`, 0) }
+      for (const [s, z] of [['L', -1], ['R', 1]] as const) hold(s, CHAIR.x - 0.18, z * 0.15)
+    },
+    /** The knees stay side by side and only the shin lifts behind. */
+    hamstring_curl(k) {
+      holding()
+      const a = 0.02 + 1.62 * k
+      mine.set(-Math.PI / 2 + 0.03, -Math.PI / 2 - a, -a * k ** 1.4, 0.03)
+    },
+    /** From a slightly bent knee to a straight one. The heel stays down. */
+    quad_set(k) {
+      sides()
+      for (const leg of legs) leg.reach(THIGH + SHANK - 0.002 - (leg.works ? 0.012 * (1 - k) : 0), HEEL, 1.25 + (leg.works ? 0.18 * k : 0))
+    },
+    /** The knee comes up to the front and stays below the hip. */
+    knee_raise(k, late) {
+      holding()
+      mine.set(-Math.PI / 2 + 0.03 + 1.4 * k, -Math.PI / 2 - 0.02 - 0.06 * k, -0.12 * (k - late) - 0.05 * k, 0.03)
+    },
+    /** The leg goes straight out to the side. The body does not lean. */
+    hip_abduction(k) {
+      holding()
+      const a = 0.03 + 0.47 * k, z = S === 'L' ? -1 : 1
+      mine.set(-Math.PI / 2 + 0.03, -Math.PI / 2 - 0.02 * (1 - k), 0, Math.tan(a))
+      // The foot stays square to the shin and keeps pointing forwards.
+      person.turn(`foot.${S}`, OUT, -z * a * k)
+    },
+    /** The straight leg goes back. The back stays upright. */
+    hip_extension(k) {
+      holding()
+      const a = 0.4 * k
+      mine.set(-Math.PI / 2 + 0.03 - a - 0.03 * k, -Math.PI / 2 - 0.02 - a, -0.35 * a, 0.03)
+    },
+    /** One arm and the opposite leg reach out in line with a flat back. */
+    bird_dog(k, _late, _breath, swap) {
+      const arm = (S === 'R') !== swap ? 'R' : 'L', a = 0.03
+      const flatBack = arch(a, a)
+      body.rotation.z = flatBack.turn
+      body.position.set(0, THIGH + KNEE, 0)
+      bend('spine01', a)
+      bend('spine02', a)
+      bend('neck01', 0.05 + 0.08 * k)
+      for (const leg of legs) {
+        const t = leg.s === arm ? 0 : k
+        leg.set(-Math.PI / 2 - (Math.PI / 2 - 0.02) * t, -Math.PI + 0.02, -Math.PI + 0.12 + 0.35 * t)
+      }
+      for (const [s, z] of [['L', -1], ['R', 1]] as const) {
+        const shoulder = where(`upperarm01.${s}`)
+        if (s !== arm || k < 0.001) { grip(s, V(flatBack.x, WRIST, z * SHOULDER), V(-1, 0, z * 0.3)); palm(s, V(1, -0.06), V(0, -1)); continue }
+        // The elbow gives a little on the way, so that the fingers clear the floor.
+        const turnUp = -Math.PI / 2 + (Math.PI / 2 + 0.02) * k, far = (UPPER + FORE) * (0.985 - 0.2 * Math.sin(Math.PI * k) * (1 - k))
+        grip(s, shoulder.clone().add(V(Math.cos(turnUp) * far, Math.sin(turnUp) * far, z * 0.01)), V(-0.4, -1, z * 0.5))
+        palm(s, V(1, -0.06 + 0.06 * k), V(0, -1))
+      }
+    },
+    /** The straight arm comes up in front, thumb leading, beside the ear. */
+    arm_raise(k) {
+      body.rotation.z = 0
+      stand(0.03, 0.02)
+      for (const s of ['L', 'R'] as const) {
+        const z = s === 'L' ? -1 : 1
+        if (side !== 'both' && s !== S) { hang(s); continue }
+        const a = -Math.PI / 2 + 0.08 + 2.75 * k, fore = a + 0.06, way = V(Math.cos(fore), Math.sin(fore), z * 0.05)
+        point(`upperarm01.${s}`, `lowerarm01.${s}`, V(Math.cos(a), Math.sin(a), z * (0.16 - 0.06 * k)))
+        point(`lowerarm01.${s}`, `wrist.${s}`, way, z * -1.2)
+        palm(s, way, V(0, 0, -z))
+      }
+    },
+    /** Sits tall. Only the head turns, and the shoulders stay square. */
+    neck_turn(k, _late, _breath, swap) {
+      body.rotation.z = 0
+      for (const leg of legs) leg.set(0, -Math.PI / 2, 0)
+      for (const s of ['L', 'R'] as const) onLap(s, 0)
+      person.turn('head', UP, (side === 'left' || swap ? 1 : -1) * 0.95 * k)
+    },
+  } satisfies typeof more)
+
   const PALM = 0.03 // from the wall to the wrist, with the palm flat
   const TABLE = 0.76, WALL = Math.max(0, person.at('upperarm01.R').x - hipAt.x) + 0.33
   if (id === 'pendulum' || id === 'wall_walk') {
@@ -299,10 +425,10 @@ export function build(model: Group, { id, side }: Move) {
   const HEEL = ANKLE * 0.75 - LIE // the ankle's height from the hip when the leg rests on the floor
   const LIFT = 0.305 // how far the foot rises in a straight leg raise
   /** `late` trails a little behind `k`: the head, hands and feet of a real person never start with the limb that leads. `breath` is from -1 to 1. */
-  const pose = (k: number, late = k, breath = 0) => {
+  const pose = (k: number, late = k, breath = 0, swap = false) => {
     bend('spine01', 0.014 * breath)
     const own = more[id]
-    if (own) return own(k, late, breath)
+    if (own) return own(k, late, breath, swap)
     if (standing) return squat(k, late)
     if (!lying) {
       // The eyes go to the working leg, and the back gives a little as it rises.
@@ -364,6 +490,16 @@ export function build(model: Group, { id, side }: Move) {
     pendulum: { eye: [0.8, 0.35, 3.6], look: [0.42, 0.72, 0], w: 1.7, h: 1.62 },
     wall_walk: { eye: [-1.5, 0.3, 3.4], look: [0.1, 1.06, 0], w: 1.1, h: 2.34 },
     blade_squeeze: { eye: [-3.4, 0.8, 1.1], look: [0, 1.3, 0], w: 1.2, h: 1.25 },
+    sit_to_stand: { eye: [1.3, 0.3, 3.6], look: [0.12, 0.86, 0], w: 1.3, h: 1.95 },
+    calf_raise: { eye: [1.2, 0.2, 3.6], look: [0.24, 0.9, 0], w: 1.3, h: 2.0 },
+    hamstring_curl: { eye: [0.8, 0.2, 3.6], look: [0.1, 0.88, 0], w: 1.5, h: 1.96 },
+    quad_set: { eye: [0.45, 0.8, 3.5], look: [0.25, 0.12, 0], w: 1.65, h: 0.75 },
+    knee_raise: { eye: [1.3, 0.2, 3.6], look: [0.12, 0.88, 0], w: 1.2, h: 1.96 },
+    hip_abduction: { eye: [-3.5, 0.4, 0.7], look: [0, 0.88, 0], w: 1.3, h: 1.96 },
+    hip_extension: { eye: [0.8, 0.2, 3.6], look: [0.05, 0.88, 0], w: 1.5, h: 1.96 },
+    bird_dog: { eye: [0.7, 0.6, 3.6], look: [0.14, 0.5, 0], w: 2.55, h: 1.1 },
+    arm_raise: { eye: [1.6, 0.2, 3.4], look: [0.16, 1.04, 0], w: 1.3, h: 2.3 },
+    neck_turn: { eye: [3.4, 0.25, 0.9], look: [0, 1.12, 0], w: 0.95, h: 0.95 },
     squat: { eye: [1.25, 0.25, 3.6], look: [0.05, 0.89, 0], w: 1.25, h: 1.98 },
   }[id]
   const camera = new PerspectiveCamera(24, 1, 0.1, 20)
@@ -400,6 +536,8 @@ export async function mountFigure(canvas: HTMLCanvasElement, move: Move, who: Wh
   const r = renderer(canvas)
   const { scene, camera, pose, frame, person } = build(model, move)
   let shown = -1, late = 0, last = 0, turned = false
+  // For exercises done on each side in turn: change sides once back at the start.
+  let swap = false, reached = false
   return {
     size(w: number, h: number) {
       if (!w || !h) return
@@ -410,14 +548,16 @@ export async function mountFigure(canvas: HTMLCanvasElement, move: Move, who: Wh
     },
     /** `now` in ms keeps the person breathing. Leave it out for a still picture. */
     draw(k: number, now?: number) {
+      if (k > 0.6) reached = inTurn(move)
+      else if (reached && k < 0.01) { reached = false; swap = !swap }
       if (now === undefined) {
         if (Math.abs(k - shown) < 0.0005) return
-        pose(k)
+        pose(k, k, 0, swap)
       } else {
         late = turned ? late + (k - late) * Math.min(1, Math.max(0, now - last) / 170) : k
         turned = true
         last = now
-        pose(k, late, Math.sin((now * 2 * Math.PI) / 4200))
+        pose(k, late, Math.sin((now * 2 * Math.PI) / 4200), swap)
         const blink = Math.max(0, 1 - Math.abs((now % 3700) - 90) / 90)
         for (const s of ['Left', 'Right']) person.face(`EyeBlink${s}`, blink)
       }

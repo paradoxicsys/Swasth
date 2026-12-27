@@ -52,7 +52,7 @@ textarea { resize: vertical; display: block; }
 .setup { padding-top: 0; background: var(--paper); min-height: 100dvh; }
 .hero { position: relative; isolation: isolate; overflow: hidden; height: min(46dvh, 27rem); margin: 0 -1.125rem .3rem; background: var(--air); }
 .hero .figure { position: absolute; inset: 3.2rem 0 2rem; height: calc(100% - 5.2rem); }
-.setup .stack > :not(.primary):not(p) { background: var(--ground); }
+.setup .stack > :not(.primary):not(p):not(.two) { background: var(--ground); }
 .hero img { position: absolute; left: 1.2rem; bottom: 3.1rem; width: 5rem; border-radius: .4rem; border: 4px solid #fff; box-shadow: 0 18px 34px -16px #18271f66; transform: rotate(-4deg); }
 .hero img.alone { left: 50%; bottom: auto; top: 3.6rem; width: auto; height: calc(100% - 7rem); transform: translateX(-50%) rotate(-3deg); }
 .figure { display: block; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(90deg, #0000, #000 7% 93%, #0000); mask-image: linear-gradient(90deg, #0000, #000 7% 93%, #0000); }
@@ -72,8 +72,28 @@ textarea { resize: vertical; display: block; }
 .library li { flex: 0 0 10.5rem; scroll-snap-align: start; }
 .library li button { width: 100%; height: 100%; flex-direction: column; justify-content: flex-start; gap: .1rem; padding: .3rem .5rem .9rem; border-radius: 1.6rem; background: linear-gradient(180deg, #f2ebdd, #e6f0e6 70%, #f3f8f3); font-size: 1rem; line-height: 1.3; }
 .library li img { width: 100%; height: auto; }
-.library .picked button { box-shadow: 0 0 0 3px var(--brand); }
-.library .use { width: 100%; margin-top: .8rem; }
+.library .see { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.library .pic { position: relative; display: block; width: 100%; }
+.library .pic img { display: block; pointer-events: none; }
+.library .pic .figure { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+.library .pic .figure:not(.cropped) { -webkit-mask-image: none; mask-image: none; }
+.library .moving .pic .figure { opacity: 1; }
+.library .moving .pic img { opacity: 0; }
+.library .picked .see { box-shadow: 0 0 0 3px var(--brand); }
+.library li { position: relative; }
+.library li .plus { position: absolute; right: .3rem; top: .3rem; width: 2.75rem; height: 2.75rem; min-height: 0; padding: .45rem; background: none; box-shadow: none; }
+.plus .icon { width: 1.85rem; height: 1.85rem; padding: .3rem; border-radius: 50%; background: #fff; color: var(--brand); box-shadow: 0 4px 12px -5px #18271f80; }
+.plus[aria-pressed='true'] .icon { background: var(--brand); color: #fff; }
+.library .use { position: sticky; bottom: .8rem; z-index: 2; width: 100%; margin-top: .8rem; min-height: 4rem; font-size: 1.15rem; }
+.two { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .6rem; }
+.two button { background: var(--ground); line-height: 1.25; }
+.amounts::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--wash); }
+.pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; }
+.pick button { background: var(--ground); min-height: 3rem; }
+.pick button[aria-pressed='true'] { background: var(--brand); color: #fff; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; align-items: end; }
+.three label { font-weight: 600; font-size: .9rem; line-height: 1.25; }
+.three input { margin-top: .25rem; text-align: center; font-size: 1.3rem; font-weight: 600; }
 .show { border: 0; padding: 0; width: min(26rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); border-radius: 2rem; background: #fff; color: var(--ink); box-shadow: 0 40px 90px -30px #18271f99; overflow: auto; }
 .show::backdrop { background: #18271f80; }
 .show > div { padding: 0 1.125rem 1.125rem; }
@@ -357,7 +377,7 @@ h1:focus, .phase:focus { outline: none; }
   .setup > .library { grid-column: 1 / -1; }
   .bar:has(+ .setup) { max-width: 72rem; }
   .setup { padding-top: 4.5rem; background: none; }
-  .setup .stack > :not(.primary):not(p) { background: var(--paper); }
+  .setup .stack > :not(.primary):not(p):not(.two) { background: var(--paper); }
   .setup > .hero { grid-column: 1; grid-row: 1 / 12; height: min(78dvh, 38rem); margin: 0; border-radius: 2rem; overflow: hidden; }
   .hero .figure { inset: 1rem 0; height: calc(100% - 2rem); }
   .setup > .terms { grid-column: 1 / -1; }

@@ -83,6 +83,7 @@ export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onB
     setCamera(on ? 'loading' : 'off')
     if (on) loadPose().then(() => chosen.current && setCamera('on'), () => chosen.current && setCamera('failed'))
   }
+  const unanswered = active.filter((e) => moveFor(e) && same[e.id] === undefined).length
   const blocked = camera === 'loading' || wording === 'loading' || changedNumbers.length > 0
 
   return (
@@ -160,13 +161,14 @@ export function Ready({ plan: confirmed, lang, setLang, who, setWho, sarvam, onB
         </section>
       )}
 
-      <section>
-        <h2>{w('What you can say')}</h2>
+      <details className="words-of-sheet">
+        <summary>{w('What you can say')}</summary>
         <ul className="words" lang={lang}>{WORDS[lang].map(([w, m]) => <li key={w} className={m === 'stop for pain' ? 'hurts' : ''}><b>{w}</b>{m && lang !== 'hi-IN' && <span lang="en">{m}</span>}</li>)}</ul>
         <p className="small">{w('Keep the phone close, with the volume up. Large buttons do the same things.')}</p>
-      </section>
+      </details>
 
       <div className="dock">
+        {unanswered > 0 && <p role="status">{w('Pictures not answered yet: {n}. Those exercises will show words only.', { n: unanswered })}</p>}
         <button className="primary" disabled={blocked} onClick={() => begin(sarvam)}>{w(sarvam ? 'Turn on microphone and start' : 'Start with buttons')}</button>
         <div className="row">
           {sarvam && <button className="link" disabled={blocked} onClick={() => begin(false)}>{w('Start without microphone')}</button>}
