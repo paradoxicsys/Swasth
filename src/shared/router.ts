@@ -1,15 +1,24 @@
 import type { Session, SessionEvent } from './engine.ts'
+import { asHeard, languageOf } from './language.ts'
 import { heardWords, interpret, isSafetyIntent, matchKeyword, painAnswer, saysMore, withoutOurs } from './safety.ts'
 import type { Intent, SttMessage } from './types.ts'
 import { withoutWarning } from './warning.ts'
 
 /**
  * `safetyOnly`: this may be our own voice misheard, so the model may report pain or pause, but give no other command.
+ * `by`: the user's own words, when they are surely theirs. They decide the language of the reply.
+ * `handled`: already acted on, but the next words may show the language better than the first ones did.
  * `word`: the command one word of the sentence suggests. If the model is unsure or cannot be reached, the app pauses.
  */
-export type Routed = { event: SessionEvent } | { classify: string; safetyOnly?: true; word?: Intent } | null
+export type Routed = { event: SessionEvent; by?: string } | { classify: string; by?: string; safetyOnly?: true; word?: Intent } | { handled: true; by: string } | null
 
 const RANK: Partial<Record<Intent, number>> = { pause: 1, possible_pain: 2, stop: 3, pain_or_problem: 4, severe_symptom: 5 }
+
+/** Hindi letters prove little: Hindi listening writes everything in them, English and clipped pieces of our own voice too. */
+const showsLanguage = (words: string) => {
+  const lang = languageOf(words)
+  return lang !== null && !(lang === 'hi-IN' && /[\u0900-\u097f]/.test(words))
+}
 
 /**
  * Turns transcripts into session events. Safety words act on the first partial.
@@ -18,7 +27,7 @@ const RANK: Partial<Record<Intent, number>> = { pause: 1, possible_pain: 2, stop
 export class VoiceRouter {
   /** How far our own reading of a warning had got when the last sentence ended. */
   private reached: { prompt: string; at: number } | null = null
-  private heard = new Map<number, { speaking: string | null; said: Set<string>; rank: number }>()
+  private heard = new Map<number, { speaking: string | null; said: Set<string>; rank: number; told: boolean }>()
 
   /**
    * `speaking` is what our own speaker is saying at this moment, if anything.
@@ -30,7 +39,7 @@ export class VoiceRouter {
     if (m.type === 'ready') this.reset()
     if (m.type !== 'speech_start' && m.type !== 'partial' && m.type !== 'final') return null
     let u = this.heard.get(m.utterance)
-    if (!u) this.heard.set(m.utterance, (u = { speaking, said: new Set(), rank: 0 }))
+    if (!u) this.heard.set(m.utterance, (u = { speaking, said: new Set(), rank: 0, told: false }))
     if (before && !u.said.size) u.said.add(before)
     // Words that made us ask "are you in pain?" came before the question, so they cannot be its echo.
     const prompted = s.asking_pain && u.rank === RANK.possible_pain
@@ -39,10 +48,16 @@ export class VoiceRouter {
 
     const final = m.type === 'final'
     if (final) this.heard.delete(m.utterance)
-    const { hit, text } = this.settleWarning(m.text, u.speaking, [...u.said], someone, s, final)
+    const prompts = [...u.said]
+    const said = prompts.map((p) => asHeard(p, m.text))
+    const { hit, text, unsure } = this.settleWarning(m.text, u.speaking && asHeard(u.speaking, m.text), prompts, said, someone, s, final)
+    const ours = new Set(said.flatMap(heardWords))
+    // Even one or two words of ours, such as "ठीक है", could tip the language, so only the others count.
+    const theirs = heardWords(text).filter((w) => !ours.has(w)).join(' ')
+    const by: { by?: string } = !unsure && (theirs || someone) ? { by: theirs || withoutOurs(text, said) } : {}
     if (hit === 'echo') {
       // The question ends in the very words people use for pain. If somebody spoke over it, believe them.
-      if (s.asking_pain && someone && painAnswer(text) === 'yes') return { event: { type: 'PAIN_ANSWER', pain: true, via: 'voice' } }
+      if (s.asking_pain && someone && painAnswer(text) === 'yes') return { event: { type: 'PAIN_ANSWER', pain: true, via: 'voice' }, by: text }
       return null
     }
 
@@ -50,26 +65,36 @@ export class VoiceRouter {
       // An echo of the question itself is not an answer.
       if (text === m.text && u.speaking && hit?.intent === 'possible_pain' && painAnswer(text) !== 'no') return null
       const answer = painAnswer(text)
-      if (answer === 'yes' || (answer === 'no' && final)) return { event: { type: 'PAIN_ANSWER', pain: answer === 'yes', via: 'voice' } }
+      if (answer === 'yes' || (answer === 'no' && final)) return { event: { type: 'PAIN_ANSWER', pain: answer === 'yes', via: 'voice' }, ...by }
       return null
     }
     // Our own "Heel slides", heard back in Hindi letters, looks like "next" to the model.
     const doubtful = text !== m.text || (u.said.size > 0 && !someone)
-    if (!hit) return final ? { classify: text.trim().slice(0, 300), ...(doubtful && { safetyOnly: true as const }) } : null
+    if (!hit) return final ? { classify: text.trim().slice(0, 300), ...(doubtful ? { safetyOnly: true as const } : by) } : null
 
     let intent = hit.intent
     // One early "dard" might become "dard nahi hai": halt and ask now, let the next words settle it.
     if (!final && intent === 'pain_or_problem' && m.text.trim().split(/\s+/).length < 3) intent = 'possible_pain'
     const rank = RANK[intent] ?? 0
-    if (rank ? rank <= u.rank : !final || u.rank > 0) return null
-    if (!rank && saysMore(text, intent)) return { classify: text.trim().slice(0, 300), word: intent, ...(doubtful && { safetyOnly: true as const }) }
+    if (rank ? rank <= u.rank : !final || u.rank > 0) {
+      // A sentence shows its language once. After that, our reply in it may be what we hear.
+      if (u.told || !u.rank || !by.by || !showsLanguage(by.by)) return null
+      u.told = true
+      return { handled: true, by: by.by }
+    }
+    if (!rank && saysMore(text, intent)) return { classify: text.trim().slice(0, 300), word: intent, ...(doubtful ? { safetyOnly: true as const } : by) }
     u.rank = rank
-    return { event: { type: 'INTENT', intent, via: 'voice', phrase: hit.phrase } }
+    u.told ||= !!by.by && showsLanguage(by.by)
+    return { event: { type: 'INTENT', intent, via: 'voice', phrase: hit.phrase }, ...by }
   }
 
-  /** Our own reading of the sheet's warning says "stop" and "pain". Take it out first, then judge what is left. */
-  private settleWarning(text: string, speaking: string | null, said: string[], someone: boolean, s: Session, final: boolean): ReturnType<VoiceRouter['settle']> {
-    for (const e of s.exercises) for (const prompt of said) {
+  /**
+   * Our own reading of the sheet's warning says "stop" and "pain". Take it out first, then judge what is left.
+   * `prompts` are as we said them, because the sheet's exact words are looked for there. `said` are the same, spelled as heard.
+   * `unsure`: the words may be ours, so they must not choose the language of the reply.
+   */
+  private settleWarning(text: string, speaking: string | null, prompts: string[], said: string[], someone: boolean, s: Session, final: boolean): ReturnType<VoiceRouter['settle']> & { unsure?: true } {
+    for (const e of s.exercises) for (const prompt of prompts) {
       const warning = e.precautions_text?.trim()
       if (!warning || !prompt.includes(warning)) continue
       const echo = withoutWarning(text, prompt, warning, this.reached?.prompt === prompt ? this.reached.at : -1)
@@ -84,7 +109,7 @@ export class VoiceRouter {
       // Halt, and never ignore it. A needless pause costs one word.
       const hit = matchKeyword(echo.split ?? text)
       if (!hit || !isSafetyIntent(hit.intent)) return out
-      return { hit: { ...hit, intent: hit.intent === 'stop' || hit.intent === 'pause' ? 'pause' : 'possible_pain' }, text }
+      return { hit: { ...hit, intent: hit.intent === 'stop' || hit.intent === 'pause' ? 'pause' : 'possible_pain' }, text, unsure: true }
     }
     return this.settle(text, speaking, said, someone, s.asking_pain)
   }

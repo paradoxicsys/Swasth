@@ -184,7 +184,7 @@ export function App() {
           onStart={(plan, mic, figures, camera) => setStep({ at: 'session', plan, mic, figures, camera })} />
       )}
       {step.at === 'session' && (
-        <SessionScreen plan={step.plan} lang={lang} sarvam={sarvam} withMic={step.mic} withCamera={step.camera} figures={step.figures} who={who} onDone={(session) => setStep({ at: 'summary', session, sample: step.plan.source === 'sample' })} onBack={() => setStep({ at: 'ready', plan: step.plan })} />
+        <SessionScreen plan={step.plan} lang={lang} setLang={setLang} sarvam={sarvam} withMic={step.mic} withCamera={step.camera} figures={step.figures} who={who} onDone={(session) => setStep({ at: 'summary', session, sample: step.plan.source === 'sample' })} onBack={() => setStep({ at: 'ready', plan: step.plan })} />
       )}
       {step.at === 'summary' && <Summary session={step.session} sample={step.sample} kept={kept} setKept={setKept} lang={lang} who={who} sarvam={sarvam} onReset={reset} />}
     </>

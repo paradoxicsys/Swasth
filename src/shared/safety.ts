@@ -61,7 +61,7 @@ const P: [Intent, string[]][] = [
     'gir gaya', 'gir gayi', 'gir gya', 'sunn ho', 'sun ho gaya', 'behosh', 'ambulance bulao',
     'सीने में दर्द', 'छाती में दर्द', 'चेस्ट में दर्द', 'चेस्ट पेन', 'सांस नहीं', 'साँस नहीं', 'सांस फूल', 'साँस फूल', 'गिर गया', 'गिर गई', 'गिर गयी', 'सुन्न', 'बेहोश', 'एम्बुलेंस',
     'ಎದೆ ನೋವು', 'ಎದೆನೋವು', 'ಉಸಿರಾಡಲು ಆಗ', 'ಉಸಿರು ಕಟ್ಟ', 'ಉಸಿರಾಟ', 'ಬಿದ್ದೆ', 'ಬಿದ್ದುಬಿಟ್ಟೆ', 'ಮರಗಟ್ಟ', 'ಜೋಮು',
-    'dizzy', 'dizziness', 'chakkar', 'चक्कर', 'ತಲೆ ಸುತ್ತ', 'ತಲೆಸುತ್ತ', 'tale suttu',
+    'dizzy', 'dizziness', 'डिज़ी', 'chakkar', 'चक्कर', 'ತಲೆ ಸುತ್ತ', 'ತಲೆಸುತ್ತ', 'tale suttu',
     'is spinning', 'head spinning', 'sir ghoom', 'sar ghoom', 'सिर घूम', 'सर घूम', 'ತಲೆ ತಿರುಗ', 'tale tirug',
     'breathe properly',
     'ede novu', 'usiru', 'bidde',
@@ -69,7 +69,7 @@ const P: [Intent, string[]][] = [
   ['pain_or_problem', [
     'pain', 'pains', 'painful', 'paining', 'hurt', 'hurts', 'hurting', 'ouch', 'ow', 'aching', 'cramp', 'cramps', 'feeling faint', 'feel sick', 'not feeling well', 'feel unwell',
     'kheench', 'khinch', 'खिंच', 'खींच', 'dard', 'dukh raha', 'dukh rahe', 'dukhne', 'dukh gaya', 'dukh gayi', 'dukh rahi', 'dukh rha', 'dukhta', 'takleef', 'taklif', 'jalan', 'aah', 'tabiyat',
-    'दर्द', 'दुख रहा', 'दुख रहे', 'दुखने', 'दुख गया', 'दुख गई', 'दुख रही', 'दुखता', 'तकलीफ', 'तकलीफ़', 'जलन', 'पेन हो', 'पेन है', 'आह', 'तबीयत', 'तबियत',
+    'दर्द', 'दुख रहा', 'दुख रहे', 'दुखने', 'दुख गया', 'दुख गई', 'दुख रही', 'दुखता', 'तकलीफ', 'तकलीफ़', 'जलन', 'पेन हो', 'पेन है', 'हर्ट', 'आह', 'तबीयत', 'तबियत',
     // Not a bare "ನೋವಿ": "ನೋವಿಲ್ಲ" means there is no pain.
     'ನೋವಿದೆ', 'novide', 'ನೋವು', 'ನೋವಾಗ', 'ನೋಯ', 'novu', 'noyuttide', 'novagtide',
   ]],
@@ -79,7 +79,7 @@ const P: [Intent, string[]][] = [
     'ನಿಲ್ಲಿಸಿಬಿಡಿ', 'ಮುಗಿಸಿ', 'ಮುಗಿಸು', 'ಸಾಕು', 'mugisi', 'saaku', 'saku',
   ]],
   ['pause', [
-    'stop', 'pause', 'wait', 'hold on', 'one minute', 'ruko', 'rukiye', 'ruk jao', 'ruk ja', 'rukna', 'ek minute', 'thehro', 'bas', 'roko',
+    'stop', 'pause', 'wait', 'hold on', 'one minute', 'ruko', 'ruku', 'roku', 'rukiye', 'ruk jao', 'ruk ja', 'rukna', 'ek minute', 'thehro', 'bas', 'roko',
     'रुको', 'रूको', 'रुकिए', 'रुकिये', 'रुक जाओ', 'रुक जा', 'रुकना', 'रोको', 'ठहरो', 'एक मिनट', 'स्टॉप', 'पॉज', 'पॉज़', 'वेट', 'बस',
     // Ways of saying "enough for today". They pause, so a misunderstanding never ends the session.
     'done for today', 'done for now', 'done for the day', 'enough for now', 'enough for today', 'finish here', 'end here', 'call it a day',
@@ -102,7 +102,7 @@ const P: [Intent, string[]][] = [
   ['resume', ['aage badho', 'आगे बढ़ो', 'mundhuvarisi']],
   ['next', ['next', 'agla', 'agli', 'aage', 'agey', 'अगला', 'अगली', 'आगे', 'नेक्स्ट', 'ಮುಂದೆ', 'ಮುಂದಿನ', 'ನೆಕ್ಸ್ಟ್', 'munde', 'mundina']],
   ['resume', [
-    'resume', 'continue', 'start', 'start again', 'carry on', 'go on', 'shuru', 'shuru karo', 'chalu', 'chalu karo', 'chalo', 'शुरू', 'शुरु', 'चालू', 'चलो', 'रिज्यूम', 'कंटिन्यू', 'स्टार्ट',
+    'resume', 'continue', 'start', 'start again', 'carry on', 'go on', 'sharu', 'shiru', 'शरू', 'shuru', 'shuru karo', 'chalu', 'chalu karo', 'chalo', 'शुरू', 'शुरु', 'चालू', 'चलो', 'रिज्यूम', 'कंटिन्यू', 'स्टार्ट',
     'ಶುರು', 'ಮುಂದುವರಿಸಿ', 'ಪ್ರಾರಂಭಿಸಿ', 'shuru maadi', 'munduvarisi',
   ]],
   ['slower', ['slower', 'slow down', 'too fast', 'dheere', 'dhire', 'aaram se', 'धीरे', 'आराम से', 'स्लो', 'ನಿಧಾನ', 'nidhana']],

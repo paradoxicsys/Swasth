@@ -48,6 +48,9 @@ export function withoutWarning(text: string, prompt: string, warning: string, af
   const a = heard.map(sound), b = ours.map(sound)
   const same = (i: number, j: number) => i < heard.length && j >= 0 && j < ours.length && ((a[i] !== '' && a[i] === b[j]) || nearly(heard[i]!, ours[j]!))
 
+  /** The last word may still be arriving: "Stop i" on its way to "Stop if". */
+  const arriving = (i: number, j: number) => i === heard.length - 1 && j < ours.length && (a[i] === '' || b[j]!.startsWith(a[i]!) || ours[j]!.startsWith(heard[i]!))
+
   let best: [number, number][] = []
   // It has to begin at the start of the warning or before it. "Pain in my knee" is not the end of "Stop if you have pain in your knee".
   for (let i0 = 0; i0 < heard.length; i0++) for (let j0 = 0; j0 <= (after < from ? from : to - 1); j0++) {
@@ -56,7 +59,7 @@ export function withoutWarning(text: string, prompt: string, warning: string, af
     for (let i = i0, j = j0; i < heard.length;) {
       if (same(i, j)) { run.push([i++, j++]); continue }
       const step = run.length < 2 ? undefined : STEPS.find(([di, dj]) => same(i + di, j + dj)
-        && (same(i + di + 1, j + dj + 1) || (dj > 0 && (same(i + di + 3, j + dj + 2) || same(i + di + 2, j + dj + 2))) || (di === 1 && dj === 1 && i + di === heard.length - 1)))
+        && (same(i + di + 1, j + dj + 1) || (dj > 0 && (same(i + di + 3, j + dj + 2) || same(i + di + 2, j + dj + 2))) || (di === 1 && dj === 1 && (i + di === heard.length - 1 || arriving(i + di + 1, j + dj + 1)))))
       if (!step) break
       i += step[0]
       j += step[1]
@@ -67,9 +70,8 @@ export function withoutWarning(text: string, prompt: string, warning: string, af
   const inside = new Set(best.map(([, j]) => j).filter((j) => j >= from && j < to))
   if (!inside.size) return null
   const taken = new Set(best.map(([i]) => i))
-  // The last word may still be arriving: "Stop i" on its way to "Stop if".
   const [endI, endJ] = best.at(-1)!
-  if (endI === heard.length - 2 && endJ + 1 < ours.length && (a[endI + 1] === '' || b[endJ + 1]!.startsWith(a[endI + 1]!) || ours[endJ + 1]!.startsWith(heard[endI + 1]!))) taken.add(endI + 1)
+  if (arriving(endI + 1, endJ + 1)) taken.add(endI + 1)
   const rest = heard.filter((_, i) => !taken.has(i)).join(' ')
   const lead = best.filter(([, j]) => j < from).length
   const whole = inside.has(to - 1)

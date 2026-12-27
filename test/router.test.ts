@@ -15,7 +15,7 @@ function hear(s: Session, texts: string[], speaking: string | null = null, r = n
   for (const [i, text] of [...texts, texts.at(-1)!].entries()) {
     const out = r.route({ type: i === texts.length ? 'final' : 'partial', text, utterance }, speaking, s)
     if (out && 'event' in out) { s = reduce(s, out.event, 0); events.push(out.event.type === 'INTENT' ? out.event.intent : out.event.type) }
-    else if (out) events.push('classify')
+    else if (out && 'classify' in out) events.push('classify')
   }
   return { s, events }
 }

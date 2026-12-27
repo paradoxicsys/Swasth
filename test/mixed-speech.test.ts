@@ -49,9 +49,9 @@ it('lets the model give commands only when the words cannot be our own voice mis
   const ours = prompt('instruction')
   expect(hear('हील स्लाइड्स', ours)).toEqual({ classify: 'हील स्लाइड्स', safetyOnly: true })
   expect(hear('सीटेड नी एक्सटेंशन दाईं तरफ़ कुर्सी पर बैठिए', ours)).toEqual({ classify: 'सीटेड नी एक्सटेंशन', safetyOnly: true })
-  expect(hear('यह वाला रहने दीजिए', ours, session, true)).toEqual({ classify: 'यह वाला रहने दीजिए' })
+  expect(hear('यह वाला रहने दीजिए', ours, session, true)).toEqual({ classify: 'यह वाला रहने दीजिए', by: 'यह वाला रहने दीजिए' })
   const quiet = new VoiceRouter()
-  expect(quiet.route({ type: 'final', text: 'यह वाला रहने दीजिए', utterance: 1 }, null, session)).toEqual({ classify: 'यह वाला रहने दीजिए' })
+  expect(quiet.route({ type: 'final', text: 'यह वाला रहने दीजिए', utterance: 1 }, null, session)).toEqual({ classify: 'यह वाला रहने दीजिए', by: 'यह वाला रहने दीजिए' })
 })
 
 it.each([

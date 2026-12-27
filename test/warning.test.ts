@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { createSession, highlight, reduce, summarise, type Line, type Session, type SessionEvent } from '../src/shared/engine.ts'
+import { languageOf } from '../src/shared/language.ts'
 import { fixedPrompts, render } from '../src/shared/lines.ts'
 import { confirmPlan, editField } from '../src/shared/plan.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
@@ -27,7 +28,7 @@ function listen(warning: string, text: string, { someone = false, lang = 'hi-IN'
   const prompt = render(s.line!, s.exercises[0]!, lang)
   for (let n = 1; n <= text.length + (finish ? 1 : 0); n++) {
     const out = r.route({ type: n > text.length ? 'final' : 'partial', text: text.slice(0, n), utterance: 1 }, prompt, s, someone, before || null)
-    if (out) did.push('event' in out ? (out.event.type === 'INTENT' ? out.event.intent : out.event.type) : `ask:${out.classify}`)
+    if (out && !('handled' in out)) did.push('event' in out ? (out.event.type === 'INTENT' ? out.event.intent : out.event.type) : `ask:${out.classify}`)
   }
   return did
 }
@@ -241,4 +242,32 @@ describe('the highlight', () => {
 it('hears the same word in either script', () => {
   for (const [a, b] of [['dard', 'दर्द'], ['stop', 'स्टॉप'], ['pain', 'पेन'], ['physio', 'फिजियो'], ['exercise', 'एक्सरसाइज'], ['increases', 'इनक्रीसेस']] as const) expect(sound(a)).toBe(sound(b))
   expect(sound('hurts')).not.toBe(sound('stop'))
+})
+
+describe('a warning, when the reply follows the language the user speaks', () => {
+  const HINDI = 'दर्द बढ़े तो रुको और फ़िज़ियो को बताओ'
+  const OWN = 'Aapki sheet par chetavani hai. Dard badhe to ruko aur physio ko batao. Taiyaar hone par boliye, shuru.'
+  const over = (w: string, text: string, lang: Lang, someone = false) => {
+    const s = toWarning(w)
+    return new VoiceRouter().route({ type: 'final', text, utterance: 1 }, render(s.line!, s.exercises[0]!, lang), s, someone)
+  }
+  it('knows its own Hindi warning written in English letters', () => {
+    for (const someone of [false, true]) expect(listen(HINDI, OWN, { someone }).filter((d) => !d.startsWith('ask:')), `${someone}`).toEqual([])
+    expect(listen(SHEETS[3]!, 'Aapki sheet par chetavani hai. Dard badhe to exercise band karke physio ko batayein. Taiyaar hone par boliye, shuru.').filter((d) => !d.startsWith('ask:'))).toEqual([])
+  })
+  it.each([['ruko', /pause/], ['dard ho raha hai', /pain/], ['it hurts', /pain/], ['chest pain', /severe|pain/], ['end session', /stop|pause/]])('still halts on "%s" over it', (words, what) => {
+    for (const someone of [false, true]) for (const text of [words, `${OWN} ${words}`, `${words} ${OWN}`]) expect(listen(HINDI, text, { someone }).some((d) => what.test(d)), `${someone} ${text}`).toBe(true)
+  })
+  it('never takes the language from its own warning', () => {
+    for (const [w, text, lang] of [[HINDI, OWN, 'hi-IN'], [SHEETS[0]!, 'Your sheet has a warning. Stop.', 'en-IN'], [SHEETS[1]!, 'शीट पर चेतावनी है, स्टॉप।', 'hi-IN'], [SHEETS[3]!, 'Your sheet has a warning. दर्द बढ़े तो एक्सरसाइज बंद करके', 'en-IN']] as const) {
+      const out = over(w, text, lang)
+      expect(out && 'by' in out && out.by, text).toBeFalsy()
+    }
+  })
+  it('takes it from a user who speaks over the warning', () => {
+    expect(over(SHEETS[0]!, `${render(toWarning(SHEETS[0]!).line!, ex(SHEETS[0]!), 'en-IN')} mujhe dard ho raha hai`, 'en-IN', true)).toMatchObject({ event: { intent: 'pain_or_problem' }, by: expect.stringContaining('dard ho raha hai') })
+    const out = over(HINDI, 'My knee is hurting', 'hi-IN', true)
+    expect(out).toMatchObject({ event: { intent: 'pain_or_problem' } })
+    expect(languageOf((out as { by: string }).by)).toBe('en-IN')
+  })
 })
