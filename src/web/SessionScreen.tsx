@@ -8,6 +8,7 @@ import type { Lang, Plan } from '../shared/types.ts'
 import type { MicStatus } from './audio.ts'
 import { Figure } from './Figure.tsx'
 import { Icon } from './Icon.tsx'
+import { hindiName, MovePicture } from './Library.tsx'
 import { Mirror, type MirrorWords } from './Mirror.tsx'
 import { Orb } from './Orb.tsx'
 import type { Who } from './person.ts'
@@ -20,14 +21,17 @@ const T: Record<Lang, Record<Label, string>> = {
   'hi-IN': { tap: 'शुरू करने के लिए दबाएँ', instructing: 'सुनिए', ready: 'तैयार हो जाइए', exercising: 'कीजिए', holding: 'होल्ड', resting: 'आराम', paused: 'रुका हुआ है', stopped: 'रोक दिया', start: 'शुरू', pause: 'रुको', pain: 'दर्द है', done: 'हो गया', repeat: 'फिर से', skip: 'छोड़ो', end: 'बंद करो', yes: 'हाँ, दर्द है', no: 'दर्द नहीं है', summary: 'सारांश देखें', rep: 'बार', set: 'सेट' },
   'kn-IN': { tap: 'ಶುರು ಮಾಡಲು ಒತ್ತಿ', instructing: 'ಕೇಳಿ', ready: 'ಸಿದ್ಧರಾಗಿ', exercising: 'ಮಾಡಿ', holding: 'ಹಿಡಿದಿಡಿ', resting: 'ವಿಶ್ರಾಂತಿ', paused: 'ನಿಂತಿದೆ', stopped: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ', start: 'ಶುರು', pause: 'ನಿಲ್ಲಿಸಿ', pain: 'ನೋವಿದೆ', done: 'ಆಯ್ತು', repeat: 'ಮತ್ತೆ', skip: 'ಬಿಡಿ', end: 'ಮುಗಿಸಿ', yes: 'ಹೌದು, ನೋವಿದೆ', no: 'ನೋವಿಲ್ಲ', summary: 'ಸಾರಾಂಶ ನೋಡಿ', rep: 'ಬಾರಿ', set: 'ಸೆಟ್' },
 }
-type Info = { of: (n: number, all: number) => string; sheet: string; warning: string; willAsk: string; willTap: string; back: string; phoneVoice: string; mayDim: string; prop: string; mirror: string; watch: string; askBoth: string; askCamera: string; counted: string; noCamera: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; mic: Record<MicStatus, string> }
+type Info = { of: (n: number, all: number) => string; sheet: string; warning: string; willAsk: string; willTap: string; back: string; phoneVoice: string; mayDim: string; sample: string; madeUp: string; ask: (q: string) => string; prop: string; mirror: string; watch: string; askBoth: string; askCamera: string; counted: string; noCamera: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; next: string; last: string; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
 const EN: Info = {
   of: (n, all) => `Exercise ${n} of ${all}`, sheet: 'On your sheet', warning: 'Warning on your sheet', willAsk: 'Your phone will ask to use the microphone.', willTap: 'You will use the buttons on the screen.', back: 'Go back',
   phoneVoice: 'Using this phone’s own voice', mayDim: 'Your screen may turn off',
   prop: 'Prop your phone up where you can see it.', mirror: 'The camera is only a mirror. The picture stays on your phone.',
   watch: 'Stand 2 to 3 metres away, with one side towards the camera. The picture stays on your phone.', askBoth: 'Your phone will ask to use the camera and microphone.', askCamera: 'Your phone will ask to use the camera.', counted: 'counted by the camera', noCamera: 'The camera is not counting',
   camera: { on: 'Turn on camera', off: 'Turn off your camera', starting: 'Opening', failed: 'No camera' },
+  sample: 'Sample', madeUp: 'This is a made-up sheet, not a treatment plan.', ask: (q) => `Try asking “${q}”`,
   trying: 'Say', anyTime: 'You can say this at any time to pause.', gotIt: 'Heard you', skipTry: 'Start without trying',
+  next: 'After this', last: 'This is the last set',
+  settle: 'Sit or lie down somewhere comfortable.', danger: 'Chest pain, trouble breathing, numbness or feeling faint? Get medical help now.', call: 'Call 112',
   mic: { off: 'Buttons only', starting: 'Connecting microphone', listening: 'Listening', denied: 'No microphone. Use the buttons.', lost: 'Voice control lost. Use the buttons.' },
 }
 // Kannada uses the English text here until a native speaker has checked it.
@@ -39,13 +43,19 @@ const INFO: Record<Lang, Info> = {
     prop: 'फ़ोन वहाँ टिकाइए जहाँ से दिखे।', mirror: 'कैमरा सिर्फ़ आईना है। वीडियो फ़ोन में ही रहता है।',
     watch: 'कैमरे से 2 से 3 मीटर दूर, उसकी तरफ़ साइड करके खड़े होइए। वीडियो फ़ोन में ही रहता है।', askBoth: 'फ़ोन कैमरा और माइक इस्तेमाल करने की इजाज़त माँगेगा।', askCamera: 'फ़ोन कैमरा इस्तेमाल करने की इजाज़त माँगेगा।', counted: 'कैमरे ने गिने', noCamera: 'कैमरा नहीं गिन रहा',
     camera: { on: 'कैमरा चालू करें', off: 'कैमरा बंद करें', starting: 'खुल रहा है', failed: 'कैमरा नहीं मिला' },
+    sample: 'नमूना', madeUp: 'यह बनाई हुई शीट है, इलाज की योजना नहीं।', ask: (q) => `पूछिए “${q}”`,
     trying: 'बोलिए', anyTime: 'आप कभी भी यह बोलकर रोक सकते हैं।', gotIt: 'सुन लिया', skipTry: 'बिना आज़माए शुरू करें',
+    next: 'इसके बाद', last: 'यह आख़िरी सेट है',
+    settle: 'आराम से बैठ जाइए या लेट जाइए।', danger: 'सीने में दर्द, साँस लेने में तकलीफ़, सुन्नपन या चक्कर? अभी डॉक्टरी मदद लीजिए।', call: '112 पर कॉल करें',
     mic: { off: 'सिर्फ़ बटन', starting: 'माइक जुड़ रहा है', listening: 'सुन रहा हूँ', denied: 'माइक नहीं मिला। बटन दबाइए।', lost: 'आवाज़ सुनना बंद हो गया। बटन दबाइए।' },
   },
 }
 const PHASE: Partial<Record<Phase, Label>> = {
   instructing: 'instructing', ready: 'ready', exercising: 'exercising', holding: 'holding', resting: 'resting', paused: 'paused', pain_stopped: 'stopped', completed: 'summary',
 }
+
+/** Questions the app answers from the sheet and its own count. Kannada waits for a native speaker. */
+const QUESTIONS: Partial<Record<Lang, string[]>> = { 'en-IN': ['how many left?', 'which side?'], 'hi-IN': ['कितने बचे?', 'कौन सा पैर?'] }
 
 /** Lines the figure, the number or the big word already shows. */
 const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start'])
@@ -74,8 +84,11 @@ export function SessionScreen({ plan, lang, sarvam, withMic, withCamera, figures
   const working = s.phase === 'exercising' || s.phase === 'holding'
   const stopped = s.phase === 'pain_stopped'
   const status = [info.mic[mic], (camera.status === 'denied' || camera.status === 'lost') && info.noCamera, backupVoice && info.phoneVoice, !awake && info.mayDim].filter(Boolean).join(' · ')
+  const questions = QUESTIONS[lang]
+  const hint = mic === 'listening' && !waiting && awake && !backupVoice && questions ? info.ask(questions[(s.index + s.set) % questions.length]!) : null
   const parts = sheetParts(e, s.line)
   // The card's heading is the name, so the sheet's own copy of it would only repeat.
+  const hindi = hindiName(e, lang)
   const plain = parts.filter((p) => !p.warning && normalise(p.text) !== normalise(e.name ?? ''))
   const warning = parts.filter((p) => p.warning).map((p) => p.text.trim()).join(' ') || e.precautions_text
   const caption = s.line && !SHOWN.has(s.line.kind)
@@ -88,6 +101,11 @@ export function SessionScreen({ plan, lang, sarvam, withMic, withCamera, figures
   const at = s.phase === 'paused' ? 'freeze' : s.phase === 'holding' ? 1 : pacing ? (s.cue === 'move' ? through : 1 - through) : s.phase === 'resting' || s.phase === 'completed' ? 0 : 'demo'
   const left = s.phase === 'holding' && s.remaining_ms !== null && e.hold_seconds ? s.remaining_ms / (e.hold_seconds * 1000) : 0
 
+  // The next exercise is shown when there is a moment to look. The very last set is always marked.
+  const after = s.exercises[s.index + 1]
+  const calm = s.phase === 'resting' || s.phase === 'instructing' || s.phase === 'ready'
+  const lastSet = !after && s.set >= (e.sets ?? 1) && (calm || working)
+
   const strip = useRef<HTMLDivElement>(null)
   const kind = s.line?.kind
   useEffect(() => {
@@ -97,16 +115,26 @@ export function SessionScreen({ plan, lang, sarvam, withMic, withCamera, figures
   }, [kind, s.index])
 
   if (stopped) {
+    // Full red is kept for an emergency. Pain gets a calm screen that is still impossible to mistake for the exercise.
+    const severe = s.line?.kind === 'severe'
     return (
-      <main className="stage pain_stopped" lang={lang}>
+      <main className={`stage pain_stopped ${severe ? 'severe' : ''}`} lang={lang}>
         <p className={`mic ${mic}`} role="status" lang={infoLang}>{status}</p>
         <div className="halt">
-          <p className="phase" ref={phaseRef} tabIndex={-1} aria-live="polite">{t.stopped}</p>
+          <div className="head">
+            <span className="sign" aria-hidden="true"><Icon name="stop" /></span>
+            <p className="phase" ref={phaseRef} tabIndex={-1} aria-live="polite">{t.stopped}</p>
+          </div>
           <p className="caption">{render(s.line!, e, lang)}</p>
-          <p className="count">{e.name}</p>
+          {!severe && (
+            <ul className="next" lang={infoLang}>
+              <li><Icon name="pause" /><p>{info.settle}</p></li>
+              <li className="help"><Icon name="stop" /><p>{info.danger}</p><a className="button" href="tel:112">{info.call}</a></li>
+            </ul>
+          )}
         </div>
         <div className="pad">
-          {s.line?.kind === 'severe' && <a className="button danger wide" href="tel:112">112</a>}
+          {severe && <a className="button danger wide" href="tel:112" lang={infoLang}>{info.call}</a>}
           <button className="wide" onClick={() => dispatch({ type: 'FINISH' })}>{t.summary}</button>
         </div>
         {DEBUG && <Debug rows={debug} hear={hear} state={s.phase} />}
@@ -117,12 +145,13 @@ export function SessionScreen({ plan, lang, sarvam, withMic, withCamera, figures
   return (
     <main className={`stage ${s.phase}`}>
       <div className="top">
-        {waiting && practice === 'off' ? <button className="link" lang={infoLang} onClick={onBack}>{info.back}</button> : <p className={`mic ${mic}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : status}</p>}
+        {waiting && practice === 'off' ? <button className="link" lang={infoLang} onClick={onBack}>{info.back}</button> : <p className={`mic ${mic}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>}
         <p className="count" lang={infoLang} aria-label={info.of(s.index + 1, s.exercises.length)}>{s.index + 1} / {s.exercises.length}</p>
       </div>
 
       <div className="strip">
-        <h1>{e.name}</h1>
+        {plan.source === 'sample' && <span className="pill" lang={infoLang}>{info.sample}</span>}
+        <h1>{hindi ?? e.name}{hindi && <small lang="und">{e.name}</small>}</h1>
         {!waiting && plain.length > 0 && (
           <div className="words-on-sheet" ref={strip} tabIndex={0} role="group" aria-label={info.sheet}>
             <p lang="und">{plain.map((p, i) => <Fragment key={i}>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.text.trimEnd()}{' '}</Fragment>)}</p>
@@ -139,6 +168,11 @@ export function SessionScreen({ plan, lang, sarvam, withMic, withCamera, figures
         {move
         ? <Figure key={move.id + move.side} move={move} who={who} at={at} label={`${e.name}, ${word}`} onFail={() => setNoFigure(true)} />
         : <p className="say" lang={lang}>{e.spoken[lang] ?? e.instruction_text ?? e.name}</p>}
+        {!waiting && practice === 'off' && ((after && calm) || lastSet) && (
+          <div className="upnext" lang={infoLang}>
+            {lastSet ? <b>{info.last}</b> : <><MovePicture e={after!} who={who} /><p><small>{info.next}</small><b lang={hindiName(after!, lang) ? lang : 'und'}>{hindiName(after!, lang) ?? after!.name}</b></p></>}
+          </div>
+        )}
       </div>
 
       <div className="foot" lang={lang}>
@@ -149,7 +183,7 @@ export function SessionScreen({ plan, lang, sarvam, withMic, withCamera, figures
               <p className={`word ${practice === 'heard' ? 'got' : ''}`} lang={lang}>{practice === 'heard' ? <Icon name="check" /> : null}{PRACTICE_WORD[lang]}</p>
               <p className="caption">{info.anyTime}</p>
             </div>
-          ) : waiting ? <p className="caption" lang={infoLang}>{info.prop} {withCamera ? info.watch : info.mirror}</p> : (
+          ) : waiting ? <p className="caption" lang={infoLang}>{plan.source === 'sample' && `${info.madeUp} `}{info.prop} {withCamera ? info.watch : info.mirror}</p> : (
             <>
               {big !== null && <p className="big">{big}{(pacing || watched) && e.repetitions && <small>/{e.repetitions}</small>}</p>}
               <div>

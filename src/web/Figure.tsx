@@ -46,14 +46,14 @@ export function Figure({ move, who, at, label, onFail }: { move: Move; who: Who;
         // The session clock moves in steps, so glide between them.
         k += (goal - k) * Math.min(1, ms / 90)
         if (Math.abs(goal - k) < 0.001) k = goal
-        fig.draw(k)
+        fig.draw(k, still() ? undefined : now)
       }
       frame = requestAnimationFrame(loop)
     }).catch(() => { if (!gone) fail.current?.() })
     return () => { gone = true; cancelAnimationFrame(frame); undo() }
   }, [move.id, move.side, who])
 
-  return <canvas ref={canvas} className="figure" role="img" aria-label={label} />
+  return <canvas ref={canvas} className={`figure ${move.id === 'blade_squeeze' ? 'cropped' : ''}`} role="img" aria-label={label} />
 }
 
 /** Start and end positions side by side, for the user to check against what they were shown. */

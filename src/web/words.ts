@@ -5,16 +5,22 @@ import type { Lang } from '../shared/types.ts'
 export const HINDI: Record<string, string> = {
   // Every screen
   'Step {n} of 3': '3 में से कदम {n}', 'Delete and start over': 'मिटाएँ, नई शुरुआत करें', Back: 'पीछे',
+  // The library on the home screen
+  'See the exercises': 'एक्सरसाइज़ देखिए', 'Watch any of them move. Add only the ones your physio gave you, as many as you need.': 'किसी को भी दबाकर चलते हुए देखिए। सिर्फ़ वही जोड़िए जो फ़िज़ियो ने बताई हैं, जितनी भी हों।',
+  'Continue with {n}': '{n} के साथ आगे बढ़ें', 'This only shows the movement. Do what your physio told you, in the amount they wrote.': 'यह सिर्फ़ तरीका दिखाता है। उतना ही कीजिए जितना फ़िज़ियो ने लिखा है।',
+  Close: 'बंद करें', 'Take it out': 'हटा दें', 'It is on my sheet': 'मेरी शीट में है',
+  'Knee and leg': 'घुटना और पैर', 'Back and spine': 'पीठ और कमर', Shoulder: 'कंधा', 'Pelvic tilt': 'कमर फ़र्श पर दबाना', Bridge: 'कूल्हे उठाना (ब्रिज)', 'Cat camel': 'पीठ गोल करना (कैट कैमल)', Pendulum: 'हाथ झुलाना (पेंडुलम)', 'Wall walk': 'दीवार पर उँगलियाँ चलाना', 'Shoulder blade squeeze': 'कंधे की हड्डियाँ पीछे मिलाना',
+  'Seated knee extension': 'बैठकर घुटना सीधा करना', 'Straight leg raise': 'सीधा पैर उठाना', 'Heel slides': 'एड़ी खिसकाना', Squats: 'स्क्वाट', 'Knee to chest': 'घुटना छाती तक', 'Ankle pumps': 'पंजे ऊपर-नीचे', 'Seated heel raises': 'बैठकर एड़ियाँ उठाना',
   // Home
   'Your physio’s sheet, shown and spoken.': 'फ़िज़ियो की शीट, अब देखिए और सुनिए।',
   'Prop up your phone and follow along. It counts with you and stops when you say so.': 'फ़ोन सामने टिकाइए और साथ-साथ कीजिए। यह आपके साथ गिनता है और आपके कहते ही रुक जाता है।',
-  'Try the sample sheet': 'नमूना शीट आज़माएँ', 'Use my own sheet': 'मेरी शीट की फ़ोटो', 'Type it in': 'लिखकर भरें', 'Read the sample live': 'नमूना अभी पढ़वाएँ',
+  'Try the demo': 'डेमो आज़माएँ', 'Check the sample sheet': 'नमूना शीट जाँचें', 'Use my own sheet': 'मेरी शीट की फ़ोटो', 'Type it in': 'लिखकर भरें', 'Read the sample live': 'नमूना अभी पढ़वाएँ',
   'Photo reading is not connected on this server yet.': 'इस सर्वर पर फ़ोटो पढ़ना अभी चालू नहीं है।',
-  'The sample is a made-up knee sheet, already typed in.': 'नमूना घुटने की एक काल्पनिक शीट है, जो पहले से भरी हुई है।',
+  'The demo uses a made-up knee sheet, already typed in. It is not a treatment plan.': 'डेमो में घुटने की एक काल्पनिक शीट है, जो पहले से भरी हुई है। यह इलाज की योजना नहीं है।',
   'This app repeats a sheet you already have. It does not give medical advice.': 'यह ऐप आपकी शीट ही दोहराता है। यह इलाज की सलाह नहीं देता।',
   'Try a workout with the camera': 'कैमरे के साथ वर्कआउट आज़माएँ',
   'Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.': 'शीट पढ़ने के लिए Sarvam को भेजी जाती है। Sarvam अपनी डेटा नीति के अनुसार शीट और नतीजे रख सकता है। असली शीट नहीं भेजनी हो तो नमूना चुनें या लिखकर भरें।',
-  'If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your sheet, voice or session after you close it. Cover names and phone numbers before you take a photo.': 'माइक चालू करने पर आपकी आवाज़ बात समझने और आपका नोट लिखने के लिए Sarvam को भेजी जाती है। ऐप बंद करने के बाद यह ऐप आपकी शीट, आवाज़ या सेशन की कोई कॉपी नहीं रखता। फ़ोटो लेने से पहले नाम और फ़ोन नंबर ढक दीजिए।',
+  'If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your sheet or voice. It keeps no session after you close it, unless you turn on a short history on this phone. Cover names and phone numbers before you take a photo.': 'माइक चालू करने पर आपकी आवाज़ बात समझने और आपका नोट लिखने के लिए Sarvam को भेजी जाती है। यह ऐप आपकी शीट या आवाज़ की कोई कॉपी नहीं रखता। बंद करने के बाद सेशन भी नहीं रखता, जब तक आप इस फ़ोन पर छोटा इतिहास रखना न चुनें। फ़ोटो लेने से पहले नाम और फ़ोन नंबर ढक दें।',
   'The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for a few exercises. It can be wrong. The picture stays on your phone and is never recorded or sent.': 'कैमरा ज़रूरी नहीं है। यह आईने का काम करता है, और आप चाहें तो कुछ एक्सरसाइज़ में गिनती भी करता है और छोटे सुझाव देता है। इससे गलती हो सकती है। वीडियो फ़ोन में ही रहता है। उसे न रिकॉर्ड किया जाता है, न भेजा जाता है।',
   'Should the camera count for you?': 'क्या कैमरा आपके लिए गिने?', 'For: {list}': 'इनके लिए: {list}', 'Yes, use camera': 'हाँ, कैमरा चलाएँ', 'No camera': 'कैमरा नहीं',
   'Getting the camera ready': 'कैमरा तैयार हो रहा है', 'Camera counting could not load. You can start without it.': 'कैमरे की गिनती चालू नहीं हो सकी। आप इसके बिना शुरू कर सकते हैं।',
@@ -70,11 +76,17 @@ export const HINDI: Record<string, string> = {
   'Reported during set {n}, repetition {m}': 'सेट {n}, बार {m} के दौरान बताया', 'Patient reported a serious symptom': 'मरीज़ ने गंभीर लक्षण बताया', 'Asked {q}, which the confirmed plan does not say': 'पूछा: {q}। यह शीट में नहीं लिखा है', 'Asked a question the app could not answer': 'ऐसा सवाल पूछा जिसका जवाब ऐप नहीं दे सका',
   'Swasth: home session': 'Swasth: घर का सेशन', '{when}, about {n} min': '{when}, लगभग {n} मिनट', 'Patient’s notes': 'मरीज़ की बातें', none: 'कुछ नहीं', 'A record of what the app guided and what the patient reported. Not a medical assessment.': 'ऐप ने क्या कराया और मरीज़ ने क्या बताया, इसका रिकॉर्ड। यह डॉक्टरी जाँच नहीं है।',
   'Swasth: home exercise session': 'Swasth: घर का एक्सरसाइज़ सेशन', 'Show this to your physio': 'यह अपने फ़िज़ियो को दिखाइए', 'You reported pain or a problem. Speak to your physio before you exercise again.': 'आपने दर्द या परेशानी बताई है। दोबारा एक्सरसाइज़ करने से पहले फ़िज़ियो से बात कीजिए।',
+  'Recent sessions': 'पिछले सेशन', 'Only on this phone. Nobody else can see them unless they use this phone.': 'सिर्फ़ इस फ़ोन पर। जो यह फ़ोन इस्तेमाल करेगा, वही देख सकेगा।',
+  'Sample': 'नमूना', '{n} of {m} completed': '{m} में से {n} पूरी हुईं', 'Delete all': 'सब मिटाएँ', 'Start over': 'नई शुरुआत करें',
+  'Keep my sessions on this phone': 'मेरे सेशन इस फ़ोन पर रखें', 'This phone would not save it.': 'यह फ़ोन इसे सेव नहीं कर सका।',
+  'Only the date, the exercises and how each one ended. Not your sheet, notes or voice. Anyone who uses this phone can see it.': 'सिर्फ़ तारीख़, एक्सरसाइज़ और हर एक कैसे ख़त्म हुई। आपकी शीट, नोट या आवाज़ नहीं। यह फ़ोन इस्तेमाल करने वाला कोई भी इसे देख सकता है।',
   'of {n} exercises completed': '/ {n} एक्सरसाइज़ पूरी हुईं', 'Your notes for the physio': 'फ़िज़ियो के लिए आपकी बात', 'A record of what the app guided and what you reported. It is not a medical assessment.': 'ऐप ने क्या कराया और आपने क्या बताया, इसका रिकॉर्ड। यह डॉक्टरी जाँच नहीं है।', 'It disappears when you close this page.': 'यह पेज बंद करते ही मिट जाता है।',
   'You finished every exercise in your plan.': 'आपने अपने प्लान की सारी एक्सरसाइज़ पूरी कीं।', 'You finished all {n} sets of {name}.': 'आपने {name} के सभी {n} सेट पूरे किए।', 'You finished {name}.': 'आपने {name} पूरा किया।',
   'Say your note': 'बोलकर बताइए', 'I have finished': 'हो गया', 'Listening. Tell your physio how it went.': 'सुन रहा हूँ। बताइए, आज कैसा रहा।', 'Connecting microphone': 'माइक जुड़ रहा है',
   'The microphone is not working. Type your note instead.': 'माइक काम नहीं कर रहा। अपनी बात लिख दीजिए।', 'Check these words before you show or send them.': 'दिखाने या भेजने से पहले ये शब्द पढ़ लीजिए।',
   'If you feel this now, get medical help at once.': 'अगर अभी ऐसा लग रहा है, तो तुरंत डॉक्टरी मदद लीजिए।', 'Call 112': '112 पर कॉल करें',
+  'Home exercise session': 'घर पर एक्सरसाइज़', 'The patient reported pain or a problem.': 'मरीज़ ने दर्द या परेशानी बताई है।', 'Make a picture to share': 'भेजने के लिए तस्वीर बनाएँ', 'The picture could not be made. Print it or download it instead.': 'तस्वीर नहीं बन सकी। इसे प्रिंट या डाउनलोड कीजिए।',
+  'Your picture': 'आपकी तस्वीर', 'It is made on this phone. Nothing is sent until you share it.': 'यह इसी फ़ोन पर बनी है। जब तक आप शेयर न करें, कुछ नहीं भेजा जाता।', 'Include my notes': 'मेरी बात भी जोड़ें', Share: 'शेयर करें', 'Save picture': 'तस्वीर सेव करें',
   'Send to your physio': 'फ़िज़ियो को भेजें', 'Your phone could not open the share menu. Print it or download it instead.': 'फ़ोन भेजने का मेन्यू नहीं खोल सका। इसे प्रिंट या डाउनलोड कीजिए।', 'Print or save as PDF': 'प्रिंट करें या PDF बनाएँ', 'Download as text': 'टेक्स्ट में डाउनलोड करें',
 }
 

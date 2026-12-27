@@ -53,7 +53,9 @@ Differences from the original labels: "stop" alone pauses, so an accidental word
 - One miss, "mujhe aur nahi karna hai", paused the app when repeated. It is counted as a miss.
 - "दर्द हो रहा है" said while the app was talking ended the session in 1 of 3 tries. In the other two it paused and asked about pain, then ignored the same words. While counting, it worked in 4 of 4.
 
-**This is not the spoken test below.** It had a clear voice, no room noise, no phone, and none of the app's own sound in the microphone. If you quote it, say "computer voice". The phrases will be used for tuning, so they cannot be used to measure again.
+**This is not the spoken test below.** It had a clear voice, no room noise, no phone, and none of the app's own sound in the microphone. If you quote it, say "computer voice". The phrases have now been used for tuning, so they cannot be used to measure again.
+
+**After the fix for #34 (27 Dec):** the nine stop and hurt phrases that kept the session going, and the two dizziness phrases, are now in `test/stop-phrases.test.ts` and pass as typed text, without the model. This is a regression test, not a new score. A new score needs new phrases and real speech.
 
 ### Spoken held-out test (Ratnesh)
 

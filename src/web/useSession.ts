@@ -122,7 +122,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean) {
         if (safety || live.current.seq === askedAt) command(intent, 'model')
       })
       .catch((e: unknown) => {
-        if (out.word && live.current.seq === askedAt) command(out.word, 'voice')
+        // Nobody could read the whole sentence, so one word in it must not skip or finish anything.
+        if (out.word && live.current.seq === askedAt) command('pause', 'voice')
         throw e
       })
       .catch(() => note('Prism unavailable'))
