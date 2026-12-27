@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { current, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
 import type { Seen } from '../shared/form.ts'
 import { PRACTICE_WORD, render } from '../shared/lines.ts'
@@ -16,20 +16,20 @@ import type { Who } from './person.ts'
 import { Watch } from './Watch.tsx'
 import { DEBUG, useSession } from './useSession.ts'
 
-type Label = 'tap' | 'instructing' | 'ready' | 'exercising' | 'holding' | 'resting' | 'paused' | 'stopped' | 'start' | 'pause' | 'pain' | 'done' | 'repeat' | 'skip' | 'end' | 'yes' | 'no' | 'summary' | 'rep' | 'set'
+type Label = 'instructing' | 'ready' | 'exercising' | 'holding' | 'resting' | 'paused' | 'stopped' | 'start' | 'startNow' | 'pause' | 'pain' | 'done' | 'repeat' | 'skip' | 'end' | 'yes' | 'no' | 'summary' | 'rep' | 'set'
 const T: Record<Lang, Record<Label, string>> = {
-  'en-IN': { tap: 'Tap to begin', instructing: 'Listen', ready: 'Get ready', exercising: 'Move', holding: 'Hold', resting: 'Rest', paused: 'Paused', stopped: 'Stopped', start: 'Start', pause: 'Pause', pain: 'I have pain', done: 'Done', repeat: 'Repeat', skip: 'Skip', end: 'End', yes: 'Yes, pain', no: 'No pain', summary: 'See summary', rep: 'Rep', set: 'Set' },
-  'hi-IN': { tap: 'शुरू करने के लिए दबाएँ', instructing: 'सुनिए', ready: 'तैयार हो जाइए', exercising: 'कीजिए', holding: 'होल्ड', resting: 'आराम', paused: 'रुका हुआ है', stopped: 'रोक दिया', start: 'शुरू', pause: 'रुको', pain: 'दर्द है', done: 'हो गया', repeat: 'फिर से', skip: 'छोड़ो', end: 'बंद करो', yes: 'हाँ, दर्द है', no: 'दर्द नहीं है', summary: 'सारांश देखें', rep: 'बार', set: 'सेट' },
-  'kn-IN': { tap: 'ಶುರು ಮಾಡಲು ಒತ್ತಿ', instructing: 'ಕೇಳಿ', ready: 'ಸಿದ್ಧರಾಗಿ', exercising: 'ಮಾಡಿ', holding: 'ಹಿಡಿದಿಡಿ', resting: 'ವಿಶ್ರಾಂತಿ', paused: 'ನಿಂತಿದೆ', stopped: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ', start: 'ಶುರು', pause: 'ನಿಲ್ಲಿಸಿ', pain: 'ನೋವಿದೆ', done: 'ಆಯ್ತು', repeat: 'ಮತ್ತೆ', skip: 'ಬಿಡಿ', end: 'ಮುಗಿಸಿ', yes: 'ಹೌದು, ನೋವಿದೆ', no: 'ನೋವಿಲ್ಲ', summary: 'ಸಾರಾಂಶ ನೋಡಿ', rep: 'ಬಾರಿ', set: 'ಸೆಟ್' },
+  'en-IN': { instructing: 'Listen', ready: 'Get ready', exercising: 'Move', holding: 'Hold', resting: 'Rest', paused: 'Paused', stopped: 'Stopped', start: 'Start', startNow: 'Start now', pause: 'Pause', pain: 'I have pain', done: 'Done', repeat: 'Repeat', skip: 'Skip', end: 'End', yes: 'Yes, pain', no: 'No pain', summary: 'See summary', rep: 'Rep', set: 'Set' },
+  'hi-IN': { instructing: 'सुनिए', ready: 'तैयार हो जाइए', exercising: 'कीजिए', holding: 'होल्ड', resting: 'आराम', paused: 'रुका हुआ है', stopped: 'रोक दिया', start: 'शुरू', startNow: 'अभी शुरू', pause: 'रुको', pain: 'दर्द है', done: 'हो गया', repeat: 'फिर से', skip: 'छोड़ो', end: 'बंद करो', yes: 'हाँ, दर्द है', no: 'दर्द नहीं है', summary: 'सारांश देखें', rep: 'बार', set: 'सेट' },
+  'kn-IN': { instructing: 'ಕೇಳಿ', ready: 'ಸಿದ್ಧರಾಗಿ', exercising: 'ಮಾಡಿ', holding: 'ಹಿಡಿದಿಡಿ', resting: 'ವಿಶ್ರಾಂತಿ', paused: 'ನಿಂತಿದೆ', stopped: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ', start: 'ಶುರು', startNow: 'ಈಗ ಶುರು', pause: 'ನಿಲ್ಲಿಸಿ', pain: 'ನೋವಿದೆ', done: 'ಆಯ್ತು', repeat: 'ಮತ್ತೆ', skip: 'ಬಿಡಿ', end: 'ಮುಗಿಸಿ', yes: 'ಹೌದು, ನೋವಿದೆ', no: 'ನೋವಿಲ್ಲ', summary: 'ಸಾರಾಂಶ ನೋಡಿ', rep: 'ಬಾರಿ', set: 'ಸೆಟ್' },
 }
-type Info = { of: (n: number, all: number) => string; sheet: string; warning: string; willAsk: string; willTap: string; back: string; phoneVoice: string; mayDim: string; sample: string; madeUp: string; ask: (q: string) => string; prop: string; mirror: string; watch: string; askBoth: string; askCamera: string; counted: string; noCamera: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; next: string; last: string; check: Record<Seen['view'], string>; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
+type Info = { of: (n: number, all: number) => string; sheet: string; warning: string; phoneVoice: string; mayDim: string; sample: string; ask: (q: string) => string; watch: string; counted: string; noCamera: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; next: string; last: string; check: Record<Seen['view'], string>; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
 const EN: Info = {
-  of: (n, all) => `Exercise ${n} of ${all}`, sheet: 'On your sheet', warning: 'Warning on your sheet', willAsk: 'Your phone will ask to use the microphone.', willTap: 'You will use the buttons on the screen.', back: 'Go back',
+  of: (n, all) => `Exercise ${n} of ${all}`, sheet: 'On your sheet', warning: 'Warning on your sheet', 
   phoneVoice: 'Using this phone’s own voice', mayDim: 'Your screen may turn off',
-  prop: 'Prop your phone up where you can see it.', mirror: 'The camera is only a mirror. The picture stays on your phone.',
-  watch: 'Stand 2 to 3 metres away, with one side towards the camera. The picture stays on your phone.', askBoth: 'Your phone will ask to use the camera and microphone.', askCamera: 'Your phone will ask to use the camera.', counted: 'counted by the camera', noCamera: 'The camera is not counting',
+  
+  watch: 'Stand 2 to 3 metres away, with one side towards the camera. The picture stays on your phone.', counted: 'counted by the camera', noCamera: 'The camera is not counting',
   camera: { on: 'Turn on camera', off: 'Turn off your camera', starting: 'Opening', failed: 'No camera', grow: 'Make the camera picture large', shrink: 'Make the guide large' },
-  sample: 'Sample', madeUp: 'This is a made-up sheet, not a treatment plan.', ask: (q) => `Try asking “${q}”`,
+  sample: 'Sample', ask: (q) => `Try asking “${q}”`,
   trying: 'Say', anyTime: 'You can say this at any time to pause.', gotIt: 'Heard you', skipTry: 'Start without trying',
   next: 'After this', last: 'This is the last set', check: { ok: 'Ready', not_seen: 'Move back', sideways: 'Turn to the side' },
   settle: 'Sit or lie down somewhere comfortable.', danger: 'Chest pain, trouble breathing, numbness or feeling faint? Get medical help now.', call: 'Call 112',
@@ -39,12 +39,12 @@ const EN: Info = {
 const INFO: Record<Lang, Info> = {
   'en-IN': EN, 'kn-IN': EN,
   'hi-IN': {
-    of: (n, all) => `एक्सरसाइज़ ${n} / ${all}`, sheet: 'आपकी शीट पर', warning: 'शीट पर चेतावनी', willAsk: 'फ़ोन माइक इस्तेमाल करने की इजाज़त माँगेगा।', willTap: 'आप स्क्रीन के बटन इस्तेमाल करेंगे।', back: 'वापस जाएँ',
+    of: (n, all) => `एक्सरसाइज़ ${n} / ${all}`, sheet: 'आपकी शीट पर', warning: 'शीट पर चेतावनी', 
     phoneVoice: 'फ़ोन की अपनी आवाज़ चल रही है', mayDim: 'स्क्रीन बंद हो सकती है',
-    prop: 'फ़ोन वहाँ टिकाइए जहाँ से दिखे।', mirror: 'कैमरा सिर्फ़ आईना है। वीडियो फ़ोन में ही रहता है।',
-    watch: 'कैमरे से 2 से 3 मीटर दूर, उसकी तरफ़ साइड करके खड़े होइए। वीडियो फ़ोन में ही रहता है।', askBoth: 'फ़ोन कैमरा और माइक इस्तेमाल करने की इजाज़त माँगेगा।', askCamera: 'फ़ोन कैमरा इस्तेमाल करने की इजाज़त माँगेगा।', counted: 'कैमरे ने गिने', noCamera: 'कैमरा नहीं गिन रहा',
+    
+    watch: 'कैमरे से 2 से 3 मीटर दूर, उसकी तरफ़ साइड करके खड़े होइए। वीडियो फ़ोन में ही रहता है।', counted: 'कैमरे ने गिने', noCamera: 'कैमरा नहीं गिन रहा',
     camera: { on: 'कैमरा चालू करें', off: 'कैमरा बंद करें', starting: 'खुल रहा है', failed: 'कैमरा नहीं मिला', grow: 'कैमरा बड़ा करें', shrink: 'गाइड बड़ा करें' },
-    sample: 'नमूना', madeUp: 'यह बनाई हुई शीट है, इलाज की योजना नहीं।', ask: (q) => `पूछिए “${q}”`,
+    sample: 'नमूना', ask: (q) => `पूछिए “${q}”`,
     trying: 'बोलिए', anyTime: 'आप कभी भी यह बोलकर रोक सकते हैं।', gotIt: 'सुन लिया', skipTry: 'बिना आज़माए शुरू करें',
     next: 'इसके बाद', last: 'यह आख़िरी सेट है', check: { ok: 'तैयार', not_seen: 'पीछे जाइए', sideways: 'साइड में घूमिए' },
     settle: 'आराम से बैठ जाइए या लेट जाइए।', danger: 'सीने में दर्द, साँस लेने में तकलीफ़, सुन्नपन या चक्कर? अभी डॉक्टरी मदद लीजिए।', call: '112 पर कॉल करें',
@@ -61,8 +61,10 @@ const QUESTIONS: Partial<Record<Lang, string[]>> = { 'en-IN': ['how many left?',
 /** Lines the figure, the number or the big word already shows. */
 const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start'])
 
-export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera, figures, who, onDone, onBack }: { plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; withMic: boolean; withCamera: boolean; figures: string[]; who: Who; onDone: (s: Session) => void; onBack: () => void }) {
+export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera, figures, who, onDone }: { plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; withMic: boolean; withCamera: boolean; figures: string[]; who: Who; onDone: (s: Session) => void }) {
   const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, wakeMic, heard, pulse, practice, begin } = useSession(plan, lang, setLang, sarvam)
+  // The tap that opened this screen is still under way, and that is what lets the phone play sound and open the microphone.
+  useLayoutEffect(() => { start(withMic, withCamera) }, [])
   const [noFigure, setNoFigure] = useState(false)
   const [large, setLarge] = useState(false)
   const t = T[lang]
@@ -156,7 +158,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   return (
     <main className={`stage ${s.phase}`}>
       <div className="top">
-        {waiting && practice === 'off' ? <button className="link" lang={infoLang} onClick={onBack}>{info.back}</button> : <p className={`mic ${mic}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>}
+        <p className={`mic ${mic}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>
         <p className="count" lang={infoLang} aria-label={info.of(s.index + 1, s.exercises.length)}>{s.index + 1} / {s.exercises.length}</p>
       </div>
 
@@ -189,9 +191,9 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
             <div className="try" aria-live="polite" lang={infoLang}>
               <p className="where">{practice === 'heard' ? info.gotIt : info.trying}</p>
               <p className={`word ${practice === 'heard' ? 'got' : ''}`} lang={lang}>{practice === 'heard' ? <Icon name="check" /> : null}{PRACTICE_WORD[lang]}</p>
-              <p className="caption">{info.anyTime}</p>
+              <p className="caption">{withCamera ? info.watch : info.anyTime}</p>
             </div>
-          ) : waiting ? <p className="caption" lang={infoLang}>{plan.source === 'sample' && `${info.madeUp} `}{info.prop} {withCamera ? info.watch : info.mirror}</p> : (
+          ) : (
             <>
               {big !== null && <p className="big">{big}{(pacing || watched) && e.repetitions && <small>/{e.repetitions}</small>}</p>}
               <div>
@@ -211,12 +213,6 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
 
       {practice !== 'off' ? (
         <div className="pad"><button className="wide" lang={infoLang} onClick={begin}>{info.skipTry}</button></div>
-      ) : waiting ? (
-        // The tap itself is what lets the phone play sound and open the microphone.
-        <div className="pad" lang={lang}>
-          <button className="begin primary wide" onClick={() => start(withMic, withCamera)}>{t.tap}</button>
-          <p className="wide small" lang={infoLang}>{withCamera ? (withMic ? info.askBoth : info.askCamera) : withMic ? info.willAsk : info.willTap}</p>
-        </div>
       ) : s.asking_pain ? (
         <div className="pad" lang={lang}>
           <button className="danger wide" onClick={() => dispatch({ type: 'PAIN_ANSWER', pain: true, via: 'touch' })}>{t.yes}</button>
@@ -230,7 +226,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
             <button onClick={() => command('skip')}>{t.skip}</button>
             <button onClick={() => command('stop')}>{t.end}</button>
           </div>
-          {working ? <button className="primary" onClick={() => command('pause')}>{t.pause}</button> : <button className="primary" onClick={() => command('resume')}>{t.start}</button>}
+          {working ? <button className="primary" onClick={() => command('pause')}>{t.pause}</button> : <button className="primary" onClick={() => command('resume')}>{s.phase === 'instructing' ? t.startNow : t.start}</button>}
           <button className="danger" onClick={() => command('pain_or_problem')}>{t.pain}</button>
         </div>
       )}

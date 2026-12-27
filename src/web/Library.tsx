@@ -2,6 +2,7 @@ import { Fragment, useRef, useState } from 'react'
 import { CLOSE_UP, moveFor, type Move, type MoveId } from '../shared/moves.ts'
 import type { Exercise, Lang } from '../shared/types.ts'
 import { Figure } from './Figure.tsx'
+import { Icon } from './Icon.tsx'
 import type { Who } from './person.ts'
 import { inHindi, words, type Words } from './words.ts'
 
@@ -58,13 +59,14 @@ export function Library({ who, setWho, w, onUse }: { who: Who; setWho: (who: Who
   return (
     <section className="library" aria-labelledby="library">
       <h2 id="library">{w('See the exercises')}</h2>
-      <p className="small">{w('Watch any of them move. Add only the ones your physio gave you, as many as you need.')}</p>
+      <p className="small">{w('Tap a picture to see it move. Tap + for the ones your physio gave you.')}</p>
       {PARTS.map((part) => <Fragment key={part}>
       <h3>{w(part)}</h3>
       <ul>
         {LIBRARY.filter((m) => (m.part ?? 'Knee and leg') === part).map((m) => (
           <li key={m.id} className={picked.includes(m.name) ? 'picked' : ''}>
-            <button onClick={() => show(m)}><img src={`/moves/${who}-${m.id}.webp`} className={CLOSE_UP.has(m.id) ? 'cropped' : ''} alt="" loading="lazy" width="480" height="400" /><b>{w(m.name)}</b></button>
+            <button className="see" onClick={() => show(m)}><img src={`/moves/${who}-${m.id}.webp`} className={CLOSE_UP.has(m.id) ? 'cropped' : ''} alt="" loading="lazy" width="480" height="400" /><b>{w(m.name)}</b></button>
+            <button className="plus" aria-pressed={picked.includes(m.name)} aria-label={`${w('It is on my sheet')}: ${w(m.name)}`} onClick={() => toggle(m.name)}><Icon name={picked.includes(m.name) ? 'check' : 'plus'} /></button>
           </li>
         ))}
       </ul>

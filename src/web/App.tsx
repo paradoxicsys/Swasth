@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { Session } from '../shared/engine.ts'
-import { confirmPlan, editField, emptyExercise } from '../shared/plan.ts'
+import { cameraMove } from '../shared/form.ts'
+import { confirmPlan, emptyExercise } from '../shared/plan.ts'
 import { samplePlan, workoutPlan } from '../shared/sample.ts'
 import { moveFor, type Move } from '../shared/moves.ts'
 import type { ExtractStatus, Lang, Plan } from '../shared/types.ts'
+import { Amounts, pickedPlan } from './Amounts.tsx'
 import { Confirm } from './Confirm.tsx'
 import { Figure } from './Figure.tsx'
 import { loadHistory } from './history.ts'
@@ -20,6 +23,7 @@ type Step =
   | { at: 'setup'; error?: string }
   | { at: 'reading' }
   | { at: 'confirm'; plan: Plan }
+  | { at: 'amounts'; plan: Plan }
   | { at: 'ready'; plan: Plan }
   | { at: 'session'; plan: Plan; mic: boolean; camera: boolean; figures: string[] }
   | { at: 'summary'; session: Session; sample: boolean }
@@ -27,7 +31,7 @@ type Step =
 const SAMPLE_IMAGE = '/samples/sheet-1-knee.png'
 const HERO: Move = { id: 'knee_extension', side: 'right' }
 /** Check the sheet, set up, exercise. */
-const STEPS: Partial<Record<Step['at'], number>> = { reading: 1, confirm: 1, ready: 2 }
+const STEPS: Partial<Record<Step['at'], number>> = { reading: 1, confirm: 1, amounts: 2, ready: 2 }
 const READ_LIMIT_MS = 120_000
 const MISSED_CHECKS = 5 // in a row, before a reading is given up
 
@@ -109,11 +113,15 @@ export function App() {
     await read(new File([blob], 'sample.png', { type: 'image/png' }))
   }
 
-  // Only our own sample may skip the checks: it is already typed in, and it is nobody's treatment.
-  const tryNow = () => {
-    const plan = confirmPlan(samplePlan(), Date.now())
-    showImage(SAMPLE_IMAGE)
-    setStep({ at: 'session', plan, mic: sarvam, camera: false, figures: plan.exercises.filter(moveFor).map((e) => e.id) })
+  const drawn = (plan: Plan) => plan.exercises.filter(moveFor).map((e) => e.id)
+  /** The session opens inside this same tap, because a phone lets sound, microphone and camera start only then. */
+  const launch = (plan: Plan, mic: boolean, figures = drawn(plan), camera = false) => flushSync(() => setStep({ at: 'session', plan, mic, camera, figures }))
+  // Only our own samples may skip the checks: they are already typed in, and they are nobody's treatment.
+  const tryNow = () => { showImage(SAMPLE_IMAGE); launch(confirmPlan(samplePlan(), Date.now()), sarvam) }
+  const tryCamera = () => {
+    const all = workoutPlan()
+    showImage(null)
+    launch(confirmPlan({ ...all, exercises: all.exercises.filter((e) => cameraMove(e)) }, Date.now()), sarvam, undefined, true)
   }
 
   return (
@@ -138,23 +146,25 @@ export function App() {
           <div className="stack">
             <button className="primary" onClick={tryNow}>{w('Try the demo')}</button>
             <label className={`button ${sarvam ? '' : 'off'}`}>
-              <Icon name="camera" />{w('Use my own sheet')}
+              <Icon name="camera" />{w('Photo of my sheet')}
               <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={!sarvam}
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f) }} />
             </label>
             {!sarvam && <p className="small">{w('Photo reading is not connected on this server yet.')}</p>}
+            <div className="two">
+              <button onClick={() => document.getElementById('library')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{w('Pick my exercises')}</button>
+              {'mediaDevices' in navigator && <button onClick={tryCamera}>{w('Squats, counted by camera')}</button>}
+            </div>
           </div>
           <div className="row">
-            <button className="link" onClick={() => { showImage(SAMPLE_IMAGE); setStep({ at: 'confirm', plan: samplePlan() }) }}>{w('Check the sample sheet')}</button>
             <button className="link" onClick={() => { showImage(null); setStep({ at: 'confirm', plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] } }) }}>{w('Type it in')}</button>
-            {sarvam && <button className="link" onClick={() => void readSample()}>{w('Read the sample live')}</button>}
+            <button className="link" onClick={() => { if (sarvam) return void readSample(); showImage(SAMPLE_IMAGE); setStep({ at: 'confirm', plan: samplePlan() }) }}>{w('See it read a sample sheet')}</button>
           </div>
-          <div className="row"><button className="link" onClick={() => { showImage(null); setStep({ at: 'confirm', plan: workoutPlan() }) }}>{w('Try a workout with the camera')}</button></div>
-          <p className="small">{w('The demo uses a made-up knee sheet, already typed in. It is not a treatment plan.')}</p>
+          <p className="small">{w('The demo and the squats are made-up samples, not a treatment plan.')} {sarvam && w('Your phone may ask for the microphone. If you say no, use the buttons.')} {w('Camera counting downloads about 10 MB the first time, and it can be wrong.')}</p>
 
           <Library who={who} setWho={setWho} w={w} onUse={(names) => {
             showImage(null)
-            setStep({ at: 'confirm', plan: { source: 'manual', confirmed_at: null, exercises: names.map((n, i) => editField(emptyExercise(`ex${i + 1}`), 'name', n)) } })
+            setStep({ at: 'amounts', plan: pickedPlan(names) })
           }} />
 
           <Recent lang={lang} />
@@ -178,13 +188,14 @@ export function App() {
       )}
 
       {step.at === 'confirm' && <Confirm lang={lang} who={who} initial={step.plan} image={image} onConfirm={(plan) => setStep({ at: 'ready', plan })} />}
+      {step.at === 'amounts' && <Amounts initial={step.plan} lang={lang} who={who} sarvam={sarvam} onStart={(plan, mic) => launch(plan, mic)} onMore={(plan) => setStep({ at: 'confirm', plan })} />}
       {step.at === 'ready' && (
         <Ready plan={step.plan} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
           onBack={(plan) => setStep({ at: 'confirm', plan: { ...plan, confirmed_at: null } })}
-          onStart={(plan, mic, figures, camera) => setStep({ at: 'session', plan, mic, figures, camera })} />
+          onStart={launch} />
       )}
       {step.at === 'session' && (
-        <SessionScreen plan={step.plan} lang={lang} setLang={setLang} sarvam={sarvam} withMic={step.mic} withCamera={step.camera} figures={step.figures} who={who} onDone={(session) => setStep({ at: 'summary', session, sample: step.plan.source === 'sample' })} onBack={() => setStep({ at: 'ready', plan: step.plan })} />
+        <SessionScreen plan={step.plan} lang={lang} setLang={setLang} sarvam={sarvam} withMic={step.mic} withCamera={step.camera} figures={step.figures} who={who} onDone={(session) => setStep({ at: 'summary', session, sample: step.plan.source === 'sample' })} />
       )}
       {step.at === 'summary' && <Summary session={step.session} sample={step.sample} kept={kept} setKept={setKept} lang={lang} who={who} sarvam={sarvam} onReset={reset} />}
     </>
