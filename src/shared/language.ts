@@ -21,6 +21,9 @@ const ENGLISH = set(`i my me you your it its is are am was the a an this that th
 
 /** English as Hindi listening writes it: "इट हर्ट्स". */
 const ENGLISH_IN_HINDI = set(normalise('इट माय मनी आई आइ यू इज़ नाउ द हर्ट्स हर्टिंग फील नी व्हिच हाउ मेनी लेफ्ट कैन डोंट वांट टू'))
+/** Of those, the ones Hindi never uses. One is enough, whatever the unknown words around it, unless there is real Hindi too. */
+const SURELY_ENGLISH = set(normalise('इट माय इज़ नाउ हर्ट हर्ट्स हर्टिंग फील व्हिच कैन डोंट वांट'))
+const SURELY_HINDI = set(normalise('है हैं हूँ हूं हो रहा रही रहे मैं मुझे मेरा मेरी मेरे में का की के को से नहीं करो कीजिए और दर्द बहुत गया गई'))
 /** Said in Hindi and English alike, so they count for neither. */
 const BORROWED = set(normalise('स्टॉप स्टार्ट नेक्स्ट प्लीज़ ओके डन यस नो स्किप रिपीट पॉज़ वेट'))
 
@@ -32,6 +35,7 @@ export function languageOf(text: string): Lang | null {
   const english = count((w) => ENGLISH.has(w) || ENGLISH_IN_HINDI.has(w))
   const hindi = count((w) => (/[\u0900-\u097f]/.test(w) && !ENGLISH_IN_HINDI.has(w) && !BORROWED.has(w)) || HINDI.has(w))
   // "इट हर्ट्स" is English, and so is "आई फील डिज़ी", where one word could be either.
+  if (words.some((w) => SURELY_ENGLISH.has(w)) && !words.some((w) => SURELY_HINDI.has(w) || HINDI.has(w))) return 'en-IN'
   if (english > hindi && !words.some((w) => HINDI.has(w)) && /[\u0900-\u097f]/.test(text)) return 'en-IN'
   if (kannada || hindi) return kannada > hindi ? 'kn-IN' : 'hi-IN'
   // One English word on its own is usually borrowed.

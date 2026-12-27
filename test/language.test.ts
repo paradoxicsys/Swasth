@@ -13,7 +13,7 @@ describe('the language of the reply', () => {
   test.each([
     ['Ruko.', 'hi-IN'], ['Shuru.', 'hi-IN'], ['Ho gaya.', 'hi-IN'], ['Dard ho raha hai.', 'hi-IN'], ['Kitne baaki hain?', 'hi-IN'], ['Mujhe chakkar aa raha hai.', 'hi-IN'],
     ['मेरे घुटने में बहुत दर्द हो रहा है।', 'hi-IN'], ['It hurts.', 'en-IN'], ['My knee is hurting a lot.', 'en-IN'], ['How many are left?', 'en-IN'], ['I feel dizzy.', 'en-IN'],
-    ['इट हर्ट्स।', 'en-IN'], ['आई फील डिज़ी।', 'en-IN'], ['मनी इज़ हर्टिंग', 'en-IN'], ['प्लीज़ स्टॉप नाउ।', 'en-IN'], ['Nillisi.', 'kn-IN'], ['Novu.', 'kn-IN'], ['ನಮಸ್ಕಾರ, ನಾನು ಇಂದು ವ್ಯಾಯಾಮ ಮಾಡಬೇಕು.', 'kn-IN'],
+    ['इट हर्ट्स।', 'en-IN'], ['आई फील डिज़ी।', 'en-IN'], ['मनी इज़ हर्टिंग', 'en-IN'], ['माइनी इज़ हर्ट', 'en-IN'], ['मुझे हर्ट हो रहा है', 'hi-IN'], ['चोट आई', 'hi-IN'], ['प्लीज़ स्टॉप नाउ।', 'en-IN'], ['Nillisi.', 'kn-IN'], ['Novu.', 'kn-IN'], ['ನಮಸ್ಕಾರ, ನಾನು ಇಂದು ವ್ಯಾಯಾಮ ಮಾಡಬೇಕು.', 'kn-IN'],
   ])('%s', (text, lang) => expect(languageOf(text)).toBe(lang))
   test.each(['Stop.', 'Next', 'Done.', 'OK', 'Yes', '10', '', 'Hmm', 'स्टॉप।', 'प्लीज़ स्टॉप'])('a word used in every language changes nothing: %s', (text) => expect(languageOf(text)).toBeNull())
   test('mixed speech is Hindi', () => {
@@ -57,11 +57,17 @@ describe('our own Hindi voice, heard in English letters', () => {
     expect(r.route({ type: 'partial', text: 'प्लीज़ स्टॉप', utterance: 1 }, null, exercising())).toMatchObject({ event: { intent: 'pause' } })
     // The rest of the sentence arrives together with the start of our reply.
     const reply = urgentPrompts('hi-IN').find((p) => p.includes('जारी रखने'))!
-    const out = r.route({ type: 'partial', text: 'प्लीज़ स्टॉप नाउ। ठीक है। जारी रखने के लिए', utterance: 1 }, reply, exercising())
+    const out = r.route({ type: 'partial', text: 'प्लीज़ स्टॉप नाउ। ठीक है', utterance: 1 }, reply, exercising())
     expect(out).toMatchObject({ handled: true })
     expect(languageOf((out as { by: string }).by)).toBe('en-IN')
     // Our English reply, heard in Hindi letters, must not turn it back.
     expect(r.route({ type: 'partial', text: 'प्लीज़ स्टॉप नाउ। ओके से स्टार्ट टू गो ऑन और एंड सेशन', utterance: 1 }, 'Okay. Say start to go on, or end session to finish.', exercising())).toBeNull()
+  })
+  test('a clipped word of ours in front does not settle the language', () => {
+    const r = new VoiceRouter()
+    expect(r.route({ type: 'partial', text: 'होल प्लीज़ स्टॉप', utterance: 1 }, 'होल्ड।', exercising())).toMatchObject({ event: { intent: 'pause' } })
+    const out = r.route({ type: 'partial', text: 'होल प्लीज़ स्टॉप नाउ', utterance: 1 }, null, exercising())
+    expect(languageOf((out as { by: string }).by)).toBe('en-IN')
   })
   test('our own words never choose the language', () => {
     const out = new VoiceRouter().route(final('Say start to go on.'), 'Okay. Say start to go on, or end session to finish.', exercising())

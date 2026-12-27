@@ -7,11 +7,17 @@ import type { Intent, SttMessage } from './types.ts'
  * `safetyOnly`: this may be our own voice misheard, so the model may report pain or pause, but give no other command.
  * `by`: the user's own words, when they are surely theirs. They decide the language of the reply.
  * `handled`: already acted on, but the next words may show the language better than the first ones did.
- * `word`: the command one word of the sentence suggests. Used only if the model cannot be reached.
+ * `word`: the command one word of the sentence suggests. If the model is unsure or cannot be reached, the app pauses.
  */
 export type Routed = { event: SessionEvent; by?: string } | { classify: string; by?: string; safetyOnly?: true; word?: Intent } | { handled: true; by: string } | null
 
 const RANK: Partial<Record<Intent, number>> = { pause: 1, possible_pain: 2, stop: 3, pain_or_problem: 4, severe_symptom: 5 }
+
+/** Hindi letters prove little: Hindi listening writes everything in them, English and clipped pieces of our own voice too. */
+const showsLanguage = (words: string) => {
+  const lang = languageOf(words)
+  return lang !== null && !(lang === 'hi-IN' && /[\u0900-\u097f]/.test(words))
+}
 
 /**
  * Turns transcripts into session events. Safety words act on the first partial.
@@ -42,7 +48,9 @@ export class VoiceRouter {
     const said = [...u.said].map((p) => asHeard(p, m.text))
     const { hit, text } = this.settle(m.text, u.speaking && asHeard(u.speaking, m.text), said, someone, s.asking_pain)
     const ours = new Set(said.flatMap(heardWords))
-    const by: { by?: string } = someone || heardWords(text).some((w) => !ours.has(w)) ? { by: withoutOurs(text, said) } : {}
+    // Even one or two words of ours, such as "ठीक है", could tip the language, so only the others count.
+    const theirs = heardWords(text).filter((w) => !ours.has(w)).join(' ')
+    const by: { by?: string } = theirs || someone ? { by: theirs || withoutOurs(text, said) } : {}
     if (hit === 'echo') {
       // The question ends in the very words people use for pain. If somebody spoke over it, believe them.
       if (s.asking_pain && someone && painAnswer(m.text) === 'yes') return { event: { type: 'PAIN_ANSWER', pain: true, via: 'voice' }, by: m.text }
@@ -66,13 +74,13 @@ export class VoiceRouter {
     const rank = RANK[intent] ?? 0
     if (rank ? rank <= u.rank : !final || u.rank > 0) {
       // A sentence shows its language once. After that, our reply in it may be what we hear.
-      if (u.told || !u.rank || !by.by || !languageOf(by.by)) return null
+      if (u.told || !u.rank || !by.by || !showsLanguage(by.by)) return null
       u.told = true
       return { handled: true, by: by.by }
     }
     if (!rank && saysMore(text, intent)) return { classify: text.trim().slice(0, 300), word: intent, ...(doubtful ? { safetyOnly: true as const } : by) }
     u.rank = rank
-    u.told ||= !!by.by && !!languageOf(by.by)
+    u.told ||= !!by.by && showsLanguage(by.by)
     return { event: { type: 'INTENT', intent, via: 'voice', phrase: hit.phrase }, ...by }
   }
 
