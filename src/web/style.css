@@ -19,7 +19,7 @@ section { margin-top: 2rem; }
 .small, .state { font-size: .875rem; color: var(--quiet); }
 .bar { position: relative; gap: .9rem; display: flex; justify-content: flex-end; align-items: center; min-height: 3.25rem; padding: env(safe-area-inset-top) 1.125rem 0; }
 .brand { font-weight: 700; font-size: 1.2rem; letter-spacing: -.03em; margin-right: auto; }
-.tongue { min-height: 2.75rem; padding: .2rem .95rem; border-radius: 2rem; font-size: .95rem; }
+.tongue { width: auto; max-width: 11rem; min-height: 2.75rem; padding: .2rem .95rem; border: 0; border-radius: 2rem; font: inherit; font-weight: 600; font-size: 1rem; color: var(--ink); background: var(--paper); cursor: pointer; }
 .bar .link { font-size: .9rem; }
 .steps { position: absolute; inset: auto 1.125rem -.35rem; display: flex; gap: .35rem; }
 .steps i { flex: 1; height: .25rem; border-radius: 1rem; background: #d9d1c2; }

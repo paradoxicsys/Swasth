@@ -5,6 +5,7 @@ import { cameraMove } from '../shared/form.ts'
 import { confirmPlan, emptyExercise } from '../shared/plan.ts'
 import { samplePlan, workoutPlan } from '../shared/sample.ts'
 import { moveFor, type Move } from '../shared/moves.ts'
+import { isTrial } from '../shared/trial.ts'
 import type { ExtractStatus, Lang, Plan } from '../shared/types.ts'
 import { Amounts, pickedPlan } from './Amounts.tsx'
 import { Confirm } from './Confirm.tsx'
@@ -14,7 +15,7 @@ import { Recent } from './Recent.tsx'
 import { Icon } from './Icon.tsx'
 import { Library } from './Library.tsx'
 import type { Who } from './person.ts'
-import { Ready } from './Ready.tsx'
+import { LANGS, Ready } from './Ready.tsx'
 import { SessionScreen } from './SessionScreen.tsx'
 import { Summary } from './Summary.tsx'
 import { inHindi, words } from './words.ts'
@@ -117,18 +118,24 @@ export function App() {
   /** The session opens inside this same tap, because a phone lets sound, microphone and camera start only then. */
   const launch = (plan: Plan, mic: boolean, figures = drawn(plan), camera = false) => flushSync(() => setStep({ at: 'session', plan, mic, camera, figures }))
   // Only our own samples may skip the checks: they are already typed in, and they are nobody's treatment.
-  const tryNow = () => { showImage(SAMPLE_IMAGE); launch(confirmPlan(samplePlan(), Date.now()), sarvam) }
+  // A language on trial has no reviewed wording for them, so its plan page writes it and says it is new.
+  const tryPlan = (plan: Plan, camera = false) => (isTrial(lang) ? setStep({ at: 'ready', plan }) : launch(plan, sarvam, undefined, camera))
+  const tryNow = () => { showImage(SAMPLE_IMAGE); tryPlan(confirmPlan(samplePlan(), Date.now())) }
   const tryCamera = () => {
     const all = workoutPlan()
     showImage(null)
-    launch(confirmPlan({ ...all, exercises: all.exercises.filter((e) => cameraMove(e)) }, Date.now()), sarvam, undefined, true)
+    tryPlan(confirmPlan({ ...all, exercises: all.exercises.filter((e) => cameraMove(e)) }, Date.now()), true)
   }
 
   return (
     <>
       <header className="bar">
         <span className="brand">Swasth</span>
-        {step.at !== 'session' && <button className="tongue" lang={ui === 'hi' ? 'en' : 'hi'} onClick={() => setLang(ui === 'hi' ? 'en-IN' : 'hi-IN')}>{ui === 'hi' ? 'English' : 'हिन्दी'}</button>}
+        {step.at !== 'session' && (
+          <select className="tongue" aria-label={w('Language')} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+            {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
+          </select>
+        )}
         {step.at !== 'setup' && step.at !== 'session' && <button className="link" onClick={reset}>{w(stays ? 'Start over' : 'Delete and start over')}</button>}
         {STEPS[step.at] && <span className="steps" role="img" aria-label={w('Step {n} of 3', { n: STEPS[step.at]! })}>{[1, 2, 3].map((n) => <i key={n} className={n <= STEPS[step.at]! ? 'done' : ''} />)}</span>}
       </header>

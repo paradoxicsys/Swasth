@@ -78,6 +78,26 @@ A Bulbul voice, not the one the app uses, said each phrase to Saaras with light 
 - If the sheet itself says "pause" or "wait", the app can pause once when it reads those words aloud. In 12 common instructions this happened up to 3 times a language, and not at all in Telugu. Hindi does it too, for "stretch" and "pull".
 - Not tested: a real phone, a real person, room noise, or the user talking over the app's voice in the same recording.
 
+### Sentences outside our word lists, all 11 languages, 28 Dec
+
+Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **No native speaker has checked them.** A Bulbul voice said each one to Saaras, and the transcripts went through the app's own code and Prism. Half were used to tune the thresholds. The scores are from the other half.
+
+| Unseen half, app set to the language being spoken | Word lists alone | Whole app |
+| --- | --- | --- |
+| Asks to stop, pause or rest | 27 of 39 | 34 of 39 |
+| Pain | 17 of 36 | 36 of 36 |
+| Severe symptom | 26 of 27 | 27 of 27 |
+| Ordinary talk that halted the app | 0 of 22 | 0 of 22 |
+| "No pain" or "I don't want to stop", halted anyway | 8 of 20 | 10 of 20 |
+| Start, repeat or continue, halted instead | 0 of 19 | 3 of 19 |
+
+- The same half with the app set to another language: 74 of 90 caught when it listens in Hindi, and 82 of 88 in English. Hindi listening rewrites Tamil, Telugu and Malayalam so badly that the meaning is lost. Choosing the right language matters more than any threshold.
+- Saaras's automatic language mode called most of these short sentences English, so the app does not use it.
+- Most of the 5 misses never mention stopping, such as "someone is at the door".
+- "Hold on, I am not in pain" still pauses or asks. That is on purpose: a needless pause costs one word.
+- In a browser with a Gujarati voice, two sentences that are on no list, "take a break" and "I am tired", paused the session, and "my shoulder feels heavy" stopped it.
+- Not tested: a real phone, a real person or room noise.
+
 ### Spoken held-out test (Ratnesh)
 
 1. Ask people who have not seen the phrase set how they would tell the app to stop, or that something hurts. Write down their words. Do not show them ours. Keep them in `private/heldout.tsv`, which git ignores, with a header row and four tab-separated columns: phrase, language, meaning (`pain`, `stop` or `severe`), person (P1, P2, not names).
