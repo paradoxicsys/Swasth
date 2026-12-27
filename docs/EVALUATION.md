@@ -80,9 +80,9 @@ A Bulbul voice, not the one the app uses, said each phrase to Saaras with light 
 
 ### Sentences outside our word lists, all 11 languages, 28 Dec
 
-Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **No native speaker has checked them.** A Bulbul voice said each one to Saaras, and the transcripts went through the app's own code and Prism. Half were used to tune the thresholds. The scores are from the other half.
+Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **No native speaker has checked them.** A Bulbul voice said each one to Saaras, and the transcripts went through the app's own code and Prism. 189 were used to tune the thresholds. The scores are from the other 163.
 
-| Unseen half, app set to the language being spoken | Word lists alone | Whole app |
+| The 163 unseen sentences, app set to the language being spoken | Word lists alone | Whole app |
 | --- | --- | --- |
 | Asks to stop, pause or rest | 27 of 39 | 34 of 39 |
 | Pain | 17 of 36 | 36 of 36 |
@@ -91,7 +91,7 @@ Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **
 | "No pain" or "I don't want to stop", halted anyway | 8 of 20 | 10 of 20 |
 | Start, repeat or continue, halted instead | 0 of 19 | 3 of 19 |
 
-- The same half with the app set to another language: 74 of 90 caught when it listens in Hindi, and 82 of 88 in English. Hindi listening rewrites Tamil, Telugu and Malayalam so badly that the meaning is lost. Choosing the right language matters more than any threshold.
+- The same sentences with the app set to another language: 74 of 90 caught when it listens in Hindi, and 82 of 88 in English. Hindi listening rewrites Tamil, Telugu and Malayalam so badly that the meaning is lost. Choosing the right language matters more than any threshold.
 - Saaras's automatic language mode called most of these short sentences English, so the app does not use it.
 - Most of the 5 misses never mention stopping, such as "someone is at the door".
 - "Hold on, I am not in pain" still pauses or asks. That is on purpose: a needless pause costs one word.
