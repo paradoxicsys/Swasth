@@ -188,7 +188,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   }
   const show = () => { if (!fixed) { setExtras(true); setTaps((n) => n + 1) } }
 
-  const asking = 'mediaDevices' in navigator && (broken ? !told : !answered && !working && (duo || practice === 'off'))
+  const asking = s.phase !== 'completed' && 'mediaDevices' in navigator && (broken ? !told : !answered && !working && (duo || practice === 'off'))
 
   // The panels change height with their words, so the picture is told how much room they leave.
   useLayoutEffect(() => {

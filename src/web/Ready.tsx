@@ -30,13 +30,14 @@ const WORDS: Record<Lang, [string, string][]> = {
 /** After this the sheet's own words are used, so a stuck service cannot block the session. */
 const WORDING_LIMIT_MS = 25_000
 
-export function Ready({ plan: confirmed, withCamera, lang, setLang, who, setWho, sarvam, onBack, onStart }: {
-  plan: Plan; withCamera: boolean; lang: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean) => void
+export function Ready({ plan: confirmed, shown, withCamera, lang, setLang, who, setWho, sarvam, onBack, onStart }: {
+  /** Exercises whose picture was already approved, and which have not changed since. */
+  shown: string[]; plan: Plan; withCamera: boolean; lang: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean) => void
 }) {
   const [plan, setPlan] = useState(confirmed)
   const [wording, setWording] = useState<'idle' | 'loading' | 'failed'>('idle')
   // We drew the figures for our own sample. On anyone else's sheet, only they know what they were shown.
-  const [same, setSame] = useState<Record<string, boolean>>(() => (confirmed.source === 'sample' ? Object.fromEntries(confirmed.exercises.map((e) => [e.id, true])) : {}))
+  const [same, setSame] = useState<Record<string, boolean>>(() => Object.fromEntries((confirmed.source === 'sample' ? confirmed.exercises.map((e) => e.id) : shown).map((id) => [id, true])))
   const [editing, setEditing] = useState<string[]>([])
   const [camera, setCamera] = useState<'off' | 'loading' | 'on' | 'failed'>('off')
   const chosen = useRef(false)

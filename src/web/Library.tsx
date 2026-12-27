@@ -88,7 +88,7 @@ function Card({ m, who, label, onOpen }: { m: (typeof LIBRARY)[number]; who: Who
 }
 
 /** For looking, and for picking the ones already on the user's sheet. It never suggests an exercise. */
-export function Library({ who, setWho, w, onUse }: { who: Who; setWho: (who: Who) => void; w: Words; onUse: (names: string[]) => void }) {
+export function Library({ who, setWho, w, adding, onUse }: { who: Who; setWho: (who: Who) => void; w: Words; adding: boolean; onUse: (names: string[]) => void }) {
   const [open, setOpen] = useState<(typeof LIBRARY)[number] | null>(null)
   const [picked, setPicked] = useState<string[]>([])
   const box = useRef<HTMLDialogElement>(null)
@@ -109,7 +109,7 @@ export function Library({ who, setWho, w, onUse }: { who: Who; setWho: (who: Who
         ))}
       </ul>
       </Fragment>)}
-      {picked.length > 0 && <button className="primary use" onClick={() => onUse(LIBRARY.filter((m) => picked.includes(m.name)).map((m) => m.name))}>{w('Continue with {n}', { n: picked.length })}</button>}
+      {picked.length > 0 && <button className="primary use" onClick={() => onUse(LIBRARY.filter((m) => picked.includes(m.name)).map((m) => m.name))}>{w(adding ? 'Add {n} to my exercises' : 'Continue with {n}', { n: picked.length })}</button>}
 
       <dialog ref={box} className="show" aria-label={open ? w(open.name) : undefined} onClose={() => setOpen(null)} onClick={(e) => { if (e.target === box.current) box.current?.close() }}>
         {open && (
