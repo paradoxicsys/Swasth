@@ -11,7 +11,7 @@ function build(data: ArrayBuffer, { id, side }: Move) {
   const scene = new Scene()
   const paint = (color: string, roughness: number) => new MeshStandardMaterial({ color, roughness })
   const near = side === 'left' ? -1 : 1 // the working leg is always the one nearest the camera
-  const lying = id === 'heel_slide'
+  const lying = id === 'heel_slide', standing = id === 'squat'
   const person = makePerson(data, side === 'both' ? ['L', 'R'] : side === 'left' ? ['L'] : ['R'])
   const { aim, level, bend } = person
 
@@ -33,19 +33,19 @@ function build(data: ArrayBuffer, { id, side }: Move) {
     if (lying) {
       aim(`upperarm01.${s}`, `lowerarm01.${s}`, -0.1, -1, z * 0.32)
       aim(`lowerarm01.${s}`, `wrist.${s}`, 0.02, -1, z * 0.14, z * -1.2)
-    } else {
+    } else if (!standing) {
       // Hands rest on the thighs.
       aim(`upperarm01.${s}`, `lowerarm01.${s}`, 0.12, -1, z * 0.2)
       aim(`lowerarm01.${s}`, `wrist.${s}`, 0.86, -0.44, z * -0.3, z * -1.2)
     }
   }
-  if (!lying) bend('neck01', 0, 0, -0.06)
+  if (!lying && !standing) bend('neck01', 0, 0, -0.06)
 
   const legs = (['L', 'R'] as const).map((s) => {
     const works = side === 'both' || (s === 'R') === (near === 1)
     // Angles in the side view, where 0 points forwards and -90 degrees points down.
     const set = (thigh: number, shank: number, foot: number) => {
-      const tilt = lying ? Math.PI / 2 : 0 // from the room's directions to the body's own
+      const tilt = body.rotation.z // from the room's directions to the body's own
       aim(`upperleg01.${s}`, `lowerleg01.${s}`, Math.cos(thigh - tilt), Math.sin(thigh - tilt), 0)
       aim(`lowerleg01.${s}`, `foot.${s}`, Math.cos(shank - tilt), Math.sin(shank - tilt), 0)
       level(`foot.${s}`, foot - tilt)
@@ -63,7 +63,7 @@ function build(data: ArrayBuffer, { id, side }: Move) {
     const mat = at(new Mesh(new BoxGeometry(2.1, 0.03, 0.78), paint('#c3ccd6', 0.9)), 0.02, -0.015, 0)
     mat.receiveShadow = true
     scene.add(mat)
-  } else {
+  } else if (!standing) {
     const wood = paint('#8a6a4f', 0.7)
     const SEAT = SIT - 0.1
     const box = (w: number, h: number, d: number, x: number, y: number, z: number) => {
@@ -90,7 +90,22 @@ function build(data: ArrayBuffer, { id, side }: Move) {
   scene.add(floor)
 
   const ball = person.between('foot.R', 'toe1-1.R')
+  /** The feet stay flat on one spot. The hips go down and back while the back leans and the arms reach forwards. */
+  const squat = (k: number) => {
+    const thigh = 0.05 + 1.12 * k, shin = 0.04 + 0.42 * k, lean = 0.6 * k
+    body.rotation.z = -lean
+    body.position.set(SHANK * Math.sin(shin) - THIGH * Math.sin(thigh), ANKLE + SHANK * Math.cos(shin) + THIGH * Math.cos(thigh), 0)
+    for (const leg of legs) leg.set(-Math.PI / 2 + thigh, -Math.PI / 2 - shin, 0)
+    const arm = -Math.PI / 2 + 0.08 + 1.4 * k + lean, fore = arm + 0.14
+    for (const [s, z] of [['L', -1], ['R', 1]] as const) {
+      aim(`upperarm01.${s}`, `lowerarm01.${s}`, Math.cos(arm), Math.sin(arm), z * 0.14)
+      aim(`lowerarm01.${s}`, `wrist.${s}`, Math.cos(fore), Math.sin(fore), z * 0.02, z * -1.2)
+    }
+    bend('neck01', 0, 0, lean * 0.6)
+  }
+
   const pose = (k: number) => {
+    if (standing) return squat(k)
     for (const leg of legs) {
       const t = leg.works ? k : 0
       if (id === 'knee_extension') {
@@ -112,6 +127,7 @@ function build(data: ArrayBuffer, { id, side }: Move) {
     knee_extension: { eye: [1.75, 0.55, 3.55], look: [0.26, 0.67, 0], w: 1.46, h: 1.56 },
     heel_slide: { eye: [0.9, 1.5, 3.5], look: [0.0, 0.16, 0], w: 2.14, h: 0.86 },
     heel_raise: { eye: [1.3, 0.2, 3.6], look: [0.18, 0.67, 0], w: 1.12, h: 1.56 },
+    squat: { eye: [0.95, 0.3, 3.7], look: [0.08, 0.86, 0], w: 1.3, h: 1.92 },
   }[id]
   const camera = new PerspectiveCamera(24, 1, 0.1, 20)
   camera.position.set(view.look[0]! + view.eye[0]!, view.look[1]! + view.eye[1]!, view.eye[2]! * near)

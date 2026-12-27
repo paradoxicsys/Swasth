@@ -37,6 +37,21 @@ describe('which exercises get a moving figure', () => {
     ['no name', knee, { name: null }],
   ])('shows words instead for %s', (_, e, change) => { expect(as(e, change)).toBeNull() })
 
+  const squat = { ...raise, name: 'Squats', side: null, instruction_text: 'Stand with your feet apart. Bend your knees, then stand up.', precautions_text: null, source_text: null }
+  it('shows a plain squat, which usually names no side', () => {
+    for (const change of [{}, { side: 'both' as const }, { name: 'Bodyweight squat' }, { name: 'Body weight squats' }, { name: 'स्क्वाट', instruction_text: 'पैर खोलकर खड़े होइए। घुटने मोड़िए।' }]) {
+      expect(moveFor({ ...squat, ...change })).toEqual({ id: 'squat', side: 'both' })
+    }
+  })
+  it.each([
+    ['a wall squat', { name: 'Wall squat' }], ['mini squats', { name: 'Mini squats' }], ['one leg', { side: 'left' as const }],
+    ['one leg, in words', { instruction_text: 'Stand on one leg and bend.' }],
+    ['a wall in the instruction', { instruction_text: 'Lean on the wall and bend your knees.' }],
+    ['a support', { instruction_text: 'Hold on to a table and bend your knees.' }], ['a chair, in Hindi', { instruction_text: 'कुर्सी पकड़कर घुटने मोड़िए।' }],
+    ['a smaller bend', { instruction_text: 'Bend your knees half way.' }], ['weights', { instruction_text: 'Hold weights and bend.' }],
+    ['a warning that changes it', { precautions_text: 'Use a support' }],
+  ])('shows words for %s', (_, change) => { expect(moveFor({ ...squat, ...change })).toBeNull() })
+
   it('reads the source text too, in case a detail did not reach the other fields', () => {
     expect(moveFor({ ...knee, source_text: `${knee.source_text} Use red theraband.` })).toBeNull()
   })
