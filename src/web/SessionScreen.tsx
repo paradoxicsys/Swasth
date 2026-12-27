@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { current, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
 import type { Seen } from '../shared/form.ts'
 import { PRACTICE_WORD, render } from '../shared/lines.ts'
@@ -86,8 +86,8 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   const [noFigure, setNoFigure] = useState(false)
   const [swapped, setSwapped] = useState(false)
   const duo = useWide()
-  // A laptop starts with the camera large, as it stands where the user can see themselves. A phone starts with the guide.
-  const large = swapped !== duo
+  // A laptop has room for both side by side, so there is nothing to swap.
+  const large = swapped && !duo
   const shown = isTrial(lang) ? 'en-IN' : lang
   const t = T[shown]
   const info = INFO[shown]
@@ -111,6 +111,8 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   const kept = s.phase === 'paused' ? (counted ? s.rep : camera.counting ? s.seen : 0) || null : null
   const big = timed ? secs : counted && s.phase === 'exercising' ? s.rep : watched ? s.seen : kept
   const working = s.phase === 'exercising' || s.phase === 'holding'
+  // At the user's own speed only they know when the set is over, so Done takes the place of Pause.
+  const own = working && !counted && !timed
   const stopped = s.phase === 'pain_stopped'
   const status = [info.mic[mic], (camera.status === 'denied' || camera.status === 'lost') && info.noCamera, backupVoice && info.phoneVoice, !awake && info.mayDim].filter(Boolean).join(' · ')
   const questions = QUESTIONS[lang]
@@ -132,31 +134,38 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
 
   // The next exercise is shown when there is a moment to look. The very last set is always marked.
   const after = s.exercises[s.index + 1]
-  const calm = s.phase === 'resting' || s.phase === 'instructing' || s.phase === 'ready'
-  const lastSet = !after && s.set >= (e.sets ?? 1) && (calm || working)
+  const calm = s.phase === 'resting' || (!move && (s.phase === 'instructing' || s.phase === 'ready'))
+  const lastSet = !after && s.set >= (e.sets ?? 1) && calm
 
-  // The extras (sheet text, status, what comes next, the smaller buttons) step aside after a moment. A tap brings them back.
-  const [extras, setExtras] = useState(true)
+  // Only what the exercise needs is on the screen. The rest comes with a tap, or a mouse, and leaves again.
+  const [extras, setExtras] = useState(false)
   const [taps, setTaps] = useState(0)
   const [hinted, setHinted] = useState(false)
-  const fixed = !move || duo || practice !== 'off' || !!s.asking_pain
-  useEffect(() => { setExtras(!working); setTaps(0) }, [working, s.phase, s.index])
+  const moved = useRef(0)
+  const fixed = !move || practice !== 'off' || !!s.asking_pain
+  useEffect(() => { setExtras(false) }, [working, s.phase, s.index])
   useEffect(() => {
-    // While the sheet is being read out its words stay, unless the user has tapped them away or back.
-    if (!extras || fixed || (s.phase === 'instructing' && !taps)) return
+    if (!extras || fixed) return
     const id = setInterval(() => { if (!stage.current?.querySelector('.more :focus-visible')) setExtras(false) }, EXTRAS_MS)
     return () => clearInterval(id)
-  }, [extras, taps, fixed, s.phase])
+  }, [extras, taps, fixed])
   const quiet = !extras && !fixed
   useEffect(() => {
-    if (!quiet || hinted) return
+    if (!quiet || hinted || !working) return
     const id = setTimeout(() => setHinted(true), EXTRAS_MS)
     return () => clearTimeout(id)
-  }, [quiet, hinted])
+  }, [quiet, hinted, working])
   const touch = (ev: { target: EventTarget }) => {
     if (fixed || (ev.target as Element).closest('button, a, input, textarea')) return
     setExtras(!extras)
     setTaps(taps + 1)
+  }
+  const show = () => { if (!fixed) { setExtras(true); setTaps((n) => n + 1) } }
+  const mouse = (ev: PointerEvent) => {
+    // A tap also counts as a small movement, so only a real mouse on the wide layout is followed.
+    if (!duo || ev.pointerType !== 'mouse' || !(ev.movementX || ev.movementY) || ev.timeStamp - moved.current < 500) return
+    moved.current = ev.timeStamp
+    show()
   }
 
   // The panels change height with their words, so the picture is told how much room they leave.
@@ -166,11 +175,9 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
     const part = (name: string) => el.querySelector<HTMLElement>(`:scope > .${name}`)!
     const fit = () => {
       const all = el.getBoundingClientRect(), strip = part('strip'), foot = part('foot'), pad = part('pad')
-      const beside = getComputedStyle(strip).position === 'absolute'
-      const head = (beside ? part('top') : strip).getBoundingClientRect().bottom - all.top
-      const base = all.bottom - Math.min(foot.getBoundingClientRect().top, pad.getBoundingClientRect().top)
+      const head = strip.getBoundingClientRect().bottom - all.top
+      const base = all.bottom - Math.min(...[foot, pad, ...(duo ? [strip] : [])].map((x) => x.getBoundingClientRect().top))
       el.style.setProperty('--head', `${Math.round(head)}px`)
-      el.style.setProperty('--side', `${Math.round(strip.getBoundingClientRect().bottom - all.top)}px`)
       el.style.setProperty('--base', `${Math.round(base)}px`)
     }
     const watch = new ResizeObserver(fit)
@@ -180,7 +187,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   }, [!move, stopped, s.phase, practice === 'off', duo])
 
   // Without a figure there is nothing to swap with.
-  const swap = move ? () => setSwapped((l) => !l) : undefined
+  const swap = move && !duo ? () => setSwapped((l) => !l) : undefined
 
   const upNext = !waiting && practice === 'off' && ((after && calm) || lastSet) && (
   <div className="upnext" lang={infoLang}>
@@ -225,7 +232,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   }
 
   return (
-    <main ref={stage} className={`stage ${s.phase} ${move ? 'call' : ''} ${move && duo ? 'duo' : ''} ${quiet ? 'quiet' : ''}`} onClick={touch}>
+    <main ref={stage} className={`stage ${s.phase} ${move ? 'call' : ''} ${move && duo ? 'duo' : ''} ${quiet ? 'quiet' : ''}`} onClick={touch} onPointerMove={mouse} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
       <div className="top">
         <p className={`mic ${mic}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>
         <p className="count" lang={infoLang} aria-label={info.of(s.index + 1, s.exercises.length)}>{s.index + 1} / {s.exercises.length}</p>
@@ -233,15 +240,15 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
 
       <div className="strip">
         {plan.source === 'sample' && <span className="pill" lang={infoLang}>{info.sample}</span>}
-        <h1>{hindi ?? e.name}{hindi && <small lang="und">{e.name}</small>}</h1>
+        <h1>{hindi ?? e.name}{hindi && <small lang="und">{e.name}</small>}{move && s.exercises.length > 1 && (s.phase === 'instructing' || !quiet) && <span className="nth" aria-hidden="true">{s.index + 1}/{s.exercises.length}</span>}</h1>
         {!waiting && plain.length > 0 && (
           <div className="words-on-sheet" ref={strip} tabIndex={0} role="group" aria-label={info.sheet}>
             <p lang="und">{plain.map((p, i) => <Fragment key={i}>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.text.trimEnd()}{' '}</Fragment>)}</p>
           </div>
         )}
         {big !== null && practice === 'off' && (
-          <div className="counter">
-            <p className="big"><b key={big}>{big}</b>{(pacing || watched || kept) && e.repetitions && <small>/{e.repetitions}</small>}</p>
+          <div className={`counter ${timed ? 'clock' : ''}`}>
+            <p className="big"><b key={big}>{big}</b>{timed ? <small>s</small> : (pacing || watched || kept) && e.repetitions && <small>/{e.repetitions}</small>}</p>
             {e.sets && <p className="where">{t.set} {s.set}/{e.sets}</p>}
           </div>
         )}
@@ -251,7 +258,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
       <div className={`scene ${move ? '' : 'wordy'}`}>
         <div className="glow" style={{ transform: `scale(${left})` }} />
         {camera.view
-        ? <div className="side"><Watch view={camera.view} ready={camera.status === 'on'} tag={watched ? info.counted : null} words={info.camera} lang={infoLang} large={large && !!move} onSwap={swap} onClose={camera.close} />{upNext}</div>
+        ? <div className="side"><Watch view={camera.view} ready={camera.status === 'on'} tag={null} words={info.camera} lang={infoLang} large={large && !!move} onSwap={swap} onClose={camera.close} />{upNext}</div>
         : !(withCamera && waiting) && <Mirror words={info.camera} lang={infoLang} large={large && !!move} onSwap={swap} onChange={wakeMic} />}
         {camera.check && <p className={`check ${camera.check}`} role="status" lang={infoLang}>{info.check[camera.check]}</p>}
         {move
@@ -259,7 +266,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
         : <p className="say" lang={lang}>{e.spoken[lang] ?? e.instruction_text ?? e.name}</p>}
         {!camera.view && upNext}
         {large && swap && <button className="swap guide" aria-label={info.camera.shrink} lang={infoLang} onClick={swap} />}
-        {quiet && !hinted && <p className="morehint" lang={infoLang}>{info.more}</p>}
+        {quiet && !hinted && working && !duo && <p className="morehint" lang={infoLang}>{info.more}</p>}
       </div>
 
       <div className="foot" lang={lang}>
@@ -297,12 +304,12 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
       ) : (
         <div className="pad" lang={lang}>
           <div className="more wide">
-            {working ? <button className={pacing || timed ? '' : 'fin'} onClick={() => command('completed')}>{t.done}</button> : s.phase !== 'paused' && <button onClick={() => command('pause')}>{t.pause}</button>}
+            {working && !own ? <button onClick={() => command('completed')}>{t.done}</button> : s.phase !== 'paused' && <button onClick={() => command('pause')}>{t.pause}</button>}
             <button onClick={() => command('repeat')}>{t.repeat}</button>
             <button onClick={() => command('skip')}>{t.skip}</button>
             <button onClick={() => command('stop')}>{t.end}</button>
           </div>
-          {working ? <button className="primary" onClick={() => command('pause')}>{t.pause}</button> : <button className="primary" onClick={() => command('resume')}>{s.phase === 'instructing' ? t.startNow : t.start}</button>}
+          {own ? <button className="primary" onClick={() => command('completed')}>{t.done}</button> : working ? <button className="primary" onClick={() => command('pause')}>{t.pause}</button> : <button className="primary" onClick={() => command('resume')}>{s.phase === 'instructing' ? t.startNow : t.start}</button>}
           <button className="danger" onClick={() => command('pain_or_problem')}>{t.pain}</button>
         </div>
       )}

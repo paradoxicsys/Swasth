@@ -49,7 +49,7 @@ export function Mirror({ words, lang, large, onSwap, onChange }: { words: Mirror
   return (
     <div className={`mirror ${state} ${large && state === 'on' ? 'large' : ''}`} lang={lang}>
       <video ref={video} muted playsInline />
-      {state === 'on' ? <Controls words={words} large={large} onSwap={onSwap} onClose={() => void toggle()} /> : <button className="open" onClick={() => void toggle()}>{state === 'off' ? words.on : words[state]}</button>}
+      {state === 'on' ? <Controls words={words} large={large} onSwap={onSwap} onClose={() => void toggle()} /> : <button className="open" onClick={() => void toggle()}><Icon name="camera" /><span>{state === 'off' ? words.on : words[state]}</span></button>}
     </div>
   )
 }
