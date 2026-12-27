@@ -1,0 +1,36 @@
+import type { Outcome, SummaryRow } from '../shared/engine.ts'
+
+/** A past session: when, which exercises, and how each one ended. Never the sheet, the user's notes, words, sound or picture. */
+export interface Past { at: number; sample: boolean; rows: { name: string; outcome: Outcome }[] }
+type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+const KEY = 'swasth-history'
+const MOST = 20
+const OUTCOMES: Outcome[] = ['not_started', 'started', 'completed', 'skipped', 'stopped_pain', 'stopped_user']
+const store = (): Store | null => { try { return localStorage } catch { return null } }
+
+const valid = (p: Past) => typeof p?.at === 'number' && Array.isArray(p.rows) && p.rows.every((r) => typeof r?.name === 'string' && OUTCOMES.includes(r.outcome))
+
+/** Off until the user turns it on. Anything we cannot read counts as nothing kept. */
+export function loadHistory(from = store()): { on: boolean; past: Past[] } {
+  try {
+    const v = JSON.parse(from?.getItem(KEY) ?? 'null') as { on?: unknown; past?: unknown } | null
+    return { on: v?.on === true, past: Array.isArray(v?.past) ? (v.past as Past[]).filter(valid) : [] }
+  } catch { return { on: false, past: [] } }
+}
+/** False when the phone would not keep it, for example in a private window. */
+function write(on: boolean, past: Past[], to: Store | null): boolean {
+  if (!to) return false
+  try { to.setItem(KEY, JSON.stringify({ on, past })); return true } catch { return false }
+}
+export function keepSession(at: number, rows: SummaryRow[], sample: boolean, to = store()): boolean {
+  const one: Past = { at, sample, rows: rows.map(({ name, outcome }) => ({ name, outcome })) }
+  return write(true, [one, ...loadHistory(to).past.filter((p) => p.at !== at)].slice(0, MOST), to)
+}
+/** Turns it off and takes this session back out. Older ones stay until the user deletes them. */
+export function stopKeeping(at: number, to = store()): boolean {
+  return write(false, loadHistory(to).past.filter((p) => p.at !== at), to)
+}
+export function deleteHistory(to = store()): boolean {
+  try { to?.removeItem(KEY); return true } catch { return false }
+}

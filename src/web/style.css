@@ -411,3 +411,21 @@ h1:focus, .phase:focus { outline: none; }
 @media (max-height: 740px) { .scene:not(.wordy) .mirror.watch { width: 5.4rem; } .scene:not(.wordy):has(.watch) > .figure { width: calc(100% - 5.8rem); } }
 @media (min-aspect-ratio: 1/1) and (min-width: 40em) { .scene:not(.wordy) .mirror.watch { width: 11rem; } .scene:not(.wordy):has(.watch) > .figure { width: calc(100% - 11.4rem); } }
 .scene:not(.wordy) .mirror.watch .tag { left: .25rem; right: .25rem; bottom: .25rem; padding: .15rem .3rem; border-radius: .8rem; font-size: .72rem; line-height: 1.2; text-align: center; }
+
+/* What comes after this, in the empty corner opposite the camera. Narrow, so it stays clear of the person's face. */
+.upnext { position: absolute; z-index: 1; left: 1rem; top: 1.1rem; width: 5.9rem; padding: .4rem; border-radius: 1.1rem; background: #ffffffd9; box-shadow: 0 14px 30px -20px #18271f60; line-height: 1.2; font-size: .85rem; }
+.upnext b { overflow-wrap: anywhere; }
+.upnext small { display: block; font-size: .8rem; color: var(--quiet); }
+.upnext .movepic { display: block; width: 100%; margin-bottom: .3rem; border-radius: .8rem; }
+.wordy .upnext { position: static; width: fit-content; margin-top: .8rem; padding: .5rem .8rem; }
+.wordy .upnext .movepic { width: 5rem; }
+@media (max-height: 740px) { .upnext { top: .7rem; width: 5.4rem; } }
+
+.keep { margin: 0 0 1.25rem; }
+.recent ul, .recent ol { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .5rem; }
+.recent ul > li { background: var(--paper); border-radius: 1.3rem; box-shadow: 0 18px 40px -32px #18271f80; }
+.recent summary { cursor: pointer; padding: .8rem 1rem; display: grid; gap: .1rem; list-style: none; }
+.recent summary::-webkit-details-marker { display: none; }
+.recent summary .pill { margin-left: .5rem; font-size: .8rem; }
+.recent ol { padding: 0 1rem .9rem; font-size: .95rem; color: var(--quiet); gap: .2rem; }
+.recent .hurt { color: var(--stop-dark); font-weight: 600; }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cardPicture } from './card.ts'
+import { keepSession, stopKeeping } from './history.ts'
 import { Icon, type IconName } from './Icon.tsx'
 import { MovePicture } from './Library.tsx'
 import type { Who } from './person.ts'
@@ -10,7 +11,7 @@ import { SpokenNote } from './SpokenNote.tsx'
 import { inHindi, words, type Words } from './words.ts'
 import { summarise, type Session, type SummaryRow } from '../shared/engine.ts'
 
-const OUTCOME: Record<SummaryRow['outcome'], string> = {
+export const OUTCOME: Record<SummaryRow['outcome'], string> = {
   completed: 'Completed', skipped: 'Skipped', stopped_pain: 'Stopped because of pain or a problem', stopped_user: 'Ended early', not_started: 'Not started', started: 'Not finished',
 }
 
@@ -39,7 +40,7 @@ export function describe(r: SummaryRow, w: Words): string {
   return bits.join(w('. '))
 }
 
-export function Summary({ session, lang, who, sarvam, onReset }: { session: Session; lang: Lang; who: Who; sarvam: boolean; onReset: () => void }) {
+export function Summary({ session, sample, kept, setKept, lang, who, sarvam, onReset }: { session: Session; sample: boolean; kept: boolean; setKept: (on: boolean) => void; lang: Lang; who: Who; sarvam: boolean; onReset: () => void }) {
   const w = words(lang)
   const [notes, setNotes] = useState('')
   const [sendFailed, setSendFailed] = useState(false)
@@ -61,6 +62,15 @@ export function Summary({ session, lang, who, sarvam, onReset }: { session: Sess
       setSendFailed((e as Error).name !== 'AbortError')
     }
   }
+
+  const [notKept, setNotKept] = useState(false)
+  const keep = (on: boolean) => {
+    const ok = on ? keepSession(+began, rows, sample) : stopKeeping(+began)
+    setNotKept(!ok)
+    setKept(ok ? on : !on)
+  }
+  // Already turned on: this session joins the others without asking again.
+  useEffect(() => { if (kept) keep(true) }, [])
 
   const [picture, setPicture] = useState<{ file: File; url: string } | null>(null)
   const [withNotes, setWithNotes] = useState(false)
@@ -128,7 +138,12 @@ export function Summary({ session, lang, who, sarvam, onReset }: { session: Sess
       {matchKeyword(notes)?.intent === 'severe_symptom' && <p className="notice bad" role="alert">{w('If you feel this now, get medical help at once.')} <a href="tel:112">{w('Call 112')}</a></p>}
       {/* A text box prints only the lines that fit in it. */}
       <div className="printonly"><b>{w('Patient’s notes')}</b><p className="written">{notes.trim() || w('none')}</p></div>
-      <p className="small">{w('A record of what the app guided and what you reported. It is not a medical assessment.')}<span className="noprint"> {w('It disappears when you close this page.')}</span></p>
+      <p className="small">{w('A record of what the app guided and what you reported. It is not a medical assessment.')}{!kept && <span className="noprint"> {w('It disappears when you close this page.')}</span>}</p>
+      <div className="keep noprint">
+        <label className="tick"><input type="checkbox" checked={kept} onChange={(e) => keep(e.target.checked)} />{w('Keep my sessions on this phone')}</label>
+        <p className="small">{w('Only the date, the exercises and how each one ended. Not your sheet, notes or voice. Anyone who uses this phone can see it.')}</p>
+        {notKept && <p className="notice bad" role="alert">{w('This phone would not save it.')}</p>}
+      </div>
       <div className="stack noprint">
         {'share' in navigator && <button className="primary" onClick={() => void send()}>{w('Send to your physio')}</button>}
         {sendFailed && <p className="notice bad" role="alert">{w('Your phone could not open the share menu. Print it or download it instead.')}</p>}
@@ -136,7 +151,7 @@ export function Summary({ session, lang, who, sarvam, onReset }: { session: Sess
         <button onClick={() => void preview(false)}><Icon name="camera" />{w('Make a picture to share')}</button>
         {noPicture && <p className="notice bad" role="alert">{w('The picture could not be made. Print it or download it instead.')}</p>}
         <button onClick={download}>{w('Download as text')}</button>
-        <button className="link" onClick={onReset}>{w('Delete and start over')}</button>
+        <button className="link" onClick={onReset}>{w(kept ? 'Start over' : 'Delete and start over')}</button>
       </div>
       <dialog ref={box} className="show shot noprint" aria-label={w('Your picture')}>
         {picture && (
