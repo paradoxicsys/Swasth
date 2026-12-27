@@ -81,6 +81,12 @@ export function makePerson(model: Group, working: string[]) {
     const boneSet = (names: string[]) => new Set(names.map((n) => mesh.skeleton.bones.indexOf(bones[index.get(n)!]!)))
     const legs = [boneSet(working), boneSet(['L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'Pelvis', 'Spine'])]
     const { skinIndex, skinWeight, position } = mesh.geometry.attributes
+    // One point at the back of her waistband is fixed to the pelvis alone and sticks out like a thorn when the hips bend.
+    if ((mesh.material as MeshStandardMaterial).name === 'f013_body') {
+      const bone = (n: string) => mesh.skeleton.bones.indexOf(bones[index.get(n)!]!)
+      skinIndex!.setXYZW(2219, bone('Pelvis'), bone('L_Thigh'), bone('R_Thigh'), 0)
+      skinWeight!.setXYZW(2219, 0.5, 0.25, 0.25, 0)
+    }
     // How much of each point belongs to the working part, and to either leg or the hips.
     const busy = new Float32Array(position!.count * 2)
     for (let v = 0; v < position!.count; v++) for (let j = 0; j < 4; j++) legs.forEach((set, n) => { if (set.has(skinIndex!.getComponent(v, j))) busy[v * 2 + n]! += skinWeight!.getComponent(v, j) })
@@ -163,10 +169,26 @@ export function makePerson(model: Group, working: string[]) {
       }
       return most
     },
+    /** How far the skin on these bones reaches from a joint, towards `way` at rest. */
+    depth(names: string[], from: string, way: Vector3) {
+      const a = rest[find(from)]!, p = new Vector3()
+      let most = 0
+      for (const mesh of meshes) {
+        const { position, skinIndex, skinWeight } = mesh.geometry.attributes, own = names.map((n) => mesh.skeleton.bones.indexOf(bones[index.get(n)!]!))
+        for (let v = 0; v < position!.count; v++) {
+          let w = 0
+          for (let j = 0; j < 4; j++) if (own.includes(skinIndex!.getComponent(v, j))) w += skinWeight!.getComponent(v, j)
+          if (w > 0.7) most = Math.max(most, p.fromBufferAttribute(position as BufferAttribute, v).applyMatrix4(atRest.get(mesh)!).sub(a).dot(way))
+        }
+      }
+      return most
+    },
     /** Turns the bone to a fixed angle in the side view, whatever its parents do. */
     level(name: string, angle: number) { put(find(name), turn.setFromAxisAngle(side, angle)) },
     /** Turns the bone away from its rest about any line, whatever its parents do. */
     turn(name: string, about: Vector3, angle: number) { put(find(name), turn.setFromAxisAngle(about, angle)) },
+    /** Turns the bone from its rest to `q`, whatever its parents do. */
+    orient(name: string, q: Quaternion) { put(find(name), q) },
     /** Leans the bone forwards or back. The shoulders hang from the neck here, so the neck bends at the head instead. */
     bend(name: string, angle: number) {
       const i = find(name === 'neck01' ? 'head' : name)

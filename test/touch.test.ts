@@ -30,7 +30,8 @@ function depth(person: ReturnType<typeof build>['person']) {
   for (const { p, part } of arm) {
     let d = 0.1, s = 0
     for (const t of T) { if (p.distanceTo(t.m) - t.r > d) continue; t.t.closestPointToPoint(p, q); const e = p.distanceTo(q); if (e < d - 1e-6 || (e < d + 1e-6 && Math.abs(bestP.copy(p).sub(q).dot(t.n)) > Math.abs(s))) { d = Math.min(d, e); s = bestP.copy(p).sub(q).dot(t.n) } }
-    if (s < 0) { const key = part.replace('Bip01_', '').replace(/Finger.*/, 'Finger'); worst[key] = Math.max(worst[key] ?? 0, d) }
+    // Behind a surface, not just past the open edge of a sleeve or an armhole.
+    if (s < -0.7 * d) { const key = part.replace('Bip01_', '').replace(/Finger.*/, 'Finger'); worst[key] = Math.max(worst[key] ?? 0, d) }
   }
   return worst
 }

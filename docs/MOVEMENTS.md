@@ -1,6 +1,6 @@
 # Where the movements come from
 
-Each figure follows a published patient guide. `test/figure.test.ts` measures both people against these amounts.
+Each figure follows a published patient guide. `test/figure.test.ts` and `test/poses.test.ts` measure both people against these amounts.
 **No physiotherapist has reviewed the figures yet.** The user's own sheet always comes first.
 
 | Movement | What the guide says | What we draw |
@@ -28,3 +28,30 @@ Each figure follows a published patient guide. `test/figure.test.ts` measures bo
 | Bird dog | On hands and knees, one arm out at shoulder height, then the opposite leg straight out, back flat, then the other side ([AAOS spine program](https://orthoinfo.aaos.org/en/recovery/spine-conditioning-program/)) | Arm and leg move together, and the sides take turns |
 | Forward arm raise | Sit or stand, lift the arm up with the thumb leading ([Cambridge](https://www.cuh.nhs.uk/patient-information/shoulder-range-of-movement-exercises/)) | Standing, straight arm to beside the ear |
 | Neck rotation | Sit upright, shoulders down, turn the head slowly to one side, then the other ([NHS](https://www.nhs.uk/live-well/exercise/sitting-exercises/)) | About 54° each way, shoulders still, sides take turns unless the sheet names one |
+| Seated marching | Upright, off the back of the chair, hold the sides, lift a bent knee ([NHS sitting](https://www.nhs.uk/live-well/exercise/sitting-exercises/)) | Thigh lifts about 29°, back still, sides take turns |
+| Seated ankle stretch | Hold the chair, leg straight with the foot off the floor, point the toes away and then back ([NHS sitting](https://www.nhs.uk/live-well/exercise/sitting-exercises/)) | Only the foot moves |
+| Neck side bend | Tilt the head slowly to the side while holding the shoulder down with the other hand ([NHS flexibility](https://www.nhs.uk/live-well/exercise/flexibility-exercises/)) | About 34° each way. The hands stay in the lap, which is our choice |
+| Neck flexion | Head rolls bring the chin toward the chest ([AAOS spine program](https://orthoinfo.aaos.org/en/recovery/spine-conditioning-program/)) | Only the forward part, about 39° |
+| Upper body twist | Feet flat, arms crossed to the shoulders, turn without moving the hips ([NHS sitting](https://www.nhs.uk/live-well/exercise/sitting-exercises/)) | About 40° each way, hips and feet still |
+| Side arm raise | No published source checked yet | A straight arm to shoulder height and no higher |
+| Shoulder extension | Standing, move the arm backwards ([Cambridge](https://www.cuh.nhs.uk/patient-information/shoulder-range-of-movement-exercises-active/)) | About 40° behind, no lean |
+| Elbow bend | Elbow close to the side, bring the hand up ([AAOS shoulder program](https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program)) | No weight. Upper arm still |
+| Shoulder external rotation | Sitting, elbows at 90° and tight to the sides, turn the hand out ([Cambridge](https://www.cuh.nhs.uk/patient-information/shoulder-range-of-movement-exercises-active/)) | Elbow stays at a right angle by the side |
+| Crossover arm stretch | Pull one arm across the chest, holding at the upper arm ([AAOS shoulder program](https://orthoinfo.aaos.org/en/recovery/rotator-cuff-and-shoulder-conditioning-program)) | Held above the elbow |
+| Mini squats | Hands on the back of a chair, feet hip-width apart, bend a little, back straight ([NHS strength](https://www.nhs.uk/live-well/exercise/strength-exercises/)) | Hips down 6 to 16 cm, knees no further than the toes |
+| Wall push ups | Arm's length from the wall, hands at chest level, back straight, elbows by the sides ([NHS strength](https://www.nhs.uk/live-well/exercise/strength-exercises/)) | Heels to shoulders stay in one line, feet flat |
+| One leg stand | Hold on lightly, lift one leg, hips level, standing leg slightly bent ([NHS balance](https://www.nhs.uk/live-well/exercise/balance-exercises/)) | Both hands on a chair, sides take turns. If the sheet names a leg we show words, because it could mean either one |
+| Calf stretch | Hands on a wall, front knee bent, back leg straight, both heels down ([NHS flexibility](https://www.nhs.uk/live-well/exercise/flexibility-exercises/)) | Back knee straight, both feet flat |
+| Side bends | Feet hip-width apart, slide an arm down the side ([NHS flexibility](https://www.nhs.uk/live-well/exercise/flexibility-exercises/)) | Straight sideways, legs still, sides take turns |
+| Double knee to chest | Bring both knees to the chest ([Cambridge](https://www.cuh.nhs.uk/patient-information/back-mobility-exercises/)) | Hands on the shins just below the knees, head and shoulders down |
+| Lying hip abduction | Slide the leg out to the side and back ([AAOS hip replacement guide](https://orthoinfo.aaos.org/en/recovery/total-hip-replacement-exercise-guide/)) | Straight leg, 20 to 35° out, toes up |
+| Lying hamstring stretch | Both knees bent, lift one, clasp behind the thigh, straighten ([AAOS knee program](https://orthoinfo.aaos.org/en/recovery/knee-conditioning-program/)) | The thigh stays still. We do not draw the pull towards the head |
+| Knee rolls | Knees together and bent, roll them to the side, upper trunk still ([Cambridge](https://www.cuh.nhs.uk/patient-information/back-mobility-exercises/)) | Shoulders stay down, sides take turns |
+| Short arc quads | Rolled towel under the knee, straighten and lift the heel ([Cambridge](https://www.cuh.nhs.uk/patient-information/early-knee-exercises/)) | Knee stays on the roll |
+| Assisted shoulder flexion | On the back, hold one wrist with the other hand and lift ([Cambridge](https://www.cuh.nhs.uk/patient-information/shoulder-range-of-movement-exercises-active/)) | From the thighs to over the head. The arm is nearly straight, which is our choice |
+| Prone leg raise | On the stomach, head on the arms, lift a straight leg, pelvis down ([AAOS knee program](https://orthoinfo.aaos.org/en/recovery/knee-conditioning-program/)) | 15 to 25°, pelvis still. The hands lie beside the head, which is our choice |
+| Prone hip extension | On the stomach, pillow under the hips, knee bent, lift the leg ([AAOS hip program](https://orthoinfo.aaos.org/en/recovery/hip-conditioning-program/)) | Knee stays at about 90°, thigh lifts about 17° |
+| Prone press up | Hands beneath the shoulders, press up, pelvis and legs relaxed ([Cambridge](https://www.cuh.nhs.uk/patient-information/back-mobility-exercises/)) | Chest rises at least 10 cm, hips and legs still, elbows stay bent |
+| Side lying leg raise | Lower knee bent, top leg straight to 45°, do not turn the leg ([AAOS hip program](https://orthoinfo.aaos.org/en/recovery/hip-conditioning-program/)) | Rises to 34 to 47° above level |
+| Clamshell | Hips slightly bent, knees about 90°, feet together, lift the top knee, pelvis still ([AAOS hip program](https://orthoinfo.aaos.org/en/recovery/hip-conditioning-program/)) | The guide's head support is drawn as the lower arm under the head |
+| Kneeling back stretch | From hands and knees, rock back towards the heels with the arms forward ([AAOS spine program](https://orthoinfo.aaos.org/en/recovery/spine-conditioning-program/)) | Hands and knees stay in place |
