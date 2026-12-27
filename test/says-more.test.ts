@@ -10,7 +10,7 @@ const session = reduce(createSession(confirmPlan(samplePlan(), 1)), { type: 'STA
 const hear = (text: string, type: 'partial' | 'final' = 'final') => new VoiceRouter().route({ type, text, utterance: 1 }, null, session)
 
 it.each([
-  ['चलो अब खत्म करते हैं।', 'resume'], ['छोड़ो, कल करेंगे।', 'skip'], ['I am done for today.', 'completed'], ['next time I will do more', 'next'],
+  ['चलो अब घर चलते हैं।', 'resume'], ['छोड़ो, मन नहीं है।', 'skip'], ['I am done with all of this.', 'completed'], ['next time I will do more', 'next'],
 ] as const)('lets the meaning of the whole sentence decide: %s', (text, word) => {
   expect(hear(text)).toEqual({ classify: text, word })
   expect(hear(text, 'partial')).toBeNull()
@@ -19,7 +19,7 @@ it.each([
 it('still checks the meaning when the app was counting aloud at that moment', () => {
   const r = new VoiceRouter()
   r.route({ type: 'speech_start', utterance: 1 }, '1.', session)
-  expect(r.route({ type: 'final', text: 'चलो अब खत्म करते हैं।', utterance: 1 }, null, session)).toEqual({ classify: 'चलो अब खत्म करते हैं।', word: 'resume', safetyOnly: true })
+  expect(r.route({ type: 'final', text: 'चलो अब घर चलते हैं।', utterance: 1 }, null, session)).toEqual({ classify: 'चलो अब घर चलते हैं।', word: 'resume', safetyOnly: true })
 })
 
 it('pauses when the meaning is unclear', () => {

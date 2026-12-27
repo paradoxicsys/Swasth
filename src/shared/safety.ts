@@ -34,6 +34,9 @@ function isWholeQuestion(t: string, phrase: string): boolean {
 export const topicOf = (phrase?: string): Topic | null =>
   (['side', 'left'] as const).find((t) => QUESTIONS[t].some((p) => normalise(p) === phrase)) ?? null
 
+/** "I got hurt", or "it took time". Enough to ask about pain, but not an answer to that question. */
+const MAYBE_HURT = ['lag gaya', 'lag gayi', 'लग गया', 'लग गई', 'लग गयी']
+
 const P: [Intent, string[]][] = [
   ['severe_symptom', [
     'chest pain', 'pain in my chest', 'chest hurts', 'chest is hurting', 'chest tightness', 'cant breathe', 'can t breathe', 'cannot breathe', 'short of breath',
@@ -44,6 +47,7 @@ const P: [Intent, string[]][] = [
     'सीने में दर्द', 'छाती में दर्द', 'चेस्ट में दर्द', 'चेस्ट पेन', 'सांस नहीं', 'साँस नहीं', 'सांस फूल', 'साँस फूल', 'गिर गया', 'गिर गई', 'गिर गयी', 'सुन्न', 'बेहोश', 'एम्बुलेंस',
     'ಎದೆ ನೋವು', 'ಎದೆನೋವು', 'ಉಸಿರಾಡಲು ಆಗ', 'ಉಸಿರು ಕಟ್ಟ', 'ಉಸಿರಾಟ', 'ಬಿದ್ದೆ', 'ಬಿದ್ದುಬಿಟ್ಟೆ', 'ಮರಗಟ್ಟ', 'ಜೋಮು',
     'dizzy', 'dizziness', 'chakkar', 'चक्कर', 'ತಲೆ ಸುತ್ತ', 'ತಲೆಸುತ್ತ', 'tale suttu',
+    'is spinning', 'head spinning', 'sir ghoom', 'sar ghoom', 'सिर घूम', 'सर घूम', 'ತಲೆ ತಿರುಗ', 'tale tirug',
     'breathe properly',
     'ede novu', 'usiru', 'bidde',
   ]],
@@ -51,7 +55,8 @@ const P: [Intent, string[]][] = [
     'pain', 'pains', 'painful', 'paining', 'hurt', 'hurts', 'hurting', 'ouch', 'ow', 'aching', 'cramp', 'cramps', 'feeling faint', 'feel sick', 'not feeling well', 'feel unwell',
     'kheench', 'khinch', 'खिंच', 'खींच', 'dard', 'dukh raha', 'dukh rahe', 'dukhne', 'dukh gaya', 'dukh gayi', 'dukh rahi', 'dukh rha', 'dukhta', 'takleef', 'taklif', 'jalan', 'aah', 'tabiyat',
     'दर्द', 'दुख रहा', 'दुख रहे', 'दुखने', 'दुख गया', 'दुख गई', 'दुख रही', 'दुखता', 'तकलीफ', 'तकलीफ़', 'जलन', 'पेन हो', 'पेन है', 'आह', 'तबीयत', 'तबियत',
-    'ನೋವು', 'ನೋವಾಗ', 'ನೋಯ', 'novu', 'noyuttide', 'novagtide',
+    // Not a bare "ನೋವಿ": "ನೋವಿಲ್ಲ" means there is no pain.
+    'ನೋವಿದೆ', 'novide', 'ನೋವು', 'ನೋವಾಗ', 'ನೋಯ', 'novu', 'noyuttide', 'novagtide',
   ]],
   ['stop', [
     'band karna', 'बंद करना', 'bas karo', 'बस करो', 'want to stop', 'saku nillisi', 'band karo', 'band kar do', 'band kardo', 'bandh karo', 'khatam karo', 'khatam kar do', 'bas ho gaya', 'end session', 'end the session', 'finish session', 'stop session', 'stop the session', 'quit', 'exit',
@@ -61,8 +66,13 @@ const P: [Intent, string[]][] = [
   ['pause', [
     'stop', 'pause', 'wait', 'hold on', 'one minute', 'ruko', 'rukiye', 'ruk jao', 'ruk ja', 'rukna', 'ek minute', 'thehro', 'bas', 'roko',
     'रुको', 'रूको', 'रुकिए', 'रुकिये', 'रुक जाओ', 'रुक जा', 'रुकना', 'रोको', 'ठहरो', 'एक मिनट', 'स्टॉप', 'पॉज', 'पॉज़', 'वेट', 'बस',
+    // Ways of saying "enough for today". They pause, so a misunderstanding never ends the session.
+    'done for today', 'done for now', 'done for the day', 'enough for now', 'enough for today', 'finish here', 'end here', 'call it a day',
+    'khatam karte', 'aur nahi karna', 'aur nahin karna', 'kal karenge', 'baad mein karenge', 'baad me karenge', 'rehne do ab', 'ab rehne do',
+    'खत्म करते', 'ख़त्म करते', 'और नहीं करना', 'कल करेंगे', 'बाद में करेंगे', 'रहने दो अब', 'अब रहने दो', 'ಮಾಡಲ್ಲ', 'madalla',
     'ನಿಲ್ಲಿ', 'ನಿಲ್ಲು', 'ನಿಲ್ಲಿಸು', 'ನಿಲ್ಲಿಸಿ', 'ತಡಿ', 'ತಾಳಿ', 'ಸ್ಟಾಪ್', 'ಒಂದು ನಿಮಿಷ', 'nillisu', 'nillisi', 'nillu', 'nilli', 'thaali',
   ]],
+  ['possible_pain', MAYBE_HURT],
   ['question', [...QUESTIONS.side, ...QUESTIONS.left]],
   ['repeat', [
     'repeat', 'say again', 'say that again', 'once more', 'again please', 'baar phir', 'samajh nahi', 'kya bola', 'समझ नहीं', 'क्या बोला', 'not understand', 'didn t understand', 'did you say', 'arthavaaglilla', 'ಅರ್ಥವಾಗಲಿಲ್ಲ', 'phir se', 'fir se', 'dobara', 'dubara', 'wapas batao', 'ek baar aur',
@@ -203,7 +213,7 @@ export function settle(meaning: Intent, maybeOurs: boolean, word?: Intent): Inte
   return maybeOurs ? null : meaning
 }
 
-export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, intent: 0.6 }
+export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, intent: 0.6, halt: 0.4 }
 
 /** Pain outranks whatever else the classifier thinks was said. */
 export function decide(p: { pain: number; severe: number; unclear: number; intent: number }, top: Intent): Intent {
@@ -211,7 +221,9 @@ export function decide(p: { pain: number; severe: number; unclear: number; inten
   if (p.pain >= THRESHOLDS.pain) return 'pain_or_problem'
   if (p.pain >= THRESHOLDS.possible_pain) return 'possible_pain'
   if (top === 'pain_or_problem') return 'possible_pain'
-  return p.intent >= THRESHOLDS.intent ? top : 'other'
+  if (p.intent >= THRESHOLDS.intent) return top
+  // Probably "stop", but not surely. A pause is easy to undo, and carrying on is not.
+  return (top === 'stop' || top === 'pause') && p.intent >= THRESHOLDS.halt ? 'pause' : 'other'
 }
 
 const YES = ['yes', 'yeah', 'yep', 'haan', 'han', 'ha', 'haa', 'ji', 'हाँ', 'हां', 'हा', 'जी', 'ಹೌದು', 'haudu', 'houdu']
@@ -223,7 +235,7 @@ export function painAnswer(transcript: string): 'yes' | 'no' | null {
   const hit = matchKeyword(t)
   if (hit?.intent === 'severe_symptom') return 'yes'
   if (NO_PAIN.test(t) && !UNBEARABLE.test(t)) return 'no'
-  if (hit?.intent === 'pain_or_problem' || hit?.intent === 'possible_pain') return 'yes'
+  if (hit?.intent === 'pain_or_problem' || (hit?.intent === 'possible_pain' && !MAYBE_HURT.some((p) => normalise(p) === hit.phrase))) return 'yes'
   if (NEGATION.test(t)) return 'no'
   return t.split(' ').some((w) => YES.includes(w)) ? 'yes' : null
 }
