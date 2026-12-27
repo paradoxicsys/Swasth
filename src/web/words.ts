@@ -6,7 +6,7 @@ export const HINDI: Record<string, string> = {
   // Every screen
   'Step {n} of 3': '3 में से कदम {n}', 'Delete and start over': 'मिटाएँ, नई शुरुआत करें', Back: 'पीछे',
   // The library on the home screen
-  'See the exercises': 'एक्सरसाइज़ देखिए', 'Tap a picture to see it move. Tap + for the ones your physio gave you.': 'तस्वीर दबाकर चलते हुए देखिए। जो फ़िज़ियो ने बताई हैं, उन पर + दबाइए।',
+  'See the exercises': 'एक्सरसाइज़ देखिए', 'Point at a picture to see it move. Press + for the ones your physio gave you.': 'माउस तस्वीर पर लाइए, वह चलने लगेगी। जो फ़िज़ियो ने बताई हैं, उन पर + दबाइए।', 'Hold a picture to see it move. Tap + for the ones your physio gave you.': 'तस्वीर को दबाए रखिए, वह चलने लगेगी। जो फ़िज़ियो ने बताई हैं, उन पर + दबाइए।',
   'Continue with {n}': '{n} के साथ आगे बढ़ें', 'This only shows the movement. Do what your physio told you, in the amount they wrote.': 'यह सिर्फ़ तरीका दिखाता है। उतना ही कीजिए जितना फ़िज़ियो ने लिखा है।',
   Close: 'बंद करें', 'Take it out': 'हटा दें', 'It is on my sheet': 'मेरी शीट में है',
   'Knee and leg': 'घुटना और पैर', 'Back and spine': 'पीठ और कमर', Shoulder: 'कंधा', 'Pelvic tilt': 'कमर फ़र्श पर दबाना', Bridge: 'कूल्हे उठाना (ब्रिज)', 'Cat camel': 'पीठ गोल करना (कैट कैमल)', Pendulum: 'हाथ झुलाना (पेंडुलम)', 'Wall walk': 'दीवार पर उँगलियाँ चलाना', 'Shoulder blade squeeze': 'कंधे की हड्डियाँ पीछे मिलाना',
