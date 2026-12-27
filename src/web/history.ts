@@ -18,6 +18,11 @@ export function loadHistory(from = store()): { on: boolean; past: Past[] } {
     return { on: v?.on === true, past: Array.isArray(v?.past) ? (v.past as Past[]).filter(valid) : [] }
   } catch { return { on: false, past: [] } }
 }
+const GONE = 'swasth-gone'
+/** Sessions deleted here, so that an account does not bring them back. */
+export const loadGone = (from = store()): number[] => { try { const g = JSON.parse(from?.getItem(GONE) ?? '[]') as unknown; return Array.isArray(g) ? g.filter((x) => typeof x === 'number') : [] } catch { return [] } }
+export const keepGone = (g: number[], to = store()) => { try { if (g.length) to?.setItem(GONE, JSON.stringify([...new Set(g)].slice(-200))); else to?.removeItem(GONE) } catch { /* only matters with an account */ } }
+export const keepAll = (past: Past[], to = store()) => write(loadHistory(to).on || past.length > 0, past, to)
 /** False when the phone would not keep it, for example in a private window. */
 function write(on: boolean, past: Past[], to: Store | null): boolean {
   if (!to) return false

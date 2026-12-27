@@ -80,4 +80,4 @@ Only as an optional extra for a few exercises. It counts repetitions and gives g
 A patient or judge can open one link/QR code with no install friction. The core engine is platform-independent, so a native wrapper can come later for reminders and deeper OS integration.
 
 **What happens to the patient's sheet?**
-Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet. Our app has no accounts and no database.
+Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet. An account is optional. With one, we store your name, phone number, checked exercises, app choices and the past sessions you chose to keep. We never store your photo, voice, camera pictures or notes.

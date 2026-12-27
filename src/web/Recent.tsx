@@ -1,18 +1,19 @@
 import { useState } from 'react'
 import type { Lang } from '../shared/types.ts'
-import { deleteHistory, loadHistory } from './history.ts'
+import { deleteHistory, keepGone, loadGone, loadHistory } from './history.ts'
+import { hasAccount } from './account.ts'
 import { OUTCOME } from './Summary.tsx'
 import { inHindi, words } from './words.ts'
 
 /** Past sessions on this phone. Only there if the user chose to keep them. */
-export function Recent({ lang }: { lang: Lang }) {
+export function Recent({ lang, onDelete }: { lang: Lang; onDelete: () => void }) {
   const [past, setPast] = useState(() => loadHistory().past)
   const w = words(lang)
   if (!past.length) return null
   return (
     <section className="recent" aria-labelledby="recent">
       <h2 id="recent">{w('Recent sessions')}</h2>
-      <p className="small">{w('Only on this phone. Nobody else can see them unless they use this phone.')}</p>
+      <p className="small">{w(hasAccount() ? 'On this phone and in your account.' : 'Only on this phone. Nobody else can see them unless they use this phone.')}</p>
       <ul>
         {past.map((p) => (
           <li key={p.at}>
@@ -26,7 +27,7 @@ export function Recent({ lang }: { lang: Lang }) {
           </li>
         ))}
       </ul>
-      <button onClick={() => { if (deleteHistory()) setPast([]) }}>{w('Delete all')}</button>
+      <button onClick={() => { const all = past.map((p) => p.at); if (deleteHistory()) { keepGone([...loadGone(), ...all]); setPast([]); onDelete() } }}>{w('Delete all')}</button>
     </section>
   )
 }

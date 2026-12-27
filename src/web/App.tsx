@@ -12,6 +12,8 @@ import { Amounts, pickedPlan } from './Amounts.tsx'
 import { Confirm } from './Confirm.tsx'
 import { Figure } from './Figure.tsx'
 import { loadHistory } from './history.ts'
+import { AccountPage } from './Account.tsx'
+import { hasAccount, sync, type Synced } from './account.ts'
 import { MineCard } from './Mine.tsx'
 import { keepMine, keepPrefs, loadMine, loadPrefs, removeMine } from './saved.ts'
 import { Recent } from './Recent.tsx'
@@ -44,6 +46,10 @@ export function App() {
     return playing && from.at === 'session' && underWay(now.current.session)
   })
   const [error, setError] = useState<string | null>(null)
+  const [accounts, setAccounts] = useState(false)
+  const [name, setName] = useState(hasAccount)
+  /** 'ok' only after the account has really answered. */
+  const [synced, setSynced] = useState<Synced>('waiting')
   const [picked, choosePicked] = useState(loadPicks)
   const setPicked = (p: string[]) => { choosePicked(p); keepPicks(p) }
   const [lang, hearLang] = useState<Lang>(() => LANGS.find((l) => l.id === loadPrefs().lang)?.id ?? 'en-IN')
@@ -68,9 +74,22 @@ export function App() {
 
   useEffect(() => {
     const limit = setTimeout(() => setChecked(true), HEALTH_WAIT_MS)
-    fetch('/api/health').then((r) => r.json()).then((h: { sarvam: boolean }) => setSarvam(h.sarvam), () => setSarvam(false)).finally(() => { clearTimeout(limit); setChecked(true) })
+    fetch('/api/health').then((r) => r.json()).then((h: { sarvam: boolean; accounts?: boolean }) => { setSarvam(h.sarvam); setAccounts(!!h.accounts) }, () => setSarvam(false)).finally(() => { clearTimeout(limit); setChecked(true) })
     return () => clearTimeout(limit)
   }, [])
+  /** What the phone holds may have come from the account, so every choice is read again. */
+  const readPhone = useCallback(() => {
+    const p = loadPrefs()
+    setMine(loadMine()); setUnsaved(false); setKept(loadHistory().on)
+    hearLang((l) => LANGS.find((x) => x.id === p.lang)?.id ?? l); chooseWho((x) => (p.who === 'woman' || p.who === 'man' ? p.who : x))
+  }, [])
+  const saveUp = useCallback(() => {
+    if (!hasAccount()) return
+    setSynced('waiting')
+    void sync().then((r) => { setSynced(r.state); if (r.changed) readPhone() })
+  }, [readPhone])
+  // At the start, and each time the user returns to a page where nothing is being timed.
+  useEffect(() => { if (accounts && (page.at === 'setup' || page.at === 'summary')) saveUp() }, [accounts, page.at, saveUp])
   useEffect(() => { document.documentElement.lang = ui }, [ui])
   useLayoutEffect(() => {
     window.scrollTo(0, page.y)
@@ -211,7 +230,8 @@ export function App() {
             {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
           </select>
         )}
-        {page.at !== 'setup' && page.at !== 'session' && <button className="link" onClick={reset}>{leave}</button>}
+        {accounts && page.at === 'setup' && <button className="me" onClick={() => go('account')}><Icon name="person" /><span>{name ? name.split(' ')[0] : w('Log in')}</span></button>}
+        {!['setup', 'session', 'account'].includes(page.at) && <button className="link" onClick={reset}>{leave}</button>}
         {STEPS[page.at] && <span className="steps" role="img" aria-label={w('Step {n} of 3', { n: STEPS[page.at]! })}>{[1, 2, 3].map((n) => <i key={n} className={n <= STEPS[page.at]! ? 'done' : ''} />)}</span>}
       </header>
 
@@ -221,13 +241,14 @@ export function App() {
             {!noFigure && <Figure key={who} move={HERO} who={who} at="demo" label={w('A figure sitting on a chair, slowly straightening the right knee')} onFail={() => setNoFigure(true)} />}
             <img className={noFigure ? 'alone' : ''} src={SAMPLE_IMAGE} alt={w('Sample home exercise sheet for a knee, with three exercises')} />
           </div>
+          {name && synced === 'expired' && <p className="notice">{w('You are logged out, so changes are saved only on this phone.')} <button className="link" onClick={() => go('account')}>{w('Log in')}</button></p>}
           {underWay(now.current.session) && (
             <section className="notice paused">
               <p>{w('You have a paused session.')}</p>
               <button onClick={() => go('session')}>{w('Continue')}</button>
             </section>
           )}
-          {mine ? <MineCard mine={mine} unsaved={unsaved} ready={checked} sarvam={sarvam} lang={lang} who={who} onStart={startMine} onChange={() => change(mine.plan)} onRemove={() => { if (removeMine()) { setMine(null); setUnsaved(false) } }} /> : <>
+          {mine ? <MineCard mine={mine} unsaved={unsaved} ready={checked} sarvam={sarvam} lang={lang} who={who} onStart={startMine} onChange={() => change(mine.plan)} onRemove={() => { if (removeMine()) { setMine(null); setUnsaved(false); saveUp() } }} /> : <>
           <h1>{w('Your physio’s sheet, shown and spoken.')}</h1>
           <p className="lead">{w('Prop up your phone and follow along. It counts with you and stops when you say so.')}</p>
           </>}
@@ -255,7 +276,7 @@ export function App() {
 
           <Library who={who} setWho={setWho} w={w} adding={!!mine} picked={picked} setPicked={setPicked} onUse={pick} />
 
-          <Recent lang={lang} />
+          <Recent key={`${synced}${name}`} lang={lang} onDelete={saveUp} />
 
           <section className="terms">
             <p><Icon name="shield" /><span>{w('This app repeats a sheet you already have. It does not give medical advice.')}</span></p>
@@ -286,7 +307,8 @@ export function App() {
         <SessionScreen key={page.key} plan={now.current.plan!} lang={lang} setLang={hearLang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} figures={now.current.start.figures} who={who}
           {...(underWay(now.current.session) && { earlier: now.current.session! })} onChange={follow} onDone={(session) => { keep({ session }); swap('summary') }} />
       ) : underWay(now.current.session) && <Resume session={now.current.session!} lang={lang} onContinue={takeUp} onEnd={endEarly} onLeave={reset} />)}
-      {page.at === 'summary' && <Summary key={page.key} draft={now.current.notes ?? ''} onDraft={note} session={now.current.session!} sample={sample} kept={kept} setKept={setKept} saved={!sample && !!mine && !unsaved} lang={lang} who={who} sarvam={sarvam} onReset={reset} />}
+      {page.at === 'account' && <AccountPage lang={lang} name={synced === 'expired' ? null : name} synced={synced} onRetry={saveUp} onChange={(n) => { setName(n); setSynced(n ? 'ok' : 'waiting'); readPhone(); home() }} />}
+      {page.at === 'summary' && <Summary onAccount={accounts && !name && !sample ? () => go('account') : null} key={page.key} draft={now.current.notes ?? ''} onDraft={note} session={now.current.session!} sample={sample} kept={kept} setKept={setKept} saved={!sample && !!mine && !unsaved} lang={lang} who={who} sarvam={sarvam} onReset={reset} />}
     </>
   )
 }
