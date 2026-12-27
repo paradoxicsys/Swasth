@@ -1,8 +1,8 @@
 import {
   ACESFilmicToneMapping, BoxGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial,
-  PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, WebGLRenderer, type Material, type Object3D,
+  PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, Vector3, WebGLRenderer, type Material, type Object3D,
 } from 'three'
-import type { Move } from '../shared/moves.ts'
+import { ease, ON_BACK, type Move } from '../shared/moves.ts'
 import { loadPerson, makePerson, type Who } from './person.ts'
 
 const at = <T extends Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); return o }
@@ -11,7 +11,7 @@ function build(data: ArrayBuffer, { id, side }: Move) {
   const scene = new Scene()
   const paint = (color: string, roughness: number) => new MeshStandardMaterial({ color, roughness })
   const near = side === 'left' ? -1 : 1 // the working leg is always the one nearest the camera
-  const lying = id === 'heel_slide', standing = id === 'squat'
+  const lying = ON_BACK.has(id), standing = id === 'squat'
   const person = makePerson(data, side === 'both' ? ['L', 'R'] : side === 'left' ? ['L'] : ['R'])
   const { aim, level, bend } = person
 
@@ -54,7 +54,9 @@ function build(data: ArrayBuffer, { id, side }: Move) {
     const reach = (x: number, y: number, pitch: number) => {
       const d = Math.min(Math.hypot(x, y), THIGH + SHANK - 0.002)
       const thigh = Math.atan2(y, x) + Math.acos((THIGH ** 2 + d ** 2 - SHANK ** 2) / (2 * THIGH * d))
-      set(thigh, Math.atan2(y - THIGH * Math.sin(thigh), x - THIGH * Math.cos(thigh)), pitch)
+      const shank = Math.atan2(y - THIGH * Math.sin(thigh), x - THIGH * Math.cos(thigh))
+      set(thigh, shank, pitch)
+      return { thigh, shank }
     }
     return { s, works, set, reach }
   })
@@ -104,10 +106,62 @@ function build(data: ArrayBuffer, { id, side }: Move) {
     bend('neck01', 0, 0, lean * 0.6)
   }
 
+  // Hands start beside the hips and end on the front of the shin, one each side.
+  const UPPER = flat('upperarm01.R', 'lowerarm01.R'), FORE = flat('lowerarm01.R', 'wrist.R')
+  const arms = (['L', 'R'] as const).map((s) => {
+    const z = s === 'L' ? -1 : 1
+    const shoulder = person.at(`upperarm01.${s}`).clone().sub(person.root.position.clone().negate())
+    const rest = shoulder.clone()
+      .addScaledVector(new Vector3(-0.1, -1, z * 0.32).normalize(), UPPER)
+      .addScaledVector(new Vector3(0.02, -1, z * 0.14).normalize(), FORE)
+    return { s, z, shoulder, rest }
+  })
+  /** Bends the elbow so that the wrist gets to `to`, in the body's own directions. */
+  const hand = ({ s, z, shoulder }: (typeof arms)[number], to: Vector3, grip: number) => {
+    const line = to.clone().sub(shoulder)
+    const d = Math.min(line.length(), UPPER + FORE - 0.002)
+    line.normalize()
+    const along = (UPPER ** 2 + d ** 2 - FORE ** 2) / (2 * d)
+    const out = new Vector3(-0.5, -0.3, z * 0.8)
+    out.addScaledVector(line, -out.dot(line)).normalize()
+    const elbow = line.clone().multiplyScalar(along).addScaledVector(out, Math.sqrt(Math.max(0, UPPER ** 2 - along ** 2)))
+    const fore = line.clone().multiplyScalar(d).sub(elbow)
+    aim(`upperarm01.${s}`, `lowerarm01.${s}`, elbow.x, elbow.y, elbow.z)
+    aim(`lowerarm01.${s}`, `wrist.${s}`, fore.x, fore.y, fore.z, z * -1.2)
+    // The fingers turn from the arm's own line to lie across the shin.
+    fore.normalize().lerp(new Vector3(0.4, -0.4, -z), grip)
+    aim(`wrist.${s}`, `wrist.${s}`, fore.x, fore.y, fore.z, z * -1.2 * (1 - grip), `lowerarm01.${s}`)
+  }
+
+  const HEEL = ANKLE * 0.75 - LIE // the ankle's height from the hip when the leg rests on the floor
   const pose = (k: number) => {
     if (standing) return squat(k)
     for (const leg of legs) {
       const t = leg.works ? k : 0
+      if (id === 'ankle_pump') {
+        // From toes pointing away to toes pulled up. The legs do not move.
+        leg.reach(THIGH + SHANK - 0.012, HEEL, leg.works ? 1.05 + 0.8 * t : 1.25)
+        continue
+      }
+      if (id === 'leg_raise') {
+        const a = Math.asin(HEEL / (THIGH + SHANK)) + 0.75 * t
+        if (leg.works) leg.set(a, a, 1.45 + 0.75 * t)
+        else leg.reach(0.46, ANKLE - LIE, 0)
+        continue
+      }
+      if (id === 'knee_to_chest') {
+        const { thigh, shank } = leg.reach(0.46, ANKLE - LIE, 0)
+        if (!leg.works) continue
+        const up = thigh + (2.15 - thigh) * t, down = shank + (0.05 - shank) * t
+        leg.set(up, down, 1.45 * t)
+        const x = THIGH * Math.cos(up) + 0.1 * Math.cos(down), y = THIGH * Math.sin(up) + 0.1 * Math.sin(down) + 0.08
+        for (const arm of arms) {
+          const shin = new Vector3(y, -x, (leg.s === 'L' ? -1 : 1) * Math.abs(hipAt.z) + arm.z * 0.085)
+          const there = ease(Math.min(1, t * 1.15))
+          hand(arm, arm.rest.clone().lerp(shin, there), there)
+        }
+        continue
+      }
       if (id === 'knee_extension') {
         leg.set(0, -Math.PI / 2 + 1.45 * t, 1.5 * t)
       } else if (id === 'heel_slide') {
@@ -127,6 +181,9 @@ function build(data: ArrayBuffer, { id, side }: Move) {
     knee_extension: { eye: [1.75, 0.55, 3.55], look: [0.26, 0.67, 0], w: 1.46, h: 1.56 },
     heel_slide: { eye: [0.9, 1.5, 3.5], look: [0.0, 0.16, 0], w: 2.14, h: 0.86 },
     heel_raise: { eye: [1.3, 0.2, 3.6], look: [0.18, 0.67, 0], w: 1.12, h: 1.56 },
+    ankle_pump: { eye: [1.3, 0.95, 3.2], look: [0.4, 0.08, 0], w: 1.36, h: 0.7 },
+    leg_raise: { eye: [0.7, 0.9, 3.6], look: [0.0, 0.3, 0], w: 2.14, h: 0.98 },
+    knee_to_chest: { eye: [0.7, 1.0, 3.6], look: [-0.12, 0.24, 0], w: 1.7, h: 0.86 },
     squat: { eye: [0.95, 0.3, 3.7], look: [0.08, 0.86, 0], w: 1.3, h: 1.92 },
   }[id]
   const camera = new PerspectiveCamera(24, 1, 0.1, 20)

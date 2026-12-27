@@ -81,11 +81,12 @@ export function makePerson(data: ArrayBuffer, working: Side[]) {
   return {
     root, bones, find, between, ground: info.ground * METRES,
     at: (name: string) => rest[find(name)]!,
-    /** Points the bone, as it lies between two joints, along (x, y, z). Set parents first. */
-    aim(name: string, next: string, x: number, y: number, z: number, twist = 0) {
+    /** Points the bone, as it lies between two joints, along (x, y, z). Set parents first.
+     *  A bone with no joint after it, such as the hand, can borrow another bone's line with `along`. */
+    aim(name: string, next: string, x: number, y: number, z: number, twist = 0, along = name) {
       const i = find(name)
       parentTurn(i, world)
-      from.copy(between(name, next)).normalize().applyQuaternion(world)
+      from.copy(between(along, next)).normalize().applyQuaternion(world)
       to.set(x, y, z).normalize()
       turn.setFromUnitVectors(from, to)
       if (twist) turn.premultiply(new Quaternion().setFromAxisAngle(to, twist))
