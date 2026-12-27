@@ -19,7 +19,7 @@ const MARK: Record<SummaryRow['outcome'], IconName> = { completed: 'check', skip
 
 const ASKED = { side: 'which side to use', left: 'how many to do' }
 
-const CUES: Record<FormCue, string> = { heels: 'heels lifting', lean: 'leaning forward', hips_low: 'hips dropping', hips_high: 'hips high', fast: 'going quickly', shallow: 'smaller movement than at the start' }
+const CUES: Record<FormCue, string> = { heels: 'heels lifting', lean: 'leaning forward', hips_low: 'hips dropping', hips_high: 'hips high', fast: 'going quickly', shallow: 'smaller movement than at the start', high: 'lifting high', upright: 'body leaning', shoulders: 'shoulders turning', level: 'head tilting', elbow: 'elbow bending', knee_bent: 'knee bending', knees_close: 'knee moving forward' }
 
 export function describe(r: SummaryRow, w: Words): string {
   const bits: string[] = []

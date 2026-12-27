@@ -1,5 +1,6 @@
-import type { Cue, FormCue } from './form.ts'
+import { isFormCue, type Cue, type FormCue } from './form.ts'
 import { topicOf, type Question, type Topic } from './safety.ts'
+import { POINTS } from './teach.ts'
 import type { Exercise, Intent, Plan } from './types.ts'
 
 // The session is a state machine. Models may label what was said; only this file
@@ -13,8 +14,10 @@ export type Phase =
 export type Reason = 'heard' | 'button' | 'phone' | 'check' | 'question'
 
 export type Line =
-  /** `more`: the sheet's warning comes next, so it is not yet time to start. */
+  /** `more`: how to do it, or the sheet's warning, comes next, so it is not yet time to start. */
   | { kind: 'instruction'; more?: true }
+  /** One point about how to do the movement. `more`: another point or the warning comes next. */
+  | { kind: 'form'; n: number; more?: true }
   /** `go`: the user has already said start. */
   | { kind: 'warning'; go?: true }
   | { kind: 'count'; n: number }
@@ -82,6 +85,8 @@ export interface Session {
   paused_for: Reason | null
   /** Exercises whose warning has been spoken. Once is enough. */
   warned: string[]
+  /** Exercises whose movement we can teach: the ones shown with a figure. */
+  teach: string[]
   pace: number
   /** Repetitions the camera has counted since this set was started. It never ends a set. */
   seen: number
@@ -115,13 +120,13 @@ function furthest(p: Progress): Progress {
   return further ? earlier : now
 }
 
-export function createSession(plan: Plan): Session {
+export function createSession(plan: Plan, teach: string[] = []): Session {
   if (plan.confirmed_at === null) throw new Error('The plan must be confirmed before a session can start.')
   const exercises = plan.exercises.filter((e) => !e.excluded)
   if (!exercises.length || exercises.some((e) => e.needs_confirmation)) throw new Error('The plan still has details to check.')
   return {
     phase: 'ready', exercises, index: 0, set: 1, rep: 1, cue: 'move', remaining_ms: null, resume_to: null,
-    asking_pain: false, paused_for: null, warned: [], pace: 1, seen: 0, progress: Object.fromEntries(exercises.map((e) => [e.id, freshProgress()])),
+    asking_pain: false, paused_for: null, warned: [], teach, pace: 1, seen: 0, progress: Object.fromEntries(exercises.map((e) => [e.id, freshProgress()])),
     log: [], seq: 0, line: null,
   }
 }
@@ -145,8 +150,9 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   const toWarn = (x: Session): boolean => !!current(x).precautions_text?.trim() && !x.warned.includes(current(x).id)
   const warned = (x: Session): Session => (toWarn(x) ? { ...x, warned: [...x.warned, current(x).id] } : x)
 
+  const teaches = (x: Session): boolean => x.teach.includes(current(x).id)
   const instruct = (x: Session): Session =>
-    say({ ...patch(x, { outcome: 'started', partial_reps: 0 }), phase: 'instructing', rep: 1, seen: 0, cue: 'move', remaining_ms: null, resume_to: null, asking_pain: false }, { kind: 'instruction', ...(toWarn(x) && { more: true as const }) })
+    say({ ...patch(x, { outcome: 'started', partial_reps: 0 }), phase: 'instructing', rep: 1, seen: 0, cue: 'move', remaining_ms: null, resume_to: null, asking_pain: false }, { kind: 'instruction', ...((toWarn(x) || teaches(x)) && { more: true as const }) })
 
   const goTo = (x: Session, index: number): Session => {
     if (index >= x.exercises.length) {
@@ -248,6 +254,8 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       if (ev.seq !== s.seq) return s
       if (s.phase === 'instructing') {
         if (s.line?.kind === 'warning') return s.line.go ? beginSet(warned(s)) : { ...warned(s), phase: 'ready' }
+        const n = s.line?.kind === 'form' ? s.line.n + 1 : 0
+        if (teaches(s) && n < POINTS) return say(s, { kind: 'form', n, ...((n < POINTS - 1 || toWarn(s)) && { more: true as const }) })
         return toWarn(s) ? say(s, { kind: 'warning' }) : { ...s, phase: 'ready' }
       }
       if (s.phase === 'completed') return { ...s, phase: 'summary' }
@@ -259,10 +267,16 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       return s.phase === 'exercising' ? log({ ...s, seen: s.seen + 1 }, 'camera_rep', 'app') : s
 
     case 'CAMERA_CUE': {
-      if (ev.cue === 'not_seen' || ev.cue === 'sideways') return s.phase === 'exercising' || s.phase === 'ready' ? say(s, { kind: 'cue', cue: ev.cue }) : s
-      if (s.phase !== 'exercising') return s
-      const n = log(s, 'cue', 'app')
-      return say({ ...n, log: [...s.log, { ...n.log.at(-1)!, cue: ev.cue }] }, { kind: 'cue', cue: ev.cue })
+      const { cue } = ev
+      const aboutForm = cue === 'better' || isFormCue(cue)
+      if (s.phase !== 'exercising' && s.phase !== (aboutForm ? 'holding' : 'ready')) return s
+      // A hold is never made longer, so near its end there is no time left to speak.
+      if (s.phase === 'holding' && (s.remaining_ms ?? 0) < MOVE_MS) return s
+      // When the app keeps the time, the count waits until this has been said.
+      const e = current(s), paced = s.phase === 'exercising' && s.remaining_ms !== null && !e.duration_seconds
+      const x = say(paced ? { ...s, remaining_ms: Math.max(s.remaining_ms!, MOVE_MS) } : s, { kind: 'cue', cue })
+      if (!isFormCue(cue)) return x
+      return { ...x, log: [...s.log, { ...log(s, 'cue', 'app').log.at(-1)!, cue }] }
     }
 
     case 'FINISH':

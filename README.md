@@ -2,7 +2,7 @@
 
 Your physio's sheet, spoken in your language.
 
-Photograph a home exercise sheet, check what was read, put the phone down, and exercise to spoken guidance. Say "ruko" to pause, or "dard ho raha hai" to stop. It repeats a confirmed plan. It never adds to one.
+Photograph a home exercise sheet, check what was read, put the phone down, and exercise to spoken guidance. Say "ruko" to pause, or "dard ho raha hai" to stop. It repeats a confirmed plan and never changes its amounts. For exercises we have drawn, it also says how to do the movement.
 
 ## Run it
 
@@ -34,7 +34,8 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `src/shared/plan.ts` | Checks extracted fields against the sheet's own words |
 | `src/shared/numbers.ts` | Works out which field each number on the sheet belongs to |
 | `src/shared/bargein.ts` | Makes the prompt go quiet when someone talks over it |
-| `src/shared/form.ts` | Counts repetitions and picks cues from body points |
+| `src/shared/form.ts` | Follows a movement in body points: counts, and notices what needs attention |
+| `src/shared/teach.ts` | How to do each movement, said before it starts |
 | `src/web/camera.ts` | Camera and on-device pose tracking |
 | `src/shared/lines.ts` | Every sentence the app can speak |
 | `src/server/sarvam.ts` | The only file that knows Sarvam's URLs and models |
@@ -53,14 +54,20 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 
 ## Camera (optional, off by default)
 
-For a few exercises the phone's camera can count repetitions and give simple spoken cues. MediaPipe Pose Landmarker Lite (`@mediapipe/tasks-vision`, Apache-2.0) finds body points on the phone. Plain rules in `form.ts` do the rest, and no AI model writes the advice.
+The phone's camera follows the body all through a session. It counts repetitions, shows one short word the moment something needs attention, and says it gently ("Gently. Try taking a little more time."). MediaPipe Pose Landmarker Lite (`@mediapipe/tasks-vision`, Apache-2.0) finds body points on the phone. Plain rules in `form.ts` do the rest, and no AI model writes the advice.
 
-- Offered for squats only. Lunges and push-ups have rules too, but appear only with `?debug=1` until they pass the test on real phones.
-- The user stands side-on. At an angle it only counts. Facing the camera, it asks them to turn.
-- A cue needs the same thing in two repetitions in a row, and is never spoken during a pause, the pain question or after a pain stop.
+- Follows 18 of the 23 drawn exercises. Pelvic tilt, quad set, cat camel, shoulder blade squeeze and knee to chest hardly show in body points, so there it is only a mirror and says so. Lunges and push-ups appear only with `?debug=1`.
+- On a real sheet it teaches and judges only after the user says that our figure is what their physio showed them.
+- Most movements are done side-on. Neck rotation and hip abduction face the camera. It asks the user to turn or move if it cannot see enough.
+- A problem has to last about a third of a second. The voice then waits at least 4.5 seconds between cues, and repeats the same one at most three times in a set. The screen always shows it.
+- It never speaks during a pause, the pain question or after a pain stop. It never makes a hold longer.
 - The count never ends a set. The user still says "done".
-- **The limits are the team's guesses.** No physio has reviewed them, and they have not been tested on real phones.
-- `?debug=1` shows the measured angle and can save body points, never pictures, for tuning.
+- **The limits are the team's guesses.** They were set on our own 3D figures (`test/fixtures/figure-moves.json`). No physio has reviewed them, and they have not been tested on real phones or enough real people.
+- `?debug=1` shows the measured number and can save body points, never pictures, for tuning.
+
+## Teaching the movement
+
+Before the first repetition the app says how to begin, how to move and what to watch, while the figure shows it. The sentences are in `teach.ts` and follow the guides in `docs/MOVEMENTS.md`. They hold no amounts: those come only from the sheet. The sheet's own warning is still read last, and "start" skips the teaching but never the warning. No physio has reviewed these sentences.
 
 ## Sarvam services
 

@@ -23,7 +23,8 @@ export interface TrialCopy {
   goOn: string
   warning: string
   told: Record<'pain' | 'severe', string>
-  cue: Record<Cue, string>
+  /** The newer messages are in English until a native speaker has checked a translation. */
+  cue: Partial<Record<Cue, string>>
   fixed: Record<'hold' | 'release' | 'timed_start' | 'open_start' | 'rest_open' | 'paused' | 'ask_pain' | 'cannot_answer' | 'not_on_sheet' | 'pain' | 'severe' | 'finished' | 'ended' | 'practice', string>
   planNotSheet: [string, string]
 }

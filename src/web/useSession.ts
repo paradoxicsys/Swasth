@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createSession, current, reduce, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
-import { cameraMove, FormTracker, ViewCheck, type Point, type Seen } from '../shared/form.ts'
+import { cameraMove, FormTracker, ViewCheck, type FormCue, type Point, type Seen } from '../shared/form.ts'
 import { languageOf } from '../shared/language.ts'
 import { isTrial } from '../shared/trial.ts'
 import { cuePrompts, practicePrompt, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
@@ -15,7 +15,7 @@ import { Camera, type CameraStatus } from './camera.ts'
 export const DEBUG = new URLSearchParams(location.search).has('debug')
 /** Messages that must be heard in full, whatever noise there is. */
 const URGENT = new Set(['pain', 'severe'])
-const SEES = new Set<Session['phase']>(['ready', 'exercising'])
+const SEES = new Set<Session['phase']>(['ready', 'exercising', 'holding'])
 const TIMED = new Set<Session['phase']>(['exercising', 'holding', 'resting'])
 const CHECKS = new Set<Session['phase']>(['instructing', 'ready', 'resting', 'paused'])
 /** Body points kept for tuning, with ?debug=1 only: about two minutes. Never pictures. */
@@ -26,9 +26,11 @@ const meaningOf = (text: string): Promise<Classification> =>
 export interface DebugRow { heard: string; result: string; ms: number | null }
 
 /** Connects the engine to the speaker, the microphone and the clock. The engine makes every decision. */
-export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sarvam: boolean) {
+export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sarvam: boolean, figures: string[]) {
   const tongue = useRef(lang)
-  const [session, setSession] = useState(() => createSession(plan))
+  const [session, setSession] = useState(() => createSession(plan, figures))
+  /** On a real sheet, only the user knows whether our figure is their exercise. Without a yes we neither teach it nor judge it. */
+  const follows = useCallback((s: Session) => cameraMove(current(s), DEBUG, figures.includes(current(s).id)), [figures])
   const [mic, setMic] = useState<MicStatus>('off')
   const [backupVoice, setBackupVoice] = useState(!sarvam)
   const [awake, setAwake] = useState(true)
@@ -54,6 +56,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   const tracker = useRef<{ key: string; form: FormTracker } | null>(null)
   const checker = useRef<{ index: number; check: ViewCheck } | null>(null)
   const [seeing, setSeeing] = useState<Seen['view'] | null>(null)
+  const [noticing, setNoticing] = useState<{ view: Seen['view']; live: FormCue | null } | null>(null)
   const talking = useRef(false)
   const reply = useRef<{ at: number; say: () => void } | null>(null)
   const points = useRef<unknown[]>([])
@@ -76,7 +79,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     reply.current = { at: performance.now(), say }
     say()
     if (next.index !== before.index || before.seq === 0) {
-      const upcoming = next.exercises.slice(next.index, next.index + 2).flatMap((e) => promptsFor(e, tongue.current))
+      const upcoming = next.exercises.slice(next.index, next.index + 2).flatMap((e) => promptsFor(e, tongue.current, next.teach.includes(e.id)))
       void speaker.current?.prepare(upcoming)
     }
   }, [])
@@ -93,7 +96,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     if (!sp) return
     sp.lang = spoken
     const s = live.current
-    void sp.prepare([...urgentPrompts(spoken), ...(camera.current ? cuePrompts(spoken) : []), ...s.exercises.slice(s.index, s.index + 2).flatMap((e) => promptsFor(e, spoken))])
+    void sp.prepare([...urgentPrompts(spoken), ...(camera.current ? cuePrompts(spoken) : []), ...s.exercises.slice(s.index, s.index + 2).flatMap((e) => promptsFor(e, spoken, s.teach.includes(e.id)))])
   }, [onLang])
 
   const command = useCallback((intent: Intent, via: Via = 'touch', phrase?: string) => dispatch({ type: 'INTENT', intent, via, ...(phrase && { phrase }) }), [dispatch])
@@ -216,16 +219,22 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   /** The camera only reports. The engine decides whether anything may be counted or said. */
   const watch = useCallback((p: Point[] | null, aspect: number, at: number, took: number) => {
     const s = live.current
-    const move = cameraMove(current(s), DEBUG)
+    const move = follows(s), { side } = current(s)
+    const note = (view: Seen['view'], cue: FormCue | null) => {
+      if (camera.current) camera.current.fault = !!cue
+      setNoticing((was) => (was?.view === view && was.live === cue ? was : { view, live: cue }))
+    }
     // Before the counting starts, and while paused, only show whether the camera sees enough.
     if (move && CHECKS.has(s.phase)) {
-      if (checker.current?.index !== s.index) checker.current = { index: s.index, check: new ViewCheck(move) }
+      if (checker.current?.index !== s.index) checker.current = { index: s.index, check: new ViewCheck(move, side) }
       setSeeing(checker.current.check.frame(p, aspect, at))
     } else if (checker.current) { checker.current = null; setSeeing(null) }
-    if (!move || !SEES.has(s.phase) || s.seq === 0) { tracker.current = null; return }
-    const key = `${s.index}:${s.set}:${s.phase}`
-    if (tracker.current?.key !== key) tracker.current = { key, form: new FormTracker(move) }
+    if (!move || !SEES.has(s.phase) || s.seq === 0) { tracker.current = null; if (camera.current) camera.current.fault = false; return setNoticing(null) }
+    // Moving and holding are one set, so nothing is forgotten between them.
+    const key = `${s.index}:${s.set}:${s.phase === 'ready'}`
+    if (tracker.current?.key !== key) tracker.current = { key, form: new FormTracker(move, side) }
     const out = tracker.current.form.frame(p, aspect, at, !talking.current && !bargeIn.current.someone)
+    note(out.view, s.phase === 'ready' ? null : out.live)
     if (out.rep) dispatch({ type: 'CAMERA_REP' })
     if (out.cue) dispatch({ type: 'CAMERA_CUE', cue: out.cue })
     if (!DEBUG) return
@@ -233,8 +242,15 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     if (out.rep) setDebug((d) => [{ heard: `camera: rep ${live.current.seen}`, result: out.faults?.join(', ') || 'nothing noticed', ms: null }, ...d].slice(0, 30))
     points.current.push({ t: Math.round(at), aspect, move, phase: s.phase, p: p?.map((x) => [x.x, x.y, x.visibility].map((v) => Math.round(v * 1000) / 1000)) ?? null })
     if (points.current.length > KEEP) points.current.shift()
-  }, [dispatch])
-  const closeCamera = useCallback(() => { camera.current?.stop(); camera.current = null; setCameraStatus('off') }, [])
+  }, [dispatch, follows])
+  const closeCamera = useCallback(() => { camera.current?.stop(); camera.current = null; setCameraStatus('off'); setNoticing(null); setSeeing(null) }, [])
+  /** Must run inside a tap. Turning the camera on can take the microphone away on some phones. */
+  const openCamera = useCallback(() => {
+    camera.current?.stop()
+    void speaker.current?.prepare(cuePrompts(tongue.current))
+    camera.current = new Camera(watch, setCameraStatus)
+    void camera.current.start(Camera.ask(false)).then(() => micRef.current?.wake())
+  }, [watch])
 
   /** Must run inside a tap. */
   const start = useCallback((withMic: boolean, withCamera = false) => {
@@ -305,14 +321,14 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   useEffect(() => { if (over && session.phase !== 'pain_stopped') micRef.current?.stop() }, [over, session.phase])
   useEffect(() => () => { clearTimeout(soon.current); micRef.current?.stop(); camera.current?.stop(); speaker.current?.dispose() }, [])
 
-  const wanted = !over && !!cameraMove(current(session), DEBUG)
+  const wanted = !over && !!follows(session)
   useEffect(() => {
     if (over) return closeCamera()
-    const look = () => camera.current?.look(wanted, !document.hidden)
+    const look = () => camera.current?.look(true, !document.hidden)
     look()
     document.addEventListener('visibilitychange', look)
     return () => document.removeEventListener('visibilitychange', look)
-  }, [over, wanted, cameraStatus, closeCamera])
+  }, [over, cameraStatus, closeCamera])
 
   /** A tap is the one moment a phone will let a stopped microphone start again. */
   const tap = useCallback((intent: Intent) => {
@@ -320,9 +336,6 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     command(intent)
   }, [command])
 
-  /** Turning the camera on can take the microphone away on some phones. */
-  const wakeMic = useCallback(() => void micRef.current?.wake(), [])
-
   const showing = cameraStatus === 'on' || cameraStatus === 'starting'
-  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, close: closeCamera, reading, points }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, wakeMic, heard, pulse, practice, begin }
+  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, noticing: wanted && cameraStatus === 'on' ? noticing : null, open: openCamera, close: closeCamera, reading, points }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, heard, pulse, practice, begin }
 }
