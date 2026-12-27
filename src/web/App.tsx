@@ -25,6 +25,7 @@ import type { Who } from './person.ts'
 import { LANGS, Ready } from './Ready.tsx'
 import { SessionScreen } from './SessionScreen.tsx'
 import { Summary } from './Summary.tsx'
+import { Waiting } from './Waiting.tsx'
 import { inHindi, words } from './words.ts'
 
 const SAMPLE_IMAGE = '/samples/sheet-1-knee.png'
@@ -45,6 +46,9 @@ export function App() {
     // Back in the middle of an exercise pauses and asks. It never throws the session away.
     return playing && from.at === 'session' && underWay(now.current.session)
   })
+  /** Exercises found on a sheet that was read while the user was still setting up. */
+  const [found, setFound] = useState<number | null>(null)
+  const settingUp = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [accounts, setAccounts] = useState(false)
   const [name, setName] = useState(hasAccount)
@@ -119,6 +123,8 @@ export function App() {
   async function read(file: File) {
     showImage(file.type.startsWith('image/') ? URL.createObjectURL(file) : null)
     setError(null)
+    setFound(null)
+    settingUp.current = false
     const abort = (reading.current = new AbortController())
     go('reading')
     const limit = setTimeout(() => abort.abort('timeout'), READ_LIMIT_MS)
@@ -143,7 +149,7 @@ export function App() {
           if (++missed >= MISSED_CHECKS) throw new TypeError()
           continue
         }
-        if (s.state === 'done') { keep({ plan: s.plan, approved: undefined, session: undefined, notes: '' }); swap('confirm'); break }
+        if (s.state === 'done') { keep({ plan: s.plan, approved: undefined, session: undefined, notes: '' }); if (settingUp.current) setFound(s.plan.exercises.length); else swap('confirm'); break }
         if (s.state !== 'processing') throw new Error(s.message)
       }
     } catch (e) {
@@ -288,12 +294,9 @@ export function App() {
       )}
 
       {page.at === 'reading' && (
-        <main className="reading" aria-live="polite">
-          {image && <img src={image} alt={w('The sheet you sent')} />}
-          <h1>{w('Reading your sheet')}</h1>
-          <p>{w('This can take up to a minute. You will check every detail before anything is spoken.')}</p>
-          <button onClick={() => { showImage(null); reading.current?.abort(); keep({ plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] }, approved: undefined, session: undefined, notes: '' }); swap('confirm') }}>{w('Type it in instead')}</button>
-        </main>
+        <Waiting found={found} image={image} lang={lang} setLang={setLang} who={who} setWho={setWho}
+          onBusy={() => { settingUp.current = true }} onCheck={() => swap('confirm')}
+          onType={() => { showImage(null); reading.current?.abort(); keep({ plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] }, approved: undefined, session: undefined, notes: '' }); swap('confirm') }} />
       )}
 
       {page.at === 'confirm' && <Confirm key={page.key} index={page.index} onAt={(n) => go('confirm', n)} onDraft={draft} lang={lang} who={who} initial={now.current.plan!} image={now.current.plan!.source === 'sample' ? SAMPLE_IMAGE : image} onConfirm={(plan) => { keep({ plan }); go('ready') }} />}

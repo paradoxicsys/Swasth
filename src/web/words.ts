@@ -59,6 +59,8 @@ export const HINDI: Record<string, string> = {
   'A figure sitting on a chair, slowly straightening the right knee': 'कुर्सी पर बैठा व्यक्ति धीरे-धीरे दायाँ घुटना सीधा कर रहा है',
   'Sample home exercise sheet for a knee, with three exercises': 'घुटने की तीन एक्सरसाइज़ वाली नमूना शीट',
   // Reading
+  'Your sheet is ready': 'आपकी शीट पढ़ ली गई है', 'Set up while you wait': 'तब तक तैयारी कर लीजिए', 'You can change these later.': 'इन्हें बाद में बदल सकते हैं।', 'Still reading your sheet': 'शीट अभी पढ़ी जा रही है',
+  'Found 1 exercise. Check it against your sheet.': '1 एक्सरसाइज़ मिली। इसे अपनी शीट से मिलाइए।', 'Found {n} exercises. Check them against your sheet.': '{n} एक्सरसाइज़ मिलीं। इन्हें अपनी शीट से मिलाइए।', 'Check my sheet': 'शीट से मिलाएँ',
   'Reading your sheet': 'आपकी शीट पढ़ी जा रही है', 'The sheet you sent': 'आपकी भेजी हुई शीट', 'Type it in instead': 'इसके बजाय लिखकर भरें',
   'This can take up to a minute. You will check every detail before anything is spoken.': 'इसमें एक मिनट तक लग सकता है। कुछ भी बोलने से पहले आप हर बात जाँचेंगे।',
   'The sheet could not be sent.': 'शीट भेजी नहीं जा सकी।', 'Reading took too long.': 'पढ़ने में बहुत समय लग गया।', 'The connection dropped.': 'इंटरनेट कनेक्शन टूट गया।', 'The sheet could not be read.': 'शीट पढ़ी नहीं जा सकी।',
