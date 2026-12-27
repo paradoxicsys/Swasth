@@ -114,3 +114,18 @@ Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **
 | English | | |
 | Kannada | | |
 | Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi, Odia (each needs its own row once tested) | | |
+
+### Exercises that went missing from handwritten sheets (#35), 28 Dec
+
+The instruction to leave a detail empty when it is unclear or has a question mark made the reader drop the whole exercise. It now says to keep the exercise and leave out only that detail.
+
+| Sheet | Before | After |
+| --- | --- | --- |
+| Sheet 3, handwriting style | 2 of 3 exercises, 3 runs of 3 | 3 of 3, 3 runs of 3 |
+| Sheet B, handwriting style | 2 of 3 exercises, 3 runs of 3 | 3 of 3, 3 runs of 3 |
+| A page written by hand and photographed on a phone | 2 of 3 on the live site, 1 run | 3 of 3, 3 runs of 3 |
+| The four typed sheets | not run again | 3 of 3, 1 run each |
+
+- The repetitions marked "reps?" stay empty.
+- The crossed-out "5 ??" hold on sheet 3 is still read as 5, but it is highlighted and has to be confirmed.
+- On the photo, the crossed-out "Wall pu" was read as "Wall for" and joined to the next name. That name is highlighted too.
