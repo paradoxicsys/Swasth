@@ -8,3 +8,4 @@ dist
 .railway
 private/
 public/mediapipe
+public/onnx

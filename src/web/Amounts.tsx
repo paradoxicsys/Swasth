@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { cameraMove } from '../shared/form.ts'
+import { cameraMove, spineFor } from '../shared/form.ts'
 import { moveFor, type Move } from '../shared/moves.ts'
 import { confirmPlan, editField, emptyExercise, maxFor, planProblems } from '../shared/plan.ts'
 import type { Exercise, Lang, Plan } from '../shared/types.ts'
@@ -66,7 +66,7 @@ export function Amounts({ initial, lang, who, sarvam, onStart, onMore }: { initi
             <button aria-pressed={camera} onClick={() => setCamera(true)}>{w('Yes, use camera')}</button>
             <button aria-pressed={!camera} onClick={() => setCamera(false)}>{w('No camera')}</button>
           </div>
-          <p className="small">{w('It counts and gives simple cues. It can be wrong, it cannot tell if an exercise is safe for you, and it does not replace your physio.')} {w('The picture stays on your phone. The first time, this downloads about 10 MB.')}</p>
+          <p className="small">{w('It counts and gives simple cues. It can be wrong, it cannot tell if an exercise is safe for you, and it does not replace your physio.')} {w('The picture stays on your phone. The first time, this downloads about 10 MB.')}{watched.some((e) => spineFor(cameraMove(e))) && ` ${w('One of these exercises needs about 16 MB more.')}`}</p>
         </section>
       )}
       <button className="link" onClick={() => onMore(plan)}>{w('Add rest, warnings or other details')}</button>

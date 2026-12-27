@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createSession, current, reduce, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
-import { cameraMove, FormTracker, ViewCheck, type FormCue, type Point, type Seen } from '../shared/form.ts'
+import { cameraMove, FormTracker, spineFor, ViewCheck, type FormCue, type Point, type Seen } from '../shared/form.ts'
 import { languageOf } from '../shared/language.ts'
 import { isTrial } from '../shared/trial.ts'
 import { cuePrompts, practicePrompt, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
@@ -30,7 +30,13 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   const tongue = useRef(lang)
   const [session, setSession] = useState(() => createSession(plan, figures))
   /** On a real sheet, only the user knows whether our figure is their exercise. Without a yes we neither teach it nor judge it. */
-  const follows = useCallback((s: Session) => cameraMove(current(s), DEBUG, figures.includes(current(s).id)), [figures])
+  const noSpine = useRef(false)
+  const [spineLost, setSpineLost] = useState(false)
+  const follows = useCallback((s: Session) => {
+    const move = cameraMove(current(s), DEBUG, figures.includes(current(s).id))
+    // Without the second model these are only a mirror, as if they could not be followed at all.
+    return noSpine.current && spineFor(move) ? null : move
+  }, [figures])
   const [mic, setMic] = useState<MicStatus>('off')
   const [backupVoice, setBackupVoice] = useState(!sarvam)
   const [awake, setAwake] = useState(true)
@@ -322,6 +328,10 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   useEffect(() => () => { clearTimeout(soon.current); micRef.current?.stop(); camera.current?.stop(); speaker.current?.dispose() }, [])
 
   const wanted = !over && !!follows(session)
+  const spined = over || cameraStatus !== 'on' ? null : spineFor(follows(session))
+  useEffect(() => {
+    void camera.current?.addSpine(spined).then((ok) => { if (!ok) { noSpine.current = true; setSpineLost(true) } })
+  }, [spined])
   useEffect(() => {
     if (over) return closeCamera()
     const look = () => camera.current?.look(true, !document.hidden)
@@ -337,5 +347,5 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   }, [command])
 
   const showing = cameraStatus === 'on' || cameraStatus === 'starting'
-  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, noticing: wanted && cameraStatus === 'on' ? noticing : null, open: openCamera, close: closeCamera, reading, points }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, heard, pulse, practice, begin }
+  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, noticing: wanted && cameraStatus === 'on' ? noticing : null, open: openCamera, close: closeCamera, reading, points, spineLost }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, heard, pulse, practice, begin }
 }
