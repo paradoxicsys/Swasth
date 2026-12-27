@@ -22,8 +22,10 @@ for (const s of ['L', 'R']) Object.assign(NAMES, {
   [`clavicle.${s}`]: `${s}_Clavicle`, [`upperarm01.${s}`]: `${s}_UpperArm`, [`lowerarm01.${s}`]: `${s}_Forearm`, [`wrist.${s}`]: `${s}_Hand`,
 })
 
-/** A warmer skin tone and darker hair, and a colour on the working leg. Clothes keep their own colours. */
+/** A warmer skin tone and darker hair, and a colour on the working leg. The man's blue top becomes plain grey, as blue is that colour. */
 function dress(material: MeshStandardMaterial) {
+  const blueTop = material.name === 'm026_body'
+  material.customProgramCacheKey = () => `dress-${blueTop}`
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 busy; varying vec2 vBusy;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBusy = busy;')
@@ -33,16 +35,19 @@ function dress(material: MeshStandardMaterial) {
         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.5, 0.36, 0.265), warm);
         float dark = 1.0 - smoothstep(0.02, 0.075, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * vec3(0.5, 0.42, 0.38), dark * step(diffuseColor.b, diffuseColor.r * 1.1) * (1.0 - smoothstep(0.0, 0.3, vBusy.y)));
+        // One even grey: the folds still show, because they come from the light and not from this colour.
+        float top = ${blueTop ? 'smoothstep(1.2, 1.6, diffuseColor.b / max(diffuseColor.r, 0.002))' : '0.0'};
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.174, 0.18), top);
         // Pale shorts become charcoal, so that the coloured leg stands out against them.
         float high = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), low = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
         // Bare legs get dark sports tights, or the working leg would hardly differ from the other.
         float tights = warm * smoothstep(0.45, 0.6, vBusy.y);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.032, 0.036, 0.044) * (0.6 + 1.6 * high), tights);
         warm *= 1.0 - tights;
-        float cloth = (1.0 - warm) * smoothstep(0.4, 0.7, vBusy.y) * (1.0 - smoothstep(0.35, 0.6, (high - low) / max(high, 0.002)));
+        float cloth = (1.0 - warm) * (1.0 - top) * smoothstep(0.4, 0.7, vBusy.y) * (1.0 - smoothstep(0.35, 0.6, (high - low) / max(high, 0.002)));
         diffuseColor.rgb *= mix(1.0, mix(1.0, 0.11, smoothstep(0.12, 0.4, high)), cloth);
         float light = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.23, 0.06) * (0.35 + 1.1 * sqrt(light)), smoothstep(0.35, 0.9, vBusy.x) * 0.78);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.392, 1.0) * (0.35 + 1.1 * sqrt(light)), smoothstep(0.35, 0.9, vBusy.x) * 0.78);`)
   }
 }
 
