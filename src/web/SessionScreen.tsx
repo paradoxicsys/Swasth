@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { correctionLeads, isSecondTap } from '../shared/screen.ts'
 import { current, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
-import { cameraMove, viewOf, type FormCue, type Seen } from '../shared/form.ts'
+import { cameraMove, spineFor, viewOf, type FormCue, type Seen } from '../shared/form.ts'
 import { PRACTICE_WORD, render } from '../shared/lines.ts'
 import { ease, MOVE_WORDS, moveFor } from '../shared/moves.ts'
 import { normalise } from '../shared/plan.ts'
@@ -213,7 +213,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
 
   // Without a figure there is nothing to swap with.
   const swap = move && !duo ? () => setSwapped((l) => !l) : undefined
-  const spot = cameraMove(e, DEBUG, figures.includes(e.id))
+  const drawn = cameraMove(e, DEBUG, figures.includes(e.id)), spot = camera.spineLost && spineFor(drawn) ? null : drawn
   const seen = camera.noticing
   /** One short word over the picture, always up to date. The voice says the rest. */
   const chip = camera.check ? { tone: camera.check, text: info.check[camera.check] }

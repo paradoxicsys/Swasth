@@ -58,7 +58,8 @@ describe('which exercises the camera is offered for', () => {
   it('does not judge by our drawing when the user said it is not their exercise', () => {
     expect(samplePlan().exercises.map((e) => cameraMove(e, false, false))).toEqual([null, null, null])
   })
-  it.each(['Pelvic tilt', 'Quad sets', 'Cat camel', 'Knee to chest', 'Shoulder blade squeeze'])('is not offered where body points show too little: %s', (name) => {
+  it('is not offered where body points show too little: shoulder blade squeeze', () => {
+    const name = 'Shoulder blade squeeze'
     for (const side of ['left', 'both', null] as const) expect(cameraMove({ ...samplePlan().exercises[0]!, name, side, instruction_text: null, precautions_text: null, source_text: null })).toBeNull()
   })
 })
@@ -151,6 +152,7 @@ describe.each(Object.entries(drawn.moves))('%s', (name, frames) => {
     for (let c = 0; c < cycles; c++) frames.forEach((v, i) => {
       const ps = blank()
       drawn.joints.forEach((j, k) => { ps[j] = { x: v[k * 3]!, y: v[k * 3 + 1]!, visibility: v[k * 3 + 2]! } })
+      for (let k = drawn.joints.length * 3; k < v.length; k += 3) ps.push({ x: v[k]!, y: v[k + 1]!, visibility: v[k + 2]! })
       change(ps, i / frames.length)
       const r = tr.frame(ps, drawn.aspect, (t += step))
       if (r.rep) count++
@@ -161,8 +163,30 @@ describe.each(Object.entries(drawn.moves))('%s', (name, frames) => {
   }
   it('slow and correct: counted, nothing to say', () => expect(play(160)).toEqual({ count: 4, cues: [], views: ['ok'] }))
   it('hurried: asked at once to take more time', () => expect(play(36, undefined, 8).cues).toContain('fast'))
+  if (move === 'cat_camel' || move === 'quad_set') it('hurried on a slow phone, with only six pictures a second: still noticed', () => {
+    const tr = new FormTracker(move, side), cues: Cue[] = []
+    for (let i = 0; i < 300; i += 4) {
+      const v = frames[i % frames.length]!, ps = blank()
+      drawn.joints.forEach((j, k) => { ps[j] = { x: v[k * 3]!, y: v[k * 3 + 1]!, visibility: 1 } })
+      for (let k = drawn.joints.length * 3; k < v.length; k += 3) ps.push({ x: v[k]!, y: v[k + 1]!, visibility: 1 })
+      const c = tr.frame(ps, drawn.aspect, (i / 4) * 160).cue
+      if (c) cues.push(c)
+    }
+    expect(cues).toContain('fast')
+  })
+  if (move === 'cat_camel' || move === 'quad_set') it('one wild picture is not a repetition', () => {
+    const tr = new FormTracker(move, side)
+    const out = Array.from({ length: 40 }, (_, i) => {
+      const v = frames[i === 20 ? 15 : 0]!, ps = blank()
+      drawn.joints.forEach((j, k) => { ps[j] = { x: v[k * 3]!, y: v[k * 3 + 1]!, visibility: 1 } })
+      for (let k = drawn.joints.length * 3; k < v.length; k += 3) ps.push({ x: v[k]!, y: v[k + 1]!, visibility: 1 })
+      return tr.frame(ps, drawn.aspect, i * 150)
+    })
+    expect(out.some((s) => s.rep || s.cue)).toBe(false)
+  })
   it('standing still is not a repetition', () => expect(new Set(Array.from({ length: 50 }, (_, i) => {
     const ps = blank(); drawn.joints.forEach((j, k) => { ps[j] = { x: frames[0]![k * 3]!, y: frames[0]![k * 3 + 1]!, visibility: 1 } })
+    for (let k = drawn.joints.length * 3; k < frames[0]!.length; k += 3) ps.push({ x: frames[0]![k]!, y: frames[0]![k + 1]!, visibility: 1 })
     const r = tracker.frame(ps, drawn.aspect, i * 80); return `${r.rep} ${r.cue}`
   }))).toEqual(new Set(['false null'])))
   const tracker = new FormTracker(move, side)
