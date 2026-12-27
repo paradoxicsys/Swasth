@@ -875,3 +875,13 @@ main:not(.stage) .row { gap: .6rem; }
   .ways > .button, .ways > button { flex-direction: column; align-items: flex-start; gap: .6rem; } .ways span { min-width: 0; overflow-wrap: anywhere; }
   .amounts .title { flex-direction: column; align-items: flex-start; } .amounts .title .movepic { max-width: 100%; }
 }
+/* Typing in a sheet: one list, one exercise open at a time. */
+.typed ol { list-style: none; margin: 0 0 .9rem; padding: 0; display: grid; gap: .8rem; } .typed .card { margin: 0; }
+.typed .line { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0; padding: .35rem; } .typed .line > * { flex: 0 0 auto; }
+.typed .line .see { flex: 1; min-width: 0; justify-content: flex-start; gap: .9rem; padding: .5rem .7rem; text-align: left; background: none; }
+.typed .line span { flex: 1; min-width: 0; } .typed .line b, .typed .line small { display: block; overflow-wrap: anywhere; } .typed .line small { font-weight: 500; font-size: .95rem; color: var(--quiet); }
+.typed .line .movepic { width: 4.2rem; border-radius: .8rem; flex: none; } .typed .line .icon { color: var(--quiet); }
+.typed .line .off { width: 3.2rem; padding: 0; background: none; opacity: 1; cursor: pointer; }
+.typed .title .movepic { width: 7rem; } .typed .yesno .ok { background: var(--ink); color: #fff; }
+.notice.undo { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+.which span { flex-wrap: wrap; } .which span button { min-height: 2.75rem; width: 2.75rem; padding: 0; border-radius: 50%; font-size: 1rem; background: #e6dfd2; } .which span button.done { background: #cfe5d6; } .which span button[aria-current] { background: var(--brand); color: #fff; }

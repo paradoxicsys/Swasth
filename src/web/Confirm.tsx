@@ -6,7 +6,7 @@ import { hindiName, MovePicture } from './Library.tsx'
 import type { Who } from './person.ts'
 import { words, type Words } from './words.ts'
 
-const LABEL: Record<FieldName, string> = {
+export const LABEL: Record<FieldName, string> = {
   name: 'Exercise', instruction_text: 'How to do it', side: 'Side', repetitions: 'Repetitions', duration_seconds: 'Keep going for (seconds)',
   hold_seconds: 'Hold (seconds)', sets: 'Sets', rest_seconds: 'Rest between sets (seconds)', frequency_text: 'How often', precautions_text: 'Warning on the sheet',
 }
@@ -50,7 +50,7 @@ export function Confirm({ initial, index, onDraft, onAt, image, lang, who, onCon
       {all > 1 && (
         <div className="which">
           <p>{w('Exercise {n} of {m}', { n: at + 1, m: all })}</p>
-          <span aria-hidden="true">{plan.exercises.map((x, i) => <i key={x.id} className={i <= at ? 'done' : ''} />)}</span>
+          <span>{plan.exercises.map((x, i) => <button key={x.id} className={i <= at ? 'done' : ''} aria-current={i === at || undefined} disabled={i > at} aria-label={w('Exercise {n}', { n: i + 1 })} onClick={() => i !== at && onAt(i)}>{i + 1}</button>)}</span>
         </div>
       )}
 
@@ -72,6 +72,7 @@ export function Confirm({ initial, index, onDraft, onAt, image, lang, who, onCon
         {!problems.length && uncounted && <p role="status">{w('Compare the number of exercises with your sheet.')}</p>}
         {problems.length > 0 && <p role="status">{w(problems[0]!)}{problems.length > 1 && ` ${w('{n} more to fix.', { n: problems.length - 1 })}`}</p>}
         <div className="pair">
+          {at > 0 && <button onClick={() => onAt(at - 1)}>{w('Previous')}</button>}
           <button className="primary" disabled={problems.length > 0 || uncounted} onClick={() => (last ? onConfirm(confirmPlan(plan, Date.now())) : onAt(at + 1))}>{w(e.excluded && !last ? 'Next' : 'This matches my sheet')}</button>
         </div>
       </div>
@@ -134,7 +135,7 @@ function Card({ e, n, manual, live, lang, who, w, change }: { e: Exercise; n: nu
   )
 }
 
-function Field({ e, f, manual, w, change }: { e: Exercise; f: FieldName; manual: boolean; w: Words; change: (fn: (e: Exercise) => Exercise) => void }) {
+export function Field({ e, f, manual, w, change }: { e: Exercise; f: FieldName; manual: boolean; w: Words; change: (fn: (e: Exercise) => Exercise) => void }) {
   const meta = e.fields[f]
   const id = `${e.id}-${f}`
   const set = (v: string) => change((x) => editField(x, f, v.trim() === '' ? null : isNumberField(f) ? Number(v) : v))
@@ -154,7 +155,7 @@ function Field({ e, f, manual, w, change }: { e: Exercise; f: FieldName; manual:
       ) : f === 'instruction_text' ? (
         <textarea id={id} rows={2} maxLength={600} value={value} onChange={(ev) => set(ev.target.value)} />
       ) : (
-        <input id={id} maxLength={f === 'name' ? 100 : 300} value={value} onChange={(ev) => set(ev.target.value)} />
+        <input id={id} list={f === 'name' && manual ? 'known' : undefined} autoComplete="off" maxLength={f === 'name' ? 100 : 300} value={value} onChange={(ev) => set(ev.target.value)} />
       )}
       {!manual && <p className="state">{w(state)}{showConfidence && `, ${w('{n}% sure', { n: Math.round(meta.confidence! * 100) })}`}</p>}
       {uncertain && <button className="accept" onClick={() => change((x) => acceptField(x, f))}>{w(e[f] === null ? 'Leave it empty' : 'This is right')}</button>}
