@@ -811,3 +811,11 @@ h1:focus, .phase:focus { outline: none; }
 .call .foot .caption.note { display: block; color: #b4480a; font-weight: 600; }
 /* When the camera fails its message lifts the picture's layer, so the status line is lifted above the guide too. */
 .call:not(.duo):has(.invite.failed) > .top { z-index: 9; pointer-events: none; }
+/* An exercise we have not drawn keeps the same screen. Its words stand where the figure would. */
+.figure.words { display: grid; place-items: center; overflow-y: auto; padding: 1rem 1.6rem; box-sizing: border-box; text-align: center; }
+.words .say { max-width: 22ch; margin: 0; font-size: clamp(1.5rem, 7vw, 2.2rem); font-weight: 600; line-height: 1.3; text-wrap: balance; color: var(--ink); }
+.duo .words .say { font-size: clamp(1.8rem, 2.8vw, 2.8rem); }
+.scene:has(.mirror.large) > .words { padding: .5rem; } .scene:has(.mirror.large) > .words .say { font-size: .8rem; }
+@media (max-width: 18em) { .scene.scene:has(.words) { height: auto; overflow: visible; } .scene.scene > .figure.words { position: static; height: auto; } }
+.pick.needed button, .look.needed button { box-shadow: 0 0 0 2px #b4480a; }
+@media (max-width: 18em) { .scene.scene:has(.words) .mirror.invite.invite { margin: .6rem 1rem 0; } }
