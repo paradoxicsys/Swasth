@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cardPicture } from './card.ts'
-import { keepSession, stopKeeping } from './history.ts'
+import { keepGone, keepSession, loadGone, stopKeeping } from './history.ts'
 import { Icon, type IconName } from './Icon.tsx'
 import { MovePicture } from './Library.tsx'
 import type { Who } from './person.ts'
@@ -40,7 +40,7 @@ export function describe(r: SummaryRow, w: Words): string {
   return bits.join(w('. '))
 }
 
-export function Summary({ draft, onDraft, session, sample, saved, kept, setKept, lang, who, sarvam, onReset }: { draft: string; onDraft: (notes: string) => void; session: Session; sample: boolean; saved: boolean; kept: boolean; setKept: (on: boolean) => void; lang: Lang; who: Who; sarvam: boolean; onReset: () => void }) {
+export function Summary({ onAccount, draft, onDraft, session, sample, saved, kept, setKept, lang, who, sarvam, onReset }: { onAccount: (() => void) | null; draft: string; onDraft: (notes: string) => void; session: Session; sample: boolean; saved: boolean; kept: boolean; setKept: (on: boolean) => void; lang: Lang; who: Who; sarvam: boolean; onReset: () => void }) {
   const w = words(lang)
   const [notes, setNotes] = useState(draft)
   useEffect(() => { onDraft(notes) }, [notes, onDraft])
@@ -67,6 +67,8 @@ export function Summary({ draft, onDraft, session, sample, saved, kept, setKept,
 
   const [notKept, setNotKept] = useState(false)
   const keep = (on: boolean) => {
+    if (!on) keepGone([...loadGone(), +began])
+    else keepGone(loadGone().filter((x) => x !== +began))
     const ok = on ? keepSession(+began, rows, sample) : stopKeeping(+began)
     setNotKept(!ok)
     setKept(ok ? on : !on)
@@ -156,6 +158,13 @@ export function Summary({ draft, onDraft, session, sample, saved, kept, setKept,
         <button onClick={download}>{w('Download as text')}</button>
         <button className="link" onClick={onReset}>{w(kept ? 'Back to home' : 'Delete this record')}</button>
       </div>
+      {onAccount && (
+        <section className="card noprint">
+          <h2>{w('Use these exercises on another phone?')}</h2>
+          <p className="small">{w('Make a free account with your phone number and a password.')}</p>
+          <button onClick={onAccount}>{w('Make an account')}</button>
+        </section>
+      )}
       <dialog ref={box} className="show shot noprint" aria-label={w('Your picture')}>
         {picture && (
           <div>

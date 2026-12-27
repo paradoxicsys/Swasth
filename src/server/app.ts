@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { fixedPrompts } from '../shared/lines.ts'
 import { decide, THRESHOLDS } from '../shared/safety.ts'
 import type { Classification, ExtractStatus, Lang } from '../shared/types.ts'
+import { accountRoutes, accounts } from './account.ts'
 import { plainWording, viaExtract, viaParse } from './extract.ts'
 import { LimitError, spend, usage } from './guard.ts'
 import { TRIAL } from '../shared/trial.ts'
@@ -48,7 +49,7 @@ export async function buildApp() {
     return reply.code(status).send({ message: err instanceof LimitError ? err.message : status === 413 ? 'That file is too large. The limit is 12 MB.' : 'Something went wrong.' })
   })
 
-  app.get('/api/health', async () => ({ ok: true, sarvam: !!apiKey(), usage: usage() }))
+  app.get('/api/health', async () => ({ ok: true, sarvam: !!apiKey(), accounts: accounts(), usage: usage() }))
 
   const jobs = new Map<string, ExtractStatus>()
   app.post('/api/extract', async (req, reply) => {
@@ -115,6 +116,9 @@ export async function buildApp() {
     spend('model', req.ip)
     return { texts: await plainWording(texts, lang) }
   })
+
+  // Its own scope, so that its errors never carry a password into a log.
+  await app.register(accountRoutes)
 
   app.register(async (scope) => {
     scope.get('/api/stt', { websocket: true }, (socket, req) => {
