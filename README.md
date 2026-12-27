@@ -84,6 +84,10 @@ There are no accounts, database, or request logs. Camera pictures are read on th
 
 All are made up. Never add a real patient's sheet. `sheet-1` to `sheet-3` and `sheet-a` to `sheet-c` each have an answer key. `sheet-1-knee` is the built-in demo. Sheets A and C put frequency and warnings at the bottom for the whole sheet, and B has crossed-out words and a "reps?" that must be highlighted. Sheet 3 has a hold with its 5 crossed out ("5 ?? sec"), which must be highlighted too. `test/samples.test.ts` checks each key against the sheet's wording.
 
+## The people on screen
+
+The man and the woman are from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, licence in `public/LICENSE-ROCKETBOX.md`), in the web versions by [rocketbox-threejs](https://github.com/ch-bas/rocketbox-threejs). Our code recolours them and moves them. `docs/MOVEMENTS.md` lists the guide behind each movement.
+
 ## Deploy
 
 One Docker service. It needs WebSockets, HTTPS and `SARVAM_API_KEY`. The daily limits in `.env.example` are counted per process, so run a single instance.

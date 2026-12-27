@@ -1,103 +1,156 @@
-import { Bone, BufferAttribute, BufferGeometry, Group, MeshStandardMaterial, Quaternion, Skeleton, SkinnedMesh, Vector3 } from 'three'
+import { Bone, BufferAttribute, Group, Matrix4, MeshStandardMaterial, Quaternion, SkinnedMesh, Vector3 } from 'three'
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
-// The clothed person, made by scripts/build-person.py. Faces +x, so the right side is +z.
+// The two people are from Microsoft Rocketbox (MIT, see public/LICENSE-ROCKETBOX.md). Facing +x, so the right side is +z.
 
-interface Header {
-  scale: number; ground: number
-  bones: { name: string; parent: number; at: [number, number, number] }[]
-  parts: { name: string; vertices: number; indices: number }[]
-}
-type Side = 'L' | 'R'
 export type Who = 'man' | 'woman'
-const METRES = 0.1 // the file is in decimetres
-const LOOKS: Record<string, [colour: string, roughness: number]> = {
-  skin: ['#ab7450', 0.62], hair: ['#17110f', 0.62], brow: ['#1a1210', 0.8], eye: ['#f3efe9', 0.3], iris: ['#1d120d', 0.2],
-  shirt: ['#f6f7f8', 0.85], hips: ['#4a5563', 0.8], leg: ['#4a5563', 0.8], shoe: ['#fbfbfb', 0.6], sole: ['#2b333d', 0.8],
-}
-const WORKING = '#2f56ea'
 
 const files: Partial<Record<Who, Promise<ArrayBuffer>>> = {}
-export function loadPerson(who: Who): Promise<ArrayBuffer> {
-  return (files[who] ??= fetch(`/${who}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('no person')))).catch((e) => { delete files[who]; throw e }))
+export async function loadPerson(who: Who): Promise<Group> {
+  const data = await (files[who] ??= fetch(`/${who}.glb`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('no person')))).catch((e) => { delete files[who]; throw e }))
+  return readPerson(data)
+}
+export async function readPerson(data: ArrayBuffer): Promise<Group> {
+  return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data, '')).scene
 }
 
-export function makePerson(data: ArrayBuffer, working: Side[]) {
-  const size = new DataView(data).getUint32(0, true)
-  const info = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, size))) as Header
-  const place = ([x, y, z]: number[]) => new Vector3(z! * METRES, y! * METRES, -x! * METRES)
+/** The joint names used by the movements, and what this skeleton calls them. */
+const NAMES: Record<string, string> = { spine01: 'Spine1', spine02: 'Spine2', neck01: 'Neck', head: 'Head' }
+for (const s of ['L', 'R']) Object.assign(NAMES, {
+  [`upperleg01.${s}`]: `${s}_Thigh`, [`lowerleg01.${s}`]: `${s}_Calf`, [`foot.${s}`]: `${s}_Foot`, [`toe1-1.${s}`]: `${s}_Toe0`,
+  [`clavicle.${s}`]: `${s}_Clavicle`, [`upperarm01.${s}`]: `${s}_UpperArm`, [`lowerarm01.${s}`]: `${s}_Forearm`, [`wrist.${s}`]: `${s}_Hand`,
+})
 
-  // Every bone rests unrotated, so a pose is simply a direction in the world.
-  const rest = info.bones.map((b) => place(b.at))
-  const bones = info.bones.map((b) => Object.assign(new Bone(), { name: b.name }))
-  const root = new Group()
-  info.bones.forEach((b, i) => {
-    bones[i]!.position.copy(rest[i]!)
-    if (b.parent < 0) root.add(bones[i]!)
-    else { bones[i]!.position.sub(rest[b.parent]!); bones[b.parent]!.add(bones[i]!) }
-  })
+/** A warmer skin tone and darker hair, and a colour on the working leg. Clothes keep their own colours. */
+function dress(material: MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 busy; varying vec2 vBusy;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBusy = busy;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBusy;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float warm = smoothstep(1.15, 1.5, diffuseColor.r / max(diffuseColor.b, 0.002)) * step(diffuseColor.b, diffuseColor.g * 1.05);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.5, 0.36, 0.265), warm);
+        float dark = 1.0 - smoothstep(0.02, 0.075, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.33))) * vec3(0.5, 0.42, 0.38), dark * step(diffuseColor.b, diffuseColor.r * 1.1) * (1.0 - smoothstep(0.0, 0.3, vBusy.y)));
+        // Pale shorts become charcoal, so that the coloured leg stands out against them.
+        float high = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), low = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+        // Bare legs get dark sports tights, or the working leg would hardly differ from the other.
+        float tights = warm * smoothstep(0.45, 0.6, vBusy.y);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.032, 0.036, 0.044) * (0.6 + 1.6 * high), tights);
+        warm *= 1.0 - tights;
+        float cloth = (1.0 - warm) * smoothstep(0.4, 0.7, vBusy.y) * (1.0 - smoothstep(0.35, 0.6, (high - low) / max(high, 0.002)));
+        diffuseColor.rgb *= mix(1.0, mix(1.0, 0.11, smoothstep(0.12, 0.4, high)), cloth);
+        float light = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.23, 0.06) * (0.35 + 1.1 * sqrt(light)), smoothstep(0.35, 0.9, vBusy.x) * 0.78);`)
+  }
+}
+
+/** `working` names the bones whose part of the body is coloured. */
+export function makePerson(model: Group, working: string[]) {
+  const root = new Group(), turned = new Group()
+  turned.rotation.y = Math.PI / 2
+  turned.add(model)
+  root.add(turned)
   root.updateMatrixWorld(true)
-  const skeleton = new Skeleton(bones)
 
-  let at = 4 + size
-  const take = (n: number) => { const from = at; at += n; return from }
-  for (const p of info.parts) {
-    const n = p.vertices
-    const raw = new Int16Array(data, take(n * 6), n * 3)
-    const index = new Uint16Array(data, take(p.indices * 2), p.indices)
-    const rawNormal = new Int8Array(data, take(n * 3), n * 3)
-    const skin = new Uint8Array(data, take(n * 4), n * 4)
-    const weight = new Uint8Array(data, take(n * 4), n * 4)
-    at += -at & 3
-    const position = new Float32Array(n * 3), normal = new Float32Array(n * 3)
-    const k = METRES / info.scale
-    for (let i = 0; i < n * 3; i += 3) {
-      position[i] = raw[i + 2]! * k; position[i + 1] = raw[i + 1]! * k; position[i + 2] = -raw[i]! * k
-      normal[i] = rawNormal[i + 2]! / 127; normal[i + 1] = rawNormal[i + 1]! / 127; normal[i + 2] = -rawNormal[i]! / 127
-    }
-    const g = new BufferGeometry()
-    g.setAttribute('position', new BufferAttribute(position, 3))
-    g.setAttribute('normal', new BufferAttribute(normal, 3))
-    g.setAttribute('skinIndex', new BufferAttribute(skin, 4))
-    g.setAttribute('skinWeight', new BufferAttribute(weight, 4, true))
-    g.setIndex(new BufferAttribute(index, 1))
-    const side = p.name.startsWith('leg') ? (p.name.at(-1) as Side) : null
-    const [color, roughness] = LOOKS[side ? 'leg' : p.name]!
-    const mesh = new SkinnedMesh(g, new MeshStandardMaterial({ color: side && working.includes(side) ? WORKING : color, roughness }))
+  const bones: Bone[] = [], meshes: SkinnedMesh[] = []
+  model.traverse((o) => { if (o instanceof Bone) bones.push(o); if (o instanceof SkinnedMesh) meshes.push(o) })
+  const index = new Map(bones.map((b, i) => [b.name.replace('Bip01_', ''), i]))
+  const find = (name: string) => index.get(NAMES[name] ?? name) ?? -1
+  const rest = bones.map((b) => b.getWorldPosition(new Vector3())), restTurn = bones.map((b) => b.getWorldQuaternion(new Quaternion()))
+
+  // Where the skin is before anything moves. Skin follows its bones, so the mesh's own place does not say it.
+  const atRest = new Map(meshes.map((m) => [m, m.skeleton.bones[0]!.matrixWorld.clone().multiply(m.skeleton.boneInverses[0]!).multiply(m.bindMatrix)]))
+  for (const mesh of meshes) {
+    const boneSet = (names: string[]) => new Set(names.map((n) => mesh.skeleton.bones.indexOf(bones[index.get(n)!]!)))
+    const legs = [boneSet(working), boneSet(['L_Thigh', 'R_Thigh', 'L_Calf', 'R_Calf', 'Pelvis', 'Spine'])]
+    const { skinIndex, skinWeight, position } = mesh.geometry.attributes
+    // How much of each point belongs to the working part, and to either leg or the hips.
+    const busy = new Float32Array(position!.count * 2)
+    for (let v = 0; v < position!.count; v++) for (let j = 0; j < 4; j++) legs.forEach((set, n) => { if (set.has(skinIndex!.getComponent(v, j))) busy[v * 2 + n]! += skinWeight!.getComponent(v, j) })
+    mesh.geometry.setAttribute('busy', new BufferAttribute(busy, 2))
+    dress(mesh.material as MeshStandardMaterial)
     mesh.castShadow = mesh.receiveShadow = true
     mesh.frustumCulled = false
-    mesh.bind(skeleton, root.matrixWorld)
-    root.add(mesh)
   }
 
-  const find = (name: string) => info.bones.findIndex((b) => b.name === name)
   const between = (a: string, b: string) => rest[find(b)]!.clone().sub(rest[find(a)]!)
-  const world = new Quaternion(), turn = new Quaternion(), from = new Vector3(), to = new Vector3()
-  /** The bone's rotation in the person's own space, from its parents. */
-  const parentTurn = (i: number, out: Quaternion) => {
+  const now = new Quaternion(), parent = new Quaternion(), turn = new Quaternion(), from = new Vector3(), to = new Vector3(), side = new Vector3(0, 0, 1)
+  const facing = (o: Bone, out: Quaternion) => {
     out.identity()
-    for (let p = info.bones[i]!.parent; p >= 0; p = info.bones[p]!.parent) out.premultiply(bones[p]!.quaternion)
+    for (let p = o.parent; p && p !== root; p = p.parent) out.premultiply(p.quaternion)
     return out
   }
+  /** How far the bone's parent has turned from where it rests. */
+  const moved = (i: number, out: Quaternion) => facing(bones[i]!, out).multiply(parent.copy(restTurn[i]!).multiply(restLocal[i]!.clone().invert()).invert())
+  const restLocal = bones.map((b) => b.quaternion.clone())
+  /** Gives the bone a turn from its rest, in the person's own space. */
+  const put = (i: number, delta: Quaternion) => { bones[i]!.quaternion.copy(facing(bones[i]!, parent).invert()).multiply(delta).multiply(restTurn[i]!) }
+
   return {
-    root, bones, find, between, ground: info.ground * METRES,
+    root, bones, meshes, find, between, ground: 0,
     at: (name: string) => rest[find(name)]!,
-    /** Points the bone, as it lies between two joints, along (x, y, z). Set parents first. */
-    aim(name: string, next: string, x: number, y: number, z: number, twist = 0) {
+    /** Points the bone, as it lies between two joints, along (x, y, z). Set parents first.
+     *  A bone with no joint after it, such as the hand, can borrow another bone's line with `along`. */
+    aim(name: string, next: string, x: number, y: number, z: number, twist = 0, along = name) {
       const i = find(name)
-      parentTurn(i, world)
-      from.copy(between(name, next)).normalize().applyQuaternion(world)
+      moved(i, now)
+      from.copy(between(along, next)).normalize().applyQuaternion(now)
       to.set(x, y, z).normalize()
       turn.setFromUnitVectors(from, to)
       if (twist) turn.premultiply(new Quaternion().setFromAxisAngle(to, twist))
-      bones[i]!.quaternion.copy(world).invert().multiply(turn).multiply(world)
+      put(i, turn.multiply(now))
+    },
+    /** Lays the hand with its fingers and its palm facing the given ways. */
+    palm(s: 'L' | 'R', fingers: Vector3, facing: Vector3) {
+      const basis = (f: Vector3, p: Vector3) => {
+        const x = f.clone().normalize(), z = p.clone().addScaledVector(x, -p.dot(x)).normalize()
+        return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, z.clone().cross(x), z))
+      }
+      const f0 = between(`${s}_Hand`, `${s}_Finger2`), across = between(`${s}_Finger1`, `${s}_Finger4`)
+      const p0 = s === 'R' ? f0.clone().cross(across) : across.clone().cross(f0)
+      put(find(`wrist.${s}`), basis(fingers, facing).multiply(basis(f0, p0).invert()))
+    },
+    /** Closes the fingers around something. */
+    curl(s: 'L' | 'R', angle: number) {
+      const f0 = between(`${s}_Hand`, `${s}_Finger2`), across = between(`${s}_Finger1`, `${s}_Finger4`)
+      const p0 = s === 'R' ? f0.clone().cross(across) : across.clone().cross(f0), axis = f0.clone().cross(p0).normalize()
+      for (const f of [1, 2, 3, 4]) for (const joint of ['', '1', '2']) {
+        const i = find(`${s}_Finger${f}${joint}`)
+        if (i < 0) continue
+        moved(i, now)
+        put(i, now.multiply(turn.setFromAxisAngle(axis, angle)))
+      }
+    },
+    /** How far the skin or cloth is from the middle of the limb, part way (`t`) from one joint to the next, towards `way` at rest. */
+    girth(name: string, next: string, t: number, way: Vector3) {
+      const a = rest[find(name)]!, line = between(name, next), bone = bones[find(name)]!, p = new Vector3()
+      let most = 0
+      for (const mesh of meshes) {
+        const { position, skinIndex, skinWeight } = mesh.geometry.attributes, own = mesh.skeleton.bones.indexOf(bone)
+        for (let v = 0; v < position!.count; v++) {
+          let w = 0
+          for (let j = 0; j < 4; j++) if (skinIndex!.getComponent(v, j) === own) w += skinWeight!.getComponent(v, j)
+          if (w < 0.4) continue
+          p.fromBufferAttribute(position as BufferAttribute, v).applyMatrix4(atRest.get(mesh)!).sub(a)
+          if (Math.abs(p.dot(line) / line.lengthSq() - t) < 0.12) most = Math.max(most, p.addScaledVector(line, -p.dot(line) / line.lengthSq()).dot(way))
+        }
+      }
+      return most
     },
     /** Turns the bone to a fixed angle in the side view, whatever its parents do. */
-    level(name: string, angle: number) {
-      const i = find(name)
-      parentTurn(i, world)
-      bones[i]!.quaternion.copy(world).invert().multiply(turn.setFromAxisAngle(to.set(0, 0, 1), angle))
+    level(name: string, angle: number) { put(find(name), turn.setFromAxisAngle(side, angle)) },
+    /** Leans the bone forwards or back. The shoulders hang from the neck here, so the neck bends at the head instead. */
+    bend(name: string, angle: number) {
+      const i = find(name === 'neck01' ? 'head' : name)
+      moved(i, now)
+      put(i, now.multiply(turn.setFromAxisAngle(side, angle)))
     },
-    bend(name: string, x: number, y: number, z: number) { bones[find(name)]!.rotation.set(x, y, z) },
+    /** A face shape by the end of its name, from 0 to 1. */
+    face(shape: string, amount: number) {
+      for (const m of meshes) for (const [name, n] of Object.entries(m.morphTargetDictionary ?? {})) if (name.endsWith(shape)) m.morphTargetInfluences![n] = amount
+    },
   }
 }
 export type Person = ReturnType<typeof makePerson>

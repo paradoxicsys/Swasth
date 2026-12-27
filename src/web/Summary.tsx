@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { cardPicture } from './card.ts'
 import { Icon, type IconName } from './Icon.tsx'
+import { MovePicture } from './Library.tsx'
+import type { Who } from './person.ts'
 import type { FormCue } from '../shared/form.ts'
 import type { Lang } from '../shared/types.ts'
 import { matchKeyword } from '../shared/safety.ts'
@@ -36,7 +39,7 @@ export function describe(r: SummaryRow, w: Words): string {
   return bits.join(w('. '))
 }
 
-export function Summary({ session, lang, sarvam, onReset }: { session: Session; lang: Lang; sarvam: boolean; onReset: () => void }) {
+export function Summary({ session, lang, who, sarvam, onReset }: { session: Session; lang: Lang; who: Who; sarvam: boolean; onReset: () => void }) {
   const w = words(lang)
   const [notes, setNotes] = useState('')
   const [sendFailed, setSendFailed] = useState(false)
@@ -59,6 +62,39 @@ export function Summary({ session, lang, sarvam, onReset }: { session: Session; 
     }
   }
 
+  const [picture, setPicture] = useState<{ file: File; url: string } | null>(null)
+  const [withNotes, setWithNotes] = useState(false)
+  const [noPicture, setNoPicture] = useState(false)
+  const making = useRef(0)
+  const box = useRef<HTMLDialogElement>(null)
+  useEffect(() => () => { if (picture) URL.revokeObjectURL(picture.url) }, [picture])
+
+  /** The user sees the exact picture before it can leave the phone. Notes stay off it unless they are asked for. */
+  async function preview(include: boolean) {
+    const turn = ++making.current
+    setWithNotes(include)
+    setNoPicture(false)
+    try {
+      const blob = await cardPicture({
+        title: w('Home exercise session'), when: length, tally: String(rows.filter((r) => r.outcome === 'completed').length), of: w('of {n} exercises completed', { n: rows.length }),
+        pain: pain ? w('The patient reported pain or a problem.') : null,
+        rows: rows.map((r) => ({ name: r.name, outcome: r.outcome, result: w(OUTCOME[r.outcome]), detail: describe(r, w) })),
+        notes: include && notes.trim() ? `${w('Patient’s notes')}: ${notes.trim()}` : null,
+        foot: w('A record of what the app guided and what you reported. It is not a medical assessment.'),
+      })
+      if (turn !== making.current) return
+      const file = new File([blob], `swasth-session-${began.toISOString().slice(0, 10)}.png`, { type: 'image/png' })
+      setPicture({ file, url: URL.createObjectURL(blob) })
+      if (!box.current?.open) box.current?.showModal()
+    } catch { setNoPicture(true) }
+  }
+  const canShare = !!picture && 'canShare' in navigator && navigator.canShare({ files: [picture.file] })
+  async function sendPicture() {
+    try { await navigator.share({ files: [picture!.file] }); setSendFailed(false) } catch (e) {
+      if ((e as Error).name !== 'AbortError') { box.current?.close(); setSendFailed(true) }
+    }
+  }
+
   function download() {
     const url = URL.createObjectURL(new Blob(['\ufeff', asText()], { type: 'text/plain;charset=utf-8' }))
     const a = Object.assign(document.createElement('a'), { href: url, download: `physio-session-${began.toISOString().slice(0, 10)}.txt` })
@@ -76,7 +112,7 @@ export function Summary({ session, lang, sarvam, onReset }: { session: Session; 
       <ol>
         {rows.map((r, i) => (
           <li key={i} className={r.outcome}>
-            <span className="mark"><Icon name={MARK[r.outcome]} /></span>
+            <span className="doer"><MovePicture e={session.exercises[i]!} who={who} /><span className="mark"><Icon name={MARK[r.outcome]} /></span></span>
             <div>
               <h2>{r.name}</h2>
               <p className="outcome">{w(OUTCOME[r.outcome])}</p>
@@ -97,9 +133,25 @@ export function Summary({ session, lang, sarvam, onReset }: { session: Session; 
         {'share' in navigator && <button className="primary" onClick={() => void send()}>{w('Send to your physio')}</button>}
         {sendFailed && <p className="notice bad" role="alert">{w('Your phone could not open the share menu. Print it or download it instead.')}</p>}
         <button className={'share' in navigator ? '' : 'primary'} onClick={() => window.print()}>{w('Print or save as PDF')}</button>
+        <button onClick={() => void preview(false)}><Icon name="camera" />{w('Make a picture to share')}</button>
+        {noPicture && <p className="notice bad" role="alert">{w('The picture could not be made. Print it or download it instead.')}</p>}
         <button onClick={download}>{w('Download as text')}</button>
         <button className="link" onClick={onReset}>{w('Delete and start over')}</button>
       </div>
+      <dialog ref={box} className="show shot noprint" aria-label={w('Your picture')}>
+        {picture && (
+          <div>
+            <h2>{w('Your picture')}</h2>
+            <p className="small">{w('It is made on this phone. Nothing is sent until you share it.')}</p>
+            <img src={picture.url} alt={[length, ...rows.map((r) => `${r.name}: ${w(OUTCOME[r.outcome])}`)].join('. ')} />
+            {notes.trim() && <label className="tick"><input type="checkbox" checked={withNotes} onChange={(e) => void preview(e.target.checked)} />{w('Include my notes')}</label>}
+            <div className="yesno">
+              <button onClick={() => box.current?.close()}>{w('Close')}</button>
+              {canShare ? <button className="primary" onClick={() => void sendPicture()}>{w('Share')}</button> : <a className="button primary" href={picture.url} download={picture.file.name}>{w('Save picture')}</a>}
+            </div>
+          </div>
+        )}
+      </dialog>
     </main>
   )
 }
