@@ -1,5 +1,6 @@
 import { join, merge, nothing, readKept, type Kept } from '../shared/account.ts'
 import { keepAll, keepGone, loadGone, loadHistory } from './history.ts'
+import { keepNow, keepPicks } from './pages.ts'
 import { keepMine, keepPrefs, loadMine, loadPrefs, removeMine } from './saved.ts'
 
 // The login itself is in a cookie that this code cannot read. Only the name and one date are kept here.
@@ -8,15 +9,33 @@ const store = (): Storage | null => { try { return localStorage } catch { return
 /** `id` says whose exercises these are, so that they never end up in the account of the next person. */
 interface Me { id: string; name: string; removedAt?: number }
 const me = (): Me | null => { try { const m = JSON.parse(store()?.getItem(KEY) ?? 'null') as Me | null; return typeof m?.name === 'string' && typeof m.id === 'string' ? m : null } catch { return null } }
-const setMe = (m: Me | null) => { try { if (m) store()?.setItem(KEY, JSON.stringify(m)); else store()?.removeItem(KEY) } catch { /* then the next visit asks for the login */ } }
+const TAB = 'swasth-tab'
+const tab = (): Storage | null => { try { return sessionStorage } catch { return null } }
+/** Whose data this tab has read. The copy in the tab's own storage is for a reload. */
+let owner: string | null = null
+const setMe = (m: Me | null) => { owner = m?.id ?? ''; try { tab()?.setItem(TAB, m?.id ?? '') } catch { /* then this tab forgets on the next visit */ } try { if (m) store()?.setItem(KEY, JSON.stringify(m)); else store()?.removeItem(KEY) } catch { /* then the next visit asks for the login */ } }
 export const hasAccount = (): string | null => me()?.name ?? null
+
+/** True when another tab has logged someone in or out, so what this tab still shows may not be theirs. */
+export const changedHands = () => owner !== null && owner !== (me()?.id ?? '')
+/** Before anything is read: the unfinished work of one person must not open for the next. */
+export function startTab() {
+  owner = me()?.id ?? ''
+  try {
+    const before = tab()?.getItem(TAB)
+    // Work done without an account belongs to whoever is here.
+    if (before && before !== owner) { keepNow(null); keepPicks([]) }
+    tab()?.setItem(TAB, owner)
+  } catch { /* nothing is kept in this tab */ }
+}
 
 export type Synced = 'waiting' | 'ok' | 'failed' | 'expired'
 export class Refused extends Error { constructor(readonly status: number, message: string) { super(message) } }
 const DOWN = 'Accounts are not reachable now. Your exercises are still on this phone.'
 
-async function ask<T>(method: string, path = '', body?: unknown): Promise<T> {
-  const res = await fetch(`/api/account${path}`, { method, signal: AbortSignal.timeout(20_000), ...(body !== undefined && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) }).catch(() => { throw new Refused(0, DOWN) })
+/** `id`: whose account this is about. The server refuses it if someone else is logged in by now. */
+async function ask<T>(method: string, path = '', body?: unknown, id = me()?.id): Promise<T> {
+  const res = await fetch(`/api/account${path}`, { method, signal: AbortSignal.timeout(20_000), headers: { ...(id && { 'x-swasth-id': id }), ...(body !== undefined && { 'content-type': 'application/json' }) }, ...(body !== undefined && { body: JSON.stringify(body) }) }).catch(() => { throw new Refused(0, DOWN) })
   const out = (await res.json().catch(() => null)) as (T & { message?: string }) | null
   if (!res.ok || !out) throw new Refused(res.status, out?.message ?? DOWN)
   return out
@@ -49,7 +68,7 @@ export function sync(): Promise<{ state: Synced; changed: boolean }> {
       const account = readKept(data) ?? nothing(), phone = onPhone(), all = merge(phone, account)
       const changed = !same(all, phone)
       if (changed) { toPhone(all); setMe({ id, name, ...(!all.mine && { removedAt: all.mineAt }) }) }
-      if (!same(all, account)) await ask('PUT', '', all)
+      if (!same(all, account)) await ask('PUT', '', all, id)
       return { state: 'ok', changed }
     } catch (e) { return { state: e instanceof Refused && e.status === 401 ? 'expired' : 'failed', changed: false } }
   }
@@ -71,7 +90,7 @@ export async function enter(how: 'signup' | 'login', body: { name?: string; phon
 }
 export async function settle({ id, name, account, phone, others }: Opened, pick?: 'phone' | 'account'): Promise<void> {
   const all = join(phone, account, Date.now(), pick)
-  await ask('PUT', '', all)
+  await ask('PUT', '', all, id)
   if (others) clearPhone()
   toPhone(all)
   setMe({ id, name, ...(!all.mine && { removedAt: all.mineAt }) })
@@ -85,5 +104,6 @@ export async function leave(anyway = false): Promise<boolean> {
   return true
 }
 /** The login that has just been made is given up again. What is on the phone stays. */
-export const giveUp = () => ask('POST', '/logout')
-export async function deleteAccount(): Promise<void> { await ask('DELETE'); setMe(null); keepGone([]) }
+export const giveUp = (o: Opened) => ask('POST', '/logout', undefined, o.id)
+/** Also off this phone, or the next person's new account would take it in. */
+export async function deleteAccount(): Promise<void> { await ask('DELETE'); clearPhone() }
