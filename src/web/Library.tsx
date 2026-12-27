@@ -88,12 +88,11 @@ function Card({ m, who, label, onOpen }: { m: (typeof LIBRARY)[number]; who: Who
 }
 
 /** For looking, and for picking the ones already on the user's sheet. It never suggests an exercise. */
-export function Library({ who, setWho, w, adding, onUse }: { who: Who; setWho: (who: Who) => void; w: Words; adding: boolean; onUse: (names: string[]) => void }) {
+export function Library({ who, setWho, w, adding, picked, setPicked, onUse }: { who: Who; setWho: (who: Who) => void; w: Words; adding: boolean; picked: string[]; setPicked: (p: string[]) => void; onUse: (names: string[]) => void }) {
   const [open, setOpen] = useState<(typeof LIBRARY)[number] | null>(null)
-  const [picked, setPicked] = useState<string[]>([])
   const box = useRef<HTMLDialogElement>(null)
   const show = (m: (typeof LIBRARY)[number]) => { setOpen(m); box.current?.showModal() }
-  const toggle = (name: string) => setPicked((p) => (p.includes(name) ? p.filter((x) => x !== name) : [...p, name]))
+  const toggle = (name: string) => setPicked(picked.includes(name) ? picked.filter((x) => x !== name) : [...picked, name])
   return (
     <section className="library" aria-labelledby="library">
       <h2 id="library">{w('See the exercises')}</h2>

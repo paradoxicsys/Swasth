@@ -93,8 +93,8 @@ function useWide() {
 /** Lines the figure, the number or the big word already shows. */
 const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start'])
 
-export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera, figures, who, onDone }: { plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; withMic: boolean; withCamera: boolean; figures: string[]; who: Who; onDone: (s: Session) => void }) {
-  const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, heard, pulse, practice, begin } = useSession(plan, lang, setLang, sarvam, figures)
+export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera, figures, who, earlier, onChange, onDone }: { earlier?: Session; onChange: (s: Session) => void; plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; withMic: boolean; withCamera: boolean; figures: string[]; who: Who; onDone: (s: Session) => void }) {
+  const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, heard, pulse, practice, begin } = useSession(plan, lang, setLang, sarvam, figures, earlier)
   // The tap that opened this screen is still under way, and that is what lets the phone play sound and open the microphone.
   useLayoutEffect(() => { start(withMic, withCamera) }, [])
   const [noFigure, setNoFigure] = useState(false)
@@ -124,6 +124,8 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   useEffect(() => { if (urgent) phaseRef.current?.focus({ preventScroll: true }) }, [urgent])
   useEffect(() => { if (s.phase === 'summary' && !done.current) { done.current = true; onDone(s) } }, [s, onDone])
 
+  // Kept as it goes, so a reload can carry on from here.
+  useEffect(() => { onChange(s) }, [s.seq, s.phase, s.seen, onChange])
   const waiting = s.seq === 0
   const secs = s.remaining_ms === null ? null : Math.ceil(s.remaining_ms / 1000)
   const counted = !!e.repetitions && !!e.hold_seconds && !e.duration_seconds

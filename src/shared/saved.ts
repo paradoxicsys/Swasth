@@ -32,7 +32,7 @@ export function readMine(raw: unknown): Mine | null {
 
 const SAME = ['name', 'instruction_text', 'precautions_text', 'side', 'source_text'] as const
 /** "Yes, that is what my physio showed me" stands only while the exercise it was said about is unchanged. */
-export const stillShown = (m: Mine | null, exercises: Exercise[]) => exercises.filter((e) => {
+export const stillShown = (m: Pick<Mine, 'plan' | 'figures'> | null, exercises: Exercise[]) => exercises.filter((e) => {
   const old = m?.plan.exercises.find((x) => x.id === e.id)
   return old && m!.figures.includes(e.id) && SAME.every((k) => old[k] === e[k])
 }).map((e) => e.id)

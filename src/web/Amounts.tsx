@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { cameraMove, spineFor } from '../shared/form.ts'
 import { moveFor, type Move } from '../shared/moves.ts'
 import { confirmPlan, editField, emptyExercise, maxFor, planProblems } from '../shared/plan.ts'
@@ -25,8 +25,9 @@ export function pickedPlan(names: string[]): Plan {
 }
 
 /** For exercises picked by their picture: only the amounts are left to copy, so they all fit on one page. */
-export function Amounts({ initial, lang, who, sarvam, onStart, onMore }: { initial: Plan; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean, camera: boolean) => void; onMore: (p: Plan) => void }) {
+export function Amounts({ initial, onDraft, lang, who, sarvam, onStart, onMore }: { initial: Plan; onDraft: (p: Plan) => void; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean, camera: boolean) => void; onMore: (p: Plan) => void }) {
   const [plan, setPlan] = useState(initial)
+  useEffect(() => { onDraft(plan) }, [plan, onDraft])
   const w = words(lang)
   const [camera, setCamera] = useState(true)
   const watched = 'mediaDevices' in navigator ? plan.exercises.filter((e) => cameraMove(e)) : []
@@ -40,13 +41,14 @@ export function Amounts({ initial, lang, who, sarvam, onStart, onMore }: { initi
       <h1>{w('How much of each?')}</h1>
       <p className="lead">{w('Copy the amounts from your sheet. Leave empty what it does not say.')}</p>
       {plan.exercises.map((e) => {
-        const drawn = LIBRARY.find((m) => m.name === e.name)!
+        const drawn = LIBRARY.find((m) => m.name === e.name)
+        const name = drawn ? w(drawn.name) : e.name ?? ''
         const sides = sidesFor(e)
         return (
           <section key={e.id} className="card" aria-labelledby={`${e.id}-name`}>
-            <div className="title"><h2 id={`${e.id}-name`}>{w(drawn.name)}</h2><img className={`movepic ${e.side === 'left' ? 'flip' : ''}`} src={`/moves/${who}-${drawn.id}.webp`} alt="" width="480" height="400" /></div>
+            <div className="title"><h2 id={`${e.id}-name`}>{name}</h2>{drawn && <img className={`movepic ${e.side === 'left' ? 'flip' : ''}`} src={`/moves/${who}-${drawn.id}.webp`} alt="" width="480" height="400" />}</div>
             {sides.length > 1 && (
-              <div role="group" aria-label={`${w('Side')}: ${w(drawn.name)}`} className={`pick ${e.side ? '' : 'needed'}`}>
+              <div role="group" aria-label={`${w('Side')}: ${name}`} className={`pick ${e.side ? '' : 'needed'}`}>
                 {sides.map(([side, label]) => <button key={side} aria-pressed={e.side === side} onClick={() => set(e.id, 'side', e.side === side ? null : side)}>{w(label)}</button>)}
               </div>
             )}
@@ -71,7 +73,7 @@ export function Amounts({ initial, lang, who, sarvam, onStart, onMore }: { initi
       )}
       <button className="link" onClick={() => onMore(plan)}>{w('Add rest, warnings or other details')}</button>
       <div className="dock">
-        {problem ? <p role="status">{w(problem)}</p> : sideless && <p role="status">{w('Choose the side for {x}.', { x: w(LIBRARY.find((m) => m.name === sideless.name)!.name) })}</p>}
+        {problem ? <p role="status">{w(problem)}</p> : sideless && <p role="status">{w('Choose the side for {x}.', { x: w(LIBRARY.find((m) => m.name === sideless.name)?.name ?? '') || sideless.name! })}</p>}
         <button className="primary" disabled={!!problem || !!sideless} onClick={() => go(sarvam)}>{w(sarvam ? 'Turn on microphone and start' : 'Start with buttons')}</button>
         {sarvam && <div className="row"><button className="link" disabled={!!problem || !!sideless} onClick={() => go(false)}>{w('Start without microphone')}</button></div>}
       </div>

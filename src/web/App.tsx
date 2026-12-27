@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { Session } from '../shared/engine.ts'
+import { reduce, suspend, type Session } from '../shared/engine.ts'
 import { cameraMove } from '../shared/form.ts'
 import { confirmPlan, emptyExercise } from '../shared/plan.ts'
 import { samplePlan, workoutPlan } from '../shared/sample.ts'
@@ -16,6 +16,8 @@ import { MineCard } from './Mine.tsx'
 import { keepMine, keepPrefs, loadMine, loadPrefs, removeMine } from './saved.ts'
 import { Recent } from './Recent.tsx'
 import { Icon } from './Icon.tsx'
+import { ended, keepNow, keepPicks, loadNow, loadPicks, underWay, usePages, type At, type Now } from './pages.ts'
+import { Resume } from './Resume.tsx'
 import { Library, LIBRARY } from './Library.tsx'
 import type { Who } from './person.ts'
 import { LANGS, Ready } from './Ready.tsx'
@@ -23,25 +25,27 @@ import { SessionScreen } from './SessionScreen.tsx'
 import { Summary } from './Summary.tsx'
 import { inHindi, words } from './words.ts'
 
-type Step =
-  | { at: 'setup'; error?: string }
-  | { at: 'reading' }
-  | { at: 'confirm'; plan: Plan }
-  | { at: 'amounts'; plan: Plan }
-  | { at: 'ready'; plan: Plan; camera?: boolean }
-  | { at: 'session'; plan: Plan; mic: boolean; camera: boolean; figures: string[] }
-  | { at: 'summary'; session: Session; sample: boolean }
-
 const SAMPLE_IMAGE = '/samples/sheet-1-knee.png'
 const HERO: Move = { id: 'knee_extension', side: 'right' }
 /** Check the sheet, set up, exercise. */
-const STEPS: Partial<Record<Step['at'], number>> = { reading: 1, confirm: 1, amounts: 2, ready: 2 }
+const STEPS: Partial<Record<At, number>> = { reading: 1, confirm: 1, amounts: 2, ready: 2 }
 const HEALTH_WAIT_MS = 5000 // then the buttons work anyway, without voice
 const READ_LIMIT_MS = 120_000
 const MISSED_CHECKS = 5 // in a row, before a reading is given up
 
 export function App() {
-  const [step, setStep] = useState<Step>({ at: 'setup' })
+  const [before] = useState(loadNow)
+  const now = useRef<Now>(before)
+  const keep = useCallback((change: Partial<Now> | null) => { now.current = change ? { ...now.current, ...change } : {}; keepNow(change ? now.current : null) }, [])
+  const reading = useRef<AbortController | null>(null)
+  const { page, live, go, swap, home, back } = usePages(now, (from, playing) => {
+    reading.current?.abort()
+    // Back in the middle of an exercise pauses and asks. It never throws the session away.
+    return playing && from.at === 'session' && underWay(now.current.session)
+  })
+  const [error, setError] = useState<string | null>(null)
+  const [picked, choosePicked] = useState(loadPicks)
+  const setPicked = (p: string[]) => { choosePicked(p); keepPicks(p) }
   const [lang, hearLang] = useState<Lang>(() => LANGS.find((l) => l.id === loadPrefs().lang)?.id ?? 'en-IN')
   /** Chosen by hand, so it is remembered. A language only heard during a session is not. */
   const setLang = (l: Lang) => { hearLang(l); keepPrefs({ lang: l }) }
@@ -57,11 +61,10 @@ export function App() {
   const [kept, setKept] = useState(() => loadHistory().on)
   const w = words(lang)
   const ui = inHindi(lang) ? 'hi' : 'en'
-  const stays = step.at === 'summary' && kept
+  const stays = page.at === 'summary' && kept
   // The exercises kept on the phone are not touched here, so the words must not suggest it.
-  const over = step.at === 'summary'
-  const leave = stays ? w('Start over') : !mine ? w('Delete and start over') : over ? w('Delete this record') : w('Cancel')
-  const reading = useRef<AbortController | null>(null)
+  const over = page.at === 'summary'
+  const leave = stays ? w('Home') : over ? w('Delete this record') : w('Cancel')
 
   useEffect(() => {
     const limit = setTimeout(() => setChecked(true), HEALTH_WAIT_MS)
@@ -69,12 +72,18 @@ export function App() {
     return () => clearTimeout(limit)
   }, [])
   useEffect(() => { document.documentElement.lang = ui }, [ui])
-  useEffect(() => {
-    window.scrollTo(0, 0)
+  useLayoutEffect(() => {
+    window.scrollTo(0, page.y)
     // Tells a screen reader that the screen has changed.
     const h = document.querySelector<HTMLElement>('main h1')
-    if (h && step.at !== 'setup') { h.tabIndex = -1; h.focus({ preventScroll: true }) }
-  }, [step.at])
+    if (h && page.at !== 'setup' && page.at !== 'session') { h.tabIndex = -1; h.focus({ preventScroll: true }) }
+  }, [page.key, page.at, page.y])
+  useEffect(() => {
+    // A reload stops the reading, and a session that had already ended goes to its summary.
+    if (page.at === 'reading' && !reading.current) { setError('The page was reloaded before the sheet was read.'); back() }
+    if (page.at === 'session' && !live && !underWay(now.current.session)) { if (ended(now.current.session)) swap('summary'); else back() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page.key])
 
   const showImage = (url: string | null) => setImage((old) => {
     if (old?.startsWith('blob:')) URL.revokeObjectURL(old)
@@ -83,13 +92,16 @@ export function App() {
   const reset = () => {
     reading.current?.abort()
     showImage(null)
-    setStep({ at: 'setup' })
+    keep(null)
+    setPicked([])
+    home()
   }
 
   async function read(file: File) {
     showImage(file.type.startsWith('image/') ? URL.createObjectURL(file) : null)
-    setStep({ at: 'reading' })
+    setError(null)
     const abort = (reading.current = new AbortController())
+    go('reading')
     const limit = setTimeout(() => abort.abort('timeout'), READ_LIMIT_MS)
     let token: string | null = null
     try {
@@ -112,13 +124,14 @@ export function App() {
           if (++missed >= MISSED_CHECKS) throw new TypeError()
           continue
         }
-        if (s.state === 'done') { setStep({ at: 'confirm', plan: s.plan }); break }
+        if (s.state === 'done') { keep({ plan: s.plan, approved: undefined, session: undefined, notes: '' }); swap('confirm'); break }
         if (s.state !== 'processing') throw new Error(s.message)
       }
     } catch (e) {
       if (abort.signal.aborted && abort.signal.reason !== 'timeout') return
       const why = abort.signal.aborted ? 'Reading took too long.' : e instanceof TypeError ? 'The connection dropped.' : (e as Error).message
-      setStep({ at: 'setup', error: why })
+      setError(why)
+      back()
     } finally {
       clearTimeout(limit)
       if (token) void fetch(`/api/extract/${token}`, { method: 'DELETE' }).catch(() => {})
@@ -139,29 +152,43 @@ export function App() {
       setUnsaved(!keepMine(now))
       setMine(now)
     }
-    flushSync(() => setStep({ at: 'session', plan, mic, camera, figures }))
+    keep({ plan, start: { mic, camera, figures }, session: undefined, notes: '' })
+    setPicked([])
+    setError(null)
+    flushSync(() => go('session', 0, true))
+  }
+  /** Opens a plan on one of the pages before a session. */
+  const open = (at: At, plan: Plan, camera = false) => { setError(null); keep({ plan, camera, approved: undefined, session: undefined, notes: '' }); go(at) }
+  const takeUp = () => flushSync(() => swap('session', 0, true))
+  const endEarly = () => {
+    const s = suspend(now.current.session!)
+    keep({ session: { ...reduce({ ...s, asking_pain: false }, { type: 'INTENT', intent: 'stop', via: 'touch' }, Date.now()), phase: 'summary', line: null } })
+    swap('summary')
   }
   const startMine = () => {
     if (!mine) return
     // In another language the wording must be written and looked at first.
     const unwritten = sarvam && mine.plan.exercises.some((e) => !e.excluded && e.instruction_text && e.spoken[lang] === undefined)
     showImage(null)
-    if (unwritten) return setStep({ at: 'ready', plan: mine.plan, camera: mine.camera })
+    if (unwritten) return open('ready', mine.plan, mine.camera)
     launch(mine.plan, mine.mic && sarvam, mine.figures, mine.camera)
   }
   /** All picked by their picture, so the amounts fit on one page. */
   const picks = (plan: Plan) => plan.source === 'manual' && plan.exercises.every((e) => !e.excluded && !e.instruction_text && LIBRARY.some((m) => m.name === e.name))
-  const change = (plan: Plan) => { showImage(null); setStep({ at: picks(plan) ? 'amounts' : 'confirm', plan: { ...plan, confirmed_at: null } }) }
+  const change = (plan: Plan) => { showImage(null); open(picks(plan) ? 'amounts' : 'confirm', { ...plan, confirmed_at: null }) }
   /** Picking more adds to the exercises already kept. It never replaces them. */
   const pick = (names: string[]) => {
-    const fresh = pickedPlan(names)
+    // Coming back to pick one more must not lose the amounts already copied.
+    const before = now.current.plan?.source === 'manual' ? now.current.plan.exercises : []
+    const picked = pickedPlan(names)
+    const fresh = { ...picked, exercises: picked.exercises.map((e) => { const old = before.find((x) => x.name === e.name); return old ? { ...old, id: e.id } : e }) }
     if (!mine) return change(fresh)
     const have = new Set(mine.plan.exercises.filter((e) => !e.excluded).map((e) => e.name))
     change({ ...mine.plan, exercises: [...mine.plan.exercises, ...fresh.exercises.filter((e) => !have.has(e.name)).map((e, i) => ({ ...e, id: `ex${Date.now() + i}` }))] })
   }
   // Only our own samples may skip the checks: they are already typed in, and they are nobody's treatment.
   // A language on trial has no reviewed wording for them, so its plan page writes it and says it is new.
-  const tryPlan = (plan: Plan, camera = false) => (isTrial(lang) ? setStep({ at: 'ready', plan, camera }) : launch(plan, sarvam, undefined, camera))
+  const tryPlan = (plan: Plan, camera = false) => (isTrial(lang) ? open('ready', plan, camera) : launch(plan, sarvam, undefined, camera))
   const tryNow = () => { showImage(SAMPLE_IMAGE); tryPlan(confirmPlan(samplePlan(), Date.now())) }
   const tryCamera = () => {
     const all = workoutPlan()
@@ -169,30 +196,42 @@ export function App() {
     tryPlan(confirmPlan({ ...all, exercises: all.exercises.filter((e) => cameraMove(e)) }, Date.now()), true)
   }
 
+  const sample = now.current.plan?.source === 'sample'
+  const draft = useCallback((plan: Plan) => keep({ plan }), [keep])
+  const approve = useCallback((plan: Plan, figures: string[]) => keep({ plan, approved: { plan, figures } }), [keep])
+  const follow = useCallback((session: Session) => keep({ session }), [keep])
+  const note = useCallback((notes: string) => keep({ notes }), [keep])
+
   return (
     <>
       <header className="bar">
-        <span className="brand">Swasth</span>
-        {step.at !== 'session' && (
+        {page.at === 'setup' || page.at === 'session' ? <span className="brand">Swasth</span> : <button className="link back" onClick={back}><Icon name="back" />{w('Back')}</button>}
+        {page.at !== 'session' && (
           <select className="tongue" aria-label={w('Language')} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
             {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
           </select>
         )}
-        {step.at !== 'setup' && step.at !== 'session' && <button className="link" onClick={reset}>{leave}</button>}
-        {STEPS[step.at] && <span className="steps" role="img" aria-label={w('Step {n} of 3', { n: STEPS[step.at]! })}>{[1, 2, 3].map((n) => <i key={n} className={n <= STEPS[step.at]! ? 'done' : ''} />)}</span>}
+        {page.at !== 'setup' && page.at !== 'session' && <button className="link" onClick={reset}>{leave}</button>}
+        {STEPS[page.at] && <span className="steps" role="img" aria-label={w('Step {n} of 3', { n: STEPS[page.at]! })}>{[1, 2, 3].map((n) => <i key={n} className={n <= STEPS[page.at]! ? 'done' : ''} />)}</span>}
       </header>
 
-      {step.at === 'setup' && (
+      {page.at === 'setup' && (
         <main className="setup">
           <div className="hero">
             {!noFigure && <Figure key={who} move={HERO} who={who} at="demo" label={w('A figure sitting on a chair, slowly straightening the right knee')} onFail={() => setNoFigure(true)} />}
             <img className={noFigure ? 'alone' : ''} src={SAMPLE_IMAGE} alt={w('Sample home exercise sheet for a knee, with three exercises')} />
           </div>
+          {underWay(now.current.session) && (
+            <section className="notice paused">
+              <p>{w('You have a paused session.')}</p>
+              <button onClick={() => go('session')}>{w('Continue')}</button>
+            </section>
+          )}
           {mine ? <MineCard mine={mine} unsaved={unsaved} ready={checked} sarvam={sarvam} lang={lang} who={who} onStart={startMine} onChange={() => change(mine.plan)} onRemove={() => { if (removeMine()) { setMine(null); setUnsaved(false) } }} /> : <>
           <h1>{w('Your physio’s sheet, shown and spoken.')}</h1>
           <p className="lead">{w('Prop up your phone and follow along. It counts with you and stops when you say so.')}</p>
           </>}
-          {step.error && <p className="notice bad" role="alert">{w(step.error)} {w('Try again with a clear, well-lit photo, or type the exercises in.')}</p>}
+          {error && <p className="notice bad" role="alert">{w(error)} {w('Try again with a clear, well-lit photo, or type the exercises in.')}</p>}
 
           <div className="stack">
             {mine && <p className="small">{w('A new sheet or typed plan replaces your exercises when you start it.')}</p>}
@@ -209,12 +248,12 @@ export function App() {
             </div>
           </div>
           <div className="row">
-            <button className="link" onClick={() => { showImage(null); setStep({ at: 'confirm', plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] } }) }}>{w('Type it in')}</button>
-            <button className="link" onClick={() => { if (sarvam) return void readSample(); showImage(SAMPLE_IMAGE); setStep({ at: 'confirm', plan: samplePlan() }) }}>{w('See it read a sample sheet')}</button>
+            <button className="link" onClick={() => { showImage(null); open('confirm', { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] }) }}>{w('Type it in')}</button>
+            <button className="link" onClick={() => { if (sarvam) return void readSample(); showImage(SAMPLE_IMAGE); open('confirm', samplePlan()) }}>{w('See it read a sample sheet')}</button>
           </div>
           <p className="small">{w('The demo and the squats are made-up samples, not a treatment plan.')} {sarvam && w('Your phone may ask for the microphone. If you say no, use the buttons.')} {w('Camera counting downloads about 10 MB the first time, and it can be wrong.')}</p>
 
-          <Library who={who} setWho={setWho} w={w} adding={!!mine} onUse={pick} />
+          <Library who={who} setWho={setWho} w={w} adding={!!mine} picked={picked} setPicked={setPicked} onUse={pick} />
 
           <Recent lang={lang} />
 
@@ -227,26 +266,27 @@ export function App() {
         </main>
       )}
 
-      {step.at === 'reading' && (
+      {page.at === 'reading' && (
         <main className="reading" aria-live="polite">
           {image && <img src={image} alt={w('The sheet you sent')} />}
           <h1>{w('Reading your sheet')}</h1>
           <p>{w('This can take up to a minute. You will check every detail before anything is spoken.')}</p>
-          <button onClick={() => { showImage(null); reading.current?.abort(); setStep({ at: 'confirm', plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] } }) }}>{w('Type it in instead')}</button>
+          <button onClick={() => { showImage(null); reading.current?.abort(); keep({ plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] }, approved: undefined, session: undefined, notes: '' }); swap('confirm') }}>{w('Type it in instead')}</button>
         </main>
       )}
 
-      {step.at === 'confirm' && <Confirm lang={lang} who={who} initial={step.plan} image={image} onConfirm={(plan) => setStep({ at: 'ready', plan })} />}
-      {step.at === 'amounts' && <Amounts initial={step.plan} lang={lang} who={who} sarvam={sarvam} onStart={(plan, mic, camera) => launch(plan, mic, undefined, camera)} onMore={(plan) => setStep({ at: 'confirm', plan })} />}
-      {step.at === 'ready' && (
-        <Ready plan={step.plan} shown={stillShown(mine, step.plan.exercises)} withCamera={!!step.camera} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
-          onBack={(plan) => setStep({ at: 'confirm', plan: { ...plan, confirmed_at: null } })}
+      {page.at === 'confirm' && <Confirm key={page.key} index={page.index} onAt={(n) => go('confirm', n)} onDraft={draft} lang={lang} who={who} initial={now.current.plan!} image={now.current.plan!.source === 'sample' ? SAMPLE_IMAGE : image} onConfirm={(plan) => { keep({ plan }); go('ready') }} />}
+      {page.at === 'amounts' && <Amounts key={page.key} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} sarvam={sarvam} onStart={(plan, mic, camera) => launch(plan, mic, undefined, camera)} onMore={(plan) => { keep({ plan }); go('confirm') }} />}
+      {page.at === 'ready' && (
+        <Ready key={page.key} plan={now.current.plan!} shown={[...stillShown(mine, now.current.plan!.exercises), ...stillShown(now.current.approved ?? null, now.current.plan!.exercises)]} onDraft={approve} withCamera={!!now.current.camera} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
+          onBack={(plan) => { keep({ plan: { ...plan, confirmed_at: null } }); go('confirm') }}
           onStart={launch} />
       )}
-      {step.at === 'session' && (
-        <SessionScreen plan={step.plan} lang={lang} setLang={hearLang} sarvam={sarvam} withMic={step.mic} withCamera={step.camera} figures={step.figures} who={who} onDone={(session) => setStep({ at: 'summary', session, sample: step.plan.source === 'sample' })} />
-      )}
-      {step.at === 'summary' && <Summary session={step.session} sample={step.sample} kept={kept} setKept={setKept} saved={!step.sample && !!mine && !unsaved} lang={lang} who={who} sarvam={sarvam} onReset={reset} />}
+      {page.at === 'session' && now.current.start && (live ? (
+        <SessionScreen key={page.key} plan={now.current.plan!} lang={lang} setLang={hearLang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} figures={now.current.start.figures} who={who}
+          {...(underWay(now.current.session) && { earlier: now.current.session! })} onChange={follow} onDone={(session) => { keep({ session }); swap('summary') }} />
+      ) : underWay(now.current.session) && <Resume session={now.current.session!} lang={lang} onContinue={takeUp} onEnd={endEarly} onLeave={reset} />)}
+      {page.at === 'summary' && <Summary key={page.key} draft={now.current.notes ?? ''} onDraft={note} session={now.current.session!} sample={sample} kept={kept} setKept={setKept} saved={!sample && !!mine && !unsaved} lang={lang} who={who} sarvam={sarvam} onReset={reset} />}
     </>
   )
 }

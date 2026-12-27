@@ -24,6 +24,8 @@ export const HINDI: Record<string, string> = {
   // Amounts for the exercises picked by picture
   'Is each picture what your physio showed you? Left to answer: {n}.': 'क्या हर तस्वीर वही है जो फ़िज़ियो ने बताई थी? जवाब बाकी: {n}।',
   'How much of each?': 'हर एक कितनी बार?', 'Copy the amounts from your sheet. Leave empty what it does not say.': 'शीट से गिनती भर दीजिए। जो नहीं लिखा, उसे खाली छोड़ दीजिए।',
+  'You have a paused session.': 'आपका एक सेशन रुका हुआ है।', 'Your session is paused': 'आपका सेशन रुका हुआ है', Continue: 'जारी रखें', 'End and see the summary': 'खत्म करें और सारांश देखें', 'Leave without a summary': 'सारांश के बिना बाहर जाएँ', 'set {n} of {m}': 'सेट {n} / {m}',
+  'The photo is not kept after a reload. Compare with the paper.': 'पेज दोबारा खुलने पर फ़ोटो नहीं रहती। काग़ज़ से मिलाइए।', 'The page was reloaded before the sheet was read.': 'शीट पढ़ने से पहले पेज दोबारा खुल गया।', Home: 'होम', 'Back to home': 'होम पर जाएँ',
   '{n} times': '{n} बार', '1 set': '1 सेट', '{n} sets': '{n} सेट',
   'Your exercises': 'आपकी एक्सरसाइज़', 'You checked these on {day}.': 'आपने इन्हें {day} को जाँचा था।', 'Start my exercises': 'मेरी एक्सरसाइज़ शुरू करें', 'Starts with the microphone, as you did last time.': 'पिछली बार की तरह माइक के साथ शुरू होगा।',
   'Remove these exercises from this phone?': 'क्या ये एक्सरसाइज़ इस फ़ोन से हटा दें?', 'Keep them': 'रहने दें', 'Yes, remove': 'हाँ, हटाएँ', Change: 'बदलें', Remove: 'हटाएँ', Cancel: 'रद्द करें', 'Delete this record': 'यह रिकॉर्ड मिटाएँ',
