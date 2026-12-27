@@ -142,12 +142,12 @@ export function emptyExercise(id: string): Exercise {
   return refresh(e)
 }
 
-/** Everything that still blocks confirmation, in words the user can act on. */
-export function planProblems(plan: Plan): string[] {
+/** Everything that still blocks confirmation, in words the user can act on. `before` counts exercises on earlier screens. */
+export function planProblems(plan: Plan, before = 0): string[] {
   const active = plan.exercises.filter((e) => !e.excluded)
   if (!active.length) return ['Add or include at least one exercise.']
   return active.flatMap((e, i) => {
-    const label = e.name ?? `Exercise ${i + 1}`
+    const label = e.name ?? `Exercise ${before + i + 1}`
     const out: string[] = []
     if (!e.name) out.push(`${label} needs a name.`)
     if (e.needs_confirmation) out.push(`${label} has highlighted details to check.`)

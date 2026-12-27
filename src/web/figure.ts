@@ -1,0 +1,180 @@
+import {
+  ACESFilmicToneMapping, BoxGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial,
+  PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, WebGLRenderer, type Material, type Object3D,
+} from 'three'
+import type { Move } from '../shared/moves.ts'
+import { loadPerson, makePerson, type Who } from './person.ts'
+
+const at = <T extends Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); return o }
+
+function build(data: ArrayBuffer, { id, side }: Move) {
+  const scene = new Scene()
+  const paint = (color: string, roughness: number) => new MeshStandardMaterial({ color, roughness })
+  const near = side === 'left' ? -1 : 1 // the working leg is always the one nearest the camera
+  const lying = id === 'heel_slide'
+  const person = makePerson(data, side === 'both' ? ['L', 'R'] : side === 'left' ? ['L'] : ['R'])
+  const { aim, level, bend } = person
+
+  const flat = (a: string, b: string) => { const v = person.between(a, b); return Math.hypot(v.x, v.y, v.z) }
+  const THIGH = flat('upperleg01.R', 'lowerleg01.R'), SHANK = flat('lowerleg01.R', 'foot.R')
+  const ANKLE = person.at('foot.R').y - person.ground
+  const hipAt = person.at('upperleg01.R')
+  const SIT = SHANK + ANKLE
+  const LIE = 0.115 // from the floor to the hip joint, on the back
+
+  // The whole body turns and moves about the hips.
+  const body = at(new Group(), 0, lying ? LIE : SIT, 0)
+  body.rotation.z = lying ? Math.PI / 2 : 0
+  person.root.position.set(-hipAt.x, -hipAt.y, 0)
+  body.add(person.root)
+  scene.add(body)
+
+  for (const [s, z] of [['L', -1], ['R', 1]] as const) {
+    if (lying) {
+      aim(`upperarm01.${s}`, `lowerarm01.${s}`, -0.1, -1, z * 0.32)
+      aim(`lowerarm01.${s}`, `wrist.${s}`, 0.02, -1, z * 0.14, z * -1.2)
+    } else {
+      // Hands rest on the thighs.
+      aim(`upperarm01.${s}`, `lowerarm01.${s}`, 0.12, -1, z * 0.2)
+      aim(`lowerarm01.${s}`, `wrist.${s}`, 0.86, -0.44, z * -0.3, z * -1.2)
+    }
+  }
+  if (!lying) bend('neck01', 0, 0, -0.06)
+
+  const legs = (['L', 'R'] as const).map((s) => {
+    const works = side === 'both' || (s === 'R') === (near === 1)
+    // Angles in the side view, where 0 points forwards and -90 degrees points down.
+    const set = (thigh: number, shank: number, foot: number) => {
+      const tilt = lying ? Math.PI / 2 : 0 // from the room's directions to the body's own
+      aim(`upperleg01.${s}`, `lowerleg01.${s}`, Math.cos(thigh - tilt), Math.sin(thigh - tilt), 0)
+      aim(`lowerleg01.${s}`, `foot.${s}`, Math.cos(shank - tilt), Math.sin(shank - tilt), 0)
+      level(`foot.${s}`, foot - tilt)
+    }
+    /** Puts the ankle at (x, y) from the hip with the knee bent forwards, and the sole at `pitch` to the floor. */
+    const reach = (x: number, y: number, pitch: number) => {
+      const d = Math.min(Math.hypot(x, y), THIGH + SHANK - 0.002)
+      const thigh = Math.atan2(y, x) + Math.acos((THIGH ** 2 + d ** 2 - SHANK ** 2) / (2 * THIGH * d))
+      set(thigh, Math.atan2(y - THIGH * Math.sin(thigh), x - THIGH * Math.cos(thigh)), pitch)
+    }
+    return { s, works, set, reach }
+  })
+
+  if (lying) {
+    const mat = at(new Mesh(new BoxGeometry(2.1, 0.03, 0.78), paint('#c3ccd6', 0.9)), 0.02, -0.015, 0)
+    mat.receiveShadow = true
+    scene.add(mat)
+  } else {
+    const wood = paint('#8a6a4f', 0.7)
+    const SEAT = SIT - 0.1
+    const box = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+      const m = at(new Mesh(new BoxGeometry(w, h, d), wood), x, y, z)
+      m.castShadow = m.receiveShadow = true
+      scene.add(m)
+    }
+    box(0.46, 0.035, 0.46, 0.03, SEAT - 0.018, 0)
+    for (const x of [-0.18, 0.24]) for (const z of [-0.2, 0.2]) box(0.028, SEAT - 0.03, 0.028, x, (SEAT - 0.03) / 2, z)
+    for (const z of [-0.2, 0.2]) box(0.028, 0.52, 0.028, -0.18, SEAT + 0.25, z)
+    box(0.024, 0.16, 0.42, -0.18, SEAT + 0.42, 0)
+  }
+
+  scene.add(new HemisphereLight('#ffffff', '#aab6c4', 2.1))
+  const sun = at(new DirectionalLight('#ffffff', 2.6), 1.4, 3, 2.2 * near)
+  sun.castShadow = true
+  sun.shadow.mapSize.set(1024, 1024)
+  sun.shadow.radius = 5
+  Object.assign(sun.shadow.camera, { left: -1.5, right: 1.5, top: 1.6, bottom: -1.2 })
+  scene.add(sun)
+  const floor = at(new Mesh(new PlaneGeometry(8, 8), new ShadowMaterial({ opacity: 0.16 })), 0, lying ? -0.03 : 0, 0)
+  floor.rotation.x = -Math.PI / 2
+  floor.receiveShadow = true
+  scene.add(floor)
+
+  const ball = person.between('foot.R', 'toe1-1.R')
+  const pose = (k: number) => {
+    for (const leg of legs) {
+      const t = leg.works ? k : 0
+      if (id === 'knee_extension') {
+        leg.set(0, -Math.PI / 2 + 1.45 * t, 1.5 * t)
+      } else if (id === 'heel_slide') {
+        // The heel stays on the floor all the way.
+        const far = THIGH + SHANK - 0.012
+        leg.reach(far - 0.4 * t, ANKLE * 0.75 - LIE, 1.25 - 1.0 * t)
+      } else {
+        // The ball of the foot stays where it is and the heel turns up around it.
+        const a = -0.6 * t, c = Math.cos(a), n = Math.sin(a)
+        leg.reach(THIGH + ball.x - (ball.x * c - ball.y * n), -SIT + ANKLE + ball.y - (ball.x * n + ball.y * c), a)
+      }
+    }
+  }
+
+  // How much has to be in view, so that no screen shape crops the figure.
+  const view = {
+    knee_extension: { eye: [1.75, 0.55, 3.55], look: [0.26, 0.67, 0], w: 1.46, h: 1.56 },
+    heel_slide: { eye: [0.9, 1.5, 3.5], look: [0.0, 0.16, 0], w: 2.14, h: 0.86 },
+    heel_raise: { eye: [1.3, 0.2, 3.6], look: [0.18, 0.67, 0], w: 1.12, h: 1.56 },
+  }[id]
+  const camera = new PerspectiveCamera(24, 1, 0.1, 20)
+  camera.position.set(view.look[0]! + view.eye[0]!, view.look[1]! + view.eye[1]!, view.eye[2]! * near)
+  camera.lookAt(view.look[0]!, view.look[1]!, 0)
+  const far0 = camera.position.clone().sub({ x: view.look[0]!, y: view.look[1]!, z: 0 })
+  const frame = (w: number, h: number) => {
+    camera.aspect = w / h
+    const half = Math.tan((camera.fov * Math.PI) / 360)
+    const dist = Math.max(view.h / 2 / half, view.w / 2 / half / camera.aspect)
+    camera.position.copy(far0).setLength(dist).add({ x: view.look[0]!, y: view.look[1]!, z: 0 })
+    camera.updateProjectionMatrix()
+  }
+  return { scene, camera, pose, frame }
+}
+
+function renderer(canvas: HTMLCanvasElement, keep = false) {
+  const r = new WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: keep })
+  r.shadowMap.enabled = true
+  r.shadowMap.type = PCFShadowMap
+  r.toneMapping = ACESFilmicToneMapping
+  r.toneMappingExposure = 1.15
+  return r
+}
+function discard(scene: Scene, r: WebGLRenderer) {
+  scene.traverse((o) => { if (o instanceof Mesh) { o.geometry.dispose(); (o.material as Material).dispose() } })
+  r.dispose()
+  r.forceContextLoss()
+}
+
+/** Throws if the phone has no WebGL. The caller then shows words instead. */
+export async function mountFigure(canvas: HTMLCanvasElement, move: Move, who: Who) {
+  const data = await loadPerson(who)
+  const r = renderer(canvas)
+  const { scene, camera, pose, frame } = build(data, move)
+  let shown = -1
+  return {
+    size(w: number, h: number) {
+      if (!w || !h) return
+      r.setPixelRatio(Math.min(2, devicePixelRatio))
+      r.setSize(w, h, false)
+      frame(w, h)
+      shown = -1
+    },
+    draw(k: number) {
+      if (Math.abs(k - shown) < 0.0005) return
+      shown = k
+      pose(k)
+      r.render(scene, camera)
+    },
+    dispose: () => discard(scene, r),
+  }
+}
+
+/** The start and end positions as two pictures. */
+export async function stills(move: Move, who: Who): Promise<[string, string]> {
+  const data = await loadPerson(who)
+  const canvas = document.createElement('canvas')
+  const r = renderer(canvas, true)
+  const { scene, camera, pose, frame } = build(data, move)
+  r.setSize(480, 400, false)
+  frame(480, 400)
+  const shot = (k: number) => { pose(k); r.render(scene, camera); return canvas.toDataURL('image/png') }
+  const both: [string, string] = [shot(0), shot(1)]
+  discard(scene, r)
+  return both
+}
