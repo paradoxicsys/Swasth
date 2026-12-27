@@ -74,6 +74,10 @@ textarea { resize: vertical; display: block; }
 .show { border: 0; padding: 0; width: min(26rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); border-radius: 2rem; background: #fff; color: var(--ink); box-shadow: 0 40px 90px -30px #18271f99; overflow: auto; }
 .show::backdrop { background: #18271f80; }
 .show > div { padding: 0 1.125rem 1.125rem; }
+.shot > div { padding-top: 1.125rem; }
+.shot img { display: block; width: auto; max-width: 100%; max-height: 52dvh; margin: .8rem auto; border-radius: 1rem; box-shadow: 0 14px 30px -18px #18271f80; }
+.tick { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; font-weight: 600; }
+.tick input { width: 1.5rem; height: 1.5rem; min-height: 0; accent-color: var(--brand); }
 .show .hero { height: min(46dvh, 22rem); overflow: hidden; }
 .show .hero .figure { inset: 1rem 0 0; height: calc(100% - 1rem); }
 .show .who { margin: .6rem 0; }
