@@ -1,64 +1,55 @@
-import type { Exercise } from './types.ts'
+import { moveFor, type MoveId } from './moves.ts'
+import type { Exercise, Side } from './types.ts'
 
-// Counts repetitions and notices a few simple things from body points. Plain rules, no model
-// writes the advice. It describes what the camera seems to see and stays silent when unsure.
-// The limits below are the team's starting guesses. A physio has not reviewed them.
+// Follows a movement in body points while it happens. It counts repetitions and notices a few simple
+// things at once: too fast, leaning, a bent knee. Plain rules, no model writes the advice. It describes
+// what the camera seems to see and stays silent when unsure.
+// The limits were set on our own 3D figures filmed through MediaPipe (test/fixtures/figure-moves.json).
+// They are the team's starting guesses. A physio has not reviewed them.
 
-export type Move = 'squat' | 'lunge' | 'pushup'
-export const FORM_CUES = ['heels', 'lean', 'hips_low', 'hips_high', 'fast', 'shallow'] as const
+export type Move = MoveId | 'lunge' | 'pushup'
+export const FORM_CUES = ['fast', 'high', 'upright', 'lean', 'shoulders', 'level', 'elbow', 'knee_bent', 'knees_close', 'heels', 'hips_low', 'hips_high', 'shallow'] as const
 export type FormCue = (typeof FORM_CUES)[number]
 /** The camera cannot judge anything until this is put right. */
-export type ViewCue = 'not_seen' | 'sideways'
-export type Cue = FormCue | ViewCue
-
-/** Moves offered to everyone. The others are offered only with ?debug=1, until they pass the test on real phones. */
-export const READY_MOVES: ReadonlySet<Move> = new Set(['squat'])
+export const VIEW_CUES = ['not_seen', 'head_not_seen', 'sideways', 'face_me', 'other_side'] as const
+export type ViewCue = (typeof VIEW_CUES)[number]
+/** `better`: said once when the last thing mentioned has been put right. */
+export type Cue = FormCue | ViewCue | 'better'
+export const isFormCue = (c: Cue): c is FormCue => (FORM_CUES as readonly string[]).includes(c)
 
 // Every word of the name has to be known. "Wall squat" and "single-leg squat" are different exercises.
 const PLAIN = 'bodyweight body weight air basic standard regular normal free'.split(' ')
-const NAMES: [Move, RegExp, string[]][] = [
+const NAMES: ['squat' | 'lunge' | 'pushup', RegExp, string[]][] = [
   ['squat', /\bsquats?\b|स्क्व[ाॉ]ट्?स?|ಸ್ಕ್ವಾಟ್ಸ?್?/u, PLAIN],
   ['lunge', /\blunges?\b|लंज(?:ेस|ेज़|ेज)?|ಲಂಜಸ?್?/u, [...PLAIN, 'forward', 'reverse', 'static']],
   ['pushup', /\bpush ?ups?\b|पुश ?अप्?स?|ಪುಶ್ ?ಅಪ್ಸ?್?/u, [...PLAIN, 'knee', 'kneeling']],
 ]
-export function moveOf(name: string | null): Move | null {
+export function moveOf(name: string | null): 'squat' | 'lunge' | 'pushup' | null {
   const text = (name ?? '').normalize('NFC').toLowerCase().replace(/[-_.,:()]+/g, ' ').replace(/\s+/g, ' ').trim()
   for (const [move, re, known] of NAMES) {
     if (re.test(text) && text.replace(re, ' ').split(' ').every((w) => !w || known.includes(w))) return move
   }
   return null
 }
-/** Holds and timed exercises are paced by the app, so there is nothing for the camera to count. */
-export const cameraMove = (e: Exercise, all = false): Move | null => {
+/**
+ * What the camera can follow in this exercise. `drawn` is false when the user said that our figure is not
+ * what they were shown: then our idea of the movement may not be theirs. Lunges and push-ups have no
+ * figure and are offered only with ?debug=1, until they pass the test on real phones.
+ */
+export function cameraMove(e: Exercise, all = false, drawn = true): Move | null {
+  const id = drawn ? moveFor(e)?.id : null
+  if (id) return id in RULES ? id : null
   const move = e.hold_seconds || e.duration_seconds ? null : moveOf(e.name)
-  return move && (all || READY_MOVES.has(move)) ? move : null
+  return move && (all || move === 'squat') ? move : null
 }
 
 export interface Point { x: number; y: number; visibility: number }
-const LEFT = { shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27, heel: 29, toe: 31 }
+const LEFT = { ear: 7, shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27, heel: 29, toe: 31 }
 type Joint = keyof typeof LEFT
 type Body = Record<Joint, Point>
-
-const RULES = {
-  // `up` and `down` are the joint angles that begin and make a repetition. `quick` is the time spent below `up`.
-  squat: { up: 150, down: 138, quick: 1000, lean: 55, needs: ['shoulder', 'hip', 'knee', 'ankle'] },
-  lunge: { up: 150, down: 125, quick: 1000, lean: 35, needs: ['shoulder', 'hip', 'knee', 'ankle'] },
-  pushup: { up: 148, down: 118, quick: 800, lean: Infinity, needs: ['shoulder', 'elbow', 'wrist', 'hip', 'knee'] },
-} satisfies Record<Move, { up: number; down: number; quick: number; lean: number; needs: Joint[] }>
-
-const SEEN = 0.6
-const HEEL_LIFT = 0.12 // of the shin's length
-const HIPS_LOW = 0.09 // of the distance from shoulder to knee
-const HIPS_HIGH = 0.13
-const SHALLOWER = 20 // degrees short of the user's own first repetitions
-// Shoulder width against trunk length: near 0 from the side, about 0.8 from the front.
-const SIDE_ON = 0.4 // turned further than this, repetitions are counted but form is not judged
-const FRONT_ON = 0.62 // and further than this, not even counted
-const GAP_MS = 600 // unseen for longer than this, a repetition is not judged
-const VIEW_AFTER_MS = 4000
-const VIEW_EVERY_MS = 20_000
-const VIEW_TIMES = 2
-const CUE_EVERY_MS = 8000
+interface Both { l: Body; r: Body; nose: Point }
+/** What this person looks like between repetitions. */
+interface Rest { flat: number | null; wide: number | null }
 
 const deg = (r: number) => (r * 180) / Math.PI
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -66,155 +57,312 @@ const angle = (a: Point, b: Point, c: Point) => {
   const d = Math.abs(deg(Math.atan2(a.y - b.y, a.x - b.x) - Math.atan2(c.y - b.y, c.x - b.x)))
   return d > 180 ? 360 - d : d
 }
+const middle = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, visibility: Math.min(a.visibility, b.visibility) })
+/** How far the line from `a` down to `b` is from hanging straight down. */
+const swung = (a: Point, b: Point) => deg(Math.atan2(Math.abs(b.x - a.x), b.y - a.y))
+const SEEN = 0.6
 const seen = (p: Point) => p.visibility >= SEEN && p.y > -0.02 && p.y < 1.02
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!
 
-export interface Seen { rep: boolean; cue: Cue | null; view: 'ok' | ViewCue; /** For tuning, with ?debug=1. */ angle: number | null; faults?: FormCue[] }
+const knee = (b: Body) => angle(b.hip, b.knee, b.ankle)
+const arm = (b: Body) => angle(b.hip, b.shoulder, b.wrist)
+const leg = (b: Body) => swung(b.hip, b.ankle)
+const foot = (b: Body) => deg(Math.atan2(b.toe.y - b.heel.y, Math.abs(b.toe.x - b.heel.x)))
+const trunk = (b: Body) => swung(b.shoulder, b.hip)
+/** Which way the head faces, with 0 for the camera. The nose sits further forward than the ears are wide. */
+const headTurn = ({ l, r, nose }: Both) => Math.abs(deg(Math.atan2(nose.x - (l.ear.x + r.ear.x) / 2, 0.665 * Math.abs(l.ear.x - r.ear.x) || 1e-6)))
+const slope = (a: Point, b: Point) => deg(Math.atan2(a.y - b.y, Math.abs(a.x - b.x) || 1e-6))
+/** Hips above (minus) or below (plus) the line from shoulder to knee. */
+const sag = (b: Body) => {
+  const span = b.knee.x - b.shoulder.x
+  const line = b.shoulder.y + (span ? ((b.hip.x - b.shoulder.x) / span) * (b.knee.y - b.shoulder.y) : 0)
+  return (b.hip.y - line) / (dist(b.shoulder, b.knee) || 1)
+}
+
+interface Rule {
+  /** The number that shows the movement. */
+  read: (b: Body, both: Both) => number
+  /** A repetition leaves `rest`, passes `work` and comes back. `work` is about a third of the way, because many patients cannot go far. */
+  rest: number
+  work: number
+  /** How much the number changes in a whole repetition of our figure. */
+  range: number
+  /** Going one way in less than this many seconds is too fast. */
+  quickest: number
+  /** `floor` is lying down or on hands and knees, seen from the side. */
+  view: 'side' | 'front' | 'head' | 'floor'
+  needs: Joint[]
+  /** Leaning over is part of the movement. */
+  bent?: true
+  faults?: [FormCue, (b: Body, both: Both, rest: Rest) => boolean][]
+}
+const LEG: Joint[] = ['shoulder', 'hip', 'knee', 'ankle'], ARM: Joint[] = ['shoulder', 'elbow', 'wrist', 'hip'], FOOT: Joint[] = ['hip', 'knee', 'ankle', 'heel', 'toe']
+const upright = (limit: number): [FormCue, (b: Body) => boolean] => ['upright', (b) => trunk(b) > limit]
+
+const RULES: Partial<Record<Move, Rule>> = {
+  squat: {
+    read: knee, rest: 150, work: 138, range: 81, quickest: 0.9, view: 'side', needs: LEG,
+    faults: [
+      ['lean', (b) => trunk(b) > 55],
+      // Flat feet measured up to 0.19 of the shin on our figure, so only a clear lift counts.
+      ['heels', (b, _, r) => r.flat !== null && seen(b.heel) && seen(b.toe) && (b.toe.y - b.heel.y - r.flat) / (dist(b.knee, b.ankle) || 1) > 0.28],
+    ],
+  },
+  sit_to_stand: { read: knee, rest: 105, work: 145, range: 90, quickest: 0.8, view: 'side', needs: LEG, bent: true },
+  knee_extension: { read: knee, rest: 108, work: 122, range: 78, quickest: 0.9, view: 'side', needs: LEG, faults: [upright(25)] },
+  heel_raise: { read: foot, rest: 9, work: 14, range: 20, quickest: 0.9, view: 'side', needs: FOOT },
+  calf_raise: { read: foot, rest: 5, work: 11, range: 22, quickest: 0.9, view: 'side', needs: ['shoulder', ...FOOT], faults: [upright(18)] },
+  hamstring_curl: { read: knee, rest: 158, work: 140, range: 84, quickest: 0.9, view: 'side', needs: LEG, faults: [upright(18), ['knees_close', (b) => swung(b.hip, b.knee) > 25]] },
+  knee_raise: { read: (b) => swung(b.hip, b.knee), rest: 16, work: 32, range: 80, quickest: 0.9, view: 'side', needs: LEG, faults: [['high', (b) => swung(b.hip, b.knee) > 105], upright(18)] },
+  hip_extension: { read: leg, rest: 7, work: 11, range: 21, quickest: 0.9, view: 'side', needs: LEG, faults: [upright(18), ['knee_bent', (b) => knee(b) < 145]] },
+  hip_abduction: {
+    read: leg, rest: 8, work: 13, range: 25, quickest: 0.9, view: 'front', needs: LEG,
+    faults: [['upright', (_, { l, r }) => swung(middle(l.shoulder, r.shoulder), middle(l.hip, r.hip)) > 13]],
+  },
+  arm_raise: { read: arm, rest: 30, work: 60, range: 156, quickest: 1, view: 'side', needs: ARM, faults: [upright(18), ['elbow', (b) => angle(b.shoulder, b.elbow, b.wrist) < 130]] },
+  wall_walk: { read: arm, rest: 82, work: 100, range: 70, quickest: 0.9, view: 'side', needs: ARM },
+  pendulum: { read: arm, rest: 52, work: 62, range: 45, quickest: 0.8, view: 'side', needs: ARM, bent: true },
+  neck_turn: {
+    read: (_, both) => headTurn(both), rest: 14, work: 22, range: 42, quickest: 1.2, view: 'head', needs: ['shoulder'],
+    faults: [
+      ['shoulders', (_, { l, r }, rest) => rest.wide !== null && Math.abs(l.shoulder.x - r.shoulder.x) < 0.8 * rest.wide],
+      ['level', (_, { l, r }) => Math.abs(slope(l.ear, r.ear) - slope(l.shoulder, r.shoulder)) > 25 && Math.abs(l.ear.x - r.ear.x) > 0.25 * Math.abs(l.shoulder.x - r.shoulder.x)],
+    ],
+  },
+  heel_slide: { read: knee, rest: 150, work: 132, range: 108, quickest: 0.9, view: 'floor', needs: LEG },
+  ankle_pump: { read: (b) => angle(b.knee, b.ankle, b.toe), rest: 117, work: 109, range: 29, quickest: 0.8, view: 'floor', needs: FOOT },
+  leg_raise: { read: leg, rest: 93, work: 99, range: 22, quickest: 1, view: 'floor', needs: LEG, faults: [['knee_bent', (b) => knee(b) < 110]] },
+  bridge: { read: (b) => angle(b.shoulder, b.hip, b.knee), rest: 138, work: 150, range: 48, quickest: 0.8, view: 'floor', needs: ['shoulder', 'hip', 'knee'] },
+  // The arms take turns, so the one that reaches further is the one to follow.
+  bird_dog: { read: (b, { l, r }) => Math.max(arm(b), ...[l, r].filter((x) => ARM.every((j) => seen(x[j]))).map(arm)), rest: 105, work: 125, range: 90, quickest: 0.9, view: 'floor', needs: ARM },
+  // In a lunge both knees bend. In a step only one does.
+  lunge: { read: (_, { l, r }) => Math.max(knee(l), knee(r)), rest: 150, work: 125, range: 70, quickest: 0.8, view: 'side', needs: LEG, faults: [['lean', (b) => trunk(b) > 35]] },
+  pushup: {
+    read: (b) => angle(b.shoulder, b.elbow, b.wrist), rest: 148, work: 118, range: 85, quickest: 0.6, view: 'floor', needs: ['shoulder', 'elbow', 'wrist', 'hip', 'knee'],
+    faults: [['hips_low', (b) => sag(b) > 0.09], ['hips_high', (b) => sag(b) < -0.13]],
+  },
+}
+
+/** Where the camera has to be. */
+export const viewOf = (m: Move): Rule['view'] => RULES[m]!.view
+
+// Shoulder width against trunk length: near 0 from the side, about 0.65 from the front.
+const SIDE_ON = 0.4 // turned further than this, repetitions are counted but form is not judged
+const FRONT_ON = 0.62 // and further than this, not even counted
+const FACING = 0.4 // for movements seen from the front
+const HEAD_ON = 0.8 // shoulder width against the height from shoulders to ears: about 1.7 from the front
+const GAP_MS = 600 // unseen for longer than this, a repetition is not judged
+const VIEW_AFTER_MS = 4000
+const VIEW_EVERY_MS = 20_000
+const VIEW_TIMES = 2
+const FAULT_MS = 350 // long enough not to be one bad picture, short enough to be said while it is happening
+const SPEED_MS = 300
+const SHOW_MS = 1600 // a word on the screen has to stay long enough to be read
+const ANY_CUE_MS = 4500
+const SAME_CUE_MS = 9000
+const SAME_CUE_TIMES = 3 // in one set. After that only the screen shows it
+const SHALLOWER = 0.25 // of the whole movement, short of the user's own first repetitions
+
+export interface Seen {
+  rep: boolean
+  /** To be spoken now. */
+  cue: Cue | null
+  view: 'ok' | ViewCue
+  /** To be shown now, whether or not it is spoken. */
+  live: FormCue | null
+  /** For tuning, with ?debug=1. */
+  angle: number | null
+  faults?: FormCue[]
+}
 
 /** One set of one exercise. Feed it body points as they arrive. */
 export class FormTracker {
+  private readonly rule: Rule
   private at: 'wait' | 'top' | 'moving' = 'wait'
-  private angle: number | null = null
-  private lean = 0
-  private flat: number | null = null
-  private began = 0
-  private lastTop = 0
+  private raw: number[] = []
+  private value: number | null = null
+  private path: { t: number; v: number }[] = []
+  private hurried = 0
+  private rest: Rest = { flat: null, wide: null }
+  private far = 0
+  private noticed = new Set<FormCue>()
+  private since = new Map<FormCue, number>()
+  private shown: { cue: FormCue; until: number } | null = null
+  private peaks: number[] = []
+  private short = 0
   private lastGood: number | null = null
   private badSince: number | null = null
   private lastView = -Infinity
   private viewsSaid = 0
-  private turned = 0
+  private turned: number | null = null
   private lastCue = -Infinity
-  private worst = { angle: 180, lean: 0, heel: 0, low: 0, high: 0 }
-  private depths: number[] = []
-  private streak = new Map<FormCue, number>()
+  private said = new Map<FormCue, { at: number; times: number }>()
+  private toPraise: FormCue | null = null
 
-  constructor(readonly move: Move) {}
+  constructor(readonly move: Move, readonly side: Side | null = null) {
+    const rule = RULES[move]
+    if (!rule) throw new Error(`The camera cannot follow ${move}.`)
+    this.rule = rule
+  }
 
-  /** `aspect` is width over height. `mayCue` is false while anyone is speaking: the cue then waits for a later repetition. */
+  /** `aspect` is width over height. `mayCue` is false while anyone is speaking: the screen still shows it. */
   frame(points: Point[] | null, aspect: number, t: number, mayCue = true): Seen {
     const both = this.sides(points, aspect)
     const view = both ? this.judgeView(both) : 'not_seen'
-    if (view === 'not_seen' || this.turned > FRONT_ON) return this.unseen(view === 'ok' ? 'sideways' : view, t, mayCue)
+    const { rule } = this
+    if (view !== 'ok' && !(view === 'sideways' && this.turned! <= FRONT_ON)) {
+      return { rep: false, cue: this.askView(both ? view : this.missing(), t, mayCue), view: both ? view : this.missing(), live: null, angle: null }
+    }
     if (view === 'ok') this.badSince = null
     const turn = view === 'sideways' && this.at !== 'moving' ? this.askView(view, t, mayCue) : null
     if (this.lastGood !== null && t - this.lastGood > GAP_MS) this.restart()
     this.lastGood = t
 
-    const b = this.near(both!)
-    const rule = RULES[this.move]
-    const smooth = (was: number | null, now: number) => (was === null ? now : (was + now) / 2)
-    this.angle = smooth(this.angle, this.bend(both!, b))
-    const lean = deg(Math.atan2(Math.abs(b.shoulder.x - b.hip.x), b.hip.y - b.shoulder.y))
-    this.lean = smooth(this.lean, lean)
+    const b = this.pick(both!)
+    // The middle of three drops a single wild reading.
+    this.raw = [...this.raw.slice(-2), rule.read(b, both!)]
+    const now = median(this.raw)
+    this.value = this.value === null ? now : (this.value + now) / 2
+    this.path = [...this.path.filter((p) => t - p.t <= SPEED_MS), { t, v: this.value }]
+    const way = rule.work > rule.rest ? 1 : -1
+    const judge = view === 'ok'
+    let raised: FormCue[] = []
+    let done: FormCue[] | null = null
 
-    if (this.angle >= rule.up) {
-      const done = this.at === 'moving' ? this.finish(t) : null
+    if (way * (this.value - rule.rest) <= 0) {
+      if (this.at === 'moving') {
+        if (judge) raised = this.watch(b, both!, t)
+        done = this.finish(judge)
+      }
       this.at = 'top'
-      this.lastTop = t
-      if (seen(b.heel) && seen(b.toe)) this.flat = smooth(this.flat, b.toe.y - b.heel.y)
-      if (!done) return { rep: false, cue: turn, view, angle: this.angle }
-      return { rep: true, cue: this.choose(done, t, mayCue && !turn) ?? turn, view, angle: this.angle, faults: done }
+      this.learn(b, both!)
+    } else {
+      // Lying down for squats, or standing for push-ups, is somebody getting ready.
+      if (this.at === 'top' && (rule.bent || (rule.view === 'floor') === trunk(b) > 50)) {
+        this.at = 'moving'
+        this.far = this.value
+        this.noticed.clear()
+      }
+      if (this.at === 'moving') {
+        this.far = way > 0 ? Math.max(this.far, this.value) : Math.min(this.far, this.value)
+        if (judge) raised = this.watch(b, both!, t)
+      }
     }
-    // Lying down for squats, or standing for push-ups, is somebody getting ready.
-    if (this.at === 'top' && (this.move === 'pushup') === lean > 50) {
-      this.at = 'moving'
-      this.began = this.lastTop
-      this.worst = { angle: 180, lean: 0, heel: 0, low: 0, high: 0 }
-    }
-    if (this.at === 'moving') this.watch(b)
-    return { rep: false, cue: null, view, angle: this.angle }
+    if (done?.includes('shallow')) raised.push('shallow')
+    for (const f of raised) this.noticed.add(f)
+    const worst = FORM_CUES.find((f) => raised.includes(f)) ?? null
+    if (worst) this.shown = { cue: worst, until: t + SHOW_MS }
+    else if (this.shown && t > this.shown.until) this.shown = null
+    const out = { rep: !!done, view, live: this.shown?.cue ?? null, angle: this.value }
+    return { ...out, cue: turn ?? this.choose(raised, done, t, mayCue), ...(done && { faults: FORM_CUES.filter((f) => this.noticed.has(f)) }) }
   }
 
   /** Only whether the camera can see enough. Counts nothing and says nothing. */
   look(points: Point[] | null, aspect: number): Seen['view'] {
     const both = this.sides(points, aspect)
-    return both ? this.judgeView(both) : 'not_seen'
+    return both ? this.judgeView(both) : this.missing()
   }
 
-  private sides(points: Point[] | null, aspect: number): Body[] | null {
-    return points && points.length >= 33 ? ([0, 1] as const).map((side) => this.body(points, side, aspect)) : null
+  private missing(): ViewCue { return this.rule.view === 'head' ? 'head_not_seen' : 'not_seen' }
+  private sides(points: Point[] | null, aspect: number): Both | null {
+    if (!points || points.length < 33) return null
+    // Off the side of the picture is a guess, however sure the model sounds.
+    const fix = (p: Point): Point => ({ x: p.x * aspect, y: p.y, visibility: p.x < -0.02 || p.x > 1.02 ? 0 : p.visibility })
+    const body = (side: 0 | 1) => Object.fromEntries(Object.entries(LEFT).map(([j, i]) => [j, fix(points[i + side]!)])) as Body
+    return { l: body(0), r: body(1), nose: fix(points[0]!) }
   }
-  private body(points: Point[], side: 0 | 1, aspect: number): Body {
-    return Object.fromEntries(Object.entries(LEFT).map(([j, i]) => {
-      const p = points[i + side]!
-      // Off the side of the picture is a guess, however sure the model sounds.
-      return [j, { x: p.x * aspect, y: p.y, visibility: p.x < -0.02 || p.x > 1.02 ? 0 : p.visibility }]
-    })) as Body
+  private enough(b: Body) { return this.rule.needs.every((j) => seen(b[j])) }
+  private pick({ l, r }: Both): Body {
+    if (this.side === 'left' || this.side === 'right') return this.side === 'left' ? l : r
+    const sum = (b: Body) => this.rule.needs.reduce((n, j) => n + b[j].visibility, 0)
+    return sum(l) >= sum(r) ? l : r
   }
-  private near([l, r]: Body[]): Body {
-    const sum = (b: Body) => RULES[this.move].needs.reduce((n, j) => n + b[j].visibility, 0)
-    return sum(l!) >= sum(r!) ? l! : r!
-  }
-  private judgeView(both: Body[]): Seen['view'] {
-    const b = this.near(both)
-    if (!RULES[this.move].needs.every((j) => seen(b[j]))) return 'not_seen'
-    if (this.move === 'lunge' && !both.every((x) => seen(x.knee) && seen(x.ankle))) return 'not_seen'
+  private judgeView(both: Both): Seen['view'] {
+    const { l, r, nose } = both, { view } = this.rule
+    if (view === 'head') {
+      if (!seen(nose) || !seen(l.shoulder) || !seen(r.shoulder)) return 'head_not_seen'
+      // Judged between repetitions, so that shoulders turning along with the head are still noticed.
+      if (this.at === 'moving') return 'ok'
+      const tall = middle(l.shoulder, r.shoulder).y - middle(l.ear, r.ear).y
+      return Math.abs(l.shoulder.x - r.shoulder.x) < HEAD_ON * tall ? 'face_me' : 'ok'
+    }
+    const b = this.pick(both)
+    if (!this.enough(b)) return view === 'side' && (this.side === 'left' || this.side === 'right') && this.enough(b === l ? r : l) ? 'other_side' : 'not_seen'
+    if (this.move === 'lunge' && ![l, r].every((x) => seen(x.knee) && seen(x.ankle))) return 'not_seen'
+    if (view === 'floor') return 'ok'
     // Judged between repetitions: bending changes how wide the shoulders look.
-    if (this.move !== 'pushup' && this.at !== 'moving') {
-      const front = Math.abs(both[0]!.shoulder.x - both[1]!.shoulder.x) / (dist(b.shoulder, b.hip) || 1)
-      this.turned = this.turned ? this.turned * 0.8 + front * 0.2 : front
+    if (this.at !== 'moving') {
+      const front = Math.abs(l.shoulder.x - r.shoulder.x) / (dist(b.shoulder, b.hip) || 1)
+      this.turned = this.turned === null ? front : this.turned * 0.8 + front * 0.2
     }
-    return this.turned > SIDE_ON ? 'sideways' : 'ok'
-  }
-  private bend(both: Body[], b: Body): number {
-    if (this.move === 'pushup') return angle(b.shoulder, b.elbow, b.wrist)
-    if (this.move === 'squat') return angle(b.hip, b.knee, b.ankle)
-    // In a lunge both knees bend. In a step only one does.
-    return Math.max(...both.map((x) => angle(b.hip, x.knee, x.ankle)))
+    if (view === 'front') return this.turned! < FACING ? 'face_me' : 'ok'
+    return this.turned! > SIDE_ON ? 'sideways' : 'ok'
   }
 
-  private watch(b: Body) {
-    const w = this.worst
-    w.angle = Math.min(w.angle, this.angle!)
-    w.lean = Math.max(w.lean, this.lean)
-    if (this.flat !== null && seen(b.heel) && seen(b.toe)) w.heel = Math.max(w.heel, (b.toe.y - b.heel.y - this.flat) / (dist(b.knee, b.ankle) || 1))
-    if (this.move === 'pushup') {
-      const span = b.knee.x - b.shoulder.x
-      const line = b.shoulder.y + (span ? ((b.hip.x - b.shoulder.x) / span) * (b.knee.y - b.shoulder.y) : 0)
-      const off = (b.hip.y - line) / (dist(b.shoulder, b.knee) || 1)
-      w.low = Math.max(w.low, off)
-      w.high = Math.max(w.high, -off)
+  private learn(b: Body, { l, r }: Both) {
+    this.since.clear()
+    // Only from somebody who is still. The start of a movement is not what they look like at rest.
+    if (this.rest.wide !== null && Math.abs(this.value! - this.path[0]!.v) > 0.04 * this.rule.range) return
+    const smooth = (was: number | null, now: number) => (was === null ? now : (was + now) / 2)
+    if (seen(b.heel) && seen(b.toe)) this.rest.flat = smooth(this.rest.flat, b.toe.y - b.heel.y)
+    this.rest.wide = smooth(this.rest.wide, Math.abs(l.shoulder.x - r.shoulder.x))
+  }
+
+  /** What is going wrong at this moment. */
+  private watch(b: Body, both: Both, t: number): FormCue[] {
+    const out: FormCue[] = []
+    for (const [cue, wrong] of this.rule.faults ?? []) {
+      if (!wrong(b, both, this.rest)) { this.since.delete(cue); continue }
+      const from = this.since.get(cue) ?? t
+      this.since.set(cue, from)
+      if (t - from >= FAULT_MS) out.push(cue)
     }
+    const first = this.path[0]!, ms = t - first.t
+    // An unhurried movement is quickest in the middle, at 1.875 times its average speed.
+    const speed = ms >= 120 ? (Math.abs(this.value! - first.v) / this.rule.range / ms) * 1000 : 0
+    this.hurried = speed > 1.75 / this.rule.quickest ? this.hurried + 1 : 0
+    if (this.hurried >= 2) out.push('fast')
+    return out
   }
 
   /** null when it was too small to be a repetition. */
-  private finish(t: number): FormCue[] | null {
-    const w = this.worst
-    const rule = RULES[this.move]
-    if (w.angle > rule.down) return null
-    if (this.turned > SIDE_ON) return []
-    const faults: FormCue[] = []
-    if (this.move === 'squat' && w.heel > HEEL_LIFT) faults.push('heels')
-    if (w.lean > rule.lean) faults.push('lean')
-    if (w.low > HIPS_LOW) faults.push('hips_low')
-    if (w.high > HIPS_HIGH) faults.push('hips_high')
-    if (t - this.began < rule.quick) faults.push('fast')
-    if (this.move === 'squat' && this.depths.length >= 3 && w.angle - median(this.depths.slice(0, 3)) > SHALLOWER) faults.push('shallow')
-    this.depths.push(w.angle)
-    return faults
+  private finish(judge: boolean): FormCue[] | null {
+    const { rule } = this, way = rule.work > rule.rest ? 1 : -1
+    if (way * (this.far - rule.work) < 0) return null
+    if (!judge) return []
+    const less = this.peaks.length >= 3 && way * (median(this.peaks.slice(0, 3)) - this.far) > SHALLOWER * rule.range
+    this.short = less ? this.short + 1 : 0
+    this.peaks.push(this.far)
+    // One smaller repetition can be a slip, so this needs two in a row.
+    return this.short === 2 ? ['shallow'] : []
   }
 
-  /** One repetition can be a slip or a bad reading, so a cue needs two in a row. */
-  private choose(faults: FormCue[], t: number, mayCue: boolean): Cue | null {
-    for (const f of FORM_CUES) this.streak.set(f, faults.includes(f) ? (this.streak.get(f) ?? 0) + 1 : 0)
-    if (!mayCue || t - this.lastCue < CUE_EVERY_MS) return null
-    const cue = FORM_CUES.find((f) => this.streak.get(f)! >= 2) ?? null
-    if (cue) { this.lastCue = t; this.streak.set(cue, 0) }
-    return cue
+  private choose(raised: FormCue[], done: FormCue[] | null, t: number, mayCue: boolean): Cue | null {
+    if (!mayCue) return null
+    const ready = (f: FormCue) => { const s = this.said.get(f); return !s || (s.times < SAME_CUE_TIMES && t - s.at >= SAME_CUE_MS) }
+    const cue = t - this.lastCue >= ANY_CUE_MS ? FORM_CUES.find((f) => raised.includes(f) && ready(f)) : undefined
+    if (cue) {
+      this.said.set(cue, { at: t, times: (this.said.get(cue)?.times ?? 0) + 1 })
+      this.lastCue = t
+      this.toPraise = cue
+      return cue
+    }
+    if (done && this.toPraise && this.toPraise !== 'shallow' && t - this.lastCue >= 2500 && !this.noticed.size) {
+      this.toPraise = null
+      this.lastCue = t
+      return 'better'
+    }
+    return null
   }
 
-  private unseen(view: ViewCue, t: number, mayCue: boolean): Seen {
-    return { rep: false, cue: this.askView(view, t, mayCue), view, angle: null }
-  }
-  private askView(view: ViewCue, t: number, mayCue: boolean): ViewCue | null {
+  private askView(view: ViewCue | 'ok', t: number, mayCue: boolean): ViewCue | null {
     this.badSince ??= t
-    if (!mayCue || this.viewsSaid >= VIEW_TIMES || t - this.badSince < VIEW_AFTER_MS || t - this.lastView < VIEW_EVERY_MS) return null
+    if (view === 'ok' || !mayCue || this.viewsSaid >= VIEW_TIMES || t - this.badSince < VIEW_AFTER_MS || t - this.lastView < VIEW_EVERY_MS) return null
     this.lastView = t
     this.viewsSaid++
     return view
   }
-  private restart() { this.at = 'wait'; this.angle = null; this.lean = 0; this.streak.clear() }
+  private restart() { this.at = 'wait'; this.value = null; this.raw = []; this.path = []; this.hurried = 0; this.since.clear(); this.shown = null }
 }
 
 const STEADY_MS = 400
@@ -226,7 +374,7 @@ export class ViewCheck {
   private since = 0
   private shown: Seen['view'] | null = null
 
-  constructor(readonly move: Move) { this.form = new FormTracker(move) }
+  constructor(readonly move: Move, side: Side | null = null) { this.form = new FormTracker(move, side) }
 
   frame(points: Point[] | null, aspect: number, t: number): Seen['view'] | null {
     const view = this.form.look(points, aspect)

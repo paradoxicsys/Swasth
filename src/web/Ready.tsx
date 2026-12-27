@@ -77,7 +77,7 @@ export function Ready({ plan: confirmed, withCamera, lang, setLang, who, setWho,
   const changedNumbers = active.filter((e) => e.instruction_text && e.spoken[lang] !== undefined && !sameNumbers(e.instruction_text, e.spoken[lang]!))
   const usesHoldPacing = active.some((e) => e.repetitions && e.hold_seconds && !e.duration_seconds)
   const begin = (mic: boolean) => onStart(plan, mic, active.filter((e) => same[e.id] && moveFor(e)).map((e) => e.id), camera === 'on')
-  const watched = 'mediaDevices' in navigator ? active.filter((e) => cameraMove(e, DEBUG)) : []
+  const watched = 'mediaDevices' in navigator ? active.filter((e) => cameraMove(e, DEBUG, same[e.id] === true)) : []
   const useCamera = (on: boolean) => {
     chosen.current = on
     setCamera(on ? 'loading' : 'off')
@@ -152,7 +152,7 @@ export function Ready({ plan: confirmed, withCamera, lang, setLang, who, setWho,
 
       {watched.length > 0 && (
         <section className="who">
-          <h2 id="count">{w('Should the camera count for you?')}</h2>
+          <h2 id="count">{w('Should the camera follow your form?')}</h2>
           <p className="small">{w('For: {list}', { list: watched.map((e) => e.name).join(', ') })}</p>
           <div className="yesno" role="group" aria-labelledby="count">
             <button aria-pressed={camera === 'on' || camera === 'loading'} onClick={() => useCamera(true)}>{w('Yes, use camera')}</button>

@@ -5,7 +5,7 @@ import type { Point } from '../shared/form.ts'
 
 const VIDEO = { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } }
 const EVERY_MS = 75
-const BONES: [number, number][] = [[11, 13], [13, 15], [12, 14], [14, 16], [11, 12], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 29], [29, 31], [27, 31], [28, 30], [30, 32], [28, 32]]
+const BONES: [number, number][] = [[7, 0], [0, 8], [11, 13], [13, 15], [12, 14], [14, 16], [11, 12], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 29], [29, 31], [27, 31], [28, 30], [30, 32], [28, 32]]
 
 let model: Promise<PoseLandmarker> | null = null
 /** About 20 MB the first time, so it is fetched only when someone turns the camera on. Kept for the next session. */
@@ -38,6 +38,8 @@ export class Camera {
   private looking = false
   private failures = 0
   private lastTime = -1
+  /** Something needs attention now, so the lines over the body change colour. */
+  fault = false
 
   constructor(private onPoints: (p: Point[] | null, aspect: number, at: number, took: number) => void, private onStatus: (s: CameraStatus) => void) {}
 
@@ -100,8 +102,8 @@ export class Camera {
     const g = c.getContext('2d')!
     g.clearRect(0, 0, c.width, c.height)
     if (!points) return
-    g.strokeStyle = '#ffc53d'
-    g.lineWidth = Math.max(3, c.width / 90)
+    g.strokeStyle = this.fault ? '#ff7a2f' : '#7ff0b2'
+    g.lineWidth = Math.max(3, c.width / (this.fault ? 60 : 90))
     g.lineCap = 'round'
     g.beginPath()
     for (const [a, b] of BONES) {

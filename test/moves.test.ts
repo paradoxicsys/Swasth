@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { demo, ease, MOVE_WORDS, moveFor } from '../src/shared/moves.ts'
-import { buildExercise } from '../src/shared/plan.ts'
+import { buildExercise, emptyExercise } from '../src/shared/plan.ts'
 import { samplePlan } from '../src/shared/sample.ts'
 import type { Exercise } from '../src/shared/types.ts'
 
@@ -127,4 +127,10 @@ describe('the movement', () => {
   it('leaves Kannada words out until a native speaker has checked them', () => {
     for (const w of Object.values(MOVE_WORDS)) expect(w['kn-IN']).toBeUndefined()
   })
+})
+
+describe('sit to stand with the hands is not the version we draw or teach', () => {
+  const sts = (instruction_text: string) => moveFor({ ...emptyExercise('a'), name: 'Sit to stand', instruction_text })
+  it.each(['Stand up from the chair using your hands.', 'Use your arms to stand up.', 'Haath ka sahara lekar uthein.', 'Haath se uthein.', 'Haathon se kursi pakdein.'])('%s', (t) => expect(sts(t)).toBeNull())
+  it('still knows the plain one', () => expect(sts('Sit on a chair. Stand up slowly, then sit down.')?.id).toBe('sit_to_stand'))
 })

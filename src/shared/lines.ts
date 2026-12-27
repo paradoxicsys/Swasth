@@ -1,5 +1,7 @@
 import type { Line, Reason } from './engine.ts'
 import type { Cue } from './form.ts'
+import { MOVE_WORDS, moveFor, type MoveId } from './moves.ts'
+import { POINTS, teaching } from './teach.ts'
 import { TRIAL, TRIAL_COPY, TRIAL_WORDS, type Trial } from './trial.ts'
 import type { Exercise, FieldName, Lang, Side } from './types.ts'
 
@@ -32,7 +34,7 @@ type Copy = {
   planNotSheet: [string, string]
 }
 
-const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'warning' | 'upcoming' | 'why' | 'told'> } = {
+const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'warning' | 'upcoming' | 'why' | 'told' | 'cue'> & { cue: Partial<Copy['cue']> } } = {
   'en-IN': {
     side: { left: 'Left side.', right: 'Right side.', both: 'Both sides.' },
     reps: (n) => `${n} times.`, duration: (n) => `For ${n} seconds.`, hold: (n) => `Hold each one for ${n} seconds.`,
@@ -53,7 +55,18 @@ const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 
       lean: 'You seem to lean far forward. Try lifting your chest, if that is comfortable.',
       hips_low: 'Your hips seem to drop. Try keeping your body in one line, if that is comfortable.',
       hips_high: 'Your hips seem high. Try keeping your body in one line, if that is comfortable.',
-      fast: 'Those looked quick. Try taking more time.',
+      fast: 'Gently. Try taking a little more time.',
+      high: 'That seems higher than you need. A little lower is fine.',
+      upright: 'You seem to be leaning. Try to stay tall.',
+      shoulders: 'Your shoulders seem to turn too. Try turning only your head.',
+      level: 'Your head seems to tilt. Try keeping your chin level.',
+      elbow: 'Your elbow seems to bend. Straighten it a little, if that is comfortable.',
+      knee_bent: 'Your knee seems to bend. Straighten it a little, if that is comfortable.',
+      knees_close: 'Your knee seems to move forward. Try keeping your knees side by side.',
+      better: 'Thank you. That looks better.',
+      head_not_seen: 'I cannot see your head and shoulders. Please come into the picture.',
+      face_me: 'Please turn to face the camera.',
+      other_side: 'Please turn around, so that the side you are exercising faces the camera.',
       shallow: 'Those looked smaller than your first ones. Take a rest if you are tired.',
       not_seen: 'I cannot see your whole body. Please move back a little.',
       sideways: 'Please turn, so that one side of your body faces the camera.',
@@ -93,7 +106,18 @@ const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 
       lean: 'लगता है शरीर काफ़ी आगे झुक रहा है। आराम से हो सके, तो छाती थोड़ी ऊपर रखिए।',
       hips_low: 'लगता है कमर नीचे जा रही है। आराम से हो सके, तो शरीर एक सीध में रखिए।',
       hips_high: 'लगता है कमर ऊपर उठ रही है। आराम से हो सके, तो शरीर एक सीध में रखिए।',
-      fast: 'यह थोड़ा जल्दी हुआ। थोड़ा और समय लीजिए।',
+      fast: 'आराम से। थोड़ा और समय लीजिए।',
+      high: 'लगता है यह ज़रूरत से ऊपर जा रहा है। थोड़ा नीचे भी ठीक है।',
+      upright: 'लगता है शरीर झुक रहा है। सीधे रहने की कोशिश कीजिए।',
+      shoulders: 'लगता है कंधे भी घूम रहे हैं। सिर्फ़ सिर घुमाइए।',
+      level: 'लगता है सिर एक तरफ़ झुक रहा है। ठोड़ी सीधी रखिए।',
+      elbow: 'लगता है कोहनी मुड़ रही है। आराम से हो सके, तो थोड़ी सीधी कीजिए।',
+      knee_bent: 'लगता है घुटना मुड़ रहा है। आराम से हो सके, तो थोड़ा सीधा कीजिए।',
+      knees_close: 'लगता है घुटना सामने जा रहा है। दोनों घुटने साथ-साथ रखिए।',
+      better: 'धन्यवाद। अब बेहतर लग रहा है।',
+      head_not_seen: 'मुझे आपका सिर और कंधे नहीं दिख रहे। कैमरे के सामने आइए।',
+      face_me: 'कैमरे की ओर मुँह कीजिए।',
+      other_side: 'घूम जाइए, ताकि जिस तरफ़ की एक्सरसाइज़ है वह कैमरे को दिखे।',
       shallow: 'यह शुरुआत से थोड़ा कम लगा। थकान हो तो आराम कीजिए।',
       not_seen: 'मुझे आपका पूरा शरीर नहीं दिख रहा। थोड़ा पीछे जाइए।',
       sideways: 'थोड़ा घूम जाइए, ताकि कैमरे को आपके शरीर की एक तरफ़ दिखे।',
@@ -149,11 +173,12 @@ const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 
   },
 }
 
-// Kannada says these in English until a native speaker has checked a translation. So do the languages on trial for `upcoming` and `why`.
-const { warning, upcoming, why, told } = ALL['en-IN']
+// Kannada says these in English until a native speaker has checked a translation. So do the languages on trial for `upcoming` and `why`,
+// and all of them for the newer camera messages.
+const { warning, upcoming, why, told, cue } = ALL['en-IN']
 const COPY: Record<Lang, Copy> = {
-  ...ALL, 'kn-IN': { ...ALL['kn-IN'], warning, upcoming, why, told },
-  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why }])) as Record<Trial, Copy>),
+  ...ALL, 'kn-IN': { ...ALL['kn-IN'], warning, upcoming, why, told, cue: { ...cue, ...ALL['kn-IN'].cue } },
+  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
 }
 
 const sentence = (s: string) => (/[.।!?]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`)
@@ -170,6 +195,7 @@ export function render(line: Line, e: Exercise, lang: Lang): string {
         e.hold_seconds && c.hold(e.hold_seconds), e.sets && c.sets(e.sets), !line.more && c.whenReady,
       ].filter(Boolean).join(' ')
     }
+    case 'form': return [teaching(moveFor(e)!.id, lang)[line.n], !line.more && c.whenReady].filter(Boolean).join(' ')
     case 'warning': return [
       from('precautions_text', c.warning), sentence(e.precautions_text!), !line.go && c.whenReady,
     ].filter(Boolean).join(' ')
@@ -190,12 +216,16 @@ export function render(line: Line, e: Exercise, lang: Lang): string {
 
 /** Prompts that contain nothing from the user's sheet, so the server may cache them. */
 export function fixedPrompts(lang: Lang): string[] {
-  return [...Object.values(COPY[lang].fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  return [...Object.values(COPY[lang].fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
 }
 
 /** Everything this exercise can need, so audio is ready before the user is. */
-export function promptsFor(e: Exercise, lang: Lang): string[] {
+export function promptsFor(e: Exercise, lang: Lang, teach = false): string[] {
   const lines: Line[] = [{ kind: 'instruction' }]
+  if (teach) {
+    lines.unshift({ kind: 'instruction', more: true })
+    for (let n = 0; n < POINTS; n++) lines.push({ kind: 'form', n, ...((n < POINTS - 1 || !!e.precautions_text?.trim()) && { more: true as const }) })
+  }
   if (e.precautions_text?.trim()) lines.unshift({ kind: 'instruction', more: true }, { kind: 'warning' }, { kind: 'warning', go: true })
   if (e.repetitions && !e.duration_seconds) {
     if (e.hold_seconds) for (let n = 1; n <= Math.min(e.repetitions, 30); n++) lines.push({ kind: 'count', n })
@@ -211,5 +241,7 @@ export const PRACTICE_WORD: Record<Lang, string> = {
   ...(Object.fromEntries(TRIAL.map((l) => [l, TRIAL_WORDS[l].hints[0]![0]])) as Record<Trial, string>),
 }
 const whyPrompts = (lang: Lang) => Object.values(COPY[lang].why).map((t) => `${t} ${COPY[lang].goOn}`)
+/** The last point is followed by "say start", unless the sheet has a warning to read first. */
+const formPrompts = (id: MoveId, lang: Lang) => { const p = teaching(id, lang); return [...p, `${p[POINTS - 1]} ${COPY[lang].whenReady}`] }
 export const cuePrompts = (lang: Lang) => Object.values(COPY[lang].cue)
 export const urgentPrompts = (lang: Lang) => Object.values(COPY[lang].fixed)

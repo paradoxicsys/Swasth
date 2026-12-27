@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { cameraMove } from '../shared/form.ts'
 import { moveFor, type Move } from '../shared/moves.ts'
 import { confirmPlan, editField, emptyExercise, maxFor, planProblems } from '../shared/plan.ts'
 import type { Exercise, Lang, Plan } from '../shared/types.ts'
@@ -24,12 +25,14 @@ export function pickedPlan(names: string[]): Plan {
 }
 
 /** For exercises picked by their picture: only the amounts are left to copy, so they all fit on one page. */
-export function Amounts({ initial, lang, who, sarvam, onStart, onMore }: { initial: Plan; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean) => void; onMore: (p: Plan) => void }) {
+export function Amounts({ initial, lang, who, sarvam, onStart, onMore }: { initial: Plan; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean, camera: boolean) => void; onMore: (p: Plan) => void }) {
   const [plan, setPlan] = useState(initial)
   const w = words(lang)
+  const [camera, setCamera] = useState(true)
+  const watched = 'mediaDevices' in navigator ? plan.exercises.filter((e) => cameraMove(e)) : []
   const set = (id: string, f: Parameters<typeof editField>[1], v: Parameters<typeof editField>[2]) => setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (e.id === id ? editField(e, f, v) : e)) }))
   const problem = planProblems(plan)[0]
-  const go = (mic: boolean) => onStart(confirmPlan(plan, Date.now()), mic)
+  const go = (mic: boolean) => onStart(confirmPlan(plan, Date.now()), mic, camera && watched.length > 0)
   return (
     <main className="amounts">
       <h1>{w('How much of each?')}</h1>
@@ -54,6 +57,16 @@ export function Amounts({ initial, lang, who, sarvam, onStart, onMore }: { initi
           </section>
         )
       })}
+      {watched.length > 0 && (
+        <section className="who">
+          <h2 id="follow">{w('Should the camera follow your form?')}</h2>
+          <div className="yesno" role="group" aria-labelledby="follow">
+            <button aria-pressed={camera} onClick={() => setCamera(true)}>{w('Yes, use camera')}</button>
+            <button aria-pressed={!camera} onClick={() => setCamera(false)}>{w('No camera')}</button>
+          </div>
+          <p className="small">{w('It counts and gives simple cues. It can be wrong, it cannot tell if an exercise is safe for you, and it does not replace your physio.')} {w('The picture stays on your phone. The first time, this downloads about 10 MB.')}</p>
+        </section>
+      )}
       <button className="link" onClick={() => onMore(plan)}>{w('Add rest, warnings or other details')}</button>
       <div className="dock">
         {problem && <p role="status">{w(problem)}</p>}

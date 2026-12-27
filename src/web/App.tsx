@@ -33,6 +33,7 @@ const SAMPLE_IMAGE = '/samples/sheet-1-knee.png'
 const HERO: Move = { id: 'knee_extension', side: 'right' }
 /** Check the sheet, set up, exercise. */
 const STEPS: Partial<Record<Step['at'], number>> = { reading: 1, confirm: 1, amounts: 2, ready: 2 }
+const HEALTH_WAIT_MS = 5000 // then the buttons work anyway, without voice
 const READ_LIMIT_MS = 120_000
 const MISSED_CHECKS = 5 // in a row, before a reading is given up
 
@@ -40,6 +41,8 @@ export function App() {
   const [step, setStep] = useState<Step>({ at: 'setup' })
   const [lang, setLang] = useState<Lang>('en-IN')
   const [sarvam, setSarvam] = useState(false)
+  /** Until the server has answered, a one-tap start would run without voice. */
+  const [checked, setChecked] = useState(false)
   const [image, setImage] = useState<string | null>(null)
   const [who, setWho] = useState<Who>('man')
   const [noFigure, setNoFigure] = useState(false)
@@ -50,7 +53,9 @@ export function App() {
   const reading = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    fetch('/api/health').then((r) => r.json()).then((h: { sarvam: boolean }) => setSarvam(h.sarvam), () => setSarvam(false))
+    const limit = setTimeout(() => setChecked(true), HEALTH_WAIT_MS)
+    fetch('/api/health').then((r) => r.json()).then((h: { sarvam: boolean }) => setSarvam(h.sarvam), () => setSarvam(false)).finally(() => { clearTimeout(limit); setChecked(true) })
+    return () => clearTimeout(limit)
   }, [])
   useEffect(() => { document.documentElement.lang = ui }, [ui])
   useEffect(() => {
@@ -151,16 +156,16 @@ export function App() {
           {step.error && <p className="notice bad" role="alert">{w(step.error)} {w('Try again with a clear, well-lit photo, or type the exercises in.')}</p>}
 
           <div className="stack">
-            <button className="primary" onClick={tryNow}>{w('Try the demo')}</button>
+            <button className="primary" disabled={!checked} onClick={tryNow}>{w('Try the demo')}</button>
             <label className={`button ${sarvam ? '' : 'off'}`}>
               <Icon name="camera" />{w('Photo of my sheet')}
               <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={!sarvam}
                 onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void read(f) }} />
             </label>
-            {!sarvam && <p className="small">{w('Photo reading is not connected on this server yet.')}</p>}
+            {checked && !sarvam && <p className="small">{w('Photo reading is not connected on this server yet.')}</p>}
             <div className="two">
               <button onClick={() => document.getElementById('library')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>{w('Pick my exercises')}</button>
-              {'mediaDevices' in navigator && <button onClick={tryCamera}>{w('Squats, counted by camera')}</button>}
+              {'mediaDevices' in navigator && <button disabled={!checked} onClick={tryCamera}>{w('Squats, counted by camera')}</button>}
             </div>
           </div>
           <div className="row">
@@ -180,7 +185,7 @@ export function App() {
             <p><Icon name="shield" /><span>{w('This app repeats a sheet you already have. It does not give medical advice.')}</span></p>
             <p><Icon name="sheet" /><span>{w('Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.')}</span></p>
             <p><Icon name="mic" /><span>{w('If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your sheet or voice. It keeps no session after you close it, unless you turn on a short history on this phone. Cover names and phone numbers before you take a photo.')}</span></p>
-            <p><Icon name="camera" /><span>{w('The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for a few exercises. It can be wrong. The picture stays on your phone and is never recorded or sent.')}</span></p>
+            <p><Icon name="camera" /><span>{w('The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for most exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.')}</span></p>
           </section>
         </main>
       )}
@@ -195,7 +200,7 @@ export function App() {
       )}
 
       {step.at === 'confirm' && <Confirm lang={lang} who={who} initial={step.plan} image={image} onConfirm={(plan) => setStep({ at: 'ready', plan })} />}
-      {step.at === 'amounts' && <Amounts initial={step.plan} lang={lang} who={who} sarvam={sarvam} onStart={(plan, mic) => launch(plan, mic)} onMore={(plan) => setStep({ at: 'confirm', plan })} />}
+      {step.at === 'amounts' && <Amounts initial={step.plan} lang={lang} who={who} sarvam={sarvam} onStart={(plan, mic, camera) => launch(plan, mic, undefined, camera)} onMore={(plan) => setStep({ at: 'confirm', plan })} />}
       {step.at === 'ready' && (
         <Ready plan={step.plan} withCamera={!!step.camera} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
           onBack={(plan) => setStep({ at: 'confirm', plan: { ...plan, confirmed_at: null } })}
