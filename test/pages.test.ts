@@ -1,0 +1,44 @@
+import { expect, it } from 'vitest'
+import { createSession, reduce, suspend, type Session } from '../src/shared/engine.ts'
+import { confirmPlan } from '../src/shared/plan.ts'
+import { samplePlan } from '../src/shared/sample.ts'
+import { ended, keepNow, loadNow, loadPicks, readPage, underWay, type Now } from '../src/web/pages.ts'
+
+const tab = () => { const m = new Map<string, string>(); return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v) }, removeItem: (k: string) => { m.delete(k) } } }
+const plan = confirmPlan(samplePlan(), 1)
+const does = (s: Session, ...evs: Parameters<typeof reduce>[1][]) => evs.reduce((x, e) => reduce(x, e, 5), s)
+const say = (intent: 'resume' | 'pain_or_problem' | 'possible_pain' | 'stop') => ({ type: 'INTENT' as const, intent, via: 'touch' as const })
+const moving = does(createSession(plan), { type: 'START' }, say('resume'), say('resume'))
+const page = (at: string, more = {}) => ({ swasth: { at, index: 0, depth: 2, key: 'a', y: 0, ...more } })
+const start = { mic: false, camera: false, figures: [] }
+
+it('returns to the same page after a reload, with the work that was in the tab', () => {
+  const t = tab(), now: Now = { plan, start, session: moving, notes: 'x' }
+  keepNow(now, t)
+  expect(loadNow(t)).toEqual(now)
+  for (const at of ['confirm', 'amounts', 'ready', 'session']) expect(readPage(page(at), loadNow(t)).at).toBe(at)
+  keepNow(null, t)
+  expect(t.m.size).toBe(0)
+})
+it('goes home when the work is gone or the entry is not ours', () => {
+  for (const at of ['confirm', 'amounts', 'ready', 'session', 'summary']) expect(readPage(page(at), {})).toMatchObject({ at: 'setup', depth: 2 })
+  for (const odd of [null, 5, {}, page('nowhere'), page('ready', { index: 'x' })]) expect(readPage(odd, { plan }).at).toBe('setup')
+  expect(readPage(page('summary'), { plan, session: moving }).at).toBe('setup')
+  const t = tab(); t.setItem('swasth-now', '{'); t.setItem('swasth-picks', '{"a":1}')
+  expect([loadNow(t), loadPicks(t)]).toEqual([{}, []])
+})
+it('takes a cut-off session up again as a pause, at the same exercise and set', () => {
+  const s = suspend(moving)
+  expect(moving.phase).toBe('exercising')
+  expect(s).toMatchObject({ phase: 'paused', index: moving.index, set: moving.set, line: null })
+  expect(does(s, say('resume')).phase).toBe('exercising')
+  expect(does(s, { type: 'TICK', ms: 60_000 })).toEqual(s)
+})
+it('never restarts after a pain stop, and still asks an open pain question', () => {
+  const hurt = does(moving, say('pain_or_problem'))
+  expect([underWay(hurt), ended(hurt)]).toEqual([false, true])
+  expect(suspend(hurt)).toEqual(hurt)
+  const asked = suspend(does(moving, say('possible_pain')))
+  expect(asked.asking_pain).toBe(true)
+  expect(does(asked, say('resume'))).toMatchObject({ phase: 'paused', asking_pain: true, line: { kind: 'ask_pain' } })
+})

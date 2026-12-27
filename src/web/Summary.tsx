@@ -40,9 +40,10 @@ export function describe(r: SummaryRow, w: Words): string {
   return bits.join(w('. '))
 }
 
-export function Summary({ session, sample, kept, setKept, lang, who, sarvam, onReset }: { session: Session; sample: boolean; kept: boolean; setKept: (on: boolean) => void; lang: Lang; who: Who; sarvam: boolean; onReset: () => void }) {
+export function Summary({ draft, onDraft, session, sample, saved, kept, setKept, lang, who, sarvam, onReset }: { draft: string; onDraft: (notes: string) => void; session: Session; sample: boolean; saved: boolean; kept: boolean; setKept: (on: boolean) => void; lang: Lang; who: Who; sarvam: boolean; onReset: () => void }) {
   const w = words(lang)
-  const [notes, setNotes] = useState('')
+  const [notes, setNotes] = useState(draft)
+  useEffect(() => { onDraft(notes) }, [notes, onDraft])
   const [sendFailed, setSendFailed] = useState(false)
   const rows = summarise(session)
   const began = new Date(session.log[0]?.at ?? Date.now())
@@ -140,7 +141,7 @@ export function Summary({ session, sample, kept, setKept, lang, who, sarvam, onR
       {matchKeyword(notes)?.intent === 'severe_symptom' && <p className="notice bad" role="alert">{w('If you feel this now, get medical help at once.')} <a href="tel:112">{w('Call 112')}</a></p>}
       {/* A text box prints only the lines that fit in it. */}
       <div className="printonly"><b>{w('Patient’s notes')}</b><p className="written">{notes.trim() || w('none')}</p></div>
-      <p className="small">{w('A record of what the app guided and what you reported. It is not a medical assessment.')}{!kept && <span className="noprint"> {w('It disappears when you close this page.')}</span>}</p>
+      <p className="small">{w('A record of what the app guided and what you reported. It is not a medical assessment.')}{!kept && <span className="noprint"> {w('It disappears when you close this page.')}</span>}{saved && <span className="noprint"> {w('Your exercises stay on this phone for next time.')}</span>}</p>
       <div className="keep noprint">
         <label className="tick"><input type="checkbox" checked={kept} onChange={(e) => keep(e.target.checked)} />{w('Keep my sessions on this phone')}</label>
         <p className="small">{w('Only the date, the exercises and how each one ended. Not your sheet, notes or voice. Anyone who uses this phone can see it.')}</p>
@@ -153,7 +154,7 @@ export function Summary({ session, sample, kept, setKept, lang, who, sarvam, onR
         <button onClick={() => void preview(false)}><Icon name="camera" />{w('Make a picture to share')}</button>
         {noPicture && <p className="notice bad" role="alert">{w('The picture could not be made. Print it or download it instead.')}</p>}
         <button onClick={download}>{w('Download as text')}</button>
-        <button className="link" onClick={onReset}>{w(kept ? 'Start over' : 'Delete and start over')}</button>
+        <button className="link" onClick={onReset}>{w(kept ? 'Back to home' : 'Delete this record')}</button>
       </div>
       <dialog ref={box} className="show shot noprint" aria-label={w('Your picture')}>
         {picture && (

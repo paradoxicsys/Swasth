@@ -819,3 +819,18 @@ h1:focus, .phase:focus { outline: none; }
 @media (max-width: 18em) { .scene.scene:has(.words) { height: auto; overflow: visible; } .scene.scene > .figure.words { position: static; height: auto; } }
 .pick.needed button, .look.needed button { box-shadow: 0 0 0 2px #b4480a; }
 @media (max-width: 18em) { .scene.scene:has(.words) .mirror.invite.invite { margin: .6rem 1rem 0; } }
+/* The exercises from last time come first on the home screen. */
+.mine { display: grid; gap: .7rem; margin-bottom: 1.4rem; }
+.mine h1, .mine p { margin: 0; }
+.mine ul { list-style: none; margin: 0; padding: 0; background: var(--ground); border-radius: 1.4rem; }
+.mine li { display: flex; align-items: center; gap: .9rem; padding: .7rem .9rem; }
+.mine li + li { border-top: 1px solid var(--line); }
+.mine li .movepic { width: 4.6rem; border-radius: .8rem; }
+.mine li b, .mine li small { display: block; overflow-wrap: anywhere; } .mine li small { color: var(--quiet); font-size: .95rem; }
+.mine > .primary { width: 100%; min-height: 4rem; font-size: 1.2rem; }
+.sure { display: grid; gap: .6rem; } .sure p { font-weight: 600; }
+.bar .back { display: inline-flex; align-items: center; gap: .15rem; margin: 0 auto 0 -.4rem; padding: .3rem .5rem; text-decoration: none; font-weight: 600; font-size: 1.05rem; }
+.bar .back .icon { width: 1.4rem; height: 1.4rem; }
+.resume { display: grid; align-content: center; gap: 1.2rem; min-height: 80dvh; }
+.resume .card { margin: 0; }
+.paused.notice { display: flex; align-items: center; justify-content: space-between; gap: .8rem; } .paused.notice p { margin: 0; font-weight: 600; } .paused.notice button { width: auto; min-height: 2.9rem; padding: .3rem 1.2rem; }
