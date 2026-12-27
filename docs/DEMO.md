@@ -33,4 +33,4 @@ In a study of 92 community-dwelling stroke survivors in India, 28% adhered to th
 Source: Mahmood A, Solomon JM, English C, Bhaskaran U, Menon G, Manikandan N. Measurement of adherence to home-based exercises among community-dwelling stroke survivors in India. Physiotherapy Research International, 2020; 25(2): e1827. https://doi.org/10.1002/pri.1827
 
 ## Do not claim
-Form correction, medical advice, "nothing is stored" or any exact period for which Sarvam keeps documents, a recall figure from `npm test`, or any language not ticked in EVALUATION.md.
+That the camera corrects form, that a movement is safe or correct, that a physio approved the cues, medical advice, "nothing is stored" or any exact period for which Sarvam keeps documents, a recall figure from `npm test`, or any language not ticked in EVALUATION.md.

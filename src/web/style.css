@@ -272,9 +272,9 @@ h1:focus, .phase:focus { outline: none; }
 .summary li > div { flex: 1 1 8rem; min-width: 0; }
 .summary li p { margin: 0; }
 .summary li h2 { margin-bottom: .1rem; }
-.who { position: relative; flex: none; align-self: start; }
-.who .movepic { display: block; width: 6.4rem; }
-.who .movepic + .mark { position: absolute; right: -.5rem; bottom: -.5rem; width: 2.1rem; height: 2.1rem; box-shadow: 0 0 0 3px var(--paper); }
+.doer { position: relative; flex: none; align-self: start; }
+.doer .movepic { display: block; width: 6.4rem; }
+.doer .movepic + .mark { position: absolute; right: -.5rem; bottom: -.5rem; width: 2.1rem; height: 2.1rem; box-shadow: 0 0 0 3px var(--paper); }
 .mark { flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--ground); }
 .completed .mark { background: var(--signal); }
 .stopped_pain .mark { background: var(--stop); color: #fff; }
@@ -391,7 +391,23 @@ h1:focus, .phase:focus { outline: none; }
   :root { background: #fff; font-size: 12pt; }
   .bar, .noprint { display: none !important; }
   .summary::before { content: none; }
-  .summary li, .who .movepic + .mark { box-shadow: none; }
+  .summary li, .doer .movepic + .mark { box-shadow: none; }
   .summary li { border: 1px solid #777; break-inside: avoid; }
   .mark, .track { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* The mirror while it counts: the whole picture, and larger, so the user can see if they fit in it from across the room. */
+.mirror.watch { width: auto; height: 9.5rem; padding: 0; }
+.mirror.watch .view { position: absolute; inset: 0; }
+.mirror.watch .tag { position: absolute; left: .5rem; bottom: .5rem; background: #0f3f30d9; border-radius: 1rem; padding: .1rem .7rem; }
+.who .yesno + .small, .who .notice + .small { margin-top: .7rem; }
+.wordy .mirror.watch { float: none; display: block; height: min(100%, 15rem); max-width: 100%; margin: 0 auto .6rem; }
+.wordy:has(.watch) .say { font-size: 1.35rem; text-align: center; }
+.mirror.watch video, .mirror.watch canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
+@media (max-height: 740px) { .mirror.watch { height: 6.5rem; } .wordy .mirror.watch { height: min(100%, 10rem); } }
+/* The person keeps the left of the scene while the camera counts on the right, so neither covers the other. */
+.scene:not(.wordy) .mirror.watch { width: 7.2rem; height: auto; }
+.scene:not(.wordy):has(.watch) > .figure { width: calc(100% - 7.6rem); }
+@media (max-height: 740px) { .scene:not(.wordy) .mirror.watch { width: 5.4rem; } .scene:not(.wordy):has(.watch) > .figure { width: calc(100% - 5.8rem); } }
+@media (min-aspect-ratio: 1/1) and (min-width: 40em) { .scene:not(.wordy) .mirror.watch { width: 11rem; } .scene:not(.wordy):has(.watch) > .figure { width: calc(100% - 11.4rem); } }
+.scene:not(.wordy) .mirror.watch .tag { left: .25rem; right: .25rem; bottom: .25rem; padding: .15rem .3rem; border-radius: .8rem; font-size: .72rem; line-height: 1.2; text-align: center; }

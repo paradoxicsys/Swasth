@@ -1,3 +1,4 @@
+import type { Cue, FormCue } from './form.ts'
 import { topicOf, type Topic } from './safety.ts'
 import type { Exercise, Intent, Plan } from './types.ts'
 
@@ -25,6 +26,8 @@ export type Line =
   | { kind: 'side' }
   | { kind: 'left'; n: number; unit: 'reps' | 'seconds' | 'sheet_reps'; set: number }
   | { kind: 'not_on_sheet'; topic: Topic }
+  /** What the camera seems to see. */
+  | { kind: 'cue'; cue: Cue }
   | { kind: 'pain' }
   | { kind: 'severe' }
   | { kind: 'finished' }
@@ -45,13 +48,14 @@ export interface Progress {
 
 export interface LogEntry {
   at: number
-  type: 'start' | 'exercise' | 'set_done' | 'pause' | 'resume' | 'skip' | 'asked_pain' | 'pain' | 'severe' | 'stop' | 'done' | 'unanswered'
+  type: 'start' | 'exercise' | 'set_done' | 'pause' | 'resume' | 'skip' | 'asked_pain' | 'pain' | 'severe' | 'stop' | 'done' | 'unanswered' | 'camera_rep' | 'cue'
   exercise_id: string | null
   set: number
   rep: number
   via: Via
   /** The matched keyword only. Full transcripts are not kept. */
   phrase?: string
+  cue?: FormCue
 }
 export type Via = 'voice' | 'touch' | 'model' | 'app'
 
@@ -67,6 +71,8 @@ export interface Session {
   resume_to: Phase | null
   asking_pain: boolean
   pace: number
+  /** Repetitions the camera has counted since this set was started. It never ends a set. */
+  seen: number
   progress: Record<string, Progress>
   log: LogEntry[]
   /** seq changes whenever there is something new to say; line null means silence. */
@@ -80,6 +86,8 @@ export type SessionEvent =
   | { type: 'SPEECH_DONE'; seq: number }
   | { type: 'INTENT'; intent: Intent; via: Via; phrase?: string }
   | { type: 'PAIN_ANSWER'; pain: boolean; via: Via }
+  | { type: 'CAMERA_REP' }
+  | { type: 'CAMERA_CUE'; cue: Cue }
   | { type: 'FINISH' }
 
 /** The app's own gap for moving into and out of a held position. Not from the sheet, and shown as such. */
@@ -101,7 +109,7 @@ export function createSession(plan: Plan): Session {
   if (!exercises.length || exercises.some((e) => e.needs_confirmation)) throw new Error('The plan still has details to check.')
   return {
     phase: 'ready', exercises, index: 0, set: 1, rep: 1, cue: 'move', remaining_ms: null, resume_to: null,
-    asking_pain: false, pace: 1, progress: Object.fromEntries(exercises.map((e) => [e.id, freshProgress()])),
+    asking_pain: false, pace: 1, seen: 0, progress: Object.fromEntries(exercises.map((e) => [e.id, freshProgress()])),
     log: [], seq: 0, line: null,
   }
 }
@@ -123,7 +131,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   })
 
   const instruct = (x: Session): Session =>
-    say({ ...patch(x, { outcome: 'started', partial_reps: 0 }), phase: 'instructing', rep: 1, cue: 'move', remaining_ms: null, resume_to: null, asking_pain: false }, { kind: 'instruction' })
+    say({ ...patch(x, { outcome: 'started', partial_reps: 0 }), phase: 'instructing', rep: 1, seen: 0, cue: 'move', remaining_ms: null, resume_to: null, asking_pain: false }, { kind: 'instruction' })
 
   const goTo = (x: Session, index: number): Session => {
     if (index >= x.exercises.length) {
@@ -137,7 +145,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
 
   const beginSet = (x: Session): Session => {
     const e = current(x)
-    const base: Session = { ...x, phase: 'exercising', rep: 1, cue: 'move', remaining_ms: null, resume_to: null }
+    const base: Session = { ...x, phase: 'exercising', rep: 1, seen: 0, cue: 'move', remaining_ms: null, resume_to: null }
     if (e.duration_seconds) return say({ ...base, remaining_ms: e.duration_seconds * 1000 }, { kind: 'timed_start' })
     if (e.repetitions && e.hold_seconds) return beginRep(base, 1)
     if (e.repetitions) return say(base, { kind: 'do_reps' })
@@ -225,6 +233,18 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       if (s.phase === 'completed') return { ...s, phase: 'summary' }
       return s
 
+    // The camera may count and comment while the user is exercising, and nothing else.
+    // It cannot speak over a pause, the pain question or a pain stop, and cannot move the session on.
+    case 'CAMERA_REP':
+      return s.phase === 'exercising' ? log({ ...s, seen: s.seen + 1 }, 'camera_rep', 'app') : s
+
+    case 'CAMERA_CUE': {
+      if (ev.cue === 'not_seen' || ev.cue === 'sideways') return s.phase === 'exercising' || s.phase === 'ready' ? say(s, { kind: 'cue', cue: ev.cue }) : s
+      if (s.phase !== 'exercising') return s
+      const n = log(s, 'cue', 'app')
+      return say({ ...n, log: [...s.log, { ...n.log.at(-1)!, cue: ev.cue }] }, { kind: 'cue', cue: ev.cue })
+    }
+
     case 'FINISH':
       return s.phase === 'pain_stopped' || s.phase === 'completed' ? say({ ...s, phase: 'summary' }, null) : s
 
@@ -294,6 +314,8 @@ export interface SummaryRow {
   pain_at: { set: number; rep: number; severe: boolean } | null
   /** What the user asked that the sheet does not say. null: something other than side or count. */
   unanswered: (Topic | null)[]
+  /** What the camera counted and said, over every try. null: it was not used. */
+  camera: { reps: number; cues: [FormCue, number][] } | null
 }
 
 export function summarise(s: Session): SummaryRow[] {
@@ -301,6 +323,10 @@ export function summarise(s: Session): SummaryRow[] {
     const latest = s.progress[e.id]!
     const p = furthest(latest)
     const pain = s.log.findLast((l) => l.exercise_id === e.id && (l.type === 'pain' || l.type === 'severe'))
+    const mine = s.log.filter((l) => l.exercise_id === e.id)
+    const cues = new Map<FormCue, number>()
+    for (const l of mine) if (l.cue) cues.set(l.cue, (cues.get(l.cue) ?? 0) + 1)
+    const seen = mine.filter((l) => l.type === 'camera_rep').length
     return {
       name: e.name ?? '', outcome: latest.outcome === 'stopped_pain' ? 'stopped_pain' : p.outcome, sets_done: p.sets_done, sets_planned: e.sets,
       reps_done: e.repetitions ? p.sets_done * e.repetitions + p.partial_reps : null,
@@ -308,6 +334,7 @@ export function summarise(s: Session): SummaryRow[] {
       self_reported: p.self_reported,
       pain_at: pain ? { set: pain.set, rep: pain.rep, severe: pain.type === 'severe' } : null,
       unanswered: [...new Set(s.log.filter((l) => l.exercise_id === e.id && l.type === 'unanswered').map((l) => topicOf(l.phrase)))],
+      camera: seen ? { reps: seen, cues: [...cues] } : null,
     }
   })
 }

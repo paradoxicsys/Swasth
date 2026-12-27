@@ -7,3 +7,4 @@ dist
 .DS_Store
 .railway
 private/
+public/mediapipe

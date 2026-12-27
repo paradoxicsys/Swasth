@@ -3,6 +3,7 @@ import { cardPicture } from './card.ts'
 import { Icon, type IconName } from './Icon.tsx'
 import { MovePicture } from './Library.tsx'
 import type { Who } from './person.ts'
+import type { FormCue } from '../shared/form.ts'
 import type { Lang } from '../shared/types.ts'
 import { matchKeyword } from '../shared/safety.ts'
 import { SpokenNote } from './SpokenNote.tsx'
@@ -17,12 +18,18 @@ const MARK: Record<SummaryRow['outcome'], IconName> = { completed: 'check', skip
 
 const ASKED = { side: 'which side to use', left: 'how many to do' }
 
+const CUES: Record<FormCue, string> = { heels: 'heels lifting', lean: 'leaning forward', hips_low: 'hips dropping', hips_high: 'hips high', fast: 'going quickly', shallow: 'smaller movement than at the start' }
+
 export function describe(r: SummaryRow, w: Words): string {
   const bits: string[] = []
   if (r.outcome !== 'not_started') {
     bits.push(r.sets_planned ? w('{n} of {m} sets finished', { n: r.sets_done, m: r.sets_planned }) : w(r.sets_done ? 'Finished once' : 'Not finished'))
     if (r.reps_done !== null) bits.push(w('{n} of {m} repetitions', { n: r.reps_done, m: r.reps_planned! }) + (r.self_reported ? ` ${w('(as told by the patient)')}` : ''))
     else if (r.self_reported) bits.push(w('As told by the patient'))
+  }
+  if (r.camera) {
+    bits.push(w('Camera counted {n}', { n: r.camera.reps }))
+    if (r.camera.cues.length) bits.push(w('Camera cues given: {list}', { list: r.camera.cues.map(([c, n]) => `${w(CUES[c])} (${n})`).join(', ') }))
   }
   if (r.pain_at) {
     bits.push(w('Reported during set {n}, repetition {m}', { n: r.pain_at.set, m: r.pain_at.rep }))
@@ -105,7 +112,7 @@ export function Summary({ session, lang, who, sarvam, onReset }: { session: Sess
       <ol>
         {rows.map((r, i) => (
           <li key={i} className={r.outcome}>
-            <span className="who"><MovePicture e={session.exercises[i]!} who={who} /><span className="mark"><Icon name={MARK[r.outcome]} /></span></span>
+            <span className="doer"><MovePicture e={session.exercises[i]!} who={who} /><span className="mark"><Icon name={MARK[r.outcome]} /></span></span>
             <div>
               <h2>{r.name}</h2>
               <p className="outcome">{w(OUTCOME[r.outcome])}</p>

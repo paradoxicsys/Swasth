@@ -166,6 +166,8 @@ export class Speaker {
 
 export type MicStatus = 'off' | 'starting' | 'listening' | 'denied' | 'lost'
 
+export const MIC_SOUND = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+
 export class Mic {
   private stream: MediaStream | null = null
   private ctx: AudioContext | null = null
@@ -195,13 +197,15 @@ export class Mic {
     this.report()
   }
 
-  /** Call from a tap, so the browser allows the microphone and audio. */
-  async start() {
+  /** Call from a tap, so the browser allows the microphone and audio. `asked` is a request that also covers the camera. */
+  async start(asked?: Promise<MediaStream>) {
     this.onStatus('starting')
     try {
       const ctx = (this.ctx = new AudioContext())
       const resumed = ctx.resume()
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })
+      const alone = () => navigator.mediaDevices.getUserMedia({ audio: MIC_SOUND })
+      // Without a camera the microphone still matters, so ask again for it alone.
+      this.stream = asked ? await asked.then((s) => new MediaStream(s.getAudioTracks()), alone) : await alone()
       if (this.stopped) return this.stop()
       await resumed
       await ctx.audioWorklet.addModule('/pcm-worklet.js')

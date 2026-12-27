@@ -1,4 +1,5 @@
 import type { Line } from './engine.ts'
+import type { Cue } from './form.ts'
 import type { Exercise, FieldName, Lang, Side } from './types.ts'
 
 // Every sentence the app can speak. Numbers come only from confirmed fields.
@@ -19,6 +20,8 @@ type Copy = {
   left: Record<'reps' | 'seconds' | 'sheet_reps', (n: number) => string>
   setOf: (set: number, sets: number) => string
   goOn: string
+  /** From the camera. Always "seems", never "wrong", and never told to push further. */
+  cue: Record<Cue, string>
   /** Swaps "your sheet" for "your plan" when the user typed or changed the value. */
   planNotSheet: [string, string]
 }
@@ -33,6 +36,16 @@ const COPY: Record<Lang, Copy> = {
     sideAnswer: { left: 'Your sheet says the left side.', right: 'Your sheet says the right side.', both: 'Your sheet says both sides.' },
     left: { reps: (n) => `${n} left in this set.`, seconds: (n) => `${n} seconds left in this set.`, sheet_reps: (n) => `Your sheet says ${n} times.` },
     setOf: (set, sets) => `This is set ${set} of ${sets}.`, goOn: 'Say start to go on.', planNotSheet: ['Your sheet', 'Your plan'],
+    cue: {
+      heels: 'Your heels seem to lift. Try keeping them down, if that is comfortable.',
+      lean: 'You seem to lean far forward. Try lifting your chest, if that is comfortable.',
+      hips_low: 'Your hips seem to drop. Try keeping your body in one line, if that is comfortable.',
+      hips_high: 'Your hips seem high. Try keeping your body in one line, if that is comfortable.',
+      fast: 'Those looked quick. Try taking more time.',
+      shallow: 'Those looked smaller than your first ones. Take a rest if you are tired.',
+      not_seen: 'I cannot see your whole body. Please move back a little.',
+      sideways: 'Please turn, so that one side of your body faces the camera.',
+    },
     fixed: {
       hold: 'Hold.', release: 'Release.', timed_start: 'Begin.',
       open_start: 'Your sheet does not give a count. Follow what your physio told you, and say done when you finish.',
@@ -57,6 +70,16 @@ const COPY: Record<Lang, Copy> = {
     sideAnswer: { left: 'आपकी शीट पर बाईं तरफ़ लिखा है।', right: 'आपकी शीट पर दाईं तरफ़ लिखा है।', both: 'आपकी शीट पर दोनों तरफ़ लिखा है।' },
     left: { reps: (n) => `इस सेट में ${n} बार बाकी है।`, seconds: (n) => `इस सेट में ${n} सेकंड बाकी हैं।`, sheet_reps: (n) => `आपकी शीट पर ${n} बार लिखा है।` },
     setOf: (set, sets) => `यह ${sets} में से सेट ${set} है।`, goOn: 'जारी रखने के लिए बोलिए, शुरू।', planNotSheet: ['आपकी शीट पर', 'आपके प्लान में'],
+    cue: {
+      heels: 'लगता है एड़ियाँ उठ रही हैं। आराम से हो सके, तो उन्हें ज़मीन पर रखिए।',
+      lean: 'लगता है शरीर काफ़ी आगे झुक रहा है। आराम से हो सके, तो छाती थोड़ी ऊपर रखिए।',
+      hips_low: 'लगता है कमर नीचे जा रही है। आराम से हो सके, तो शरीर एक सीध में रखिए।',
+      hips_high: 'लगता है कमर ऊपर उठ रही है। आराम से हो सके, तो शरीर एक सीध में रखिए।',
+      fast: 'यह थोड़ा जल्दी हुआ। थोड़ा और समय लीजिए।',
+      shallow: 'यह शुरुआत से थोड़ा कम लगा। थकान हो तो आराम कीजिए।',
+      not_seen: 'मुझे आपका पूरा शरीर नहीं दिख रहा। थोड़ा पीछे जाइए।',
+      sideways: 'थोड़ा घूम जाइए, ताकि कैमरे को आपके शरीर की एक तरफ़ दिखे।',
+    },
     fixed: {
       hold: 'होल्ड।', release: 'ढीला छोड़िए।', timed_start: 'शुरू कीजिए।',
       open_start: 'आपकी शीट पर गिनती नहीं लिखी है। जैसा फ़िज़ियो ने बताया था वैसे कीजिए, और पूरा होने पर बोलिए, हो गया।',
@@ -81,6 +104,16 @@ const COPY: Record<Lang, Copy> = {
     sideAnswer: { left: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಎಡಭಾಗ ಎಂದು ಬರೆದಿದೆ.', right: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಬಲಭಾಗ ಎಂದು ಬರೆದಿದೆ.', both: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಎರಡೂ ಬದಿ ಎಂದು ಬರೆದಿದೆ.' },
     left: { reps: (n) => `ಈ ಸೆಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ${n} ಬಾರಿ ಇದೆ.`, seconds: (n) => `ಈ ಸೆಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ${n} ಸೆಕೆಂಡು ಇದೆ.`, sheet_reps: (n) => `ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ${n} ಬಾರಿ ಎಂದು ಬರೆದಿದೆ.` },
     setOf: (set, sets) => `ಇದು ${sets} ರಲ್ಲಿ ${set} ನೇ ಸೆಟ್.`, goOn: 'ಮುಂದುವರಿಸಲು ಶುರು ಎಂದು ಹೇಳಿ.', planNotSheet: ['ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ', 'ನಿಮ್ಮ ಯೋಜನೆಯಲ್ಲಿ'],
+    cue: {
+      heels: 'ಹಿಮ್ಮಡಿಗಳು ಮೇಲೇಳುತ್ತಿರುವಂತೆ ಕಾಣುತ್ತಿದೆ. ಆರಾಮವಾಗಿದ್ದರೆ ನೆಲದ ಮೇಲೆ ಇಡಿ.',
+      lean: 'ದೇಹ ತುಂಬಾ ಮುಂದೆ ಬಾಗುತ್ತಿರುವಂತೆ ಕಾಣುತ್ತಿದೆ. ಆರಾಮವಾಗಿದ್ದರೆ ಎದೆಯನ್ನು ಸ್ವಲ್ಪ ಮೇಲೆ ಇಡಿ.',
+      hips_low: 'ಸೊಂಟ ಕೆಳಗೆ ಹೋಗುತ್ತಿರುವಂತೆ ಕಾಣುತ್ತಿದೆ. ಆರಾಮವಾಗಿದ್ದರೆ ದೇಹವನ್ನು ನೇರವಾಗಿ ಇಡಿ.',
+      hips_high: 'ಸೊಂಟ ಮೇಲೆ ಇರುವಂತೆ ಕಾಣುತ್ತಿದೆ. ಆರಾಮವಾಗಿದ್ದರೆ ದೇಹವನ್ನು ನೇರವಾಗಿ ಇಡಿ.',
+      fast: 'ಸ್ವಲ್ಪ ವೇಗವಾಯಿತು. ಇನ್ನೂ ಸ್ವಲ್ಪ ಸಮಯ ತೆಗೆದುಕೊಳ್ಳಿ.',
+      shallow: 'ಮೊದಲಿಗಿಂತ ಸ್ವಲ್ಪ ಕಡಿಮೆ ಎನಿಸಿತು. ದಣಿದಿದ್ದರೆ ವಿಶ್ರಾಂತಿ ತೆಗೆದುಕೊಳ್ಳಿ.',
+      not_seen: 'ನಿಮ್ಮ ಪೂರ್ತಿ ದೇಹ ಕಾಣುತ್ತಿಲ್ಲ. ಸ್ವಲ್ಪ ಹಿಂದೆ ಹೋಗಿ.',
+      sideways: 'ದೇಹದ ಒಂದು ಬದಿ ಕ್ಯಾಮೆರಾಗೆ ಕಾಣುವಂತೆ ತಿರುಗಿ.',
+    },
     fixed: {
       hold: 'ಹಿಡಿದಿಡಿ.', release: 'ಸಡಿಲಿಸಿ.', timed_start: 'ಶುರು ಮಾಡಿ.',
       open_start: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಎಣಿಕೆ ಬರೆದಿಲ್ಲ. ಫಿಸಿಯೋ ಹೇಳಿದಂತೆ ಮಾಡಿ, ಆದ ಮೇಲೆ ಆಯ್ತು ಎಂದು ಹೇಳಿ.',
@@ -112,6 +145,7 @@ export function render(line: Line, e: Exercise, lang: Lang): string {
         e.hold_seconds && c.hold(e.hold_seconds), e.sets && c.sets(e.sets), c.whenReady,
       ].filter(Boolean).join(' ')
     }
+    case 'cue': return c.cue[line.cue]
     case 'count': return `${line.n}.`
     case 'do_reps': return c.doReps(e.repetitions!)
     case 'rest_timed': return c.rest(e.rest_seconds!)
@@ -124,7 +158,7 @@ export function render(line: Line, e: Exercise, lang: Lang): string {
 
 /** Prompts that contain nothing from the user's sheet, so the server may cache them. */
 export function fixedPrompts(lang: Lang): string[] {
-  return [...Object.values(COPY[lang].fixed), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  return [...Object.values(COPY[lang].fixed), ...cuePrompts(lang), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
 }
 
 /** Everything this exercise can need, so audio is ready before the user is. */
@@ -140,4 +174,5 @@ export function promptsFor(e: Exercise, lang: Lang): string[] {
 export const practicePrompt = (lang: Lang) => COPY[lang].fixed.practice
 /** The word to try, exactly as the user would say it to pause. */
 export const PRACTICE_WORD: Record<Lang, string> = { 'hi-IN': 'रुको', 'en-IN': 'Stop', 'kn-IN': 'ನಿಲ್ಲಿಸಿ' }
+export const cuePrompts = (lang: Lang) => Object.values(COPY[lang].cue)
 export const urgentPrompts = (lang: Lang) => Object.values(COPY[lang].fixed)

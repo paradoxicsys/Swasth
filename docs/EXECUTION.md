@@ -14,7 +14,8 @@
 - Mobile-first installable PWA, not native
 - One TypeScript repo: Vite + React frontend, Fastify backend
 - One HTTPS deployment; backend proxies Sarvam HTTP and realtime WebSocket traffic
-- No accounts, database, dashboard, camera form-checking, or medical Q&A
+- No accounts, database, dashboard, or medical Q&A
+- Changed 26 Dec: optional on-device camera cues, off by default. If squats have not passed on real phones by 27 Dec 18:00 IST, the option is hidden
 - Hindi/Hinglish + English first; Kannada only if proven by 27 Dec noon
 - Deterministic session engine; LLM never improvises session instructions
 - Sample/manual fallback always available
