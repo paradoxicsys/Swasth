@@ -798,3 +798,8 @@ h1:focus, .phase:focus { outline: none; }
 .stage .pad > button.primary { background: var(--brand); } .stage:not(.pain_stopped) .pad > button.danger { background: var(--stop); }
 .stage .mirror.invite .ask { background: #fff; }
 @media (min-width: 18.01em) { .call:not(.duo) .mirror.invite .ask { background: none; } }
+/* A phone on its side: the guide steps left while the camera question is open, so neither covers the other. */
+@media (min-width: 40em) and (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .call:not(.duo) .scene.scene:has(.invite) > .figure.figure { transform: translateX(-9%); }
+  .call:not(.duo) .scene.scene .mirror.invite.invite { width: 18rem; }
+}
