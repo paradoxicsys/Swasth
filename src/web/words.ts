@@ -83,6 +83,7 @@ export const HINDI: Record<string, string> = {
   'Keep my sessions on this phone': 'मेरे सेशन इस फ़ोन पर रखें', 'This phone would not save it.': 'यह फ़ोन इसे सेव नहीं कर सका।',
   'Only the date, the exercises and how each one ended. Not your sheet, notes or voice. Anyone who uses this phone can see it.': 'सिर्फ़ तारीख़, एक्सरसाइज़ और हर एक कैसे ख़त्म हुई। आपकी शीट, नोट या आवाज़ नहीं। यह फ़ोन इस्तेमाल करने वाला कोई भी इसे देख सकता है।',
   'of {n} exercises completed': '/ {n} एक्सरसाइज़ पूरी हुईं', 'Your notes for the physio': 'फ़िज़ियो के लिए आपकी बात', 'A record of what the app guided and what you reported. It is not a medical assessment.': 'ऐप ने क्या कराया और आपने क्या बताया, इसका रिकॉर्ड। यह डॉक्टरी जाँच नहीं है।', 'It disappears when you close this page.': 'यह पेज बंद करते ही मिट जाता है।',
+  'You finished every exercise in your plan.': 'आपने अपने प्लान की सारी एक्सरसाइज़ पूरी कीं।', 'You finished all {n} sets of {name}.': 'आपने {name} के सभी {n} सेट पूरे किए।', 'You finished {name}.': 'आपने {name} पूरा किया।',
   'Say your note': 'बोलकर बताइए', 'I have finished': 'हो गया', 'Listening. Tell your physio how it went.': 'सुन रहा हूँ। बताइए, आज कैसा रहा।', 'Connecting microphone': 'माइक जुड़ रहा है',
   'The microphone is not working. Type your note instead.': 'माइक काम नहीं कर रहा। अपनी बात लिख दीजिए।', 'Check these words before you show or send them.': 'दिखाने या भेजने से पहले ये शब्द पढ़ लीजिए।',
   'If you feel this now, get medical help at once.': 'अगर अभी ऐसा लग रहा है, तो तुरंत डॉक्टरी मदद लीजिए।', 'Call 112': '112 पर कॉल करें',

@@ -2,6 +2,7 @@ import type { Session, SessionEvent } from './engine.ts'
 import { asHeard, languageOf } from './language.ts'
 import { heardWords, interpret, isSafetyIntent, matchKeyword, painAnswer, saysMore, withoutOurs } from './safety.ts'
 import type { Intent, SttMessage } from './types.ts'
+import { withoutWarning } from './warning.ts'
 
 /**
  * `safetyOnly`: this may be our own voice misheard, so the model may report pain or pause, but give no other command.
@@ -24,6 +25,8 @@ const showsLanguage = (words: string) => {
  * Ordinary commands wait for the final text, so "agla" cannot fire twice.
  */
 export class VoiceRouter {
+  /** How far our own reading of a warning had got when the last sentence ended. */
+  private reached: { prompt: string; at: number } | null = null
   private heard = new Map<number, { speaking: string | null; said: Set<string>; rank: number; told: boolean }>()
 
   /**
@@ -45,15 +48,16 @@ export class VoiceRouter {
 
     const final = m.type === 'final'
     if (final) this.heard.delete(m.utterance)
-    const said = [...u.said].map((p) => asHeard(p, m.text))
-    const { hit, text } = this.settle(m.text, u.speaking && asHeard(u.speaking, m.text), said, someone, s.asking_pain)
+    const prompts = [...u.said]
+    const said = prompts.map((p) => asHeard(p, m.text))
+    const { hit, text, unsure } = this.settleWarning(m.text, u.speaking && asHeard(u.speaking, m.text), prompts, said, someone, s, final)
     const ours = new Set(said.flatMap(heardWords))
     // Even one or two words of ours, such as "ठीक है", could tip the language, so only the others count.
     const theirs = heardWords(text).filter((w) => !ours.has(w)).join(' ')
-    const by: { by?: string } = theirs || someone ? { by: theirs || withoutOurs(text, said) } : {}
+    const by: { by?: string } = !unsure && (theirs || someone) ? { by: theirs || withoutOurs(text, said) } : {}
     if (hit === 'echo') {
       // The question ends in the very words people use for pain. If somebody spoke over it, believe them.
-      if (s.asking_pain && someone && painAnswer(m.text) === 'yes') return { event: { type: 'PAIN_ANSWER', pain: true, via: 'voice' }, by: m.text }
+      if (s.asking_pain && someone && painAnswer(text) === 'yes') return { event: { type: 'PAIN_ANSWER', pain: true, via: 'voice' }, by: text }
       return null
     }
 
@@ -82,6 +86,32 @@ export class VoiceRouter {
     u.rank = rank
     u.told ||= !!by.by && showsLanguage(by.by)
     return { event: { type: 'INTENT', intent, via: 'voice', phrase: hit.phrase }, ...by }
+  }
+
+  /**
+   * Our own reading of the sheet's warning says "stop" and "pain". Take it out first, then judge what is left.
+   * `prompts` are as we said them, because the sheet's exact words are looked for there. `said` are the same, spelled as heard.
+   * `unsure`: the words may be ours, so they must not choose the language of the reply.
+   */
+  private settleWarning(text: string, speaking: string | null, prompts: string[], said: string[], someone: boolean, s: Session, final: boolean): ReturnType<VoiceRouter['settle']> & { unsure?: true } {
+    for (const e of s.exercises) for (const prompt of prompts) {
+      const warning = e.precautions_text?.trim()
+      if (!warning || !prompt.includes(warning)) continue
+      const echo = withoutWarning(text, prompt, warning, this.reached?.prompt === prompt ? this.reached.at : -1)
+      if (!echo || (!echo.sure && someone && !echo.led)) continue
+      const out = echo.rest ? this.settle(echo.rest, null, said, someone, s.asking_pain) : { hit: 'echo' as const, text: '' }
+      if (final) this.reached = { prompt, at: echo.at }
+      if (echo.sure && echo.scrap && !someone && !out.hit) return { hit: 'echo', text: '' }
+      const theirs = out.hit && out.hit !== 'echo' && isSafetyIntent(out.hit.intent)
+      if (theirs || (!echo.split && echo.sure)) return out
+      if (!echo.split && !final) return { hit: 'echo', text: '' }
+      // It could be either of us: a "stop" said on top of ours reads exactly like ours cut off at a breath.
+      // Halt, and never ignore it. A needless pause costs one word.
+      const hit = matchKeyword(echo.split ?? text)
+      if (!hit || !isSafetyIntent(hit.intent)) return out
+      return { hit: { ...hit, intent: hit.intent === 'stop' || hit.intent === 'pause' ? 'pause' : 'possible_pain' }, text, unsure: true }
+    }
+    return this.settle(text, speaking, said, someone, s.asking_pain)
   }
 
   /** One transcript can hold our prompt and the user's words together. Judge the user's part. */
@@ -113,5 +143,5 @@ export class VoiceRouter {
     return { hit, text }
   }
 
-  reset() { this.heard.clear() }
+  reset() { this.heard.clear(); this.reached = null }
 }

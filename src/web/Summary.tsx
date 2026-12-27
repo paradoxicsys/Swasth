@@ -9,7 +9,7 @@ import type { Lang } from '../shared/types.ts'
 import { matchKeyword } from '../shared/safety.ts'
 import { SpokenNote } from './SpokenNote.tsx'
 import { inHindi, words, type Words } from './words.ts'
-import { summarise, type Session, type SummaryRow } from '../shared/engine.ts'
+import { highlight, summarise, type Session, type SummaryRow } from '../shared/engine.ts'
 
 export const OUTCOME: Record<SummaryRow['outcome'], string> = {
   completed: 'Completed', skipped: 'Skipped', stopped_pain: 'Stopped because of pain or a problem', stopped_user: 'Ended early', not_started: 'Not started', started: 'Not finished',
@@ -50,6 +50,7 @@ export function Summary({ session, sample, kept, setKept, lang, who, sarvam, onR
   const when = began.toLocaleString(inHindi(lang) ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' })
   const length = w('{when}, about {n} min', { when, n: minutes })
   const pain = rows.some((r) => r.pain_at)
+  const best = highlight(rows)
 
   const asText = () => [w('Swasth: home session'), length, '', ...rows.map((r, i) => [`${i + 1}. ${r.name}: ${w(OUTCOME[r.outcome])}`, describe(r, w)].filter(Boolean).join('\n   ')), '', `${w('Patient’s notes')}: ${notes.trim() || w('none')}`, '', w('A record of what the app guided and what the patient reported. Not a medical assessment.')].join('\n')
 
@@ -119,6 +120,7 @@ export function Summary({ session, sample, kept, setKept, lang, who, sarvam, onR
       <p className="lead">{length}</p>
       {pain && <p className="notice bad">{w('You reported pain or a problem. Speak to your physio before you exercise again.')}</p>}
       <p className="tally"><b>{rows.filter((r) => r.outcome === 'completed').length}</b> {w('of {n} exercises completed', { n: rows.length })}</p>
+      {best && <p className="lead">{best.kind === 'all' ? w('You finished every exercise in your plan.') : best.kind === 'sets' ? w('You finished all {n} sets of {name}.', { n: best.n, name: best.name }) : w('You finished {name}.', { name: best.name })}</p>}
       <ol>
         {rows.map((r, i) => (
           <li key={i} className={r.outcome}>

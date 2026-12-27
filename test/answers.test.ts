@@ -10,7 +10,10 @@ import type { Exercise, Lang } from '../src/shared/types.ts'
 const begin = (change = (e: Exercise) => e) => {
   const p = samplePlan()
   p.exercises[0] = change(p.exercises[0]!)
-  return reduce(createSession(confirmPlan(p, 1)), { type: 'START' }, 0)
+  // The instruction, then the sheet's warning, have been read out.
+  let s = reduce(createSession(confirmPlan(p, 1)), { type: 'START' }, 0)
+  while (s.phase === 'instructing') s = reduce(s, { type: 'SPEECH_DONE', seq: s.seq }, 0)
+  return s
 }
 const run = (s: Session, ...evs: SessionEvent[]) => evs.reduce((x, e) => reduce(x, e, 0), s)
 const say = (text: string): SessionEvent => ({ type: 'INTENT', via: 'voice', ...matchKeyword(text)! })

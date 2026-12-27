@@ -11,6 +11,8 @@ it('routine prompts cannot trigger the safety keywords by echo', () => {
   const e = samplePlan().exercises[0]!
   for (const lang of LANGS) {
     const allowed = new Set((['ask_pain', 'pain', 'severe', 'paused'] as const).map((kind) => render({ kind }, e, lang)))
+    // The sheet's own warning has them too. The router takes our reading of it out: see warning.test.ts.
+    for (const x of samplePlan().exercises) if (x.precautions_text) for (const go of [undefined, true] as const) allowed.add(render({ kind: 'warning', go }, x, lang))
     const routine = [...fixedPrompts(lang), ...samplePlan().exercises.flatMap((x) => promptsFor(x, lang))].filter((t) => !allowed.has(t))
     for (const text of routine) {
       const hit = matchKeyword(text)

@@ -6,7 +6,9 @@ import type { Intent } from './types.ts'
 
 /** Questions the confirmed plan can answer. Anything else goes to the classifier. */
 export type Topic = 'side' | 'left'
-const QUESTIONS: Record<Topic, string[]> = {
+/** Also what comes after this exercise, and why the app halted. */
+export type Question = Topic | 'upcoming' | 'why'
+const QUESTIONS: Record<Question, string[]> = {
   side: [
     'which leg', 'which side', 'which knee', 'which foot', 'which arm', 'which hand', 'which shoulder',
     'kaunsa pair', 'kaun sa pair', 'konsa pair', 'kaunse pair', 'kaun se pair', 'kis pair', 'kaunsa haath', 'kaun sa haath', 'kis haath', 'kaunsi taraf', 'kaun si taraf', 'kis taraf', 'kaunsa ghutna', 'kaun sa ghutna',
@@ -19,20 +21,33 @@ const QUESTIONS: Record<Topic, string[]> = {
     'कितने बचे', 'कितनी बची', 'कितना बचा', 'कितने बाकी', 'कितनी बाकी', 'कितना बाकी', 'और कितनी बार', 'और कितने बार', 'कितने और',
     'ಎಷ್ಟು ಉಳಿದಿದೆ', 'eshtu ulidide',
   ],
+  // Kannada waits for a native speaker.
+  upcoming: [
+    'what is next', 'what s next', 'whats next', 'what comes next', 'what exercise is next', 'which exercise is next', 'what is the next', 'what s the next', 'which is the next',
+    'aage kya', 'agla kya', 'agli kya', 'next kya', 'agla kaun', 'agli kaun', 'iske baad kya',
+    'आगे क्या', 'अगला क्या', 'अगली क्या', 'नेक्स्ट क्या', 'अगला कौन', 'अगली कौन', 'इसके बाद क्या',
+  ],
+  why: [
+    'why did you stop', 'why did we stop', 'why did it stop', 'why have you stopped', 'why have we stopped', 'why has it stopped', 'why did you pause', 'why is it paused', 'why are we paused', 'why are you waiting',
+    'kyun ruke', 'kyon ruke', 'kyu ruke', 'kyun ruk gaye', 'kyon ruk gaye', 'kyu ruk gaye', 'kyun ruk gaya', 'kyu ruk gaya', 'kyun roka', 'kyon roka', 'kyu roka', 'kyun rok diya', 'kyu rok diya', 'kyun band kiya',
+    'क्यों रुके', 'क्यों रुक गए', 'क्यों रुक गये', 'क्यों रुक गया', 'क्यों रुका', 'क्यों रोका', 'क्यों रोक दिया', 'क्यों बंद किया',
+  ],
 }
 // Words that can surround such a question without changing it. With any other word, such as
 // "which leg, my knee is burning", the classifier has to read the whole sentence.
 const FILLER = new Set(('is it this the do does i should use now please are there in to left more reps times set of ok okay and so '
   + 'hai hain h ab abhi aur mein me se ka ki ke karna karni karne wala wali bhai ji to toh is iss set baar baki baaki '
   + 'है हैं अब अभी और में से का की के करना करनी करने वाला वाली जी तो इस सेट बार बाकी').split(' '))
+const ALSO = new Set('exercise one you we you re kaunsi kaunsa kaun si sa hum aap aapne tum tumne app ne एक्सरसाइज व्यायाम कौनसी कौनसा कौन सी सा हम आप आपने तुम तुमने ऐप ने'.split(' ').map(normalise))
 function isWholeQuestion(t: string, phrase: string): boolean {
   const padded = ` ${t} `
   const at = padded.indexOf(` ${phrase}`)
   const rest = padded.slice(0, at) + padded.slice(padded.indexOf(' ', at + phrase.length + 1))
-  return rest.split(' ').every((w) => !w || FILLER.has(w))
+  const more = [...QUESTIONS.upcoming, ...QUESTIONS.why].some((p) => normalise(p) === phrase)
+  return rest.split(' ').every((w) => !w || FILLER.has(w) || (more && ALSO.has(w)))
 }
-export const topicOf = (phrase?: string): Topic | null =>
-  (['side', 'left'] as const).find((t) => QUESTIONS[t].some((p) => normalise(p) === phrase)) ?? null
+export const topicOf = (phrase?: string): Question | null =>
+  (['side', 'left', 'upcoming', 'why'] as const).find((t) => QUESTIONS[t].some((p) => normalise(p) === phrase)) ?? null
 
 /** "I got hurt", or "it took time". Enough to ask about pain, but not an answer to that question. */
 const MAYBE_HURT = ['lag gaya', 'lag gayi', 'लग गया', 'लग गई', 'लग गयी']
@@ -73,7 +88,7 @@ const P: [Intent, string[]][] = [
     'ನಿಲ್ಲಿ', 'ನಿಲ್ಲು', 'ನಿಲ್ಲಿಸು', 'ನಿಲ್ಲಿಸಿ', 'ತಡಿ', 'ತಾಳಿ', 'ಸ್ಟಾಪ್', 'ಒಂದು ನಿಮಿಷ', 'nillisu', 'nillisi', 'nillu', 'nilli', 'thaali',
   ]],
   ['possible_pain', MAYBE_HURT],
-  ['question', [...QUESTIONS.side, ...QUESTIONS.left]],
+  ['question', [...QUESTIONS.side, ...QUESTIONS.left, ...QUESTIONS.upcoming]],
   ['repeat', [
     'repeat', 'say again', 'say that again', 'once more', 'again please', 'baar phir', 'samajh nahi', 'kya bola', 'समझ नहीं', 'क्या बोला', 'not understand', 'didn t understand', 'did you say', 'arthavaaglilla', 'ಅರ್ಥವಾಗಲಿಲ್ಲ', 'phir se', 'fir se', 'dobara', 'dubara', 'wapas batao', 'ek baar aur',
     'फिर से', 'दोबारा', 'दुबारा', 'रिपीट', 'एक बार और', 'ಮತ್ತೆ ಹೇಳಿ', 'ಮತ್ತೊಮ್ಮೆ', 'ಇನ್ನೊಮ್ಮೆ', 'matte heli', 'mattomme', 'innomme',
@@ -103,6 +118,7 @@ export const isSafetyIntent = (i: Intent) => HARD.has(i) || i === 'possible_pain
 const NEGATION = /(^| )(no|not|dont|don t|isnt|isn t|without|nahi|nahin|nhi|नहीं|नही|ಇಲ್ಲ|illa)( |$)/u
 const UNBEARABLE = /(bear|tolerate|stand|sah|bardasht|सह|बर्दाश्त|ತಡೆ)/u
 
+const WHY = QUESTIONS.why.map(normalise)
 const COMPILED = P.map(([intent, phrases]) => [intent, phrases.map(normalise)] as const)
 
 /** Indic words take suffixes, so those phrases also match as a word prefix. */
@@ -115,6 +131,9 @@ function has(hay: string, phrase: string): boolean {
 export function matchKeyword(transcript: string): { intent: Intent; phrase: string } | null {
   const t = normalise(transcript)
   if (!t) return null
+  // "Why did you stop?" is not "stop", but only when nothing else was said.
+  const why = WHY.find((p) => has(t, p) && isWholeQuestion(t, p))
+  if (why) return { intent: 'question', phrase: why }
   for (const [intent, phrases] of COMPILED) {
     const phrase = phrases.find((p) => has(t, p))
     if (!phrase) continue
@@ -166,7 +185,7 @@ export function interpret(transcript: string, speaking: string | null): { intent
 export const heardWords = (s: string): string[] => normalise(s).replaceAll('\u0901', '\u0902').split(' ').filter(Boolean)
 
 /** A small mishearing of the same word, such as बोली for बोलिए. */
-function nearly(a: string, b: string): boolean {
+export function nearly(a: string, b: string): boolean {
   if (a === b) return true
   if (a[0] !== b[0] || Math.min(a.length, b.length) < 4) return false
   let row = Array.from({ length: b.length + 1 }, (_, i) => i)
