@@ -7,6 +7,7 @@ import type { Exercise, Lang } from './types.ts'
 
 export type MoveId = 'knee_extension' | 'heel_slide' | 'heel_raise' | 'squat' | 'ankle_pump' | 'leg_raise' | 'knee_to_chest'
   | 'pelvic_tilt' | 'bridge' | 'cat_camel' | 'pendulum' | 'wall_walk' | 'blade_squeeze'
+  | 'sit_to_stand' | 'calf_raise' | 'hamstring_curl' | 'quad_set' | 'knee_raise' | 'hip_abduction' | 'hip_extension' | 'bird_dog' | 'arm_raise' | 'neck_turn'
 export interface Move { id: MoveId; side: 'left' | 'right' | 'both' }
 
 const NAMES: Record<MoveId, string[]> = {
@@ -23,6 +24,16 @@ const NAMES: Record<MoveId, string[]> = {
   pendulum: ['pendulum', 'pendulums', 'pendulum exercise', 'pendulum exercises', 'pendulum swing', 'pendulum swings', 'shoulder pendulum'],
   wall_walk: ['wall walk', 'wall walks', 'finger wall walk', 'finger walk', 'finger walks', 'wall climb', 'finger wall climb'],
   blade_squeeze: ['scap squeeze', 'scap squeezes', 'scapular squeeze', 'scapular squeezes', 'shoulder blade squeeze', 'shoulder blade squeezes', 'scapular retraction'],
+  sit_to_stand: ['sit to stand', 'sit to stands', 'chair stand', 'chair stands', 'chair rise', 'chair rises'],
+  calf_raise: ['standing calf raise', 'standing calf raises', 'standing heel raise', 'standing heel raises', 'calf raise', 'calf raises', 'heel raise', 'heel raises'],
+  hamstring_curl: ['standing hamstring curl', 'standing hamstring curls', 'hamstring curl', 'hamstring curls', 'standing knee flexion'],
+  quad_set: ['quad set', 'quad sets', 'quadriceps set', 'quadriceps sets', 'static quads', 'static quadriceps', 'static quadriceps contraction'],
+  knee_raise: ['standing knee raise', 'standing knee raises', 'standing hip flexion', 'knee raise', 'knee raises'],
+  hip_abduction: ['standing hip abduction', 'hip abduction', 'standing side leg raise', 'standing side leg raises', 'sideways leg lift', 'sideways leg lifts'],
+  hip_extension: ['standing hip extension', 'standing hip extensions', 'hip extension', 'hip extensions'],
+  bird_dog: ['bird dog', 'bird dogs'],
+  arm_raise: ['forward arm raise', 'forward arm raises', 'front arm raise', 'front arm raises', 'shoulder flexion', 'standing shoulder flexion'],
+  neck_turn: ['neck rotation', 'neck rotations', 'cervical rotation', 'cervical rotations', 'neck turn', 'neck turns', 'head turn', 'head turns'],
 }
 /** Anything here means the sheet describes a different version from the one we drew. "Band karna" is Hindi for stopping. */
 const OTHER_VERSION = /\b(stand\w*|band(?! kar)|bands|theraband|weights?|kg|dumbbells?|strap|towel|belt|ball|wall|prone|khade|khadi|patti)\b|खड़े|खड़ी|बैंड|वज़न|वजन|तौलि/iu
@@ -38,7 +49,29 @@ const NOT_OURS: Partial<Record<MoveId, RegExp>> = {
   pendulum: /\b(circ\w*|clockwise|anticlockwise|gol|side[- ](?:to|2)[- ]side|sideways|across|sit\w*|seated|lying|prone)\b|गोल|बैठ|लेट/iu,
   wall_walk: /\b(side\w*|abduction|both (?:arms|hands)|dono|back to|slide|sit\w*|seated)\b|करवट|बगल|दोनों|बैठ/iu,
   blade_squeeze: /\b(sit\w*|seated|chair|kursi|baith\w*|lying|lie|prone|wall|row\w*|let\w*|elbows? (?:up|high|out|bent)|bend (?:your )?elbows?|hands? behind)\b|कुर्सी|बैठ|लेट|दीवार|कोहनी/iu,
+  sit_to_stand: /\b(single|one[- ]leg\w*|ek (?:pair|taang)|arm ?rests?|push\w*|hands? on|haath?on? (?:se|ka)|walker|lying|lie|let\w*|squat\w*)\b|एक पैर|हाथ|लेट/iu,
+  calf_raise: /\b(sit\w*|seated|baith\w*|lying|lie|let\w*|single|one[- ](?:leg|foot)\w*|(?:other|one|unaffected) foot|ek pair|steps?|stairs?|sidhi\w*|bent|bend|ben[dt]\w* knees?|toes? (?:up|raise\w*))\b|बैठ|लेट|एक पैर|सीढ़/iu,
+  hamstring_curl: /\b(sit\w*|seated|baith\w*|lying|lie|let\w*|prone|stomach|bridge|slid\w*|machine)\b|बैठ|लेट|पेट के बल/iu,
+  quad_set: /\b(sit\w*|seated|baith\w*|stand\w*|khad[ei]|prone|side ?lying|pillow|takiya|cushion|lift\w*|uth\w*|bent|bend)\b|बैठ|खड़[ेी]|तकि|उठा/iu,
+  knee_raise: /\b(sit\w*|seated|baith\w*|lying|lie|let\w*|chest|march\w*|alternat\w*|straight (?:leg|knee)|knee straight)\b|बैठ|लेट|छाती|सीन/iu,
+  hip_abduction: /\b(sit\w*|seated|baith\w*|lying|lie|let\w*|on (?:your|the) side|karwat|clam\w*|circl\w*|knees? bent|bend)\b|बैठ|लेट|करवट/iu,
+  hip_extension: /\b(sit\w*|seated|baith\w*|lying|lie|let\w*|prone|stomach|kneel\w*|all fours|knees? bent|bend|bridge)\b|बैठ|लेट|पेट के बल/iu,
+  bird_dog: /\b(sit\w*|seated|stand\w*|khad[ei]|lying|prone|(?:arm|leg)s? only|only (?:the )?(?:arm|leg)s?|just (?:the )?(?:arm|leg)s?|elbows?|knee to)\b|बैठ|खड़[ेी]|कोहनी|सिर्फ़/iu,
+  arm_raise: /\b(sit\w*|seated|baith\w*|lying|lie|let\w*|wall|deewar|table|side\w*|abduct\w*|other (?:hand|arm)|good (?:hand|arm)|assist\w*|clasp\w*|elbows? bent|bend)\b|बैठ|लेट|दीवार|दूसरे हाथ|बगल/iu,
+  neck_turn: /\b(stand\w*|khad[ei]|lying|lie|let\w*|tilt\w*|side ?bend\w*|ear to|chin (?:down|up|to (?:your )?chest)|circl\w*|roll\w*|gol|resist\w*|hands?|haath|push\w*|press\w*)\b|खड़[ेी]|लेट|गोल|हाथ|झुका/iu,
 }
+/** One arm or leg works, so the sheet has to say which. */
+const ONE_SIDE: ReadonlySet<MoveId> = new Set(['pendulum', 'wall_walk', 'hamstring_curl', 'knee_raise', 'hip_abduction', 'hip_extension'])
+/** These can be done with one or with both. The sheet still has to say. */
+const ONE_OR_BOTH: ReadonlySet<MoveId> = new Set(['quad_set', 'arm_raise'])
+/** Drawn first to one side and then to the other, unless the sheet names a side. */
+const BOTH_IN_TURN: ReadonlySet<MoveId> = new Set(['bird_dog', 'neck_turn'])
+export const inTurn = (m: Move) => m.side === 'both' && BOTH_IN_TURN.has(m.id)
+/** Often done lying down or seated under the same name, so the sheet has to say that it is done standing. */
+const MUST_STAND: ReadonlySet<MoveId> = new Set(['calf_raise', 'hamstring_curl', 'knee_raise', 'hip_abduction', 'hip_extension'])
+const STANDING = /\b(stand\w*|khad[ei]\w*)\b|खड़[ेी]/iu
+/** Shown from close by, so the picture fades out at the waist. */
+export const CLOSE_UP: ReadonlySet<MoveId> = new Set(['blade_squeeze', 'neck_turn'])
 /** Lying on the back is drawn with nothing under the legs. */
 const OTHER_LYING = /\b(side ?lying|on (?:your|the) side|karwat|stomach|pillow|takiya|cushion|roll|raised|elevated|circles?|rotat\w*|gol)\b|करवट|पेट के बल|तकि|गोल/iu
 /** Ankle pumps may use both feet. The other lying exercises are drawn one leg at a time. */
@@ -46,7 +79,7 @@ const BOTH_AT_ONCE = /\b(double|both (?:knees|legs)|dono (?:ghutn\w*|pair))\b|�
 const SITTING = /\b(sit\w*|seated|chair|kursi|baith\w*)\b|कुर्सी|बैठ/iu
 const LYING = /\b(lie|lying|supine|bed|let\w*)\b|लेट/iu
 
-export const ON_BACK: ReadonlySet<MoveId> = new Set(['heel_slide', 'ankle_pump', 'leg_raise', 'knee_to_chest', 'pelvic_tilt', 'bridge'])
+export const ON_BACK: ReadonlySet<MoveId> = new Set(['heel_slide', 'ankle_pump', 'leg_raise', 'knee_to_chest', 'pelvic_tilt', 'bridge', 'quad_set'])
 
 export function moveFor(e: Exercise): Move | null {
   if (!e.name) return null
@@ -57,8 +90,10 @@ export function moveFor(e: Exercise): Move | null {
   const wrong = NOT_OURS[id]
   if (wrong) {
     if (KIT.test(said) || wrong.test(said)) return null
-    // One arm works in these two, so the sheet has to say which. The others use the whole back.
-    if (id === 'pendulum' || id === 'wall_walk') return e.side === 'left' || e.side === 'right' ? { id, side: e.side } : null
+    if (MUST_STAND.has(id) && !STANDING.test(said)) return null
+    if (ONE_OR_BOTH.has(id)) return e.side ? { id, side: e.side } : null
+    if (BOTH_IN_TURN.has(id)) return { id, side: e.side ?? 'both' }
+    if (ONE_SIDE.has(id)) return e.side === 'left' || e.side === 'right' ? { id, side: e.side } : null
     return e.side && e.side !== 'both' ? null : { id, side: 'both' }
   }
   if (id === 'squat') {
@@ -89,6 +124,16 @@ export const MOVE_WORDS: Record<MoveId, Partial<Record<Lang, [out: string, back:
   pendulum: { 'hi-IN': ['आगे', 'पीछे'], 'en-IN': ['Forward', 'Back'] },
   wall_walk: { 'hi-IN': ['ऊपर चढ़ाइए', 'नीचे लाइए'], 'en-IN': ['Walk up', 'Walk down'] },
   blade_squeeze: { 'hi-IN': ['पीछे मिलाइए', 'ढीला छोड़िए'], 'en-IN': ['Squeeze', 'Relax'] },
+  sit_to_stand: { 'hi-IN': ['खड़े होइए', 'धीरे बैठिए'], 'en-IN': ['Stand up', 'Sit down'] },
+  calf_raise: { 'hi-IN': ['एड़ियाँ उठाइए', 'नीचे लाइए'], 'en-IN': ['Lift heels', 'Lower'] },
+  hamstring_curl: { 'hi-IN': ['एड़ी पीछे उठाइए', 'नीचे लाइए'], 'en-IN': ['Bend', 'Lower'] },
+  quad_set: { 'hi-IN': ['जाँघ कसिए', 'ढीला छोड़िए'], 'en-IN': ['Tighten', 'Relax'] },
+  knee_raise: { 'hi-IN': ['घुटना उठाइए', 'नीचे लाइए'], 'en-IN': ['Lift knee', 'Lower'] },
+  hip_abduction: { 'hi-IN': ['बाहर की ओर', 'वापस लाइए'], 'en-IN': ['Out to the side', 'Back in'] },
+  hip_extension: { 'hi-IN': ['पीछे ले जाइए', 'वापस लाइए'], 'en-IN': ['Leg back', 'Return'] },
+  bird_dog: { 'hi-IN': ['हाथ और पैर सीधे', 'वापस लाइए'], 'en-IN': ['Reach out', 'Return'] },
+  arm_raise: { 'hi-IN': ['हाथ ऊपर', 'नीचे लाइए'], 'en-IN': ['Raise', 'Lower'] },
+  neck_turn: { 'hi-IN': ['सिर घुमाइए', 'सामने लाइए'], 'en-IN': ['Turn', 'Back to front'] },
 }
 
 /** The speed of an unhurried human movement: no sudden start or stop (the minimum-jerk curve). */

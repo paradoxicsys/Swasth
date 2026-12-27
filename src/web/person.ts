@@ -141,6 +141,8 @@ export function makePerson(model: Group, working: string[]) {
     },
     /** Turns the bone to a fixed angle in the side view, whatever its parents do. */
     level(name: string, angle: number) { put(find(name), turn.setFromAxisAngle(side, angle)) },
+    /** Turns the bone away from its rest about any line, whatever its parents do. */
+    turn(name: string, about: Vector3, angle: number) { put(find(name), turn.setFromAxisAngle(about, angle)) },
     /** Leans the bone forwards or back. The shoulders hang from the neck here, so the neck bends at the head instead. */
     bend(name: string, angle: number) {
       const i = find(name === 'neck01' ? 'head' : name)

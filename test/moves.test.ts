@@ -90,6 +90,23 @@ describe('which exercises get a moving figure', () => {
     ['a squeeze with a band', { name: 'Scapular squeeze', instruction_text: 'Pull the band.' }], ['a squeeze lying down', { name: 'Scapular retraction', instruction_text: 'Lie on your stomach.' }],
   ])('shows words, not a figure, for %s', (_, change) => { expect(moveFor({ ...bare, ...change })).toBeNull() })
 
+  it.each([
+    ['Sit to stand', null, 'Sit on a chair. Stand up slowly, then sit down.', 'sit_to_stand', 'both'], ['Heel raises', 'both', 'Stand and hold a chair. Lift both heels.', 'calf_raise', 'both'],
+    ['Standing calf raises', null, null, 'calf_raise', 'both'], ['Hamstring curl', 'left', 'Stand holding a chair. Bend your left knee.', 'hamstring_curl', 'left'],
+    ['Quad sets', 'right', 'Lie on your back. Tighten your thigh.', 'quad_set', 'right'], ['Static quads', 'both', null, 'quad_set', 'both'],
+    ['Standing knee raise', 'right', 'Hold a chair. Lift your knee.', 'knee_raise', 'right'], ['Hip abduction', 'left', 'Khade hokar pair bahar le jaiye.', 'hip_abduction', 'left'],
+    ['Standing hip extension', 'right', null, 'hip_extension', 'right'], ['Bird-dog', null, 'On hands and knees, reach one arm and the opposite leg.', 'bird_dog', 'both'],
+    ['Shoulder flexion', 'left', 'Stand. Lift your arm up in front.', 'arm_raise', 'left'], ['Neck rotation', null, 'Turn your head slowly to each side.', 'neck_turn', 'both'], ['Neck rotation', 'left', null, 'neck_turn', 'left'],
+  ] as const)('shows %s (%s)', (name, side, instruction_text, id, drawn) => { expect(moveFor({ ...bare, name, side, instruction_text })).toEqual({ id, side: drawn }) })
+  it.each([
+    ['Sit to stand', null, 'Stand up on one leg.'], ['Sit to stand', null, 'Push up with your hands on the armrests.'], ['Heel raises', 'both', null], ['Heel raises', 'both', 'Sit on a chair and lift your heels.'],
+    ['Standing heel raise', 'left', null], ['Standing calf raises', null, 'Stand on a step.'], ['Hamstring curl', 'left', null], ['Hamstring curl', 'left', 'Lie on your stomach. Bend your knee.'], ['Standing hamstring curl', null, null],
+    ['Standing hamstring curl', 'left', 'Use a 1 kg weight.'], ['Quad set', null, null], ['Quad set', 'left', 'Press down on a rolled towel.'], ['Quad set', 'left', 'Sit on a chair.'],
+    ['Knee raise', 'left', 'Sit on a chair and lift your knee.'], ['Standing knee raise', null, 'March on the spot.'], ['Hip abduction', 'left', null], ['Hip abduction', 'left', 'Lie on your side, one leg on the standing one.'],
+    ['Hip extension', 'left', 'Pet ke bal letiye.'], ['Standing hip extension', 'left', 'Use a band.'], ['Bird dog', null, 'Lift the leg only.'], ['Shoulder flexion', null, 'Stand.'], ['Shoulder flexion', 'left', 'Lie down and lift with the other arm.'],
+    ['Shoulder flexion', 'left', 'Hold a stick.'], ['Neck rotation', null, 'Turn against your hand.'], ['Neck rotation', null, 'Roll your head in a circle.'], ['Neck rotation', null, 'Lie on your back.'],
+  ] as const)('shows words for %s (%s): %s', (name, side, instruction_text) => { expect(moveFor({ ...bare, name, side, instruction_text })).toBeNull() })
+
   it('reads the source text too, in case a detail did not reach the other fields', () => {
     expect(moveFor({ ...knee, source_text: `${knee.source_text} Use red theraband.` })).toBeNull()
   })
