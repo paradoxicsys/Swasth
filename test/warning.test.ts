@@ -79,6 +79,14 @@ describe('the app reading a warning aloud', () => {
     // Real Saaras partial, 27 Dec 2026. Nobody had spoken.
     expect(listen(SHEETS[0]!, 'पाँच सेकंड होल्ड कीजिए दो सेट आपकी शीट पर चेतावनी है स्टॉप इ', { before: render({ kind: 'instruction', more: true }, ex(SHEETS[0]!), 'hi-IN'), finish: false })).toEqual([])
   })
+  it('does not send one misheard word of its own to Prism', () => {
+    // Real Saaras transcript, 27 Dec 2026: our "शीट" came back as "पीठ", and Prism took that for back pain.
+    const heard = 'पीठ पर चेतावनी है। दर्द बढ़े तो एक्सरसाइज बांध करके फिजियो को बताएं। तैयार होने पर बोलिए, शुरू।'
+    expect(listen(SHEETS[3]!, heard)).toEqual([])
+    expect(listen(SHEETS[3]!, heard, { someone: true })).toEqual(['ask:पीठ'])
+    expect(listen(SHEETS[3]!, `${heard} पीठ अजीब लग रही है`)).toEqual(['ask:पीठ पीठ अजीब लग रही है'])
+    expect(listen(SHEETS[3]!, `${heard} दर्द`).some((d) => /pain/.test(d))).toBe(true)
+  })
   it('knows itself when it repeats a few words after going quiet', () => {
     expect(listen(SHEETS[1]!, 'आपकी शीट पर चेतावनी है Stop the exercise and inform the physiotherapist inform the physiotherapist if pain increases')).toEqual([])
   })

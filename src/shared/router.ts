@@ -76,6 +76,7 @@ export class VoiceRouter {
       if (!echo || (!echo.sure && someone && !echo.led)) continue
       const out = echo.rest ? this.settle(echo.rest, null, said, someone, s.asking_pain) : { hit: 'echo' as const, text: '' }
       if (final) this.reached = { prompt, at: echo.at }
+      if (echo.sure && echo.scrap && !someone && !out.hit) return { hit: 'echo', text: '' }
       const theirs = out.hit && out.hit !== 'echo' && isSafetyIntent(out.hit.intent)
       if (theirs || (!echo.split && echo.sure)) return out
       if (!echo.split && !final) return { hit: 'echo', text: '' }

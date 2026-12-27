@@ -29,8 +29,9 @@ export function sound(word: string): string {
  * `led`: our own words came just before it.
  * `split`: a command made of one of our words and one that is not ours, such as "बंद करो" said over our "band karke".
  * `at`: how far through the prompt it got.
+ * `scrap`: all that is left is a word, or two where our prompt began. Usually our own, misheard.
  */
-export interface Echo { rest: string; sure: boolean; led: boolean; split: string | null; at: number }
+export interface Echo { rest: string; sure: boolean; led: boolean; split: string | null; at: number; scrap: boolean }
 
 /** Steps over a word that was misheard, added or lost, or back when the prompt repeats itself after going quiet. */
 const STEPS: [number, number][] = [[1, 1], [1, 0], [0, 1], [2, 1], [1, 2], [2, 2], [0, 2], [0, -1], [0, -2], [0, -3], [0, -4]]
@@ -83,5 +84,8 @@ export function withoutWarning(text: string, prompt: string, warning: string, af
     const hit = matchKeyword(span.map((k) => heard[k]).join(' '))
     if (hit && isSafetyIntent(hit.intent) && heardWords(hit.phrase).length === n) split = hit.phrase
   }
-  return { rest, sure, led: lead >= 2, split, at: endJ }
+  const left = heard.flatMap((_, i) => (taken.has(i) ? [] : [i]))
+  const [startI, startJ] = best[0]!
+  const scrap = left.length === 1 || (left.length === 2 && startJ >= 2 && left.every((i) => i < startI))
+  return { rest, sure, led: lead >= 2, split, at: endJ, scrap }
 }
