@@ -60,7 +60,8 @@ export const MOVE_WORDS: Record<MoveId, Partial<Record<Lang, [out: string, back:
   knee_to_chest: { 'hi-IN': ['छाती की ओर', 'वापस'], 'en-IN': ['Bring in', 'Lower'] },
 }
 
-const ease = (x: number) => { const c = Math.min(1, Math.max(0, x)); return c < 0.5 ? 2 * c * c : 1 - (-2 * c + 2) ** 2 / 2 }
+/** The speed of an unhurried human movement: no sudden start or stop (the minimum-jerk curve). */
+const ease = (x: number) => { const c = Math.min(1, Math.max(0, x)); return c ** 3 * (10 - 15 * c + 6 * c * c) }
 export { ease }
 
 /** A slow example, for when nobody is being counted. 0 is the start position, 1 the end. */

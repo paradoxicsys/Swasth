@@ -46,7 +46,7 @@ export function Figure({ move, who, at, label, onFail }: { move: Move; who: Who;
         // The session clock moves in steps, so glide between them.
         k += (goal - k) * Math.min(1, ms / 90)
         if (Math.abs(goal - k) < 0.001) k = goal
-        fig.draw(k)
+        fig.draw(k, still() ? undefined : now)
       }
       frame = requestAnimationFrame(loop)
     }).catch(() => { if (!gone) fail.current?.() })

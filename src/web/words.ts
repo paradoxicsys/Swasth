@@ -5,12 +5,17 @@ import type { Lang } from '../shared/types.ts'
 export const HINDI: Record<string, string> = {
   // Every screen
   'Step {n} of 3': '3 में से कदम {n}', 'Delete and start over': 'मिटाएँ, नई शुरुआत करें', Back: 'पीछे',
+  // The library on the home screen
+  'See the exercises': 'एक्सरसाइज़ देखिए', 'Watch any of them move. Add only the ones your physio gave you, as many as you need.': 'किसी को भी दबाकर चलते हुए देखिए। सिर्फ़ वही जोड़िए जो फ़िज़ियो ने बताई हैं, जितनी भी हों।',
+  'Continue with {n}': '{n} के साथ आगे बढ़ें', 'This only shows the movement. Do what your physio told you, in the amount they wrote.': 'यह सिर्फ़ तरीका दिखाता है। उतना ही कीजिए जितना फ़िज़ियो ने लिखा है।',
+  Close: 'बंद करें', 'Take it out': 'हटा दें', 'It is on my sheet': 'मेरी शीट में है',
+  'Seated knee extension': 'बैठकर घुटना सीधा करना', 'Straight leg raise': 'सीधा पैर उठाना', 'Heel slides': 'एड़ी खिसकाना', Squats: 'स्क्वाट', 'Knee to chest': 'घुटना छाती तक', 'Ankle pumps': 'पंजे ऊपर-नीचे', 'Seated heel raises': 'बैठकर एड़ियाँ उठाना',
   // Home
   'Your physio’s sheet, shown and spoken.': 'फ़िज़ियो की शीट, अब देखिए और सुनिए।',
   'Prop up your phone and follow along. It counts with you and stops when you say so.': 'फ़ोन सामने टिकाइए और साथ-साथ कीजिए। यह आपके साथ गिनता है और आपके कहते ही रुक जाता है।',
-  'Try the sample sheet': 'नमूना शीट आज़माएँ', 'Use my own sheet': 'मेरी शीट की फ़ोटो', 'Type it in': 'लिखकर भरें', 'Read the sample live': 'नमूना अभी पढ़वाएँ',
+  'Try the demo': 'डेमो आज़माएँ', 'Check the sample sheet': 'नमूना शीट जाँचें', 'Use my own sheet': 'मेरी शीट की फ़ोटो', 'Type it in': 'लिखकर भरें', 'Read the sample live': 'नमूना अभी पढ़वाएँ',
   'Photo reading is not connected on this server yet.': 'इस सर्वर पर फ़ोटो पढ़ना अभी चालू नहीं है।',
-  'The sample is a made-up knee sheet, already typed in.': 'नमूना घुटने की एक काल्पनिक शीट है, जो पहले से भरी हुई है।',
+  'The demo uses a made-up knee sheet, already typed in. It is not a treatment plan.': 'डेमो में घुटने की एक काल्पनिक शीट है, जो पहले से भरी हुई है। यह इलाज की योजना नहीं है।',
   'This app repeats a sheet you already have. It does not give medical advice or check your form.': 'यह ऐप आपकी शीट ही दोहराता है। यह न इलाज की सलाह देता है, न यह जाँचता है कि आप सही कर रहे हैं या नहीं।',
   'Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.': 'शीट पढ़ने के लिए Sarvam को भेजी जाती है। Sarvam अपनी डेटा नीति के अनुसार शीट और नतीजे रख सकता है। असली शीट नहीं भेजनी हो तो नमूना चुनें या लिखकर भरें।',
   'If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your sheet, voice or session after you close it. Cover names and phone numbers before you take a photo.': 'माइक चालू करने पर आपकी आवाज़ बात समझने और आपका नोट लिखने के लिए Sarvam को भेजी जाती है। ऐप बंद करने के बाद यह ऐप आपकी शीट, आवाज़ या सेशन की कोई कॉपी नहीं रखता। फ़ोटो लेने से पहले नाम और फ़ोन नंबर ढक दीजिए।',

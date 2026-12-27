@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Session } from '../shared/engine.ts'
-import { emptyExercise } from '../shared/plan.ts'
+import { confirmPlan, editField, emptyExercise } from '../shared/plan.ts'
 import { samplePlan } from '../shared/sample.ts'
-import type { Move } from '../shared/moves.ts'
+import { moveFor, type Move } from '../shared/moves.ts'
 import type { ExtractStatus, Lang, Plan } from '../shared/types.ts'
 import { Confirm } from './Confirm.tsx'
 import { Figure } from './Figure.tsx'
 import { Icon } from './Icon.tsx'
+import { Library } from './Library.tsx'
 import type { Who } from './person.ts'
 import { Ready } from './Ready.tsx'
 import { SessionScreen } from './SessionScreen.tsx'
@@ -30,7 +31,7 @@ const MISSED_CHECKS = 5 // in a row, before a reading is given up
 
 export function App() {
   const [step, setStep] = useState<Step>({ at: 'setup' })
-  const [lang, setLang] = useState<Lang>('hi-IN')
+  const [lang, setLang] = useState<Lang>('en-IN')
   const [sarvam, setSarvam] = useState(false)
   const [image, setImage] = useState<string | null>(null)
   const [who, setWho] = useState<Who>('man')
@@ -104,6 +105,13 @@ export function App() {
     await read(new File([blob], 'sample.png', { type: 'image/png' }))
   }
 
+  // Only our own sample may skip the checks: it is already typed in, and it is nobody's treatment.
+  const tryNow = () => {
+    const plan = confirmPlan(samplePlan(), Date.now())
+    showImage(SAMPLE_IMAGE)
+    setStep({ at: 'session', plan, mic: sarvam, figures: plan.exercises.filter(moveFor).map((e) => e.id) })
+  }
+
   return (
     <>
       <header className="bar">
@@ -124,7 +132,7 @@ export function App() {
           {step.error && <p className="notice bad" role="alert">{w(step.error)} {w('Try again with a clear, well-lit photo, or type the exercises in.')}</p>}
 
           <div className="stack">
-            <button className="primary" onClick={() => { showImage(SAMPLE_IMAGE); setStep({ at: 'confirm', plan: samplePlan() }) }}>{w('Try the sample sheet')}</button>
+            <button className="primary" onClick={tryNow}>{w('Try the demo')}</button>
             <label className={`button ${sarvam ? '' : 'off'}`}>
               <Icon name="camera" />{w('Use my own sheet')}
               <input type="file" accept="image/jpeg,image/png,application/pdf" disabled={!sarvam}
@@ -133,10 +141,16 @@ export function App() {
             {!sarvam && <p className="small">{w('Photo reading is not connected on this server yet.')}</p>}
           </div>
           <div className="row">
+            <button className="link" onClick={() => { showImage(SAMPLE_IMAGE); setStep({ at: 'confirm', plan: samplePlan() }) }}>{w('Check the sample sheet')}</button>
             <button className="link" onClick={() => { showImage(null); setStep({ at: 'confirm', plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] } }) }}>{w('Type it in')}</button>
             {sarvam && <button className="link" onClick={() => void readSample()}>{w('Read the sample live')}</button>}
           </div>
-          <p className="small">{w('The sample is a made-up knee sheet, already typed in.')}</p>
+          <p className="small">{w('The demo uses a made-up knee sheet, already typed in. It is not a treatment plan.')}</p>
+
+          <Library who={who} setWho={setWho} w={w} onUse={(names) => {
+            showImage(null)
+            setStep({ at: 'confirm', plan: { source: 'manual', confirmed_at: null, exercises: names.map((n, i) => editField(emptyExercise(`ex${i + 1}`), 'name', n)) } })
+          }} />
 
           <section className="terms">
             <p><Icon name="shield" /><span>{w('This app repeats a sheet you already have. It does not give medical advice or check your form.')}</span></p>

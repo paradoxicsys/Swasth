@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { acceptField, confirmPlan, editField, emptyExercise, isNumberField, maxFor, planProblems } from '../shared/plan.ts'
 import { FIELDS, type Exercise, type FieldName, type Lang, type Plan } from '../shared/types.ts'
+import { hindiName } from './Library.tsx'
 import { words, type Words } from './words.ts'
 
 const LABEL: Record<FieldName, string> = {
@@ -57,7 +58,7 @@ export function Confirm({ initial, image, lang, onConfirm }: { initial: Plan; im
         </div>
       )}
 
-      <Card key={e.id} e={e} n={at + 1} manual={manual || (e.source_text === null && e.confidence === null)} live={plan.source === 'document'} w={w} change={change} />
+      <Card key={e.id} e={e} n={at + 1} manual={manual || (e.source_text === null && e.confidence === null)} live={plan.source === 'document'} lang={lang} w={w} change={change} />
 
       {last && !ask && <button className="add" onClick={add}>{w('Add an exercise')}</button>}
       {ask && (
@@ -83,7 +84,7 @@ export function Confirm({ initial, image, lang, onConfirm }: { initial: Plan; im
   )
 }
 
-function Card({ e, n, manual, live, w, change }: { e: Exercise; n: number; manual: boolean; live: boolean; w: Words; change: (fn: (e: Exercise) => Exercise) => void }) {
+function Card({ e, n, manual, live, lang, w, change }: { e: Exercise; n: number; manual: boolean; live: boolean; lang: Lang; w: Words; change: (fn: (e: Exercise) => Exercise) => void }) {
   const [opened, setOpened] = useState<FieldName[]>(manual ? ['name', 'instruction_text', 'side', 'repetitions', 'hold_seconds', 'sets', 'rest_seconds'] : ['name'])
   const [editing, setEditing] = useState(manual || !e.name)
   // A doubtful detail stays open while the user corrects it, even once it is no longer doubtful.
@@ -93,6 +94,8 @@ function Card({ e, n, manual, live, w, change }: { e: Exercise; n: number; manua
   const has = (f: FieldName) => e[f] !== null && !doubtful.includes(f)
   const counts = COUNTS.filter(([f]) => has(f))
   const title = w('Exercise {n}', { n })
+  const hindi = has('name') ? hindiName(e, lang) : null
+  const said = has('instruction_text') && e.spoken[lang] && e.spoken[lang] !== e.instruction_text ? e.spoken[lang] : null
   if (e.excluded) {
     return (
       <section className="card out">
@@ -105,8 +108,9 @@ function Card({ e, n, manual, live, w, change }: { e: Exercise; n: number; manua
     <section className="card" aria-label={e.name ?? title}>
       {!editing && (
         <>
-          <div className="title"><h2>{has('name') ? e.name : title}</h2>{has('side') && <span className="pill">{w(SIDE[e.side!])}</span>}</div>
-          {has('instruction_text') && <p>{e.instruction_text}</p>}
+          <div className="title"><h2>{hindi ?? (has('name') ? e.name : title)}{hindi && <small lang="und">{e.name}</small>}</h2>{has('side') && <span className="pill">{w(SIDE[e.side!])}</span>}</div>
+          {said && <p lang={lang}>{said}</p>}
+          {has('instruction_text') && <p className={said ? 'small' : ''} lang="und">{e.instruction_text}</p>}
           {counts.length > 0 && <dl className="counts">{counts.map(([f, unit]) => <div key={f}><dt>{w(unit)}</dt><dd>{e[f]}</dd></div>)}</dl>}
           {has('frequency_text') && <p className="small">{w('How often')}: {e.frequency_text}</p>}
           {has('precautions_text') && <p className="warn">{e.precautions_text}</p>}
