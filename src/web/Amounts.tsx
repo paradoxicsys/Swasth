@@ -31,6 +31,8 @@ export function Amounts({ initial, lang, who, sarvam, onStart, onMore }: { initi
   const [camera, setCamera] = useState(true)
   const watched = 'mediaDevices' in navigator ? plan.exercises.filter((e) => cameraMove(e)) : []
   const set = (id: string, f: Parameters<typeof editField>[1], v: Parameters<typeof editField>[2]) => setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (e.id === id ? editField(e, f, v) : e)) }))
+  // Without a side there is no figure to show, and we never guess it.
+  const sideless = plan.exercises.find((e) => sidesFor(e).length > 1 && !e.side)
   const problem = planProblems(plan)[0]
   const go = (mic: boolean) => onStart(confirmPlan(plan, Date.now()), mic, camera && watched.length > 0)
   return (
@@ -44,11 +46,11 @@ export function Amounts({ initial, lang, who, sarvam, onStart, onMore }: { initi
           <section key={e.id} className="card" aria-labelledby={`${e.id}-name`}>
             <div className="title"><h2 id={`${e.id}-name`}>{w(drawn.name)}</h2><img className={`movepic ${e.side === 'left' ? 'flip' : ''}`} src={`/moves/${who}-${drawn.id}.webp`} alt="" width="480" height="400" /></div>
             {sides.length > 1 && (
-              <div role="group" aria-label={`${w('Side')}: ${w(drawn.name)}`} className="pick">
+              <div role="group" aria-label={`${w('Side')}: ${w(drawn.name)}`} className={`pick ${e.side ? '' : 'needed'}`}>
                 {sides.map(([side, label]) => <button key={side} aria-pressed={e.side === side} onClick={() => set(e.id, 'side', e.side === side ? null : side)}>{w(label)}</button>)}
               </div>
             )}
-            {sides.length > 1 && !e.side && <p className="small">{w('Choose the side, or you will see words and no figure.')}</p>}
+            {sides.length > 1 && !e.side && <p className="small">{w('Which side did your physio say?')}</p>}
             <div className="three">
               {AMOUNTS.map(([f, label]) => (
                 <label key={f}>{w(label)}<input type="number" inputMode="numeric" min={1} max={maxFor(f)} step={1} value={e[f] ?? ''} onChange={(ev) => set(e.id, f, ev.target.value.trim() === '' ? null : Number(ev.target.value))} /></label>
@@ -69,9 +71,9 @@ export function Amounts({ initial, lang, who, sarvam, onStart, onMore }: { initi
       )}
       <button className="link" onClick={() => onMore(plan)}>{w('Add rest, warnings or other details')}</button>
       <div className="dock">
-        {problem && <p role="status">{w(problem)}</p>}
-        <button className="primary" disabled={!!problem} onClick={() => go(sarvam)}>{w(sarvam ? 'Turn on microphone and start' : 'Start with buttons')}</button>
-        {sarvam && <div className="row"><button className="link" disabled={!!problem} onClick={() => go(false)}>{w('Start without microphone')}</button></div>}
+        {problem ? <p role="status">{w(problem)}</p> : sideless && <p role="status">{w('Choose the side for {x}.', { x: w(LIBRARY.find((m) => m.name === sideless.name)!.name) })}</p>}
+        <button className="primary" disabled={!!problem || !!sideless} onClick={() => go(sarvam)}>{w(sarvam ? 'Turn on microphone and start' : 'Start with buttons')}</button>
+        {sarvam && <div className="row"><button className="link" disabled={!!problem || !!sideless} onClick={() => go(false)}>{w('Start without microphone')}</button></div>}
       </div>
     </main>
   )

@@ -161,14 +161,14 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
 
   // The next exercise is shown when there is a moment to look. The very last set is always marked.
   const after = s.exercises[s.index + 1]
-  const calm = s.phase === 'resting' || (!move && (s.phase === 'instructing' || s.phase === 'ready'))
+  const calm = s.phase === 'resting'
   const lastSet = !after && s.set >= (e.sets ?? 1) && calm
 
   // Only what the exercise needs is on the screen. The rest comes with a tap and leaves again. A laptop has room for it.
   const [extras, setExtras] = useState(false)
   const [taps, setTaps] = useState(0)
   const [hinted, setHinted] = useState(false)
-  const fixed = !move || duo || practice !== 'off' || !!s.asking_pain
+  const fixed = duo || practice !== 'off' || !!s.asking_pain
   useEffect(() => { setExtras(false) }, [working, s.phase, s.index])
   useEffect(() => {
     if (!extras || fixed) return
@@ -193,7 +193,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   // The panels change height with their words, so the picture is told how much room they leave.
   useLayoutEffect(() => {
     const el = stage.current
-    if (!el || !move) return
+    if (!el) return
     const part = (name: string) => el.querySelector<HTMLElement>(`:scope > .${name}`)!
     const fit = () => {
       const all = el.getBoundingClientRect(), strip = part('strip'), foot = part('foot'), pad = part('pad')
@@ -209,10 +209,9 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
     for (const x of [el, part('top'), part('strip'), part('foot'), part('pad'), el.querySelector('.ask')]) if (x) watch.observe(x)
     fit()
     return () => watch.disconnect()
-  }, [!move, stopped, s.phase, practice === 'off', duo, asking, broken])
+  }, [stopped, s.phase, practice === 'off', duo, asking, broken])
 
-  // Without a figure there is nothing to swap with.
-  const swap = move && !duo ? () => setSwapped((l) => !l) : undefined
+  const swap = !duo ? () => setSwapped((l) => !l) : undefined
   const spot = cameraMove(e, DEBUG, figures.includes(e.id))
   const seen = camera.noticing
   /** One short word over the picture, always up to date. The voice says the rest. */
@@ -224,7 +223,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
     : seen.live ? { tone: 'fix', text: info.live[seen.live] } : { tone: 'ok calm', text: info.following }
   const reopen = (closed || camera.status === 'lost') && !camera.view && !asking && practice === 'off'
   // A correction takes the place of the main word, so there is one thing to read and one place to look.
-  const wrong = move && chip && !chip.tone.startsWith('ok') && chip.tone !== 'mirror' ? chip.text : null
+  const wrong = chip && !chip.tone.startsWith('ok') && chip.tone !== 'mirror' ? chip.text : null
   const fix = correctionLeads(s.phase, !!s.asking_pain) ? wrong : null
   // Before moving it is only a note under the word. While paused the words there matter more.
   const note = working || s.phase === 'paused' ? null : wrong
@@ -274,7 +273,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   }
 
   return (
-    <main ref={stage} className={`stage ${s.phase} ${move ? 'call' : ''} ${move && duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''} ${fix ? 'fixing' : ''} ${own && mic !== 'listening' ? 'unheard' : ''}`} onClick={touch} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
+    <main ref={stage} className={`stage ${s.phase} call ${duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''} ${fix ? 'fixing' : ''} ${own && mic !== 'listening' ? 'unheard' : ''}`} onClick={touch} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
       <div className="top">
         <p className={`mic ${mic} ${camera.status === 'denied' || camera.status === 'lost' ? 'trouble' : ''}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>
         <p className="count" lang={infoLang} aria-label={info.of(s.index + 1, s.exercises.length)}>{s.index + 1} / {s.exercises.length}</p>
@@ -282,7 +281,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
 
       <div className="strip">
         {plan.source === 'sample' && <span className="pill" lang={infoLang}>{info.sample}</span>}
-        <h1>{hindi ?? e.name}{hindi && <small lang="und">{e.name}</small>}{move && s.exercises.length > 1 && (s.phase === 'instructing' || (!quiet && !duo)) && <span className="nth" aria-hidden="true">{s.index + 1}/{s.exercises.length}</span>}</h1>
+        <h1>{hindi ?? e.name}{hindi && <small lang="und">{e.name}</small>}{s.exercises.length > 1 && (s.phase === 'instructing' || (!quiet && !duo)) && <span className="nth" aria-hidden="true">{s.index + 1}/{s.exercises.length}</span>}</h1>
         {!waiting && plain.length > 0 && (
           <div className="words-on-sheet" ref={strip} tabIndex={0} role="group" aria-label={info.sheet}>
             <p lang="und">{plain.map((p, i) => <Fragment key={i}>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.text.trimEnd()}{' '}</Fragment>)}</p>
@@ -297,16 +296,15 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
         {warning && <p className="warn"><span className="hidden" lang={infoLang}>{info.warning}: </span>{warning}</p>}
       </div>
 
-      <div className={`scene ${move ? '' : 'wordy'}`}>
+      <div className="scene">
         <div className="glow" style={{ transform: `scale(${left})` }} />
         {camera.view
-        ? <div className="side"><Watch view={camera.view} ready={camera.status === 'on'} tag={null} words={info.camera} lang={infoLang} large={large && !!move} onSwap={swap} onClose={() => { setAnswered(true); setClosed(true); camera.close() }} />{upNext}</div>
+        ? <div className="side"><Watch view={camera.view} ready={camera.status === 'on'} tag={null} words={info.camera} lang={infoLang} large={large} onSwap={swap} onClose={() => { setAnswered(true); setClosed(true); camera.close() }} />{upNext}</div>
         : asking && <AskCamera words={info.camera} lang={infoLang} failed={broken} lost={camera.status === 'lost'} onOpen={() => { setAnswered(true); camera.open() }} onNo={() => { setAnswered(true); setTold(true) }} />}
         {reopen && <button className="reopen" lang={infoLang} onClick={camera.open}><Icon name="camera" />{info.camera.on}</button>}
-        {chip && !move && <p className={`check ${chip.tone}`} role="status" lang={infoLang}>{chip.text}</p>}
         {move
         ? <Figure key={move.id + move.side} move={move} who={who} at={at} label={`${e.name}, ${word}`} onFail={() => setNoFigure(true)} />
-        : <p className="say" lang={lang}>{e.spoken[lang] ?? e.instruction_text ?? e.name}</p>}
+        : <div className="figure words"><p className="say" lang={lang}>{e.spoken[lang] ?? e.instruction_text ?? e.name}</p></div>}
         {!camera.view && upNext}
         {large && swap && <button className="swap guide" aria-label={info.camera.shrink} lang={infoLang} onClick={swap} />}
       </div>
@@ -323,7 +321,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
             <>
               <div>
               <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{fix ?? (lesson === null ? word : `${info.learn} · ${lesson + 1}/${POINTS}`)}</p>
-              {move && chip?.tone === 'mirror' && <p className="caption only" lang={infoLang}>{chip.text}</p>}
+              {chip?.tone === 'mirror' && <p className="caption only" lang={infoLang}>{chip.text}</p>}
               {note && <p className="caption note" lang={infoLang}>{note}</p>}
               {tip && <p className="caption" lang={infoLang}>{tip}</p>}
               {camera.check && camera.check !== 'ok' && s.phase === 'ready' && spot && <p className="caption" lang={infoLang}>{info.watch[viewOf(spot)]}</p>}
@@ -355,7 +353,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
             <button onClick={() => command('repeat')}>{t.repeat}</button>
             <button onClick={() => command('skip')}>{t.skip}</button>
             <button onClick={() => command('stop')}>{t.end}</button>
-            {s.phase === 'paused' && move && 'mediaDevices' in navigator && !camera.view && !asking && !reopen && <button lang={infoLang} onClick={camera.open}>{info.cam}</button>}
+            {s.phase === 'paused' && 'mediaDevices' in navigator && !camera.view && !asking && !reopen && <button lang={infoLang} onClick={camera.open}>{info.cam}</button>}
           </div>
           {own ? <button className="primary" onClick={() => press('completed')}>{t.done}</button> : working ? <button className="primary" onClick={() => command('pause')}>{t.pause}</button> : <button className="primary" onClick={() => press('resume')}>{s.phase === 'instructing' ? t.startNow : t.start}</button>}
           <button className="danger" onClick={() => command('pain_or_problem')}>{t.pain}</button>
