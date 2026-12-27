@@ -3,6 +3,7 @@ import { createSession, reduce, summarise, type Session, type SessionEvent } fro
 import { cameraMove, FormTracker, moveOf, ViewCheck, type Cue, type Move, type Point } from '../src/shared/form.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { samplePlan, workoutPlan } from '../src/shared/sample.ts'
+import drawn from './fixtures/figure-moves.json' with { type: 'json' }
 import real from './fixtures/real-moves.json' with { type: 'json' }
 
 const rad = (d: number) => (d * Math.PI) / 180
@@ -49,17 +50,23 @@ const squat = (over: { depth?: number; lean?: number; heel?: number } = {}) => (
 describe('which exercises the camera is offered for', () => {
   it.each([['Squats', 'squat'], ['Bodyweight squat', 'squat'], ['स्क्वाट', 'squat'], ['स्क्वाट्स', 'squat'], ['Reverse lunges', 'lunge'], ['Push-ups', 'pushup'], ['Knee push up', 'pushup'],
     ['Wall squat', null], ['Single-leg squat', null], ['Squat jumps', null], ['Side lunges', null], ['Wall push-ups', null], ['Heel slides', null], ['', null]])('%s', (name, move) => expect(moveOf(name)).toBe(move))
-  it('is not offered on the physio sample, for holds, or for moves that have not been tested', () => {
-    expect(samplePlan().exercises.every((e) => !cameraMove(e, true))).toBe(true)
+  it('is offered for our own drawings, with holds too, and lunges only with ?debug=1', () => {
+    expect(samplePlan().exercises.map((e) => cameraMove(e))).toEqual(['knee_extension', 'heel_slide', 'heel_raise'])
     const [sq, lu] = workoutPlan().exercises
-    expect([cameraMove(sq!), cameraMove(lu!), cameraMove(lu!, true), cameraMove({ ...sq!, hold_seconds: 5 })]).toEqual(['squat', null, 'lunge', null])
+    expect([cameraMove(sq!), cameraMove(lu!), cameraMove(lu!, true), cameraMove({ ...sq!, hold_seconds: 5 })]).toEqual(['squat', null, 'lunge', 'squat'])
+  })
+  it('does not judge by our drawing when the user said it is not their exercise', () => {
+    expect(samplePlan().exercises.map((e) => cameraMove(e, false, false))).toEqual([null, null, null])
+  })
+  it.each(['Pelvic tilt', 'Quad sets', 'Cat camel', 'Knee to chest', 'Shoulder blade squeeze'])('is not offered where body points show too little: %s', (name) => {
+    for (const side of ['left', 'both', null] as const) expect(cameraMove({ ...samplePlan().exercises[0]!, name, side, instruction_text: null, precautions_text: null, source_text: null })).toBeNull()
   })
 })
 
 describe('squats', () => {
   it('counts good ones and says nothing', () => expect(reps(new FormTracker('squat'), 10, squat())).toMatchObject({ count: 10, cues: [] }))
   it('does not count small dips', () => expect(reps(new FormTracker('squat'), 5, squat({ depth: 30 })).count).toBe(0))
-  it.each([['heels', squat({ heel: 0.25 }), 2600], ['lean', squat({ lean: 70 }), 2600], ['fast', squat(), 900]] as const)('notices %s', (cue, pose, ms) => {
+  it.each([['heels', squat({ heel: 0.45 }), 2600], ['lean', squat({ lean: 70 }), 2600], ['fast', squat(), 900]] as const)('notices %s', (cue, pose, ms) => {
     const r = reps(new FormTracker('squat'), 5, pose, { ms })
     expect(new Set(r.cues)).toEqual(new Set([cue]))
     expect(r.count).toBe(5)
@@ -70,18 +77,31 @@ describe('squats', () => {
     expect(reps(tr, 3, squat({ depth: 60 }), { from: a.t }).cues).toEqual(['shallow'])
     expect(reps(new FormTracker('squat'), 8, squat({ depth: 60 })).cues).toEqual([])
   })
-  it('ignores one odd repetition, and does not nag', () => {
-    const tr = new FormTracker('squat')
-    const a = reps(tr, 1, squat({ heel: 0.25 }))
-    const b = reps(tr, 3, squat(), { from: a.t })
-    expect([...a.cues, ...b.cues]).toEqual([])
-    expect(reps(tr, 6, squat({ heel: 0.25 }), { from: b.t }).cues.length).toBeLessThanOrEqual(3)
+  it('says it while the first wrong repetition is still going on, and does not nag', () => {
+    const tr = new FormTracker('squat'), bad = squat({ heel: 0.45 })
+    let t = 0
+    for (; t < 640; t += 80) tr.frame(bad(0), 1, t)
+    const seen = Array.from({ length: 32 }, (_, i) => tr.frame(bad(Math.sin((i / 32) * Math.PI)), 1, (t += 80)))
+    const at = seen.findIndex((s) => s.cue === 'heels')
+    expect(at).toBeGreaterThan(0)
+    expect(at).toBeLessThan(20) // before standing up again
+    expect(seen[at]!.live).toBe('heels')
+    expect(reps(tr, 12, bad, { from: t }).cues).toEqual(['heels', 'heels'])
   })
-  it('waits when someone is speaking', () => {
+  it('thanks the user once when it has been put right', () => {
     const tr = new FormTracker('squat')
-    const a = reps(tr, 3, squat({ heel: 0.25 }), { mayCue: false })
-    expect(a.cues).toEqual([])
-    expect(reps(tr, 1, squat({ heel: 0.25 }), { from: a.t }).cues).toEqual(['heels'])
+    const a = reps(tr, 2, squat({ heel: 0.45 }))
+    expect(reps(tr, 4, squat(), { from: a.t }).cues).toEqual(['better'])
+  })
+  it('one wild picture is not a mistake', () => {
+    const tr = new FormTracker('squat')
+    const out = Array.from({ length: 40 }, (_, i) => tr.frame(i === 20 ? squat({ lean: 80 })(1) : squat()(0), 1, i * 80))
+    expect(out.some((s) => s.cue || s.live || s.rep)).toBe(false)
+  })
+  it('shows it on the screen even while someone is speaking', () => {
+    const tr = new FormTracker('squat'), lives = new Set<unknown>()
+    for (let i = 0; i < 40; i++) lives.add(tr.frame(squat({ heel: 0.45 })(Math.max(0, Math.sin(i / 10))), 1, i * 80, false).live)
+    expect(lives.has('heels')).toBe(true)
   })
   it('judges nothing it cannot see, and asks once to be shown more', () => {
     const hide = (d: number) => squat({ heel: 0.3, lean: 80 })(d).map((p, i) => (i >= 27 ? { ...p, visibility: 0.2 } : p))
@@ -120,6 +140,49 @@ describe('a real person', () => {
   it('knee push-ups: counted, nothing to say', () => expect(replay('pushup')).toEqual({ count: 3, cues: [] }))
 })
 
+// The same rules, on what MediaPipe saw in our figures doing each movement correctly.
+describe.each(Object.entries(drawn.moves))('%s', (name, frames) => {
+  const [, move, side] = name.split(' ') as [string, Move, 'right' | 'both']
+  type Change = (p: Point[], share: number) => void
+  /** `step` is the time between frames: 160 ms is slow and correct. */
+  const play = (step: number, change: Change = () => {}, cycles = 4) => {
+    const tr = new FormTracker(move, side), cues: Cue[] = [], views = new Set<string>()
+    let count = 0, t = 0
+    for (let c = 0; c < cycles; c++) frames.forEach((v, i) => {
+      const ps = blank()
+      drawn.joints.forEach((j, k) => { ps[j] = { x: v[k * 3]!, y: v[k * 3 + 1]!, visibility: v[k * 3 + 2]! } })
+      change(ps, i / frames.length)
+      const r = tr.frame(ps, drawn.aspect, (t += step))
+      if (r.rep) count++
+      if (r.cue) cues.push(r.cue)
+      views.add(r.view)
+    })
+    return { count, cues: [...new Set(cues)], views: [...views] }
+  }
+  it('slow and correct: counted, nothing to say', () => expect(play(160)).toEqual({ count: 4, cues: [], views: ['ok'] }))
+  it('hurried: asked at once to take more time', () => expect(play(36, undefined, 8).cues).toContain('fast'))
+  it('standing still is not a repetition', () => expect(new Set(Array.from({ length: 50 }, (_, i) => {
+    const ps = blank(); drawn.joints.forEach((j, k) => { ps[j] = { x: frames[0]![k * 3]!, y: frames[0]![k * 3 + 1]!, visibility: 1 } })
+    const r = tracker.frame(ps, drawn.aspect, i * 80); return `${r.rep} ${r.cue}`
+  }))).toEqual(new Set(['false null'])))
+  const tracker = new FormTracker(move, side)
+  /** Bends the upper body over by moving everything above the hips. */
+  const lean = (by: number): Change => (ps, s) => { if (s > 0.2 && s < 0.6) for (let i = 0; i <= 16; i++) ps[i]!.x += by }
+  if (['knee_raise', 'hip_extension', 'hip_abduction', 'hamstring_curl', 'arm_raise', 'calf_raise'].includes(move)) {
+    it('leaning: asked to stay tall', () => expect(play(160, lean(move === 'hip_abduction' ? 0.08 : 0.12)).cues).toContain('upright'))
+  }
+  if (move === 'neck_turn') {
+    it('shoulders turning too: asked to turn only the head', () => expect(play(160, (ps, s) => {
+      if (s < 0.25 || s > 0.55) return
+      const mid = (ps[11]!.x + ps[12]!.x) / 2
+      for (const i of [11, 12]) ps[i]!.x = mid + (ps[i]!.x - mid) * 0.6
+    }).cues).toContain('shoulders'))
+    it('side-on: asked to face the camera', () => expect(play(160, (ps) => { for (const i of [11, 12]) ps[i]!.x = ps[0]!.x + (ps[i]!.x - ps[0]!.x) * 0.15 }).cues).toEqual(['face_me']))
+    it('needs only the head and shoulders', () => expect(play(160, (ps) => { for (let i = 13; i < 33; i++) ps[i]!.visibility = 0 }).count).toBe(4))
+  }
+  if (move === 'arm_raise') it('bent elbow is noticed', () => expect(play(160, (ps, s) => { if (s > 0.2 && s < 0.6) for (const [e, w] of [[13, 15], [14, 16]] as const) { ps[w]!.x = ps[e]!.x + 0.07; ps[w]!.y = ps[e]!.y } }).cues).toContain('elbow'))
+})
+
 describe('lunges and push-ups', () => {
   it('lunge: counts when both knees bend, not a step', () => {
     expect(reps(new FormTracker('lunge'), 5, squat({ lean: 10 }))).toMatchObject({ count: 5, cues: [] })
@@ -148,6 +211,21 @@ describe('the camera inside a session', () => {
     const s = run(working(), ...Array<SessionEvent>(30).fill(rep), heels)
     expect(s).toMatchObject({ phase: 'exercising', set: 1, seen: 30, line: { kind: 'cue', cue: 'heels' } })
     expect(run(s, say('completed'), say('resume'))).toMatchObject({ set: 2, seen: 0 })
+  })
+  it('speaks during a hold only when there is time, and never makes it longer', () => {
+    const plan = workoutPlan(); Object.assign(plan.exercises[0]!, { hold_seconds: 10 })
+    let s = run(createSession(confirmPlan(plan, 1)), { type: 'START' }, say('resume'), { type: 'TICK', ms: 2000 })
+    expect(s).toMatchObject({ phase: 'exercising', remaining_ms: 1000 })
+    expect(run(s, heels)).toMatchObject({ phase: 'exercising', remaining_ms: 3000, line: { kind: 'cue', cue: 'heels' } })
+    s = run(s, { type: 'TICK', ms: 1000 }, { type: 'TICK', ms: 4000 })
+    expect(run(s, heels)).toMatchObject({ phase: 'holding', remaining_ms: 6000, line: { kind: 'cue' } })
+    const late = run(s, { type: 'TICK', ms: 4000 })
+    expect(run(late, heels)).toBe(late)
+  })
+  it('thanks are not written down as a mistake', () => {
+    const s = run(working(), rep, { type: 'CAMERA_CUE', cue: 'better' })
+    expect(s.line).toEqual({ kind: 'cue', cue: 'better' })
+    expect(summarise(s)[0]!.camera).toEqual({ reps: 1, cues: [] })
   })
   it.each(['pause', 'possible_pain', 'pain_or_problem', 'stop', 'completed'] as const)('does nothing after %s', (i) => {
     const s = run(working(), say(i))

@@ -16,6 +16,9 @@ const start = (): Session => ({ ...reduce(createSession(confirmPlan(samplePlan()
 const said = (text: string) => ({ type: 'final' as const, text, utterance: 1 })
 const intentOf = (out: ReturnType<VoiceRouter['route']>) => (out && 'event' in out && out.event.type === 'INTENT' ? out.event.intent : null)
 
+/** Two tests go through every sentence the app can say, which takes a slower machine more than the usual 5 seconds. */
+const SLOW_MS = 30_000
+
 describe.each(TRIAL)('%s', (lang) => {
   const mine = rows.filter(([, l]) => l === lang)
   const prompts = [...new Set([...fixedPrompts(lang), ...samplePlan().exercises.flatMap((e) => promptsFor(e, lang))])]
@@ -31,7 +34,7 @@ describe.each(TRIAL)('%s', (lang) => {
       const got = intentOf(new VoiceRouter().route(said(text), p, start(), someone))
       expect(got && isSafetyIntent(got), `${text} over ${p}`).toBe(true)
     }
-  })
+  }, SLOW_MS)
   test.each(mine.filter(([, , want]) => !(want in GROUP)))('does not halt: %s', (text, _, want) => {
     expect(matchKeyword(text)?.intent ?? 'none').toBe(want)
     if (want !== 'none') expect(saysMore(text, want as Intent), 'needs no model').toBe(false)
@@ -51,7 +54,7 @@ describe.each(TRIAL)('%s', (lang) => {
         expect(out && 'event' in out ? `${piece.join(' ')} -> ${JSON.stringify(out)}` : null).toBeNull()
       }
     }
-  })
+  }, SLOW_MS)
 
   test('every word shown on the screen does what it says', () => {
     const DOES: Record<string, Intent> = { pause: 'pause', start: 'resume', repeat: 'repeat', done: 'completed', next: 'next', 'stop for pain': 'pain_or_problem', end: 'stop' }

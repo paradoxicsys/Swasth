@@ -49,7 +49,7 @@ const NOT_OURS: Partial<Record<MoveId, RegExp>> = {
   pendulum: /\b(circ\w*|clockwise|anticlockwise|gol|side[- ](?:to|2)[- ]side|sideways|across|sit\w*|seated|lying|prone)\b|गोल|बैठ|लेट/iu,
   wall_walk: /\b(side\w*|abduction|both (?:arms|hands)|dono|back to|slide|sit\w*|seated)\b|करवट|बगल|दोनों|बैठ/iu,
   blade_squeeze: /\b(sit\w*|seated|chair|kursi|baith\w*|lying|lie|prone|wall|row\w*|let\w*|elbows? (?:up|high|out|bent)|bend (?:your )?elbows?|hands? behind)\b|कुर्सी|बैठ|लेट|दीवार|कोहनी/iu,
-  sit_to_stand: /\b(single|one[- ]leg\w*|ek (?:pair|taang)|arm ?rests?|push\w*|hands? on|haath?on? (?:se|ka)|walker|lying|lie|let\w*|squat\w*)\b|एक पैर|हाथ|लेट/iu,
+  sit_to_stand: /\b(single|one[- ]leg\w*|ek (?:pair|taang)|arm ?rests?|push\w*|hands? on|us(?:e|ing) (?:your |both |the )?(?:hands?|arms?)|with (?:your |both )?(?:hands|arms) (?:on|for)|ha+th(?:on?)? (?:se|ka|ke)|walker|lying|lie|let\w*|squat\w*)\b|एक पैर|हाथ|लेट/iu,
   calf_raise: /\b(sit\w*|seated|baith\w*|lying|lie|let\w*|single|one[- ](?:leg|foot)\w*|(?:other|one|unaffected) foot|ek pair|steps?|stairs?|sidhi\w*|bent|bend|ben[dt]\w* knees?|toes? (?:up|raise\w*))\b|बैठ|लेट|एक पैर|सीढ़/iu,
   hamstring_curl: /\b(sit\w*|seated|baith\w*|lying|lie|let\w*|prone|stomach|bridge|slid\w*|machine)\b|बैठ|लेट|पेट के बल/iu,
   quad_set: /\b(sit\w*|seated|baith\w*|stand\w*|khad[ei]|prone|side ?lying|pillow|takiya|cushion|lift\w*|uth\w*|bent|bend)\b|बैठ|खड़[ेी]|तकि|उठा/iu,

@@ -469,6 +469,10 @@ h1:focus, .phase:focus { outline: none; }
 /* Can the camera see enough? Large, because it is read from across the room. */
 .check { position: absolute; z-index: 3; left: 50%; bottom: .5rem; transform: translateX(-50%); padding: .25rem 1.1rem; border-radius: 2rem; background: #ffc53d; color: #18271f; font-size: 1.7rem; font-weight: 700; line-height: 1.3; white-space: nowrap; }
 .check.ok { background: var(--brand); color: #fff; }
+.check.fix { background: #ff7a2f; }
+/* All is well: say so quietly, and leave the picture to be looked at. */
+.scene.scene .check.calm.calm, .scene.scene .check.mirror.mirror { font-size: 1rem; }
+.check.mirror { background: #ffffffe6; font-weight: 600; white-space: normal; width: max-content; max-width: 70%; text-align: center; }
 .scene:not(.wordy):has(.check):not(:has(.mirror.large)) > .figure { height: calc(100% - 3.2rem); }
 /* Clear of the small guide, which stays low so that the close button above it can be reached. */
 .scene:not(.wordy):has(.mirror.large) .check { left: calc((100% - 6.8rem) / 2); font-size: 1.5rem; }
@@ -517,7 +521,7 @@ h1:focus, .phase:focus { outline: none; }
   .call .foot .now { flex: 0 1 auto; }
   .call .foot .phase { font-size: 2.1rem; }
   .call .foot .orb { width: 1.7rem; height: 1.7rem; } .call .foot .orb i { width: .95rem; height: .95rem; }
-  .call.instructing .foot .where:not(.try .where), .call.paused .foot .where, .call.exercising .foot .caption, .call.holding .foot .caption, .call.instructing .foot .caption:not(.try .caption) { display: none; }
+  .call.instructing .foot .where:not(.try .where), .call.ready .foot .where:not(.try .where), .call.paused .foot .where, .call.exercising .foot .caption, .call.holding .foot .caption { display: none; }
   .call > .pad { position: static; width: min(100%, 34rem); align-self: center; margin: 0; padding: 0; background: none; }
 
   /* The rest comes with a tap. It lies over the feet of the picture, so nothing jumps. */
@@ -528,9 +532,9 @@ h1:focus, .phase:focus { outline: none; }
   .call > .top .count { display: none; }
   .call .strip .nth { display: inline; margin-left: .5rem; font-size: 1rem; font-weight: 600; color: var(--quiet); }
   .call.quiet:not(.paused) .more { display: none; }
-  .call.quiet:not(.paused) > .top, .call.ready > .top { bottom: calc(var(--base) + .7rem); }
+  .call.quiet:not(.paused) > .top, .call:has(.try) > .top { bottom: calc(var(--base) + .7rem); }
   /* Once under way, ordinary status is only read out by a screen reader. Trouble, and what was heard, is still shown. */
-  .call:not(.ready) > .top .mic:not(.lost, .denied, .trouble):not(:has(.heard)) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .call:not(:has(.try)) > .top .mic:not(.lost, .denied, .trouble):not(:has(.heard)) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .call .glow { opacity: .6; }
   .call .more { position: absolute; left: 1rem; right: 1rem; bottom: calc(var(--base) + .6rem); max-width: 34rem; margin-inline: auto; }
   .call .words-on-sheet, .call .upnext, .call .more, .call > .top > * { animation: appear .25s ease-out; }
@@ -557,7 +561,7 @@ h1:focus, .phase:focus { outline: none; }
   .call .scene.scene .upnext { position: absolute; left: 1rem; right: auto; top: calc(var(--head) + .8rem); width: 6.4rem; background: none; box-shadow: none; padding: 0; }
   .call .scene.scene .side:not(:has(.large)) .upnext { position: static; width: auto; }
   /* Only a problem with the camera is worth a message. */
-  .call .check:is(.ready, .good, .ok) { opacity: 0; }
+  .call .check.ok { opacity: 0; }
   .call .scene.scene .check.check { left: 50%; right: auto; top: auto; bottom: calc(var(--base) + .6rem); transform: translateX(-50%); white-space: nowrap; }
   .scene:has(.check:not(.ready)) .morehint { display: none; }
 }
@@ -645,18 +649,17 @@ h1:focus, .phase:focus { outline: none; }
 
   /* One sheet of glass carries the word and the buttons. */
   .call:not(.ready)::after, .call.ready::after { content: ''; position: absolute; z-index: 3; left: .5rem; right: .5rem; bottom: calc(.4rem + env(safe-area-inset-bottom)); height: calc(var(--base) + .2rem); border-radius: 2rem; pointer-events: none; }
-  .call::after, .call .more button, .call > .top .mic, .morehint, .call .ask, .call:has(.mirror.large) > .strip, .call .check {
+  .call::after, .call .more button, .call > .top .mic, .morehint, .call .ask, .call:has(.mirror.large) > .strip {
     background: var(--glass) !important; box-shadow: var(--rim) !important; -webkit-backdrop-filter: blur(26px) saturate(1.3) brightness(1.05); backdrop-filter: blur(26px) saturate(1.3) brightness(1.05);
   }
   .call:has(.mirror.large) > .foot { background: none; padding: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .call .more button { color: var(--ink); }
-  .call .check { color: var(--ink); }
   .call .scene.scene:not(:has(.mirror.large)) > .figure.figure { inset: var(--head) 0 calc(var(--base) + .8rem); height: calc(100% - var(--head) - var(--base) - .8rem); }
   .call > .pad > button.primary { background: linear-gradient(180deg, #1d7a5a, #0f5a41); box-shadow: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff1f; }
   .call > .pad > button.danger { background: linear-gradient(180deg, #d5404b, #b8232f); box-shadow: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff1f; }
   .call > .pad { padding: 0 .3rem .1rem; }
   .call .more { bottom: calc(var(--base) + 1.2rem); }
-  .call.quiet:not(.paused) > .top, .call.ready > .top, .morehint { bottom: calc(var(--base) + 1.2rem); }
+  .call.quiet:not(.paused) > .top, .call:has(.try) > .top, .morehint { bottom: calc(var(--base) + 1.2rem); }
 
   /* On a phone the question lies above the glass, and the guide makes room for it. */
   .call .scene.scene .mirror.invite.invite { position: absolute; z-index: 2; inset: auto .5rem calc(var(--base) + 1.1rem); margin: 0; }
@@ -682,11 +685,19 @@ h1:focus, .phase:focus { outline: none; }
   .call:not(.duo) .scene.scene:has(.invite) > .figure.figure { height: calc(100% - .4rem - var(--base) - .8rem); }
   .call .scene.scene:not(:has(.mirror.large)) > .figure.figure { inset: .4rem 0 auto; height: calc(100% - 1.2rem - var(--base)); }
 }
-@media (prefers-reduced-transparency: reduce) { .call::after, .call .more button, .call > .top .mic, .morehint, .call .ask, .call:has(.mirror.large) > .strip, .call .check { background: #fff !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-reduced-transparency: reduce) { .call::after, .call .more button, .call > .top .mic, .morehint, .call .ask, .call:has(.mirror.large) > .strip { background: #fff !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (max-height: 740px) and (min-width: 18.01em) { .call:not(.duo):has(.invite) .words-on-sheet { display: none; } }
 /* Colour behind the large question, so that its glass can be seen as glass. */
 .duo.duo .mirror.invite::before { content: ''; position: absolute; inset: 0; border-radius: 1.6rem; background: radial-gradient(45% 40% at 18% 14%, #f4bf9f, #f4bf9f00), radial-gradient(50% 45% at 88% 88%, #aab6ea, #aab6ea00), radial-gradient(40% 40% at 84% 10%, #f7dcc0, #f7dcc000); }
 .duo.duo .mirror.invite .ask { position: relative; }
 .stage.call:not(.pain_stopped) > .pad > button:not(.primary, .danger) { background: #18271f12; }
 .call .try .word { color: var(--ink); font-weight: 600; }
-.duo.duo.duo.duo.ready > .top { left: auto; right: 1.6rem; transform: none; max-width: 19rem; }
+.duo.duo.duo.duo:has(.try) > .top { left: auto; right: 1.6rem; transform: none; max-width: 19rem; }
+/* While the movement is being taught, the point being spoken takes the place of the sheet's words. */
+.call.lesson .words-on-sheet { display: none; }
+.call.lesson .foot .phase { font-size: 1.05rem; color: var(--quiet); }
+.call.lesson .foot .caption { font-size: 1.2rem; margin-top: .1rem; }
+.call.lesson .foot .where { display: none; }
+.duo.duo.lesson { grid-template-columns: minmax(0, .7fr) minmax(0, 1.5fr) minmax(0, 1.05fr); }
+.duo.duo.duo.lesson .foot .phase { font-size: 1.15rem; }
+.duo.duo.duo.lesson .foot .caption { font-size: 1.5rem; line-height: 1.35; }
