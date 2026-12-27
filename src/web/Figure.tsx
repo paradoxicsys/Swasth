@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { demo, type Move } from '../shared/moves.ts'
+import { CLOSE_UP, demo, type Move } from '../shared/moves.ts'
 import type { Who } from './person.ts'
 
 // three.js is large, so it is fetched only when a figure is needed.
@@ -53,7 +53,7 @@ export function Figure({ move, who, at, label, onFail }: { move: Move; who: Who;
     return () => { gone = true; cancelAnimationFrame(frame); undo() }
   }, [move.id, move.side, who])
 
-  return <canvas ref={canvas} className={`figure ${move.id === 'blade_squeeze' ? 'cropped' : ''}`} role="img" aria-label={label} />
+  return <canvas ref={canvas} className={`figure ${CLOSE_UP.has(move.id) ? 'cropped' : ''}`} role="img" aria-label={label} />
 }
 
 /** Start and end positions side by side, for the user to check against what they were shown. */

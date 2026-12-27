@@ -15,9 +15,10 @@ describe.each(['man', 'woman'])('the movements of the %s', (who) => {
   beforeEach(async () => { model = await readPerson(file(who)) })
   const look = (id: MoveId, side: 'left' | 'right' | 'both') => {
     const { scene, pose, person } = build(model, { id, side })
-    const at = (bone: string, k: number) => { pose(k); scene.updateMatrixWorld(true); return person.bones[person.find(bone)]!.getWorldPosition(new Vector3()) }
+    let swap = false
+    const at = (bone: string, k: number) => { pose(k, k, 0, swap); scene.updateMatrixWorld(true); return person.bones[person.find(bone)]!.getWorldPosition(new Vector3()) }
     const angle = (a: string, b: string, c: string, k: number) => at(a, k).sub(at(b, k)).angleTo(at(c, k).sub(at(b, k))) * DEG
-    return { at, knee: (s: string, k: number) => angle(`upperleg01.${s}`, `lowerleg01.${s}`, `foot.${s}`, k) }
+    return { at, person, scene, swap: (on: boolean) => { swap = on }, pose: (k: number) => { pose(k, k, 0, swap); scene.updateMatrixWorld(true) }, knee: (s: string, k: number) => angle(`upperleg01.${s}`, `lowerleg01.${s}`, `foot.${s}`, k) }
   }
   const STEPS = [0, 0.25, 0.5, 0.75, 1]
 
@@ -139,5 +140,101 @@ describe.each(['man', 'woman'])('the movements of the %s', (who) => {
       expect(f.at(`upperarm01.${s}`, 0).x - f.at(`upperarm01.${s}`, 1).x).toBeGreaterThan(0.05)
       expect(f.at(`upperarm01.${s}`, 1).y).toBeLessThanOrEqual(f.at(`upperarm01.${s}`, 0).y + 0.005)
     }
+  })
+
+  const lowest = (f: ReturnType<typeof look>, k: number) => { f.pose(k); let y = 9; const p = new Vector3(); for (const m of f.person.meshes) for (let v = 0; v < m.geometry.attributes.position!.count; v += 3) y = Math.min(y, m.localToWorld(m.getVertexPosition(v, p)).y); return y }
+  it.each(['sit_to_stand', 'calf_raise', 'hamstring_curl', 'knee_raise', 'hip_abduction', 'hip_extension', 'arm_raise', 'bird_dog'] as const)('%s: nothing sinks into the floor', (id) => {
+    const f = look(id, id === 'hamstring_curl' ? 'right' : 'both')
+    const limit = id === 'bird_dog' ? -0.04 : -0.02
+    for (const k of [0, 0.1, 0.2, 0.35, 0.5, 0.75, 1]) expect(lowest(f, k), `at ${k}`).toBeGreaterThan(limit)
+  }, 20000)
+
+  it('sit to stand: leans forward over still feet, then stands upright', () => {
+    const f = look('sit_to_stand', 'both')
+    still(f, ['foot.L', 'foot.R'])
+    expect(Math.abs(f.knee('R', 0) - 90)).toBeLessThan(18)
+    // The hips do not slide on the seat before they lift.
+    expect(f.at('upperleg01.R', 0.2).distanceTo(f.at('upperleg01.R', 0))).toBeLessThan(0.006)
+    expect(f.knee('R', 1)).toBeGreaterThan(170)
+    const back = (k: number) => { const v = f.at('neck01', k).sub(f.at('upperleg01.R', k)); return Math.atan2(v.x, v.y) * DEG }
+    expect(back(0.35)).toBeGreaterThan(25); expect(back(0.35)).toBeLessThan(50); expect(Math.abs(back(1))).toBeLessThan(8)
+    // Balanced as the hips leave the seat: the shoulders are over the feet.
+    expect(f.at('upperarm01.R', 0.4).x).toBeGreaterThan(f.at('foot.R', 0.4).x - 0.05)
+    for (let k = 0.3; k < 1; k += 0.1) expect(f.at('upperleg01.R', k + 0.1).y).toBeGreaterThanOrEqual(f.at('upperleg01.R', k).y - 0.002)
+  })
+
+  it('calf raise: toes stay down, knees stay straight, the body rises and the hands stay on the chair', () => {
+    const f = look('calf_raise', 'both')
+    still(f, ['toe1-1.L', 'toe1-1.R', 'wrist.L', 'wrist.R'], 0.01)
+    for (const s of ['L', 'R']) { expect(f.at(`foot.${s}`, 1).y - f.at(`foot.${s}`, 0).y).toBeGreaterThan(0.05); for (const k of STEPS) expect(f.knee(s, k)).toBeGreaterThan(172) }
+    expect(f.at('head', 1).y - f.at('head', 0).y).toBeGreaterThan(0.05)
+    expect(Math.abs(f.at('head', 1).x - f.at('head', 0).x)).toBeLessThan(0.07)
+  })
+
+  describe.each(['left', 'right'] as const)('standing, %s leg', (side) => {
+    const [me, other] = side === 'left' ? ['L', 'R'] : ['R', 'L']
+    const calm = (f: ReturnType<typeof look>) => still(f, [`foot.${other}`, `lowerleg01.${other}`, `wrist.${other}`, 'head', `upperarm01.${me}`])
+    it('hamstring curl: the knees stay together and one heel lifts behind to a right angle', () => {
+      const f = look('hamstring_curl', side); calm(f)
+      still(f, [`lowerleg01.${me}`])
+      expect(Math.abs(f.at('lowerleg01.L', 1).x - f.at('lowerleg01.R', 1).x)).toBeLessThan(0.02)
+      expect(f.knee(me!, 1)).toBeGreaterThan(75); expect(f.knee(me!, 1)).toBeLessThan(100)
+      expect(f.at(`foot.${me}`, 1).x).toBeLessThan(f.at(`lowerleg01.${me}`, 1).x - 0.3)
+    })
+    it('knee raise: the knee comes up in front, never above the hip', () => {
+      const f = look('knee_raise', side); calm(f)
+      const knee = f.at(`lowerleg01.${me}`, 1), hip = f.at(`upperleg01.${me}`, 1)
+      expect(knee.y).toBeLessThanOrEqual(hip.y); expect(hip.y - knee.y).toBeLessThan(0.12); expect(knee.x - hip.x).toBeGreaterThan(0.3)
+    })
+    it('hip abduction: the straight leg goes out to its own side, and the body stays upright', () => {
+      const f = look('hip_abduction', side); calm(f)
+      const out = (k: number) => { const v = f.at(`foot.${me}`, k).sub(f.at(`upperleg01.${me}`, k)); return Math.atan2(v.z * (side === 'left' ? -1 : 1), -v.y) * DEG }
+      expect(out(1)).toBeGreaterThan(20); expect(out(1)).toBeLessThan(35)
+      for (const k of STEPS) expect(f.knee(me!, k)).toBeGreaterThan(172)
+      expect(Math.abs(f.at(`foot.${me}`, 1).x - f.at(`foot.${me}`, 0).x)).toBeLessThan(0.05)
+      // The foot points forwards.
+      // Measured square to the shin, against how this foot points when it stands on the floor.
+      const toes = (k: number) => { const shin = f.at(`foot.${me}`, k).sub(f.at(`lowerleg01.${me}`, k)).normalize(), v = f.at(`toe1-1.${me}`, k).sub(f.at(`foot.${me}`, k)); v.addScaledVector(shin, -v.dot(shin)); return Math.atan2(v.z, v.x) * DEG }
+      expect(Math.abs(toes(1) - toes(0))).toBeLessThan(8)
+    })
+    it('hip extension: the straight leg goes behind and the back does not lean', () => {
+      const f = look('hip_extension', side); calm(f)
+      const v = f.at(`foot.${me}`, 1).sub(f.at(`upperleg01.${me}`, 1)), back = Math.atan2(-v.x, -v.y) * DEG
+      expect(back).toBeGreaterThan(15); expect(back).toBeLessThan(30)
+      for (const k of STEPS) expect(f.knee(me!, k)).toBeGreaterThan(172)
+    })
+  })
+
+  it('quad set: a slightly bent knee straightens and the heel stays down', () => {
+    const f = look('quad_set', 'right')
+    expect(f.knee('R', 0)).toBeGreaterThan(150); expect(f.knee('R', 0)).toBeLessThan(170); expect(f.knee('R', 1)).toBeGreaterThan(171.5)
+    for (const k of STEPS) { expect(Math.abs(f.at('foot.R', k).y - f.at('foot.R', 0).y)).toBeLessThan(0.006); expect(f.at('foot.L', k).distanceTo(f.at('foot.L', 0))).toBeLessThan(0.003) }
+  })
+
+  it.each([false, true])('bird dog, other side %s: opposite arm and leg come level with a flat back, and the other hand and knee stay down', (swapped) => {
+    const f = look('bird_dog', 'both'); f.swap(swapped)
+    const [arm, stay] = swapped ? ['L', 'R'] : ['R', 'L']
+    still(f, [`wrist.${stay}`, `lowerleg01.${arm}`, `foot.${arm}`, 'spine01', 'spine02'], 0.01)
+    const shoulder = f.at(`upperarm01.${arm}`, 1), hand = f.at(`wrist.${arm}`, 1), hip = f.at(`upperleg01.${stay}`, 1), foot = f.at(`foot.${stay}`, 1)
+    expect(hand.x - shoulder.x).toBeGreaterThan(0.4); expect(Math.abs(hand.y - shoulder.y)).toBeLessThan(0.05)
+    expect(hip.x - foot.x).toBeGreaterThan(0.7); expect(Math.abs(hip.y - foot.y)).toBeLessThan(0.08)
+  })
+
+  it('arm raise: the straight arm comes up in front to beside the ear', () => {
+    const f = look('arm_raise', 'right')
+    still(f, ['foot.L', 'foot.R', 'wrist.L', 'upperarm01.R'])
+    const v = (k: number) => f.at('wrist.R', k).sub(f.at('upperarm01.R', k))
+    expect(v(0).y).toBeLessThan(-0.4); expect(v(0.5).x).toBeGreaterThan(0.4); expect(v(1).y).toBeGreaterThan(0.45); expect(v(1).x).toBeGreaterThan(-0.02)
+    for (const k of STEPS) expect(v(k).length()).toBeGreaterThan(0.44)
+  })
+
+  it('neck rotation: only the head turns, 45 to 60 degrees, to the right and then to the left', () => {
+    const f = look('neck_turn', 'both')
+    still(f, ['upperarm01.L', 'upperarm01.R', 'wrist.L', 'wrist.R', 'foot.L'])
+    const bone = f.person.bones[f.person.find('head')]!
+    const face = (k: number) => { f.pose(k); return bone.matrixWorld.clone() }
+    const turned = () => { const a = face(0), b = face(1); const d = new Vector3(1, 0, 0).transformDirection(b.multiply(a.invert())); expect(Math.abs(d.y)).toBeLessThan(0.02); return Math.atan2(d.z, d.x) * DEG }
+    const right = turned(); f.swap(true); const left = turned()
+    expect(right).toBeGreaterThan(45); expect(right).toBeLessThan(60); expect(left).toBeCloseTo(-right, 0)
   })
 })

@@ -10,6 +10,8 @@ export const HINDI: Record<string, string> = {
   'Continue with {n}': '{n} के साथ आगे बढ़ें', 'This only shows the movement. Do what your physio told you, in the amount they wrote.': 'यह सिर्फ़ तरीका दिखाता है। उतना ही कीजिए जितना फ़िज़ियो ने लिखा है।',
   Close: 'बंद करें', 'Take it out': 'हटा दें', 'It is on my sheet': 'मेरी शीट में है',
   'Knee and leg': 'घुटना और पैर', 'Back and spine': 'पीठ और कमर', Shoulder: 'कंधा', 'Pelvic tilt': 'कमर फ़र्श पर दबाना', Bridge: 'कूल्हे उठाना (ब्रिज)', 'Cat camel': 'पीठ गोल करना (कैट कैमल)', Pendulum: 'हाथ झुलाना (पेंडुलम)', 'Wall walk': 'दीवार पर उँगलियाँ चलाना', 'Shoulder blade squeeze': 'कंधे की हड्डियाँ पीछे मिलाना',
+  Hip: 'कूल्हा', Neck: 'गर्दन', 'Sit to stand': 'कुर्सी से उठना-बैठना', 'Quad set': 'जाँघ कसना', 'Standing hamstring curl': 'खड़े होकर एड़ी पीछे उठाना', 'Standing calf raises': 'खड़े होकर एड़ियाँ उठाना', 'Standing knee raise': 'खड़े होकर घुटना उठाना',
+  'Standing hip abduction': 'खड़े होकर पैर बाहर ले जाना', 'Standing hip extension': 'खड़े होकर पैर पीछे ले जाना', 'Bird dog': 'उल्टा हाथ-पैर उठाना (बर्ड डॉग)', 'Forward arm raise': 'हाथ सामने से ऊपर उठाना', 'Neck rotation': 'गर्दन घुमाना',
   'Seated knee extension': 'बैठकर घुटना सीधा करना', 'Straight leg raise': 'सीधा पैर उठाना', 'Heel slides': 'एड़ी खिसकाना', Squats: 'स्क्वाट', 'Knee to chest': 'घुटना छाती तक', 'Ankle pumps': 'पंजे ऊपर-नीचे', 'Seated heel raises': 'बैठकर एड़ियाँ उठाना',
   // Home
   'Your physio’s sheet, shown and spoken.': 'फ़िज़ियो की शीट, अब देखिए और सुनिए।',
