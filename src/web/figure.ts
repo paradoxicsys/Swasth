@@ -486,11 +486,11 @@ export function build(model: Group, { id, side }: Move) {
     knee_to_chest: { eye: [0.35, 0.9, 3.6], look: [-0.14, 0.34, 0], w: 1.72, h: 1.1 },
     pelvic_tilt: { eye: [0.3, 0.5, 3.5], look: [-0.12, 0.24, 0], w: 1.66, h: 0.85 },
     bridge: { eye: [0.35, 0.7, 3.6], look: [-0.1, 0.26, 0], w: 1.75, h: 0.95 },
-    cat_camel: { eye: [0.5, 0.5, 3.6], look: [0.2, 0.6, 0], w: 1.62, h: 1.5 },
+    cat_camel: { eye: [0.5, 0.5, 3.6], look: [0.2, 0.6, 0], w: 1.78, h: 1.5 },
     pendulum: { eye: [0.8, 0.35, 3.6], look: [0.42, 0.72, 0], w: 1.7, h: 1.62 },
     wall_walk: { eye: [-1.5, 0.3, 3.4], look: [0.1, 1.06, 0], w: 1.1, h: 2.34 },
     blade_squeeze: { eye: [-3.4, 0.8, 1.1], look: [0, 1.3, 0], w: 1.2, h: 1.25 },
-    sit_to_stand: { eye: [1.3, 0.3, 3.6], look: [0.12, 0.86, 0], w: 1.3, h: 1.95 },
+    sit_to_stand: { eye: [1.3, 0.3, 3.6], look: [0.12, 0.86, 0], w: 1.88, h: 1.95 },
     calf_raise: { eye: [1.2, 0.2, 3.6], look: [0.24, 0.9, 0], w: 1.3, h: 2.0 },
     hamstring_curl: { eye: [0.8, 0.2, 3.6], look: [0.1, 0.88, 0], w: 1.5, h: 1.96 },
     quad_set: { eye: [0.45, 0.8, 3.5], look: [0.25, 0.12, 0], w: 1.65, h: 0.75 },
@@ -500,7 +500,7 @@ export function build(model: Group, { id, side }: Move) {
     bird_dog: { eye: [0.7, 0.6, 3.6], look: [0.14, 0.5, 0], w: 2.55, h: 1.1 },
     arm_raise: { eye: [1.6, 0.2, 3.4], look: [0.16, 1.04, 0], w: 1.3, h: 2.3 },
     neck_turn: { eye: [3.4, 0.25, 0.9], look: [0, 1.12, 0], w: 0.95, h: 0.95 },
-    squat: { eye: [1.25, 0.25, 3.6], look: [0.05, 0.89, 0], w: 1.25, h: 1.98 },
+    squat: { eye: [1.25, 0.25, 3.6], look: [0.05, 0.89, 0], w: 1.6, h: 1.98 },
   }[id]
   const camera = new PerspectiveCamera(24, 1, 0.1, 20)
   camera.position.set(view.look[0]! + view.eye[0]!, view.look[1]! + view.eye[1]!, view.eye[2]! * near)

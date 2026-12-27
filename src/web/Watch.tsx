@@ -16,7 +16,7 @@ export function Watch({ view, ready, tag, words, lang, large, onSwap, onClose }:
     return () => video.removeEventListener('resize', measure)
   }, [view])
   return (
-    <div className={`mirror watch ${ready ? 'on' : ''} ${large ? 'large' : ''}`} style={large ? undefined : { aspectRatio: shape }} lang={lang}>
+    <div className={`mirror watch ${ready ? 'on' : ''} ${large ? 'large' : ''} ${shape < 1 ? 'tall' : ''}`} style={large ? undefined : { aspectRatio: shape }} lang={lang}>
       <span className="view" ref={box} />
       {(!ready || tag) && <span className="tag">{ready ? tag : words.starting}</span>}
       <Controls words={words} large={large} onSwap={onSwap} onClose={onClose} />

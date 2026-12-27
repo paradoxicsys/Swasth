@@ -23,8 +23,9 @@ const T: Record<Exclude<Lang, Trial>, Record<Label, string>> = {
   'hi-IN': { instructing: 'सुनिए', ready: 'तैयार हो जाइए', exercising: 'कीजिए', holding: 'होल्ड', resting: 'आराम', paused: 'रुका हुआ है', stopped: 'रोक दिया', start: 'शुरू', startNow: 'अभी शुरू', pause: 'रुको', pain: 'दर्द है', done: 'हो गया', repeat: 'फिर से', skip: 'छोड़ो', end: 'बंद करो', yes: 'हाँ, दर्द है', no: 'दर्द नहीं है', summary: 'सारांश देखें', rep: 'बार', set: 'सेट' },
   'kn-IN': { instructing: 'ಕೇಳಿ', ready: 'ಸಿದ್ಧರಾಗಿ', exercising: 'ಮಾಡಿ', holding: 'ಹಿಡಿದಿಡಿ', resting: 'ವಿಶ್ರಾಂತಿ', paused: 'ನಿಂತಿದೆ', stopped: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ', start: 'ಶುರು', startNow: 'ಈಗ ಶುರು', pause: 'ನಿಲ್ಲಿಸಿ', pain: 'ನೋವಿದೆ', done: 'ಆಯ್ತು', repeat: 'ಮತ್ತೆ', skip: 'ಬಿಡಿ', end: 'ಮುಗಿಸಿ', yes: 'ಹೌದು, ನೋವಿದೆ', no: 'ನೋವಿಲ್ಲ', summary: 'ಸಾರಾಂಶ ನೋಡಿ', rep: 'ಬಾರಿ', set: 'ಸೆಟ್' },
 }
-type Info = { of: (n: number, all: number) => string; sheet: string; warning: string; phoneVoice: string; mayDim: string; sample: string; ask: (q: string) => string; watch: string; counted: string; noCamera: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; next: string; last: string; check: Record<Seen['view'], string>; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
+type Info = { more: string; of: (n: number, all: number) => string; sheet: string; warning: string; phoneVoice: string; mayDim: string; sample: string; ask: (q: string) => string; watch: string; counted: string; noCamera: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; next: string; last: string; check: Record<Seen['view'], string>; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
 const EN: Info = {
+  more: 'Tap the screen for more',
   of: (n, all) => `Exercise ${n} of ${all}`, sheet: 'On your sheet', warning: 'Warning on your sheet', 
   phoneVoice: 'Using this phone’s own voice', mayDim: 'Your screen may turn off',
   
@@ -40,6 +41,7 @@ const EN: Info = {
 const INFO: Record<Exclude<Lang, Trial>, Info> = {
   'en-IN': EN, 'kn-IN': EN,
   'hi-IN': {
+    more: 'और देखने के लिए स्क्रीन छुएँ',
     of: (n, all) => `एक्सरसाइज़ ${n} / ${all}`, sheet: 'आपकी शीट पर', warning: 'शीट पर चेतावनी', 
     phoneVoice: 'फ़ोन की अपनी आवाज़ चल रही है', mayDim: 'स्क्रीन बंद हो सकती है',
     
@@ -59,6 +61,21 @@ const PHASE: Partial<Record<Phase, Label>> = {
 /** Questions the app answers from the sheet and its own count. Kannada waits for a native speaker. */
 const QUESTIONS: Partial<Record<Lang, string[]>> = { 'en-IN': ['how many left?', 'which side?'], 'hi-IN': ['कितने बचे?', 'कौन सा पैर?'] }
 
+/** How long the extras stay once nothing new is being said. */
+const EXTRAS_MS = 5000
+
+/** A laptop or tablet on its side has room for the guide and the camera next to each other. */
+const WIDE = '(min-aspect-ratio: 1/1) and (min-width: 40em) and (min-height: 501px)'
+function useWide() {
+  const [wide, setWide] = useState(() => matchMedia(WIDE).matches)
+  useEffect(() => {
+    const m = matchMedia(WIDE), change = () => setWide(m.matches)
+    m.addEventListener('change', change)
+    return () => m.removeEventListener('change', change)
+  }, [])
+  return wide
+}
+
 /** Lines the figure, the number or the big word already shows. */
 const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start'])
 
@@ -67,7 +84,10 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   // The tap that opened this screen is still under way, and that is what lets the phone play sound and open the microphone.
   useLayoutEffect(() => { start(withMic, withCamera) }, [])
   const [noFigure, setNoFigure] = useState(false)
-  const [large, setLarge] = useState(false)
+  const [swapped, setSwapped] = useState(false)
+  const duo = useWide()
+  // A laptop starts with the camera large, as it stands where the user can see themselves. A phone starts with the guide.
+  const large = swapped !== duo
   const shown = isTrial(lang) ? 'en-IN' : lang
   const t = T[shown]
   const info = INFO[shown]
@@ -76,6 +96,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   const move = !noFigure && figures.includes(e.id) ? moveFor(e) : null
   const done = useRef(false)
   // These two moments replace every button, so move the reader to the new message instead of losing its place.
+  const stage = useRef<HTMLElement>(null)
   const phaseRef = useRef<HTMLParagraphElement>(null)
   const urgent = s.phase === 'pain_stopped' ? 'stopped' : s.asking_pain ? 'asking' : null
   useEffect(() => { if (urgent) phaseRef.current?.focus({ preventScroll: true }) }, [urgent])
@@ -86,7 +107,9 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   const counted = !!e.repetitions && !!e.hold_seconds && !e.duration_seconds
   const timed = secs !== null && (s.phase === 'holding' || s.phase === 'resting' || (s.phase === 'exercising' && !!e.duration_seconds))
   const watched = camera.counting && s.phase === 'exercising'
-  const big = timed ? secs : counted && s.phase === 'exercising' ? s.rep : watched ? s.seen : null
+  // The count stays in view through a pause.
+  const kept = s.phase === 'paused' ? (counted ? s.rep : camera.counting ? s.seen : 0) || null : null
+  const big = timed ? secs : counted && s.phase === 'exercising' ? s.rep : watched ? s.seen : kept
   const working = s.phase === 'exercising' || s.phase === 'holding'
   const stopped = s.phase === 'pain_stopped'
   const status = [info.mic[mic], (camera.status === 'denied' || camera.status === 'lost') && info.noCamera, backupVoice && info.phoneVoice, !awake && info.mayDim].filter(Boolean).join(' · ')
@@ -112,8 +135,52 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   const calm = s.phase === 'resting' || s.phase === 'instructing' || s.phase === 'ready'
   const lastSet = !after && s.set >= (e.sets ?? 1) && (calm || working)
 
+  // The extras (sheet text, status, what comes next, the smaller buttons) step aside after a moment. A tap brings them back.
+  const [extras, setExtras] = useState(true)
+  const [taps, setTaps] = useState(0)
+  const [hinted, setHinted] = useState(false)
+  const fixed = !move || duo || practice !== 'off' || !!s.asking_pain
+  useEffect(() => { setExtras(!working); setTaps(0) }, [working, s.phase, s.index])
+  useEffect(() => {
+    // While the sheet is being read out its words stay, unless the user has tapped them away or back.
+    if (!extras || fixed || (s.phase === 'instructing' && !taps)) return
+    const id = setInterval(() => { if (!stage.current?.querySelector('.more :focus-visible')) setExtras(false) }, EXTRAS_MS)
+    return () => clearInterval(id)
+  }, [extras, taps, fixed, s.phase])
+  const quiet = !extras && !fixed
+  useEffect(() => {
+    if (!quiet || hinted) return
+    const id = setTimeout(() => setHinted(true), EXTRAS_MS)
+    return () => clearTimeout(id)
+  }, [quiet, hinted])
+  const touch = (ev: { target: EventTarget }) => {
+    if (fixed || (ev.target as Element).closest('button, a, input, textarea')) return
+    setExtras(!extras)
+    setTaps(taps + 1)
+  }
+
+  // The panels change height with their words, so the picture is told how much room they leave.
+  useLayoutEffect(() => {
+    const el = stage.current
+    if (!el || !move) return
+    const part = (name: string) => el.querySelector<HTMLElement>(`:scope > .${name}`)!
+    const fit = () => {
+      const all = el.getBoundingClientRect(), strip = part('strip'), foot = part('foot'), pad = part('pad')
+      const beside = getComputedStyle(strip).position === 'absolute'
+      const head = (beside ? part('top') : strip).getBoundingClientRect().bottom - all.top
+      const base = all.bottom - Math.min(foot.getBoundingClientRect().top, pad.getBoundingClientRect().top)
+      el.style.setProperty('--head', `${Math.round(head)}px`)
+      el.style.setProperty('--side', `${Math.round(strip.getBoundingClientRect().bottom - all.top)}px`)
+      el.style.setProperty('--base', `${Math.round(base)}px`)
+    }
+    const watch = new ResizeObserver(fit)
+    for (const x of [el, part('top'), part('strip'), part('foot'), part('pad')]) watch.observe(x)
+    fit()
+    return () => watch.disconnect()
+  }, [!move, stopped, s.phase, practice === 'off', duo])
+
   // Without a figure there is nothing to swap with.
-  const swap = move ? () => setLarge((l) => !l) : undefined
+  const swap = move ? () => setSwapped((l) => !l) : undefined
 
   const upNext = !waiting && practice === 'off' && ((after && calm) || lastSet) && (
   <div className="upnext" lang={infoLang}>
@@ -158,7 +225,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   }
 
   return (
-    <main className={`stage ${s.phase}`}>
+    <main ref={stage} className={`stage ${s.phase} ${move ? 'call' : ''} ${move && duo ? 'duo' : ''} ${quiet ? 'quiet' : ''}`} onClick={touch}>
       <div className="top">
         <p className={`mic ${mic}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>
         <p className="count" lang={infoLang} aria-label={info.of(s.index + 1, s.exercises.length)}>{s.index + 1} / {s.exercises.length}</p>
@@ -170,6 +237,12 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
         {!waiting && plain.length > 0 && (
           <div className="words-on-sheet" ref={strip} tabIndex={0} role="group" aria-label={info.sheet}>
             <p lang="und">{plain.map((p, i) => <Fragment key={i}>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.text.trimEnd()}{' '}</Fragment>)}</p>
+          </div>
+        )}
+        {big !== null && practice === 'off' && (
+          <div className="counter">
+            <p className="big"><b key={big}>{big}</b>{(pacing || watched || kept) && e.repetitions && <small>/{e.repetitions}</small>}</p>
+            {e.sets && <p className="where">{t.set} {s.set}/{e.sets}</p>}
           </div>
         )}
         {warning && <p className="warn"><span className="hidden" lang={infoLang}>{info.warning}: </span>{warning}</p>}
@@ -185,6 +258,8 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
         ? <Figure key={move.id + move.side} move={move} who={who} at={at} label={`${e.name}, ${word}`} onFail={() => setNoFigure(true)} />
         : <p className="say" lang={lang}>{e.spoken[lang] ?? e.instruction_text ?? e.name}</p>}
         {!camera.view && upNext}
+        {large && swap && <button className="swap guide" aria-label={info.camera.shrink} lang={infoLang} onClick={swap} />}
+        {quiet && !hinted && <p className="morehint" lang={infoLang}>{info.more}</p>}
       </div>
 
       <div className="foot" lang={lang}>
@@ -197,14 +272,13 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
             </div>
           ) : (
             <>
-              {big !== null && <p className="big">{big}{(pacing || watched) && e.repetitions && <small>/{e.repetitions}</small>}</p>}
               <div>
               <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{word}</p>
               {caption && <p className="caption">{render(s.line!, e, lang)}</p>}
               <p className="where">
-                {counted && !pacing && <span>{t.rep} {s.rep}/{e.repetitions}</span>}
-                {!counted && !watched && e.repetitions && <span>{e.repetitions} {t.rep}</span>}
-                {e.sets && <span>{t.set} {s.set}/{e.sets}</span>}
+                {counted && !pacing && !kept && <span>{t.rep} {s.rep}/{e.repetitions}</span>}
+                {!counted && !watched && !kept && e.repetitions && <span>{e.repetitions} {t.rep}</span>}
+                {e.sets && big === null && <span>{t.set} {s.set}/{e.sets}</span>}
               </p>
               </div>
             </>
@@ -223,7 +297,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
       ) : (
         <div className="pad" lang={lang}>
           <div className="more wide">
-            {working ? <button onClick={() => command('completed')}>{t.done}</button> : s.phase !== 'paused' && <button onClick={() => command('pause')}>{t.pause}</button>}
+            {working ? <button className={pacing || timed ? '' : 'fin'} onClick={() => command('completed')}>{t.done}</button> : s.phase !== 'paused' && <button onClick={() => command('pause')}>{t.pause}</button>}
             <button onClick={() => command('repeat')}>{t.repeat}</button>
             <button onClick={() => command('skip')}>{t.skip}</button>
             <button onClick={() => command('stop')}>{t.end}</button>
