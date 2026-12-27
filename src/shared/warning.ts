@@ -49,7 +49,7 @@ export function withoutWarning(text: string, prompt: string, warning: string, af
 
   let best: [number, number][] = []
   // It has to begin at the start of the warning or before it. "Pain in my knee" is not the end of "Stop if you have pain in your knee".
-  for (let i0 = 0; i0 < heard.length; i0++) for (let j0 = 0; j0 <= Math.max(from, after < 0 ? 0 : after + 2); j0++) {
+  for (let i0 = 0; i0 < heard.length; i0++) for (let j0 = 0; j0 <= (after < from ? from : to - 1); j0++) {
     if (j0 > from && j0 <= after) continue
     const run: [number, number][] = []
     for (let i = i0, j = j0; i < heard.length;) {

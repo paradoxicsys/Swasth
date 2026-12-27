@@ -78,9 +78,9 @@ export class VoiceRouter {
       if (final) this.reached = { prompt, at: echo.at }
       const theirs = out.hit && out.hit !== 'echo' && isSafetyIntent(out.hit.intent)
       if (theirs || (!echo.split && echo.sure)) return out
-      // Cut off at a breath, straight after our own words, with no other voice heard: still us.
-      if (!echo.split && (!final || (echo.led && !someone))) return { hit: 'echo', text: '' }
-      // It could be either of us. More words would have told us, but none came: halt, and never ignore it.
+      if (!echo.split && !final) return { hit: 'echo', text: '' }
+      // It could be either of us: a "stop" said on top of ours reads exactly like ours cut off at a breath.
+      // Halt, and never ignore it. A needless pause costs one word.
       const hit = matchKeyword(echo.split ?? text)
       if (!hit || !isSafetyIntent(hit.intent)) return out
       return { hit: { ...hit, intent: hit.intent === 'stop' || hit.intent === 'pause' ? 'pause' : 'possible_pain' }, text }

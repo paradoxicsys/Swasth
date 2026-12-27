@@ -59,16 +59,18 @@ describe('the app reading a warning aloud', () => {
     // Odd scraps may still go to Prism, which can then report pain but give no command.
     expect(listen(w, heard).filter((d) => !d.startsWith('ask:'))).toEqual([])
   })
-  it('knows itself when the speech service cuts the warning in two', () => {
+  it('pauses when the speech service cuts the warning in two, and never calls the rest of it pain', () => {
     // The first half is a real Saaras transcript, 27 Dec 2026. Nobody had spoken.
-    const s = toWarning(SHEETS[1]!), prompt = render(s.line!, s.exercises[0]!, 'hi-IN')
+    const s = toWarning(SHEETS[1]!)
     const play = (someone: boolean, ...finals: string[]) => {
-      const r = new VoiceRouter()
+      const r = new VoiceRouter(), prompt = render(s.line!, s.exercises[0]!, /sheet/.test(finals[0]!) ? 'en-IN' : 'hi-IN')
       return finals.map((text, utterance) => { const out = r.route({ type: 'final', text, utterance }, prompt, s, someone); return out && 'event' in out && out.event.type === 'INTENT' ? out.event.intent : null })
     }
-    expect(play(false, 'शीट पर चेतावनी है, स्टॉप।', 'the exercise and inform the physiotherapist if pain increases')).toEqual([null, null])
-    expect(play(false, 'शीट पर चेतावनी है, स्टॉप।', 'दर्द हो रहा है')).toEqual([null, 'pain_or_problem'])
-    expect(play(false, 'शीट पर चेतावनी है, स्टॉप।', 'stop')).toEqual([null, 'pause'])
+    // A user's "stop" on top of ours gives the same words, so this has to pause.
+    expect(play(false, 'शीट पर चेतावनी है, स्टॉप।', 'the exercise and inform the physiotherapist if pain increases')).toEqual(['pause', null])
+    expect(play(false, 'Your sheet has a warning. Stop the.', 'Physiotherapist if pain increase')).toEqual(['pause', null])
+    expect(play(false, 'शीट पर चेतावनी है, स्टॉप।', 'दर्द हो रहा है')).toEqual(['pause', 'pain_or_problem'])
+    expect(play(false, 'शीट पर चेतावनी है, स्टॉप।', 'stop')).toEqual(['pause', 'pause'])
     expect(play(true, 'शीट पर चेतावनी है, स्टॉप।')).toEqual(['pause'])
     expect(play(false, 'की शीट पर चेतावनी है। स्टॉप, रुको।')).toEqual(['pause'])
     expect(play(false, 'Your sheet has a warning. Stop if. Stop.')).toEqual(['pause'])
