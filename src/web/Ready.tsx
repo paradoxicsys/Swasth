@@ -6,6 +6,7 @@ import { moveFor } from '../shared/moves.ts'
 import { sameNumbers } from '../shared/plan.ts'
 import { isTrial, TRIAL, TRIAL_WORDS, type Trial } from '../shared/trial.ts'
 import type { Lang, Plan } from '../shared/types.ts'
+import { sidesFor } from './Amounts.tsx'
 import { loadPose } from './camera.ts'
 import { Stills } from './Figure.tsx'
 import { Icon } from './Icon.tsx'
@@ -86,7 +87,14 @@ export function Ready({ plan: confirmed, withCamera, lang, setLang, who, setWho,
   // They asked for the camera on the first page.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (withCamera) useCamera(true) }, [])
-  const unanswered = active.filter((e) => moveFor(e) && same[e.id] === undefined).length
+  const unanswered = active.filter((e) => moveFor(e) && same[e.id] === undefined)
+  /** A picture left unanswered would quietly turn into words, so Start leads to the question first. */
+  const go = (mic: boolean) => {
+    if (!unanswered.length) return begin(mic)
+    const ask = document.getElementById(`${unanswered[0]!.id}-same`)
+    ask?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    ask?.parentElement?.querySelector('button')?.focus({ preventScroll: true })
+  }
   const blocked = camera === 'loading' || wording === 'loading' || changedNumbers.length > 0
 
   return (
@@ -119,7 +127,7 @@ export function Ready({ plan: confirmed, withCamera, lang, setLang, who, setWho,
             const open = editing.includes(e.id) || wrong
             const spoken = e.spoken[lang] ?? e.instruction_text
             const question = move && (
-              <div className="look">
+              <div className={`look ${same[e.id] === undefined ? 'needed' : ''}`}>
                 <p id={`${e.id}-same`}><b>{w('Is this what your physio showed you?')}</b></p>
                 <div className="yesno" role="group" aria-labelledby={`${e.id}-same`}>
                   <button aria-pressed={same[e.id] === true} onClick={() => setSame((s) => ({ ...s, [e.id]: true }))}>{w('Yes, show it')}</button>
@@ -132,6 +140,7 @@ export function Ready({ plan: confirmed, withCamera, lang, setLang, who, setWho,
                 <h2>{e.name}</h2>
                 <p className="amount" lang={lang}>{render({ kind: 'instruction' }, { ...e, name: null, instruction_text: null, spoken: {} }, lang)}</p>
                 {move && <Stills move={move} who={who} label={w('{name}: start and end position', { name: e.name! })} />}
+                {!move && !e.side && sidesFor(e).length > 1 && <p className="small">{w('To see a figure, tap “Change the plan” and choose the side.')}</p>}
                 {/* On a real sheet only the user knows what they were shown, so the question is never tucked away. */}
                 {(plan.source !== 'sample' || open) && question}
                 {spoken && !open && <p className="spoken" lang={lang}>{spoken}</p>}
@@ -171,10 +180,10 @@ export function Ready({ plan: confirmed, withCamera, lang, setLang, who, setWho,
       </details>
 
       <div className="dock">
-        {unanswered > 0 && <p role="status">{w('Pictures not answered yet: {n}. Those exercises will show words only.', { n: unanswered })}</p>}
-        <button className="primary" disabled={blocked} onClick={() => begin(sarvam)}>{w(sarvam ? 'Turn on microphone and start' : 'Start with buttons')}</button>
+        {unanswered.length > 0 && <p role="status">{w('Is each picture what your physio showed you? Left to answer: {n}.', { n: unanswered.length })}</p>}
+        <button className="primary" disabled={blocked} onClick={() => go(sarvam)}>{w(sarvam ? 'Turn on microphone and start' : 'Start with buttons')}</button>
         <div className="row">
-          {sarvam && <button className="link" disabled={blocked} onClick={() => begin(false)}>{w('Start without microphone')}</button>}
+          {sarvam && <button className="link" disabled={blocked} onClick={() => go(false)}>{w('Start without microphone')}</button>}
           <button className="link" onClick={() => onBack(plan)}>{w('Change the plan')}</button>
         </div>
       </div>
