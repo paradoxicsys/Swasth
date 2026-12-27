@@ -114,3 +114,33 @@ Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **
 | English | | |
 | Kannada | | |
 | Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi, Odia (each needs its own row once tested) | | |
+
+### Exercises that went missing from handwritten sheets (#35), 28 Dec
+
+The instruction to leave a detail empty when it is unclear or has a question mark made the reader drop the whole exercise. It now says to keep the exercise and leave out only that detail.
+
+| Sheet | Before | After |
+| --- | --- | --- |
+| Sheet 3, handwriting style | 2 of 3 exercises, 3 runs of 3 | 3 of 3, 3 runs of 3 |
+| Sheet B, handwriting style | 2 of 3 exercises, 3 runs of 3 | 3 of 3, 3 runs of 3 |
+| A page written by hand and photographed on a phone | 2 of 3 on the live site, 1 run | 3 of 3, 3 runs of 3 |
+| The four typed sheets | not run again | 3 of 3, 1 run each |
+
+- The repetitions marked "reps?" stay empty.
+- The crossed-out "5 ??" hold on sheet 3 is still read as 5, but it is highlighted and has to be confirmed.
+- On the photo, the crossed-out "Wall pu" was read as "Wall for" and joined to the next name. That name is highlighted too.
+
+### Warnings that went missing from handwritten sheets, 28 Dec
+
+Five more pages were written by hand and photographed on a phone. Three have a warning written once, below the list. The reader is now asked for that line on its own, and the app puts it on every exercise next to any warning of its own.
+
+| Page | Exercises found | Runs that lost the warning, before | After |
+| --- | --- | --- | --- |
+| Back, English | 4 of 4 | 1 of 3 | 0 of 3 |
+| Knee, Hindi | 3 of 3 | 3 of 3 | 0 of 3 |
+| Neck and shoulder, messy | 5 of 5 | 3 of 3 | 0 of 3 |
+
+- The other two pages have no warning, and none was added (1 run each). The warnings on the six sample sheets were also right (1 run each).
+- "12 times" in untidy writing was read as 10 in all 4 full readings with the app's own code. It was highlighted in the 3 where that was recorded.
+- A crossed-out "Wall push" was read as part of the next name in 3 of 3 runs before this change and 0 of 1 after. In one of the three it was not highlighted.
+
