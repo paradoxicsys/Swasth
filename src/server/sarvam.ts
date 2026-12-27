@@ -78,7 +78,7 @@ export async function classify(transcript: string): Promise<PrismAnswer> {
     questions: {
       intent: { type: 'choice', instructions: 'What does the speaker want the app to do?', criteria: INTENTS },
       pain: { type: 'noul', instructions: 'Is the speaker reporting pain, discomfort, dizziness or another physical problem?' },
-      severe: { type: 'noul', instructions: 'Is the speaker reporting chest pain, breathlessness, a fall, fainting, or new numbness or weakness?' },
+      severe: { type: 'noul', instructions: 'Is the speaker reporting chest pain, breathlessness, a fall, fainting, dizziness, or new numbness or weakness?' },
       unclear: { type: 'noul', instructions: 'Is it unclear what the speaker wants?' },
     },
   }), 4_000)
