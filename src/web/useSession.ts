@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createSession, current, reduce, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
-import { cameraMove, FormTracker, type Point } from '../shared/form.ts'
+import { cameraMove, FormTracker, ViewCheck, type Point, type Seen } from '../shared/form.ts'
 import { languageOf } from '../shared/language.ts'
 import { cuePrompts, practicePrompt, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { leftover, practised } from '../shared/practice.ts'
@@ -15,6 +15,7 @@ export const DEBUG = new URLSearchParams(location.search).has('debug')
 /** Messages that must be heard in full, whatever noise there is. */
 const URGENT = new Set(['pain', 'severe'])
 const SEES = new Set<Session['phase']>(['ready', 'exercising'])
+const CHECKS = new Set<Session['phase']>(['instructing', 'ready', 'resting', 'paused'])
 /** Body points kept for tuning, with ?debug=1 only: about two minutes. Never pictures. */
 const KEEP = 1500
 export interface DebugRow { heard: string; result: string; ms: number | null }
@@ -42,6 +43,8 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>('off')
   const camera = useRef<Camera | null>(null)
   const tracker = useRef<{ key: string; form: FormTracker } | null>(null)
+  const checker = useRef<{ index: number; check: ViewCheck } | null>(null)
+  const [seeing, setSeeing] = useState<Seen['view'] | null>(null)
   const talking = useRef(false)
   const reply = useRef<{ at: number; say: () => void } | null>(null)
   const points = useRef<unknown[]>([])
@@ -185,6 +188,11 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   const watch = useCallback((p: Point[] | null, aspect: number, at: number, took: number) => {
     const s = live.current
     const move = cameraMove(current(s), DEBUG)
+    // Before the counting starts, and while paused, only show whether the camera sees enough.
+    if (move && CHECKS.has(s.phase)) {
+      if (checker.current?.index !== s.index) checker.current = { index: s.index, check: new ViewCheck(move) }
+      setSeeing(checker.current.check.frame(p, aspect, at))
+    } else if (checker.current) { checker.current = null; setSeeing(null) }
     if (!move || !SEES.has(s.phase) || s.seq === 0) { tracker.current = null; return }
     const key = `${s.index}:${s.set}:${s.phase}`
     if (tracker.current?.key !== key) tracker.current = { key, form: new FormTracker(move) }
@@ -286,5 +294,5 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   const wakeMic = useCallback(() => void micRef.current?.wake(), [])
 
   const showing = cameraStatus === 'on' || cameraStatus === 'starting'
-  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', close: closeCamera, reading, points }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, wakeMic, heard, pulse, practice, begin }
+  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, close: closeCamera, reading, points }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, wakeMic, heard, pulse, practice, begin }
 }

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { current, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
+import type { Seen } from '../shared/form.ts'
 import { PRACTICE_WORD, render } from '../shared/lines.ts'
 import { ease, MOVE_WORDS, moveFor } from '../shared/moves.ts'
 import { normalise } from '../shared/plan.ts'
@@ -21,16 +22,16 @@ const T: Record<Lang, Record<Label, string>> = {
   'hi-IN': { tap: 'शुरू करने के लिए दबाएँ', instructing: 'सुनिए', ready: 'तैयार हो जाइए', exercising: 'कीजिए', holding: 'होल्ड', resting: 'आराम', paused: 'रुका हुआ है', stopped: 'रोक दिया', start: 'शुरू', pause: 'रुको', pain: 'दर्द है', done: 'हो गया', repeat: 'फिर से', skip: 'छोड़ो', end: 'बंद करो', yes: 'हाँ, दर्द है', no: 'दर्द नहीं है', summary: 'सारांश देखें', rep: 'बार', set: 'सेट' },
   'kn-IN': { tap: 'ಶುರು ಮಾಡಲು ಒತ್ತಿ', instructing: 'ಕೇಳಿ', ready: 'ಸಿದ್ಧರಾಗಿ', exercising: 'ಮಾಡಿ', holding: 'ಹಿಡಿದಿಡಿ', resting: 'ವಿಶ್ರಾಂತಿ', paused: 'ನಿಂತಿದೆ', stopped: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ', start: 'ಶುರು', pause: 'ನಿಲ್ಲಿಸಿ', pain: 'ನೋವಿದೆ', done: 'ಆಯ್ತು', repeat: 'ಮತ್ತೆ', skip: 'ಬಿಡಿ', end: 'ಮುಗಿಸಿ', yes: 'ಹೌದು, ನೋವಿದೆ', no: 'ನೋವಿಲ್ಲ', summary: 'ಸಾರಾಂಶ ನೋಡಿ', rep: 'ಬಾರಿ', set: 'ಸೆಟ್' },
 }
-type Info = { of: (n: number, all: number) => string; sheet: string; warning: string; willAsk: string; willTap: string; back: string; phoneVoice: string; mayDim: string; sample: string; madeUp: string; ask: (q: string) => string; prop: string; mirror: string; watch: string; askBoth: string; askCamera: string; counted: string; noCamera: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; next: string; last: string; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
+type Info = { of: (n: number, all: number) => string; sheet: string; warning: string; willAsk: string; willTap: string; back: string; phoneVoice: string; mayDim: string; sample: string; madeUp: string; ask: (q: string) => string; prop: string; mirror: string; watch: string; askBoth: string; askCamera: string; counted: string; noCamera: string; camera: MirrorWords; trying: string; anyTime: string; gotIt: string; skipTry: string; next: string; last: string; check: Record<Seen['view'], string>; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
 const EN: Info = {
   of: (n, all) => `Exercise ${n} of ${all}`, sheet: 'On your sheet', warning: 'Warning on your sheet', willAsk: 'Your phone will ask to use the microphone.', willTap: 'You will use the buttons on the screen.', back: 'Go back',
   phoneVoice: 'Using this phone’s own voice', mayDim: 'Your screen may turn off',
   prop: 'Prop your phone up where you can see it.', mirror: 'The camera is only a mirror. The picture stays on your phone.',
   watch: 'Stand 2 to 3 metres away, with one side towards the camera. The picture stays on your phone.', askBoth: 'Your phone will ask to use the camera and microphone.', askCamera: 'Your phone will ask to use the camera.', counted: 'counted by the camera', noCamera: 'The camera is not counting',
-  camera: { on: 'Turn on camera', off: 'Turn off your camera', starting: 'Opening', failed: 'No camera' },
+  camera: { on: 'Turn on camera', off: 'Turn off your camera', starting: 'Opening', failed: 'No camera', grow: 'Make the camera picture large', shrink: 'Make the guide large' },
   sample: 'Sample', madeUp: 'This is a made-up sheet, not a treatment plan.', ask: (q) => `Try asking “${q}”`,
   trying: 'Say', anyTime: 'You can say this at any time to pause.', gotIt: 'Heard you', skipTry: 'Start without trying',
-  next: 'After this', last: 'This is the last set',
+  next: 'After this', last: 'This is the last set', check: { ok: 'Ready', not_seen: 'Move back', sideways: 'Turn to the side' },
   settle: 'Sit or lie down somewhere comfortable.', danger: 'Chest pain, trouble breathing, numbness or feeling faint? Get medical help now.', call: 'Call 112',
   mic: { off: 'Buttons only', starting: 'Connecting microphone', listening: 'Listening', denied: 'No microphone. Use the buttons.', lost: 'Voice control lost. Use the buttons.' },
 }
@@ -42,10 +43,10 @@ const INFO: Record<Lang, Info> = {
     phoneVoice: 'फ़ोन की अपनी आवाज़ चल रही है', mayDim: 'स्क्रीन बंद हो सकती है',
     prop: 'फ़ोन वहाँ टिकाइए जहाँ से दिखे।', mirror: 'कैमरा सिर्फ़ आईना है। वीडियो फ़ोन में ही रहता है।',
     watch: 'कैमरे से 2 से 3 मीटर दूर, उसकी तरफ़ साइड करके खड़े होइए। वीडियो फ़ोन में ही रहता है।', askBoth: 'फ़ोन कैमरा और माइक इस्तेमाल करने की इजाज़त माँगेगा।', askCamera: 'फ़ोन कैमरा इस्तेमाल करने की इजाज़त माँगेगा।', counted: 'कैमरे ने गिने', noCamera: 'कैमरा नहीं गिन रहा',
-    camera: { on: 'कैमरा चालू करें', off: 'कैमरा बंद करें', starting: 'खुल रहा है', failed: 'कैमरा नहीं मिला' },
+    camera: { on: 'कैमरा चालू करें', off: 'कैमरा बंद करें', starting: 'खुल रहा है', failed: 'कैमरा नहीं मिला', grow: 'कैमरा बड़ा करें', shrink: 'गाइड बड़ा करें' },
     sample: 'नमूना', madeUp: 'यह बनाई हुई शीट है, इलाज की योजना नहीं।', ask: (q) => `पूछिए “${q}”`,
     trying: 'बोलिए', anyTime: 'आप कभी भी यह बोलकर रोक सकते हैं।', gotIt: 'सुन लिया', skipTry: 'बिना आज़माए शुरू करें',
-    next: 'इसके बाद', last: 'यह आख़िरी सेट है',
+    next: 'इसके बाद', last: 'यह आख़िरी सेट है', check: { ok: 'तैयार', not_seen: 'पीछे जाइए', sideways: 'साइड में घूमिए' },
     settle: 'आराम से बैठ जाइए या लेट जाइए।', danger: 'सीने में दर्द, साँस लेने में तकलीफ़, सुन्नपन या चक्कर? अभी डॉक्टरी मदद लीजिए।', call: '112 पर कॉल करें',
     mic: { off: 'सिर्फ़ बटन', starting: 'माइक जुड़ रहा है', listening: 'सुन रहा हूँ', denied: 'माइक नहीं मिला। बटन दबाइए।', lost: 'आवाज़ सुनना बंद हो गया। बटन दबाइए।' },
   },
@@ -63,6 +64,7 @@ const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start']
 export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera, figures, who, onDone, onBack }: { plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; withMic: boolean; withCamera: boolean; figures: string[]; who: Who; onDone: (s: Session) => void; onBack: () => void }) {
   const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, wakeMic, heard, pulse, practice, begin } = useSession(plan, lang, setLang, sarvam)
   const [noFigure, setNoFigure] = useState(false)
+  const [large, setLarge] = useState(false)
   const t = T[lang]
   const info = INFO[lang]
   const infoLang = info === EN ? 'en' : lang
@@ -105,6 +107,15 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   const after = s.exercises[s.index + 1]
   const calm = s.phase === 'resting' || s.phase === 'instructing' || s.phase === 'ready'
   const lastSet = !after && s.set >= (e.sets ?? 1) && (calm || working)
+
+  // Without a figure there is nothing to swap with.
+  const swap = move ? () => setLarge((l) => !l) : undefined
+
+  const upNext = !waiting && practice === 'off' && ((after && calm) || lastSet) && (
+  <div className="upnext" lang={infoLang}>
+    {lastSet ? <b>{info.last}</b> : <><MovePicture e={after!} who={who} /><p><small>{info.next}</small><b lang={hindiName(after!, lang) ? lang : 'und'}>{hindiName(after!, lang) ?? after!.name}</b></p></>}
+  </div>
+)
 
   const strip = useRef<HTMLDivElement>(null)
   const kind = s.line?.kind
@@ -163,16 +174,13 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
       <div className={`scene ${move ? '' : 'wordy'}`}>
         <div className="glow" style={{ transform: `scale(${left})` }} />
         {camera.view
-        ? <Watch view={camera.view} ready={camera.status === 'on'} tag={watched ? info.counted : null} words={info.camera} lang={infoLang} onClose={camera.close} />
-        : !(withCamera && waiting) && <Mirror words={info.camera} lang={infoLang} onChange={wakeMic} />}
+        ? <div className="side"><Watch view={camera.view} ready={camera.status === 'on'} tag={watched ? info.counted : null} words={info.camera} lang={infoLang} large={large && !!move} onSwap={swap} onClose={camera.close} />{upNext}</div>
+        : !(withCamera && waiting) && <Mirror words={info.camera} lang={infoLang} large={large && !!move} onSwap={swap} onChange={wakeMic} />}
+        {camera.check && <p className={`check ${camera.check}`} role="status" lang={infoLang}>{info.check[camera.check]}</p>}
         {move
         ? <Figure key={move.id + move.side} move={move} who={who} at={at} label={`${e.name}, ${word}`} onFail={() => setNoFigure(true)} />
         : <p className="say" lang={lang}>{e.spoken[lang] ?? e.instruction_text ?? e.name}</p>}
-        {!waiting && practice === 'off' && ((after && calm) || lastSet) && (
-          <div className="upnext" lang={infoLang}>
-            {lastSet ? <b>{info.last}</b> : <><MovePicture e={after!} who={who} /><p><small>{info.next}</small><b lang={hindiName(after!, lang) ? lang : 'und'}>{hindiName(after!, lang) ?? after!.name}</b></p></>}
-          </div>
-        )}
+        {!camera.view && upNext}
       </div>
 
       <div className="foot" lang={lang}>
