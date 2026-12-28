@@ -35,7 +35,7 @@ const backs = scenes.map((s) => { const b = document.createElement('div'); b.cla
 backs[0]!.innerHTML = '<div class="sun"></div><div class="pane-light"></div><div class="ground"></div><img class="him" src="/landing/him.webp" alt="">'
 backs[4]!.innerHTML = `<div class="spin">${flatKolam()}</div>`
 // The voice passes behind him, so his arm is never crossed out.
-backs[2]!.append($('.wave'))
+backs[2]!.append($('.wave'), $('.halo'))
 const { auto, far, front, mid, near } = document.documentElement.dataset.street === 'flat' ? flat : painted
 $('#far').innerHTML = far(); $('#mid').innerHTML = mid(); $('#near').innerHTML = near(); $('#front').innerHTML = front(); $('#auto').innerHTML = auto()
 let starts: number[] = [], total = 0
@@ -138,6 +138,11 @@ function speakIn(i: number) {
   $$('.strip button').forEach((x, n) => { x.classList.toggle('on', n === i); if (n === i) { const s = $('.strip'); s.scrollTo({ left: x.offsetLeft - s.clientWidth / 2 + x.clientWidth / 2, behavior: still ? 'instant' : 'smooth' }) } })
 }
 
+// ---------- he hears it ----------
+/** Seconds since the voice reached him. It runs by itself, so he always ends up facing us, wherever the scrolling stops. */
+let heardFor = 0, lift = 0
+const WAKES = 0.55, TURNS = 3.4
+
 // ---------- draw ----------
 let stage: Stage | null = null
 import('./stage.ts').then((m) => m.makeStage($<HTMLCanvasElement>('#stage') as unknown as HTMLCanvasElement, DRAWN)).then(async (s) => {
@@ -233,13 +238,22 @@ function frame(now: number) {
     $$('.ask li', s).forEach((q, i) => { const on = step(p, 0.24 + i * 0.045, 0.3 + i * 0.045), off = step(p, 0.42 + i * 0.02, 0.5 + i * 0.02); show(q, on * (1 - off), `translate(${off * (i - 1) * 60}px,${-off * 30}px) rotate(${[-7, 5, -3][i]! + (1 - on) * 14}deg) scale(${mix(0.6, 1, on)})`) })
     const [t1, t2] = $$('h2 > span', s), sw = step(p, 0.46, 0.56)
     show(t1!, (1 - sw) * step(p, 0.02, 0.08), `rotateX(${sw * 90}deg)`); show(t2!, sw * (1 - out), `rotateX(${(1 - sw) * -90}deg)`)
-    // The line becomes a voice, and the voice becomes the movement.
-    const t = clamp((p - 0.6) / 0.33), n = t * 2, k = p < 0.58 ? 0 : raise(n * 0.999) * (n < 1 ? 0.72 : 1)
-    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k, stiff: 1 - step(p, 0.46, 0.59), az: mix(-24, 14, step(p, 0.1, 0.95)), el: 7, tall: m ? 4.9 : 2.75, x: m ? 0.5 : 0.7, feet: m ? 0.95 : 0.88, fade: step(p, 0, 0.05) * (1 - out), floor: null }
-    const say = p < 0.58 || out > 0.5 ? '' : n % 1 < 0.45 ? 'Raise' : 'Lower'
+    // The voice reaches him. He straightens and looks up, the sound goes round him once, and his arm rises with it.
+    if (p > 0.6) heardFor = still ? TURNS : heardFor + dt
+    else heardFor = still ? 0 : Math.max(0, Math.min(heardFor, TURNS) - dt * 3.2)
+    const wakes = clamp(heardFor / 0.9), turn = still ? 0 : step(heardFor, WAKES, TURNS)
+    // One raise during the turn, then he carries on, slowly, for as long as you stay.
+    const u = heardFor < TURNS ? 0.44 * clamp((heardFor - WAKES) / (TURNS - WAKES)) : still ? 0.44 : (0.44 + (heardFor - TURNS) / 5.2) % 1
+    lift += (raise(u) - lift) * (still ? 1 : 1 - Math.exp(-dt * 12))
+    // Below zero he stands taller than usual: a breath in as he hears it.
+    const stiff = 1 - ease(wakes) - (still ? 0 : 0.5 * Math.sin(Math.PI * clamp((heardFor - 0.45) / 1.3)))
+    const high = m ? 4.9 : 2.75, x = m ? 0.5 : 0.7, feet = m ? 0.95 : 0.88
+    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: lift, stiff, smile: 0.4 * step(heardFor, 0.5, 1.4), az: mix(-24, 8, step(p, 0.1, 0.95)) + 360 * turn, el: 7 + 5 * Math.sin(Math.PI * turn), tall: high, x, feet, fade: step(p, 0, 0.05), floor: null }
+    const say = heardFor < WAKES ? '' : u < 0.48 ? 'Raise' : u < 0.92 ? 'Lower' : ''
     const sp = $('.spoken', s); if (sp.textContent !== say) { sp.textContent = say; sp.classList.remove('pop'); void sp.offsetWidth; if (say) sp.classList.add('pop') }
-    const wave = step(p, 0.52, 0.62) * (1 - out)
-    voice(wave, T, m, say ? (n % 1 < 0.45 ? (n % 1) / 0.45 : ((n % 1) - 0.45) / 0.55) : -1)
+    // The line of sound leaves the sheet, becomes the ring, and comes back when he has turned.
+    voice(step(p, 0.5, 0.6), 1 - step(turn, 0.04, 0.3) * (1 - step(heardFor, TURNS, TURNS + 0.4)), T, m, say ? (u < 0.48 ? u / 0.45 : (u - 0.48) / 0.44) : p > 0.52 ? (T * 0.8) % 1 : -1)
+    halo(still ? 0 : step(heardFor, WAKES - 0.2, WAKES + 0.5) * (1 - step(heardFor, TURNS - 0.5, TURNS + 0.25)), T, turn, x * innerWidth, feet * innerHeight, innerHeight / high)
   }
   if (P.how! > -0.05 && P.how! < 1.4) {
     const p = P.how!, s = $('#how'), into = step(p, -0.02, 0.13)
@@ -324,10 +338,10 @@ const loud = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return
  * The voice on its way from the sheet to his ear, as upright bars, like a voice note. The bars travel towards him,
  * and swell each time a word is spoken. `word` runs from 0 to 1 through the word, and is below 0 in silence.
  */
-function voice(on: number, T: number, m: boolean, word: number) {
+function voice(on: number, seen: number, T: number, m: boolean, word: number) {
   const svg = $<SVGSVGElement>('.wave') as unknown as SVGSVGElement, [soft, strong] = [...svg.children] as SVGPathElement[]
-  svg.style.opacity = String(on)
-  if (on < 0.01) return
+  svg.style.opacity = String(on * seen)
+  if (on * seen < 0.01) return
   const lit = $('.lit').getBoundingClientRect(), room = innerWidth * 0.628 - lit.right - 26, n = m ? 17 : Math.max(5, Math.min(26, Math.floor(room / 9))), gap = m ? 7.5 : Math.min(13, room / n)
   const x0 = m ? 26 : lit.right + 26, y0 = m ? innerHeight * 0.745 : lit.top + lit.height / 2, y1 = m ? y0 : y0 - innerHeight * 0.02
   const said = word < 0 ? 0 : Math.sin(Math.PI * Math.min(1, word * 1.15)) ** 0.6, tall = m ? 32 : 70
@@ -341,6 +355,23 @@ function voice(on: number, T: number, m: boolean, word: number) {
     if (word >= 0 && t <= word * 1.5) heard += bar; else quiet += bar
   }
   soft!.setAttribute('d', quiet); strong!.setAttribute('d', heard)
+}
+
+/** The voice as a ring round him, at the height of his hand. The far half is behind him and the near half in front. `m` is one metre on the screen. */
+function halo(on: number, T: number, turn: number, x: number, feet: number, m: number) {
+  const halves = $$('.halo')
+  for (const h of halves) h.style.opacity = String(on)
+  if (on < 0.01) return
+  const up = mix(0.72, 1.4, lift), r = mix(0.5, 0.86, ease(Math.min(1, turn * 2.2))) * (1 + 0.35 * (turn > 0.9 ? 1 - on : 0)), n = 60, d = ['', '']
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * Math.PI, near = Math.sin(a), u = i + T * 9, b = Math.floor(u)
+    // The ring closes round him as he turns, starting from the side the voice came from.
+    if (((i / n + 0.5) % 1) > turn * 2.4 + 0.08) continue
+    const h = (0.012 + 0.085 * mix(loud(b % n), loud((b + 1) % n), ease(u - b)) ** 1.6) * m * (1 + 0.22 * near)
+    const px = x + Math.cos(a) * r * m, py = feet - up * m + near * r * m * 0.2
+    d[near < 0 ? 0 : 1] += `M${px.toFixed(1)} ${(py - h).toFixed(1)}V${(py + h).toFixed(1)}`
+  }
+  halves.forEach((h, i) => h.firstElementChild!.setAttribute('d', d[i]!))
 }
 
 /** The length of the page depends on the height of the screen, so after a turn or a resize we go back to the same place in the story. */
