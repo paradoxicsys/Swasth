@@ -241,9 +241,12 @@ function frame(now: number) {
     if (!still && drag === null && picked === null) spinTo -= speed * 0.16
     if (Math.abs(speed) > 0.004) picked = null
     spin += (spinTo - spin) * (1 - Math.exp(-dt * 7))
-    const R = m ? Math.min(innerWidth * 0.84, innerHeight * 0.335) : innerHeight * 0.385, R2 = R * (m ? 0.74 : 0.765)
+    const mid = innerHeight * (m ? 0.575 : 0.54), title = m ? (innerHeight < 700 ? 158 : 175) : 78
+    // The wheel stays below the title, or below the menu bar on a wide screen, however short the screen is.
+    const R = Math.min(m ? innerWidth * 0.84 : Infinity, innerHeight * (m ? 0.335 : 0.385), (mid - title) / 1.13), R2 = R * (m ? 0.74 : 0.765)
     let near_ = 9, best = 0
     const spread = mix(0.3, 1, into)
+    s.style.setProperty('--card-size', `${(R * 0.213).toFixed(1)}px`)
     cards.forEach((c, i) => {
       const v = turnOf(i, spin + (1 - into) * 0.3), a = v * 2 * Math.PI - Math.PI / 2, r = (i < OUT ? R : R2) * spread
       if (i < OUT) { const d = top(v); if (d < near_) { near_ = d; best = i } }
@@ -252,7 +255,7 @@ function frame(now: number) {
     if (picked !== null) best = picked
     if (best !== chosen) { cards[chosen]!.classList.remove('on'); chosen = best; chosenAt = now; cards[best]!.classList.add('on') }
     cards[chosen]!.classList.add('on')
-    const c = LIST[chosen]!, D = R2 * 1.36, cx = m ? innerWidth / 2 : innerWidth / 2, cy = innerHeight * (m ? 0.575 : 0.54)
+    const c = LIST[chosen]!, D = R2 * 1.36, cx = m ? innerWidth / 2 : innerWidth / 2, cy = mid
     backs[5]!.style.setProperty('--d', `${D}px`)
     if (now - chosenAt > 180) $('.which b', s).textContent = c.name
     // The still picture of the newly chosen one is on its card already, so the big one can wait until the wheel rests.
@@ -275,9 +278,14 @@ function frame(now: number) {
     show($('h2', s), step(p, 0.55, 0.78)); show($('p', s), step(p, 0.66, 0.86)); show($('footer', s), step(p, 0.75, 0.95))
   }
 
+  // Once a section has fully opened, the person from the one before is gone.
+  if (P.how! >= OPENS.how! && P.ruko! <= 0.15) shot = null
+  if (P.honest! >= OPENS.honest! && P.end! <= 0.13) shot = null
   if (stage) {
-    if (!shot) stage.clear()
-    else if (stage.draw(shot, stopped ? 0 : now, still || stopped) && P.hero! < 0.3) {
+    const there = shot ? stage.draw(shot, stopped ? 0 : now, still || stopped) : (stage.clear(), true)
+    // Until the chosen person has loaded, the wheel's centre shows their picture.
+    backs[5]!.style.setProperty('--pic', there || P.wheel! < 0 ? 'none' : `url("${cards[chosen]!.querySelector('img')!.src}")`)
+    if (shot && there && P.hero! < 0.3) {
       shoulder = stage.where('upperarm01.R')
       const h = stage.where('wrist.R')
       if (h) hand.style.transform = `translate(${h.x}px,${h.y}px)`
