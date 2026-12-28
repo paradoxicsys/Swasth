@@ -247,22 +247,40 @@ a { color: inherit; }
 
 /* One wall and one rope for the languages and the limits. The rope is at --rope for the limits and at --high for the languages, whose title can be longer. */
 :root { --rope: 24.25vh; --high: 24.25vh; }
-[data-signs='boards'] :is(.back.langs, .back.honest) { overflow: clip; --foot: linear-gradient(#2f1830, #2f1830) 0 100%/100% 6vh no-repeat, linear-gradient(#5b9aa8, #5b9aa8) 0 100%/100% 17vh no-repeat, linear-gradient(#2f1830, #2f1830) 0 100%/100% calc(17vh + 4px) no-repeat; }
+[data-wall='yes'] :is(.back.langs, .back.honest) { overflow: clip; --foot: linear-gradient(#2f1830, #2f1830) 0 100%/100% 6vh no-repeat, linear-gradient(#5b9aa8, #5b9aa8) 0 100%/100% 17vh no-repeat, linear-gradient(#2f1830, #2f1830) 0 100%/100% calc(17vh + 4px) no-repeat; }
 [data-signs='boards'] .back.langs { background: linear-gradient(#8fc0ea, #c3def5); }
-[data-signs='boards'] .back.honest { background: var(--b-honest); }
+[data-wall='yes'] .back.honest { background: var(--b-honest); }
 .tint { position: absolute; inset: 0; background: var(--b-honest); opacity: var(--pan, 0); }
 .plaster { position: absolute; inset: 0; background: var(--foot); } .plaster::before { content: ''; position: absolute; inset: calc(var(--high) + 5vh) -115vw 17vh 0; background: url(/landing/signs/plaster.webp) 0 0/auto 62vh repeat; opacity: .3; transform: translateX(calc(var(--pan, 1) * -115vw)); }
 .rope { position: absolute; left: 0; right: 0; top: calc(var(--high) + (var(--rope) - var(--high)) * var(--pan, 1)); height: 9px; margin-top: -4px; border: solid #2f1830; border-width: 2px 0; background: repeating-linear-gradient(115deg, #d9a05a 0 7px, #a86b34 7px 9px); }
 .track { position: absolute; left: 0; top: calc(var(--high) + (var(--rope) - var(--high)) * var(--pan, 1)); will-change: transform; }
 .track button { position: absolute; left: calc(var(--w) / -2); top: 0; width: var(--w); padding: 0; border: 0; background: none; transform-origin: 50% 0; } .track img { display: block; width: 100%; height: auto; } .track button:focus-visible { outline-offset: -14px; outline-color: #fff; }
 [data-signs='boards'] #langs h2 { left: 24px; right: 24px; width: auto; top: 12vh; text-align: center; }
-[data-signs='boards'] .props { position: absolute; inset: 0; background: url(/landing/signs/pots.webp) max(20px, calc(50vw - 600px)) calc(100% - 5.2vh)/auto 12vh no-repeat, url(/landing/signs/sleeper.webp) calc(100% - max(40px, 50vw - 560px)) calc(100% - 5.4vh)/auto 7vh no-repeat; }
+[data-wall='yes'] .props { position: absolute; inset: 0; background: url(/landing/signs/pots.webp) max(20px, calc(50vw - 600px)) calc(100% - 5.2vh)/auto 12vh no-repeat, url(/landing/signs/sleeper.webp) calc(100% - max(40px, 50vw - 560px)) calc(100% - 5.4vh)/auto 7vh no-repeat; }
 @media (max-width: 760px), (max-width: 1000px) and (orientation: portrait) {
   :root { --rope: 142px; --high: 196px; }
-  [data-signs='boards'] #langs h2 { top: 88px; } [data-signs='boards'] .props { background: none; }
-  [data-signs='boards'] :is(.back.langs, .back.honest) { --foot: linear-gradient(#2f1830, #2f1830) 0 100%/100% 3vh no-repeat, linear-gradient(#5b9aa8, #5b9aa8) 0 100%/100% 9vh no-repeat, linear-gradient(#2f1830, #2f1830) 0 100%/100% calc(9vh + 4px) no-repeat; }
+  [data-signs='boards'] #langs h2 { top: 88px; } [data-wall='yes'] .props { background: none; }
+  [data-wall='yes'] :is(.back.langs, .back.honest) { --foot: linear-gradient(#2f1830, #2f1830) 0 100%/100% 3vh no-repeat, linear-gradient(#5b9aa8, #5b9aa8) 0 100%/100% 9vh no-repeat, linear-gradient(#2f1830, #2f1830) 0 100%/100% calc(9vh + 4px) no-repeat; }
 }
 @media (min-width: 600px) and (orientation: portrait) { :root { --rope: calc(21vh - 9px); --high: calc(21vh - 9px); } [data-signs='boards'] #langs h2 { top: 11vh; } }
 @media (max-width: 599px) and (max-height: 760px) { :root { --rope: 118px; --high: 172px; } [data-signs='boards'] #langs h2 { top: 76px; font-size: 2.2rem; } }
 @media (max-height: 480px) and (orientation: landscape) { :root { --rope: 121px; --high: 124px; } [data-signs='boards'] #langs h2 { top: 80px; } }
-@media (max-height: 720px) and (min-height: 481px) and (min-width: 761px) and (orientation: landscape) { [data-signs='boards'] :is(#langs, #honest) h2 { top: 84px; font-size: 2.7rem; } }
+@media (max-height: 720px) and (min-height: 481px) and (min-width: 761px) and (orientation: landscape) { [data-wall='yes'] #honest h2, [data-signs='boards'] #langs h2 { top: 84px; font-size: 2.7rem; } }
+
+/* The map of India. `?langs=walk` (the default): he walks from state to state. `?langs=scroll`: the states rise without him. */
+.sea { position: absolute; inset: 0; background: linear-gradient(#9fd0ea, #cfe8f3); } .sea::before { content: ''; position: absolute; inset: -40px; background: url(/landing/india/waves.webp) 0 0/520px auto; opacity: .5; animation: drift 9s ease-in-out infinite alternate; } @keyframes drift { to { transform: translate(26px, 9px); } }
+.map { position: absolute; left: var(--mx); top: var(--my); width: var(--mw); height: calc(var(--mw) * 790 / 900); transform-origin: 50% 60%; } .map > img { display: block; width: 100%; height: 100%; }
+.state { position: absolute; padding: 0; border: 0; background: none; visibility: hidden; pointer-events: none; will-change: transform; } .state.up { visibility: visible; } .state img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pin { position: absolute; width: 44px; height: 44px; margin: -22px; padding: 0; border: 0; border-radius: 50%; background: none; }
+.say { position: absolute; right: max(32px, calc(50vw - 600px)); top: 38vh; width: min(430px, 35vw); } .say img { display: block; width: 100%; height: auto; } .say .cloth { margin-top: 1.6vh; } .say p { margin: 1.4vh 0 0; font-size: 1.15rem; line-height: 1.35; color: var(--ink); } .say p b { display: block; font: 400 1.7rem/1.1 'Instrument Serif'; }
+.say.new > * { animation: arrive .5s both cubic-bezier(.2, .9, .3, 1); } .say.new .cloth { animation-delay: .07s; } .say.new p { animation-delay: .13s; } @keyframes arrive { from { opacity: 0; transform: translateY(26px); } }
+:is([data-signs='walk'], [data-signs='scroll']) #langs h2 { left: auto; right: max(32px, calc(50vw - 600px)); top: 17vh; width: min(430px, 35vw); font-size: clamp(2.2rem, 3.7vw, 3.35rem); }
+[data-wall='yes'] .back.honest { z-index: 1; }
+[data-wall='yes'] #honest ul::before { translate: calc((1 - var(--strung, 1)) * 112vw) 0; }
+@media (max-width: 760px) and (min-height: 481px), (max-width: 1000px) and (orientation: portrait) {
+  :is([data-signs='walk'], [data-signs='scroll']) #langs h2 { left: 20px; right: 20px; width: auto; top: 88px; text-align: center; font-size: clamp(2.2rem, 10vw, 3rem); }
+  .say { left: 50%; right: auto; translate: -50% 0; top: auto; bottom: 3vh; width: min(300px, 74vw, 40vh); } .say p { margin-top: 8px; font-size: 1rem; } .say p b { font-size: 1.45rem; }
+}
+@media (max-width: 760px) and (max-height: 700px) and (min-height: 481px) { :is([data-signs='walk'], [data-signs='scroll']) #langs h2 { top: 78px; font-size: 2rem; } .say { width: 200px; bottom: 10px; } .say p b { font-size: 1.25rem; } .say p { font-size: .9rem; margin-top: 4px; } }
+@media (max-height: 480px) and (orientation: landscape) { :is([data-signs='walk'], [data-signs='scroll']) #langs h2 { top: 82px; font-size: 1.8rem; } .say { top: 44vh; width: min(240px, 32vw); } .say p { font-size: .88rem; margin-top: 4px; } .say p b { font-size: 1.2rem; } .say .cloth { margin-top: 4px; } }
+@media (min-width: 600px) and (min-height: 800px) and (max-width: 1000px) and (orientation: portrait) { .say { width: 430px; bottom: 7vh; } .say p { font-size: 1.2rem; } .say p b { font-size: 1.9rem; } }

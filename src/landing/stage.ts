@@ -5,6 +5,7 @@ import type { MoveId } from '../shared/moves.ts'
 import { drawn } from './drawn.ts'
 import { floorKolam } from './floor.ts'
 import { stiffen } from './stiff.ts'
+import { walk } from './walk.ts'
 
 // One person and one camera for the whole page. The camera goes round the person instead of the page cutting to a new picture.
 
@@ -16,6 +17,8 @@ export interface Shot {
   k: number
   /** How sore and stiff his shoulder looks, 0 to 1. */
   stiff?: number
+  /** Walking: strides taken so far, and how much of a walk it is, 0 to 1. */
+  stride?: number; walks?: number
   /** A small smile, 0 to 1. */
   smile?: number
   /** Camera: degrees round from the front, degrees up, metres of room seen from top to bottom, and where the feet are on the screen (0 to 1 from the left and from the top). */
@@ -70,7 +73,7 @@ export async function makeStage(canvas: HTMLCanvasElement, asDrawing = false) {
       }
       last = a
       a.pose(s.k, s.k, still ? 0 : Math.sin((now * 2 * Math.PI) / 4200), false)
-      if (s.act === 'side_arm_raise' && !s.box) stiffen(a.person, a.body, s.stiff ?? 0)
+      if (s.act === 'side_arm_raise' && !s.box) { stiffen(a.person, a.body, s.stiff ?? 0); walk(a.person, a.body, s.stride ?? 0, s.walks ?? 0) }
       const blink = still ? 0 : Math.max(0, 1 - Math.abs((now % 3700) - 90) / 90)
       for (const side of ['Left', 'Right']) a.person.face(`EyeBlink${side}`, blink)
       for (const side of ['Left', 'Right']) a.person.face(`MouthSmile${side}`, s.smile ?? 0)

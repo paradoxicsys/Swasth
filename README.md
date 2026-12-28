@@ -114,6 +114,8 @@ All are made up. Never add a real patient's sheet. `sheet-1` to `sheet-3` and `s
 
 The man, the woman and the older man on the welcome page are our own. The bodies start from [MakeHuman](http://www.makehumancommunity.org)'s free parts (CC0, listed in `public/LICENSE-PEOPLE.md`). The hair, sportswear, skin colours and muscle detail of the man and the woman are ours. Our code moves them. `docs/MOVEMENTS.md` lists the guide behind each movement.
 
+The state outlines on the welcome page's map come from [DataMeet](https://github.com/datameet/maps) (CC BY 4.0, see `public/landing/india/SOURCE.md`).
+
 ## Deploy
 
 One Docker service. It needs WebSockets, HTTPS and `SARVAM_API_KEY`. The daily limits in `.env.example` are counted per process, so run a single instance.

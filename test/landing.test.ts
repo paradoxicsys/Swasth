@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { dots, point, RINGS } from '../src/landing/kolam.ts'
 import { LIST } from '../src/landing/list.ts'
+import { STOPS } from '../src/landing/india.ts'
+import { TRIAL } from '../src/shared/trial.ts'
 import { LIBRARY } from '../src/shared/library.ts'
 
 describe('the page that introduces the app', () => {
@@ -30,6 +32,16 @@ describe('the page that introduces the app', () => {
     expect(page.match(/href="\/\?app"/g)).toHaveLength(3)
     expect(page).not.toContain('href="/"')
     expect(JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')).start_url).toBe('/?app')
+  })
+  it('shows every language of the app on the map, and marks the same ones as on trial', () => {
+    const code = (id: string) => `${id === 'or' ? 'od' : id}-IN`
+    expect(STOPS.map((s) => code(s.id)).sort()).toEqual(['en-IN', 'hi-IN', 'kn-IN', ...TRIAL].sort())
+    expect(STOPS.filter((s) => s.trial).map((s) => code(s.id)).sort()).toEqual(['kn-IN', ...TRIAL].sort())
+    for (const s of STOPS) {
+      for (const f of s.box ? ['st', 'sh', 'cl', 'say'] : ['say']) expect(existsSync(`public/landing/india/${f}-${s.id}.webp`), `${f}-${s.id}`).toBe(true)
+      // He stands inside the state that is raised.
+      if (s.box) { const [x, y, w, h] = s.box; expect(s.at[0] > x && s.at[0] < x + w && s.at[1] > y && s.at[1] < y + h, s.name).toBe(true) }
+    }
   })
   it('draws each ring as one closed line that goes round every dot once', () => {
     for (const ring of RINGS) {

@@ -8,7 +8,7 @@
     <meta name="description" content="Swasth reads your physiotherapist's exercise sheet aloud at home, shows each movement, and stops when you say so." />
     <link rel="icon" href="/icon-192.png" />
     <title>Swasth: your physio's sheet, spoken at home</title>
-    <script>{ const q = new URLSearchParams(location.search), d = document.documentElement.dataset; d.look = ['soft', 'studio'].find((l) => l === q.get('look')) ?? 'vivid'; d.street = ['ink', 'pencil', 'flat', 'wash'].find((s) => s === q.get('street')) ?? 'ink'; d.air = q.get('sky') === 'pale' ? 'pale' : 'own'; d.notes = d.look === 'vivid' && q.get('notes') !== 'plain' ? 'boards' : 'plain'; d.signs = d.notes === 'boards' && q.get('signs') !== 'plain' ? 'boards' : 'plain'; d.figure = q.get('figure') === 'drawn' ? 'drawn' : 'solid' }</script>
+    <script>{ const q = new URLSearchParams(location.search), d = document.documentElement.dataset; d.look = ['soft', 'studio'].find((l) => l === q.get('look')) ?? 'vivid'; d.street = ['ink', 'pencil', 'flat', 'wash'].find((s) => s === q.get('street')) ?? 'ink'; d.air = q.get('sky') === 'pale' ? 'pale' : 'own'; d.notes = d.look === 'vivid' && q.get('notes') !== 'plain' ? 'boards' : 'plain'; d.signs = d.notes === 'boards' ? (['scroll', 'boards', 'plain'].find((l) => l === q.get('langs')) ?? 'walk') : 'plain'; d.wall = d.signs === 'plain' ? 'no' : 'yes'; d.figure = q.get('figure') === 'drawn' ? 'drawn' : 'solid' }</script>
     <noscript><style>.read { position: static !important; width: auto !important; height: auto !important; clip-path: none !important; padding: 110px 24px 40px; max-width: 640px; margin: auto !important; }</style></noscript>
   </head>
   <body>
@@ -88,7 +88,7 @@
       <section id="end" data-len="2.6">
         <h2>Ten done. <em>Same time tomorrow?</em></h2>
         <p><a class="btn big" href="/?app">Try the live demo</a></p>
-        <footer>Speech and sheet reading built with <a href="https://www.sarvam.ai">Sarvam AI</a>’s APIs. Swasth follows your physio’s sheet and does not replace them. People made with MakeHuman, CC0.</footer>
+        <footer>Speech and sheet reading built with <a href="https://www.sarvam.ai">Sarvam AI</a>’s APIs. Swasth follows your physio’s sheet and does not replace them. People made with MakeHuman, CC0. State outlines from <a href="https://github.com/datameet/maps">DataMeet</a>, CC BY 4.0.</footer>
       </section>
     </main>
     <div id="length"></div>

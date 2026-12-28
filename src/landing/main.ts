@@ -1,3 +1,4 @@
+import { map, raise as raiseState, STOPS } from './india.ts'
 import '@fontsource/instrument-serif/400.css'
 import '@fontsource/instrument-serif/400-italic.css'
 import '@fontsource/tiro-devanagari-hindi/400.css'
@@ -35,8 +36,10 @@ const world = $('#world'), over = $('#over')
 const backs = scenes.map((s) => { const b = document.createElement('div'); b.className = `back ${s.id}`; world.append(b); return b })
 // The picture of him is there until the moving one has loaded, and stays if this device cannot show it.
 backs[0]!.innerHTML = `<div class="sun"></div><div class="pane-light"></div><div class="ground"></div><img class="him" src="/landing/him${STRONG ? '-strong' : ''}${DRAWN ? '' : '-3d'}.webp" alt="">`
-/** Languages and limits share one painted wall and one rope: as you scroll, the language boards move on and the garland and notices follow. `?signs=plain` keeps them apart, to compare. */
+/** Languages and limits share one painted wall and one rope: as you scroll, the language boards move on and the garland and notices follow. This is `?langs=boards`, and `?langs=plain` keeps them apart, to compare. */
 const WALL = document.documentElement.dataset.signs === 'boards'
+/** The languages as a map of India: `walk` with him on it, `scroll` without. */
+const MAP = document.documentElement.dataset.signs === 'walk' || document.documentElement.dataset.signs === 'scroll', WALKS = document.documentElement.dataset.signs === 'walk'
 backs[4]!.innerHTML = `<div class="spin">${flatKolam()}</div>`
 // The voice passes behind him, so his arm is never crossed out.
 backs[2]!.append($('.wave'), $('.halo'))
@@ -150,9 +153,29 @@ if (WALL) {
   $('#honest').insertAdjacentHTML('afterbegin', '<div class="props"></div>')
 }
 const boards = $$('.track button')
+if (MAP) {
+  $('#langs .strip').remove(); $('#langs .tongue').hidden = true
+  backs[6]!.innerHTML = map() + '<div class="say" aria-live="polite"></div>'
+  backs[7]!.innerHTML = '<div class="plaster"></div><div class="rope"></div>'
+  $('#honest').insertAdjacentHTML('afterbegin', '<div class="props"></div>')
+}
+const states = STOPS.map((_, i) => $$('.state').find((e) => Number(e.dataset.i) === i)), ups = STOPS.map(() => 0)
+/** Fetches the map's pictures a few scenes before they are needed, and not when the page opens. */
+let fetched = !MAP
+const fetchMap = () => { fetched = true; for (const f of ['india', 'waves', ...STOPS.flatMap((s) => (s.box ? [`st-${s.id}`, `sh-${s.id}`, `cl-${s.id}`, `say-${s.id}`] : [`say-${s.id}`]))]) new Image().src = `/landing/india/${f}.webp` }
+let told = -1, stride = 0, walks = 0, facing = 0, px = 0, py = 0
+/** Shows the words of one stop beside the map. */
+const tell = (i: number) => {
+  if (i === told) return
+  told = i
+  const s = STOPS[i]!, line = s.words || TRIAL_COPY[`${s.id === 'or' ? 'od' : s.id}-IN` as keyof typeof TRIAL_COPY].side.right, box = $('.say')
+  box.innerHTML = `<img src="/landing/india/say-${s.id}.webp" width="900" height="375" alt="${line}">${s.box ? `<img class="cloth" src="/landing/india/cl-${s.id}.webp" width="880" height="108" alt="">` : ''}<p><b>${s.name}${s.trial ? ', on trial' : ''}</b>${s.art ? `${s.art}, ${s.where}` : s.where}</p>`
+  box.classList.remove('new'); void box.offsetWidth; box.classList.add('new')
+}
 /** The part of the scene in which the boards go past, from the first to the last. */
 const FIRST = 0.2, LAST = 0.9
 const bring = (i: number) => scrollTo({ top: starts[6]! + length(6) * mix(FIRST, LAST, i / (TONGUES.length - 1)), behavior: still ? 'instant' : 'smooth' })
+for (const p of $$('.pin')) { const i = Number(p.dataset.i); p.addEventListener('click', () => bring(i)); p.addEventListener('focus', () => { if (p.matches(':focus-visible')) bring(i) }) }
 boards.forEach((b, i) => { b.addEventListener('click', () => bring(i)); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) bring(i) }) })
 function speakIn(i: number) {
   if (i === tongue) return
@@ -186,11 +209,12 @@ const paint = () => {
 }
 const show = (el: HTMLElement, on: number, more = '') => { el.style.opacity = on.toFixed(3); el.style.visibility = on < 0.01 ? 'hidden' : 'visible'; if (more || el.style.transform) el.style.transform = more }
 /** How far into a scene its opening is finished. Until then the scene before it stays where it is, underneath. */
-const OPENS: Record<string, number> = { trip: 0.15, how: 0.13, ruko: 0.15, wheel: 0.17, langs: 0.17, honest: WALL ? (still ? 0.05 : 0.36) : 0.15, end: 0.13 }
+const OPENS: Record<string, number> = { trip: 0.15, how: 0.13, ruko: 0.15, wheel: 0.17, langs: 0.17, honest: MAP || WALL ? (still ? 0.05 : 0.36) : 0.15, end: 0.13 }
 /** Opens a scene in its own way, or simply fades it in for people who asked for less motion. */
 const open = (id: string, i: number, t: number) => {
   const back = backs[i]!, home = t < 1 ? over : world
   // The limits have no opening of their own: the wall under them is already there, and everything on it moves along the rope.
+  if (MAP && id === 'honest') { back.style.opacity = still ? (t < 1 ? '0' : '') : t < 1 ? clamp(t / 0.42).toFixed(3) : ''; scenes[i]!.style.opacity = still && t < 1 ? '0' : ''; return }
   if (WALL && id === 'honest') { back.style.visibility = t < 1 ? 'hidden' : ''; scenes[i]!.style.opacity = still && t < 1 ? '0' : ''; return }
   if (back.parentElement !== home) home.append(back)
   scenes[i]!.style.zIndex = t < 1 || id === 'trip' ? '5' : ''
@@ -305,6 +329,7 @@ function frame(now: number) {
     $$('ol li', s).forEach((l, i) => l.classList.toggle('on', Math.round(at) === i))
     
   }
+  if (!fetched && P.how! > -0.2) fetchMap()
   if (P.ruko! > -0.05 && P.ruko! < 1.4) {
     const p = P.ruko!, into = step(p, 0.13, 0.22), s = $('#ruko')
     if (!stopped) {
@@ -355,7 +380,7 @@ function frame(now: number) {
   const pan = still ? (P.honest! < OPENS.honest! ? 0 : 1) : step(P.honest!, -0.02, OPENS.honest!)
   if (P.langs! > -0.05 && P.langs! < 1.4) {
     const p = P.langs!, into = step(p, 0.16, 0.24)
-    if (!WALL && now - tongueHeld > 6000) speakIn(clamp(Math.floor(((p - 0.08) / 0.82) * TONGUES.length), 0, TONGUES.length - 1))
+    if (!WALL && !MAP && now - tongueHeld > 6000) speakIn(clamp(Math.floor(((p - 0.08) / 0.82) * TONGUES.length), 0, TONGUES.length - 1))
     const low = innerHeight < 480
     if (WALL) {
       // The boards stop for a moment, one after the other, and pass behind him.
@@ -367,12 +392,47 @@ function frame(now: number) {
       boards.forEach((x, i) => { x.style.transform = `translateX(${(i * gap).toFixed(1)}px) rotate(${still ? 0 : (clamp(sway * (1 - (i % 3) * 0.2), -8, 8) + [-0.8, 0.6, -0.3][i % 3]!).toFixed(2)}deg) scale(${(1 - 0.16 * clamp(Math.abs(i - at))).toFixed(3)})` })
       $('#langs h2').style.transform = pan ? `translateX(${-pan * PAN * 100}vw)` : ''
     }
-    if (p > 0.17) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: still ? 1 : raise(T / 4.6), az: mix(-10, 10, clamp(p)), el: WALL ? 4 : 6, tall: WALL ? (m ? 4.5 : low ? 3.3 : 2.95) : m ? 4.3 : low ? 3.5 : 3.15, feet: WALL ? 0.95 : m ? 0.8 : low ? 0.76 : 0.83, x: WALL ? (m ? 0.5 : 0.27) - pan * PAN : 0.5, fade: into }
+    if (MAP) {
+      const b = backs[6]!, f = clamp((p - FIRST) / (LAST - FIRST)) * (STOPS.length - 1), n = Math.round(f), r = f - n, on = Math.abs(r) < 0.27, gone = still ? 0 : pan
+      // The map keeps its shape and takes the room that the words leave.
+      const W = m ? Math.min(innerWidth * 1.02, innerHeight * 0.5) : Math.min(innerHeight * (low ? 0.92 : 0.98), innerWidth * 0.6), H = (W * 790) / 900
+      const words = innerWidth - Math.max(32, innerWidth / 2 - 600) - Math.min(430, innerWidth * 0.35)
+      const left = m ? (innerWidth - W) / 2 + W * 0.02 : Math.max(innerWidth * 0.015, Math.min(innerWidth / 2 - 640, words - 24 - W)), top = m ? (innerHeight < 700 ? 150 : innerWidth > 599 ? innerHeight * 0.17 : 186) : low ? innerHeight - H + 4 : (innerHeight - H) / 2 + innerHeight * 0.045
+      b.style.setProperty('--mw', `${W.toFixed(1)}px`); b.style.setProperty('--mx', `${left.toFixed(1)}px`); b.style.setProperty('--my', `${top.toFixed(1)}px`)
+      const up = W * 0.032
+      states.forEach((e, i) => {
+        // At the first stop the whole country answers, so every state rises a little, one after the other.
+        const to = i === n && on ? 1 : n === 0 && on ? 0.42 + (still ? 0 : 0.2 * Math.sin(T * 1.7 - i * 0.6)) : 0
+        ups[i]! += (to - ups[i]!) * (still ? 1 : 1 - Math.exp(-dt * (to > ups[i]! ? 9 : 7)))
+        if (e) { raiseState(e, ups[i]!, up); e.style.zIndex = i === n ? '2' : '1' }
+      })
+      tell(n)
+      const go = 1 - step(gone, 0, 0.45), M = $('.map', b)
+      M.style.transform = gone ? `scale(${(1 - 0.12 * (1 - go)).toFixed(3)})` : ''
+      $('.say', b).style.opacity = $('#langs h2').style.opacity = go.toFixed(3)
+      if (WALKS && p > 0.17) {
+        // He waits in a state while the page is near its stop, and walks to the next one in between.
+        const i0 = r >= 0 ? n : n - 1, u = still ? Math.round(r >= 0 ? r : 1 + r) : ease(clamp(((r >= 0 ? r : 1 + r) - 0.2) / 0.6)), a = STOPS[i0]!.at, z = STOPS[Math.min(STOPS.length - 1, i0 + 1)]!.at
+        const mx = mix(a[0], z[0], u), my = mix(a[1], z[1], u), dx = mx - px, dy = my - py, far = Math.hypot(dx, dy / 0.78)
+        px = mx; py = my
+        const tall = H * (m ? 0.225 : 0.22), moving = far > 0.02 && far < 60
+        // One stride covers 0.8 of his height, so his feet do not slide.
+        if (far < 200) stride += (far * (W / 900)) / (tall * 0.62)
+        walks += ((moving ? 1 : 0) - walks) * (still ? 1 : 1 - Math.exp(-dt * (moving ? 10 : 6)))
+        const want = moving ? Math.atan2(dx, dy / 0.78) / (Math.PI / 180) : 0, turn = ((((want - facing + 180) % 360) + 360) % 360) - 180
+        facing += turn * (still ? 1 : 1 - Math.exp(-dt * 9))
+        const lifted = STOPS[n]!.box ? ups[n]! * up : 0
+        const X = left + (mx / 900) * W, Y = top + (my / 790) * H - lifted
+        shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: (still ? 1 : raise(T / 4.6)) * (1 - walks), stride, walks, az: facing, el: 26, tall: (1.74 * innerHeight) / tall, feet: Y / innerHeight, x: X / innerWidth, fade: into * go }
+      }
+    } else if (p > 0.17) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: still ? 1 : raise(T / 4.6), az: mix(-10, 10, clamp(p)), el: WALL ? 4 : 6, tall: WALL ? (m ? 4.5 : low ? 3.3 : 2.95) : m ? 4.3 : low ? 3.5 : 3.15, feet: WALL ? 0.95 : m ? 0.8 : low ? 0.76 : 0.83, x: WALL ? (m ? 0.5 : 0.27) - pan * PAN : 0.5, fade: into }
   }
   if (P.honest! > -0.05 && P.honest! < 1.4) {
     const p = P.honest!, s = $('#honest')
+    // The garland is strung along the wall, and the notices drop down on their ropes, one after the other.
+    if (MAP) { s.style.setProperty('--strung', String(step(pan, 0.2, 0.72))); $('h2', s).style.opacity = $('.props', s).style.opacity = step(pan, 0.3, 0.6).toFixed(3) }
     if (WALL) { const far = (1 - pan) * PAN * 100; for (const e of [$('h2', s), $('ul', s), $('.props', s)]) e.style.transform = far && !still ? `translateX(${far}vw)` : '' }
-    $$('li', s).forEach((l, i) => { const on = WALL ? 1 : step(p, 0.04 + i * 0.05, 0.2 + i * 0.05); l.style.transform = `translateX(${(1 - on) * (70 + i * 20)}vw) rotate(${still ? 0 : clamp(sway * (1 - i * 0.14), -9, 9) + [-1.6, 0.8, -0.7][i]!}deg)` })
+    $$('li', s).forEach((l, i) => { const on = WALL || MAP ? 1 : step(p, 0.04 + i * 0.05, 0.2 + i * 0.05), drop = MAP ? clamp((pan - 0.42 - (m ? 2 - i : i) * 0.13) / 0.32) : 1; l.style.transform = `translateY(${(-(1 - drop) * (1 - drop) * (1 + 2.4 * drop) * 100 + (drop < 1 ? Math.sin(drop * Math.PI) * 2.5 : 0)).toFixed(2)}vh) translateX(${(1 - on) * (70 + i * 20)}vw) rotate(${still ? 0 : clamp(sway * (1 - i * 0.14), -9, 9) + [-1.6, 0.8, -0.7][i]!}deg)` })
   }
   if (P.end! > -0.05) {
     const p = clamp(P.end!), into = step(p, 0.12, 0.2), rise = still ? 1 : step(p, 0.16, 0.88), s = $('#end')
