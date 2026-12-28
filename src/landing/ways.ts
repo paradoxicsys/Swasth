@@ -4,9 +4,6 @@ const pc = (n: number) => `${n.toFixed(2)}%`
 type Way = (el: HTMLElement, t: number) => void
 const clip = (el: HTMLElement, shape: string) => { el.style.clipPath = shape }
 
-/** The new scene comes in from the right and pushes the old one out, like walking along. main.ts moves both. */
-export const SLIDES = ['trip']
-
 /** The paper turns over: a slanted edge with a curl of paper along it. */
 const turnPage: Way = (el, t) => {
   const lean = 13, x = 100 + lean + 4 - t * (108 + 2 * lean)

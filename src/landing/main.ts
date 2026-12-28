@@ -8,7 +8,7 @@ import type { Who } from '../web/person.ts'
 import { LIST } from './list.ts'
 import { flatKolam } from './kolam.ts'
 import { STIFF } from './stiff.ts'
-import { SLIDES, WAYS } from './ways.ts'
+import { WAYS } from './ways.ts'
 import * as painted from './street.ts'
 import * as flat from './street-flat.ts'
 import type { Shot, Stage } from './stage.ts'
@@ -49,7 +49,7 @@ const goTo = (id: string, smooth = true) => {
   if (i >= 0) scrollTo({ top: starts[i]! + Math.min(length(i) * REST[id]!, total - innerHeight - 2), behavior: smooth && !still ? 'smooth' : 'instant' })
 }
 /** Where in each scene its words are settled. */
-const REST: Record<string, number> = { hero: 0, trip: 0.1, sheet: 0.26, how: 0.2, ruko: 0.35, wheel: 0.4, langs: 0.4, honest: 0.5, end: 1 }
+const REST: Record<string, number> = { hero: 0, trip: 0.17, sheet: 0.26, how: 0.2, ruko: 0.35, wheel: 0.4, langs: 0.4, honest: 0.5, end: 1 }
 addEventListener('click', (e) => { const a = (e.target as Element).closest?.('a[href^="#"]'); if (a) { e.preventDefault(); goTo(a.getAttribute('href')!.slice(1)) } })
 
 // ---------- opening: pull his hand up; his shoulder is stiff, so the arm and the drawing stop part way ----------
@@ -141,7 +141,7 @@ const paint = () => {
 }
 const show = (el: HTMLElement, on: number, more = '') => { el.style.opacity = on.toFixed(3); el.style.visibility = on < 0.01 ? 'hidden' : 'visible'; if (more || el.style.transform) el.style.transform = more }
 /** How far into a scene its opening is finished. Until then the scene before it stays where it is, underneath. */
-const OPENS: Record<string, number> = { trip: 0.09, how: 0.13, ruko: 0.15, wheel: 0.17, langs: 0.17, honest: 0.15, end: 0.13 }
+const OPENS: Record<string, number> = { trip: 0.15, how: 0.13, ruko: 0.15, wheel: 0.17, langs: 0.17, honest: 0.15, end: 0.13 }
 /** Opens a scene in its own way, or simply fades it in for people who asked for less motion. */
 const open = (id: string, i: number, t: number) => {
   const back = backs[i]!, home = t < 1 ? over : world
@@ -169,42 +169,38 @@ function frame(now: number) {
   })
   let shot: Shot | null = null
   $('.curl').style.opacity = !still && P.how! > -0.02 && P.how! < OPENS.how! ? '1' : '0'
-  // Two scenes, and the person standing in the first, move sideways together.
-  let slid = 0
-  if (!still) scenes.forEach((s, i) => {
-    const into = (id?: string) => (id && SLIDES.includes(id) ? step(P[id]!, -0.02, OPENS[id]!) : null)
-    const a = into(s.id), b = into(scenes[i + 1]?.id), x = b ? -b : a === null ? 0 : 1 - a
-    if (b && b < 1) slid = b
-    s.style.translate = backs[i]!.style.translate = x ? `${(x * 100).toFixed(2)}vw 0` : ''
-  })
-  $('#stage').style.translate = slid ? `${(-slid * 100).toFixed(2)}vw 0` : ''
+  // From his room to the street there is no edge: he moves off, the light turns into sky, and the street drifts in around it.
+  const outside = still ? 1 : step(P.trip!, -0.02, OPENS.trip!)
 
-  if (P.hero! < 1.2) {
+  if (P.trip! < OPENS.trip!) {
     const p = P.hero!, out = step(p, 0.45, 0.95), auto_ = now - mine > 5000
     if (auto_ && !held) want = still ? 1 : raise(T / 5.6)
     arm += (give(want) - arm) * (1 - Math.exp(-dt * (held ? 14 : 8)))
     // The line starts, and goes back when the arm sinks. It is only finished at the end of the page.
     const drawn = 0.46 * (arm / STIFF)
-    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: arm, stiff: 1, az: mix(0, -16, out), el: mix(m ? 14 : 12, 9, out), tall: (m ? 3.75 : 2.95) * mix(1, 0.8, out), feet: m ? 0.82 : 0.86, kolam: [drawn, 0, 0, 0, 0], floor: css['--floor'] }
+    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: arm, stiff: 1, az: mix(0, -16, out), el: mix(m ? 14 : 12, 9, out), x: mix(0.5, m ? -0.55 : -0.3, clamp(step(P.trip!, -0.05, OPENS.trip! * 0.8))), tall: (m ? 3.75 : 2.95) * mix(1, 0.8, out), feet: m ? 0.82 : 0.86, kolam: [drawn, 0, 0, 0, 0], floor: css['--floor'] }
     const [a, b] = [$('#hero h1 span'), $('#hero h1 em')]
     show(a, 1 - out, `translateX(${-out * 40}vw)`); show(b, 1 - out, `translateX(${out * 40}vw)`)
     show($('.count'), 1 - step(p, 0.3, 0.6)); show(hand, stage && p < 0.3 ? 1 : 0)
     const words = mine ? 'That is as far as it goes today' : 'Pull his hand up', small = $('.count small')
     if (small.textContent !== words) small.textContent = words
   }
-  if (P.trip! > -0.001 && P.trip! < 1.2) {
+  if (P.trip! > -0.03 && P.trip! < 1.2) {
     const p = P.trip!, s = $('#trip')
+    $('.day', s).style.opacity = clamp((outside - 0.12) / 0.62).toFixed(3)
+    s.style.setProperty('--town', clamp((outside - 0.42) / 0.4).toFixed(3))
+    $('.road', s).style.transform = outside < 1 ? `translateY(${(1 - clamp((outside - 0.1) / 0.6)) ** 2 * 105}%)` : ''
     const go = 0.46 * step(p, 0.12, 0.44) + 0.54 * step(p, 0.5, 0.86), vw = 320 * go
-    $$('.lay', s).forEach((l) => { l.style.transform = `translate3d(${-vw * Number(l.dataset.speed)}vw,0,0)` })
+    $$('.lay', s).forEach((l) => { l.style.transform = `translate3d(${-vw * Number(l.dataset.speed) + (1 - outside) * (30 + 95 * Number(l.dataset.speed))}vw,0,0)` })
     $('.road', s).style.backgroundPositionX = `${-vw}vw`
-    const rides = step(p, 0.02, 0.13), leaves = step(p, 0.86, 0.95)
+    const rides = step(p, 0.06, 0.17), leaves = step(p, 0.86, 0.95)
     const bump = still ? 0 : Math.sin(vw * 1.9) * 1.4 + Math.sin(vw * 0.7)
-    $('#auto').style.transform = `translate3d(${mix(-70, 0, rides) + leaves * 85}vw,${bump}px,0) rotate(${bump * 0.12}deg)`
+    $('#auto').style.transform = `translate3d(${mix(m ? -98 : -70, 0, rides) + leaves * 85}vw,${bump}px,0) rotate(${bump * 0.12}deg)`
     $$('.tyre').forEach((w) => { w.style.transform = `rotate(${(vw + rides * 70 + leaves * 85) * 8}deg)` })
     s.style.setProperty('--dusk', step(p, 0.3, 0.8).toFixed(3))
     // Each title travels with the street, so the words go past like everything else.
     const pass = (el: HTMLElement, a: number, b: number, c: number, d: number) => { const i = step(p, a, b), o = step(p, c, d); show(el, i * (1 - o), `translateX(${(1 - i) * 30 - o * 45}vw)`) }
-    pass($('.t1', s), 0.05, 0.12, 0.17, 0.28); pass($('.t2', s), 0.32, 0.42, 0.52, 0.63); pass($('.t3', s), 0.68, 0.8, 0.88, 0.95)
+    pass($('.t1', s), 0.08, 0.15, 0.2, 0.3); pass($('.t2', s), 0.32, 0.42, 0.52, 0.63); pass($('.t3', s), 0.68, 0.8, 0.88, 0.95)
     // In through the front door.
     const z = step(p, 0.93, 1.06)
     s.style.transformOrigin = m ? '50% 74%' : '50% 72%'

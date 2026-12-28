@@ -27,7 +27,10 @@ function flatten(m: MeshStandardMaterial) {
     const clothes = /float top =/.test(shader.fragmentShader) ? `
       own = mix(own, ${TOP}, top);
       float legs = clamp(max(tights, cloth), 0.0, 1.0) * (1.0 - smoothstep(0.35, 0.9, vBusy.x) * 0.9) * (1.0 - top);
-      own = mix(own, ${LEGS}, legs);` : ''
+      own = mix(own, ${LEGS}, legs);
+      // Where his blue vest met the skin, the picture is lilac. That edge belongs to the vest.
+      float lilac = (min(own.r, own.b) - own.g) / max(max(own.r, own.b), 0.002);
+      own = mix(own, ${TOP}, ${m.name === 'm026_body' ? 'smoothstep(0.0, 0.07, lilac) * (1.0 - legs) * (1.0 - smoothstep(0.02, 0.15, vBusy.x))' : '0.0'});` : ''
     // His own skin picture is paler than the other two people's.
     const father = m.name.startsWith('father_')
     // Chairs and mats have no skin, and no `vBusy` either.

@@ -5,7 +5,7 @@
 const STYLE = document.documentElement.dataset.street!, DIR = `/landing/street${STYLE === 'wash' || STYLE === 'flat' ? '' : `-${STYLE}`}`
 const pic = (name: string, left: string, height: number, style = '') => `<img class="bit" src="${DIR}/${name}.webp" alt="" decoding="async" style="left:${left};height:${height}vh;${style}">`
 
-export const far = () => pic('clouds', '-6vw', 52, 'bottom:26vh') + pic('clouds', 'calc(150vh - 6vw)', 44, 'bottom:33vh') + pic('far', '-4vw', 40) + pic('far', 'calc(-4vw + 215vh)', 40)
+export const far = () => pic('clouds', '-6vw', 52, 'bottom:26vh') + pic('clouds', 'calc(150vh - 6vw)', 44, 'bottom:33vh') + pic('far', '-4vw', 40, 'opacity:var(--town,1)') + pic('far', 'calc(-4vw + 215vh)', 40, 'opacity:var(--town,1)')
 
 export const mid = () => [1, 3, 2, 4, 1, 3, 2, 4].map((n, i) => pic(`shop${n}`, `calc(56vw + ${i * 42.3}vh)`, 51 + (i % 3))).join('')
 

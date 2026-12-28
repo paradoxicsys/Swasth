@@ -531,7 +531,7 @@ export function build(model: Group, { id, side }: Move) {
     hip_abduction: { eye: [-3.5, 0.4, 0.7], look: [0, 0.88, 0], w: 1.3, h: 1.96 },
     hip_extension: { eye: [0.8, 0.2, 3.6], look: [0.05, 0.88, 0], w: 1.5, h: 1.96 },
     bird_dog: { eye: [0.7, 0.6, 3.6], look: [0.14, 0.5, 0], w: 2.55, h: 1.1 },
-    arm_raise: { eye: [1.6, 0.2, 3.4], look: [0.16, 1.04, 0], w: 1.3, h: 2.3 },
+    arm_raise: { eye: [1.6, 0.2, 3.4], look: [0.16, 1.08, 0], w: 1.3, h: 2.44 },
     neck_turn: { eye: [3.4, 0.25, 0.9], look: [0, 1.12, 0], w: 0.95, h: 0.95 },
     squat: { eye: [1.25, 0.25, 3.6], look: [0.05, 0.89, 0], w: 1.6, h: 1.98 },
     seated_march: { eye: [1.75, 0.4, 3.55], look: [0.16, 0.68, 0], w: 1.2, h: 1.56 },
