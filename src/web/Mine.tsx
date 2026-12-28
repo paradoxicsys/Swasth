@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ownName } from './Library.tsx'
+import { ownName } from '../shared/library.ts'
 import { moveFor } from '../shared/moves.ts'
 import type { Mine } from '../shared/saved.ts'
 import type { Exercise, Lang } from '../shared/types.ts'

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { samplePlan } from '../src/shared/sample.ts'
-import { ownName } from '../src/web/Library.tsx'
+import { ownName } from '../src/shared/library.ts'
 
 it('gives a Hindi name only in Hindi, and only to a movement it recognises', () => {
   const [knee, slides] = samplePlan().exercises

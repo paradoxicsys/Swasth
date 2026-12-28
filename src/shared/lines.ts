@@ -1,5 +1,6 @@
 import type { Line, Reason } from './engine.ts'
 import type { Cue } from './form.ts'
+import { ownName } from './library.ts'
 import { MOVE_WORDS, moveFor, type MoveId } from './moves.ts'
 import { POINTS, teaching } from './teach.ts'
 import { isFar, tongueOf, type Tongue } from './tongues.ts'
@@ -35,7 +36,7 @@ type Copy = {
   planNotSheet: [string, string]
 }
 
-export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'warning' | 'upcoming' | 'why' | 'told' | 'cue'> & { cue: Partial<Copy['cue']> } } = {
+export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'cue'> & { cue: Partial<Copy['cue']> } } = {
   'en-IN': {
     side: { left: 'Left side.', right: 'Right side.', both: 'Both sides.' },
     reps: (n) => `${n} times.`, duration: (n) => `For ${n} seconds.`, hold: (n) => `Hold each one for ${n} seconds.`,
@@ -139,6 +140,8 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
     },
   },
   'kn-IN': {
+    warning: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಒಂದು ಎಚ್ಚರಿಕೆ ಇದೆ.',
+    told: { pain: 'ನೋವು ಅಥವಾ ತೊಂದರೆ ಇದೆ ಎಂದು ನೀವು ಹೇಳಿದ್ದಿರಿ.', severe: 'ಗಂಭೀರ ಲಕ್ಷಣ ಇದೆ ಎಂದು ನೀವು ಹೇಳಿದ್ದಿರಿ.' },
     side: { left: 'ಎಡಭಾಗ.', right: 'ಬಲಭಾಗ.', both: 'ಎರಡೂ ಬದಿ.' },
     reps: (n) => `${n} ಬಾರಿ.`, duration: (n) => `${n} ಸೆಕೆಂಡು.`, hold: (n) => `ಪ್ರತಿ ಬಾರಿ ${n} ಸೆಕೆಂಡು ಹಿಡಿದಿಡಿ.`,
     sets: (n) => `${n} ಸೆಟ್.`, rest: (n) => `${n} ಸೆಕೆಂಡು ವಿಶ್ರಾಂತಿ.`,
@@ -175,9 +178,9 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
 }
 
 // Where a language has no line of its own yet, the one from tongues.ts is used, and the English one if that is missing too.
-const { warning, upcoming, why, told, cue } = ALL['en-IN']
+const { upcoming, why, cue } = ALL['en-IN']
 const WRITTEN: Record<Lang, Copy> = {
-  ...ALL, 'kn-IN': { ...ALL['kn-IN'], warning, upcoming, why, told, cue: { ...cue, ...ALL['kn-IN'].cue } },
+  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, cue: { ...cue, ...ALL['kn-IN'].cue } },
   ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
 }
 
@@ -205,9 +208,9 @@ export function render(line: Line, e: Exercise, lang: Lang): string {
   const from = (f: FieldName, text: string) => (e.source_text === null || e.fields[f].status === 'edited' ? text.replace(...c.planNotSheet) : text)
   switch (line.kind) {
     case 'instruction': {
-      const how = e.spoken[lang] ?? e.instruction_text
+      const how = e.spoken[lang] ?? e.instruction_text, name = ownName(e, lang) ?? e.name
       return [
-        e.name && sentence(e.name), e.side && c.side[e.side], how && sentence(how),
+        name && sentence(name), e.side && c.side[e.side], how && sentence(how),
         e.repetitions && c.reps(e.repetitions), e.duration_seconds && c.duration(e.duration_seconds),
         e.hold_seconds && c.hold(e.hold_seconds), e.sets && c.sets(e.sets), !line.more && c.whenReady,
       ].filter(Boolean).join(' ')
@@ -216,7 +219,7 @@ export function render(line: Line, e: Exercise, lang: Lang): string {
     case 'warning': return [
       from('precautions_text', c.warning), sentence(e.precautions_text!), !line.go && c.whenReady,
     ].filter(Boolean).join(' ')
-    case 'upcoming': return `${c.upcoming(line.name)} ${c.goOn}`
+    case 'upcoming': return `${c.upcoming(line.next && (ownName(line.next, lang) ?? line.next.name))} ${c.goOn}`
     case 'why': return `${c.why[line.reason]} ${c.goOn}`
     case 'pain':
     case 'severe': return line.why ? `${c.told[line.kind]} ${c.fixed[line.kind]}` : c.fixed[line.kind]

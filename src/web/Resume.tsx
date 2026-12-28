@@ -1,6 +1,6 @@
 import { current, type Session } from '../shared/engine.ts'
 import type { Lang } from '../shared/types.ts'
-import { ownName } from './Library.tsx'
+import { ownName } from '../shared/library.ts'
 import { words } from './words.ts'
 
 /** After a reload, or Back during a session. Nothing is lost, and nothing plays until it is tapped. */

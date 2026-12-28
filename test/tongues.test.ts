@@ -3,10 +3,14 @@ import { broken } from '../scripts/translation-items.ts'
 import { wrong } from '../scripts/translation-checks.ts'
 import { learnAll } from '../src/server/tongues.ts'
 import { byTouch, fixedPrompts, PRACTICE_WORD, promptsFor, render } from '../src/shared/lines.ts'
+import { HINDI_NAMES, LIBRARY } from '../src/shared/library.ts'
 import { MOVE_WORDS, moveWords, type MoveId } from '../src/shared/moves.ts'
 import { isSafetyIntent, matchKeyword } from '../src/shared/safety.ts'
 import { samplePlan } from '../src/shared/sample.ts'
 import { teaching } from '../src/shared/teach.ts'
+import { createSession, reduce, type Session } from '../src/shared/engine.ts'
+import { confirmPlan, normalise } from '../src/shared/plan.ts'
+import { VoiceRouter } from '../src/shared/router.ts'
 import { FAR, tongueOf } from '../src/shared/tongues.ts'
 import { stageIn } from '../src/web/stage.ts'
 import { dateIn, words } from '../src/web/words.ts'
@@ -34,9 +38,15 @@ describe.each(FAR)('%s', (lang) => {
   // ask_pain, pain, severe and paused have to use these words, as in the other languages.
   it('never says a stop or pain word by itself, or the app would halt itself', () => {
     const allowed = new Set((['ask_pain', 'pain', 'severe', 'paused'] as const).map((kind) => render({ kind }, e, lang)).flatMap((t) => [t, byTouch(t)]))
-    const said = [...fixedPrompts(lang), ...promptsFor({ ...e, precautions_text: null }, lang), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => moveWords(id, lang)!), render({ kind: 'upcoming', name: 'Bridge' }, e, lang), render({ kind: 'upcoming', name: null }, e, lang)]
+    const said = [...fixedPrompts(lang), ...promptsFor({ ...e, precautions_text: null }, lang), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => moveWords(id, lang)!), render({ kind: 'upcoming', next: samplePlan().exercises[1]! }, e, lang), render({ kind: 'upcoming', next: null }, e, lang)]
     expect(said.filter((t) => !allowed.has(t)).flatMap((t) => { const hit = matchKeyword(t); return hit && isSafetyIntent(hit.intent) ? [`${t} -> ${hit.phrase}`] : [] })).toEqual([])
   })
+  it('says the name of an exercise in its own language, before the exercise and when asked what comes next', () => {
+    for (const line of [render({ kind: 'instruction', more: true }, { ...e, instruction_text: null }, lang), render({ kind: 'upcoming', next: samplePlan().exercises[1]! }, e, lang), render({ kind: 'warning' }, { ...e, precautions_text: '-' }, lang)]) expect(line).not.toMatch(/[A-Za-z]/)
+    // A name we do not know stays as the sheet has it.
+    expect(render({ kind: 'instruction' }, { ...e, name: 'Towel twist' }, lang)).toContain('Towel twist')
+  })
+  it('has no exercise name that sounds like a word that halts', () => expect(LIBRARY.map((m) => tongueOf(lang)!.screen[m.name]!).filter((n) => { const hit = matchKeyword(n); return hit && isSafetyIntent(hit.intent) })).toEqual([]))
   it('has buttons that carry a word the app understands', () => {
     const { t } = stageIn(lang)
     expect(intent(t.start)).toBe('resume'); expect(intent(t.pause)).toBe('pause'); expect(intent(t.repeat)).toBe('repeat'); expect(intent(t.done)).toBe('completed'); expect(intent(t.end)).toBe('stop'); expect(intent(t.skip)).toBe('skip')
@@ -54,6 +64,19 @@ describe.each(FAR)('%s', (lang) => {
     for (const how of ['day', 'moment'] as const) { const d = dateIn(new Date(2026, 11, 28, 9, 5), lang, how); expect(d).toMatch(/28/); expect(d).not.toMatch(/Dec/) }
   })
 })
+it('does not take the name of an exercise, in its own voice, for a command', () => {
+  learnAll()
+  const heard: string[] = []
+  for (const lang of [...FAR, 'hi-IN'] as const) for (const m of LIBRARY) {
+    const name = (lang === 'hi-IN' ? HINDI_NAMES : tongueOf(lang)!.screen)[m.name]!, prompt = `${name}. ${render({ kind: 'instruction' }, { ...e, name: null, instruction_text: null }, lang)}`
+    const s = { ...reduce(createSession(confirmPlan(samplePlan(), 0)), { type: 'START' }, 1), phase: 'exercising' as const }, words = name.split(' ')
+    for (let n = 1; n <= words.length; n++) for (const piece of [words.slice(0, n), words.slice(-n)]) {
+      const out = new VoiceRouter().route({ type: 'final', text: piece.join(' '), utterance: 1 }, prompt, s)
+      if (out && 'event' in out) heard.push(`${lang} ${piece.join(' ')}`)
+    }
+  }
+  expect(heard).toEqual([])
+}, 30_000)
 it('finds broken translations', () => {
   expect(wrong('{n} sets', 'செட்', 'ta-IN')).toBe('a slot is lost')
   expect(wrong('Wait 10 seconds', '1 விநாடி', 'ta-IN')).toBe('a number changed')

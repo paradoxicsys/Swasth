@@ -36,7 +36,7 @@ export type Line =
   | { kind: 'left'; n: number; unit: 'reps' | 'seconds' | 'sheet_reps'; set: number }
   | { kind: 'not_on_sheet'; topic: Topic }
   /** null: this is the last exercise. */
-  | { kind: 'upcoming'; name: string | null }
+  | { kind: 'upcoming'; next: Exercise | null }
   | { kind: 'why'; reason: Reason | 'rest' | 'ready' | 'going' }
   /** What the camera seems to see. */
   | { kind: 'cue'; cue: Cue }
@@ -231,7 +231,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   const answer = (x: Session, topic: Question | null): Line => {
     const e = current(x)
     if (!topic) return { kind: 'cannot_answer' }
-    if (topic === 'upcoming') return { kind: 'upcoming', name: x.exercises[x.index + 1]?.name ?? null }
+    if (topic === 'upcoming') return { kind: 'upcoming', next: x.exercises[x.index + 1] ?? null }
     if (topic === 'why') return { kind: 'why', reason: x.phase === 'paused' ? x.paused_for ?? 'heard' : x.phase === 'resting' ? 'rest' : x.phase === 'ready' ? 'ready' : 'going' }
     if (topic === 'side') return e.side ? { kind: 'side' } : { kind: 'not_on_sheet', topic }
     const doing = x.phase === 'paused' ? x.resume_to : x.phase

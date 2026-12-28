@@ -1,47 +1,18 @@
+import { HINDI_NAMES } from '../shared/library.ts'
 import { tongueOf } from '../shared/tongues.ts'
 import type { Lang } from '../shared/types.ts'
 
 // The English text is the key, so the screens stay readable in the code and anything
 // without a translation is still shown. The other languages are in src/shared/tongues.
 export const HINDI: Record<string, string> = {
+  ...HINDI_NAMES,
   // Every screen
   'Step {n} of 3': '3 में से कदम {n}', 'Delete and start over': 'मिटाएँ, नई शुरुआत करें', Back: 'पीछे',
   // The library on the home screen
   'See the exercises': 'एक्सरसाइज़ देखिए', 'Point at a picture to see it move. Press + for the ones your physio gave you.': 'माउस तस्वीर पर लाइए, वह चलने लगेगी। जो फ़िज़ियो ने बताई हैं, उन पर + दबाइए।', 'Hold a picture to see it move. Tap + for the ones your physio gave you.': 'तस्वीर को दबाए रखिए, वह चलने लगेगी। जो फ़िज़ियो ने बताई हैं, उन पर + दबाइए।',
   'Continue with {n}': '{n} के साथ आगे बढ़ें', 'This only shows the movement. Do what your physio told you, in the amount they wrote.': 'यह सिर्फ़ तरीका दिखाता है। उतना ही कीजिए जितना फ़िज़ियो ने लिखा है।',
   Close: 'बंद करें', 'Take it out': 'हटा दें', 'It is on my sheet': 'मेरी शीट में है',
-  'Knee and leg': 'घुटना और पैर', 'Back and spine': 'पीठ और कमर', Shoulder: 'कंधा', 'Pelvic tilt': 'कमर फ़र्श पर दबाना', Bridge: 'कूल्हे उठाना (ब्रिज)', 'Cat camel': 'पीठ गोल करना (कैट कैमल)', Pendulum: 'हाथ झुलाना (पेंडुलम)', 'Wall walk': 'दीवार पर उँगलियाँ चलाना', 'Shoulder blade squeeze': 'कंधे की हड्डियाँ पीछे मिलाना',
-  Hip: 'कूल्हा', Neck: 'गर्दन', 'Sit to stand': 'कुर्सी से उठना-बैठना', 'Quad set': 'जाँघ कसना', 'Standing hamstring curl': 'खड़े होकर एड़ी पीछे उठाना', 'Standing calf raises': 'खड़े होकर एड़ियाँ उठाना', 'Standing knee raise': 'खड़े होकर घुटना उठाना',
-  'Seated marching': 'बैठकर घुटने उठाना',
-  'Seated ankle stretch': 'बैठकर टखने का स्ट्रेच',
-  'Neck side bend': 'गर्दन बगल में झुकाना',
-  'Neck flexion': 'गर्दन आगे झुकाना',
-  'Upper body twist': 'बैठकर शरीर घुमाना',
-  'Side arm raise': 'हाथ बगल से उठाना',
-  'Shoulder extension': 'हाथ पीछे ले जाना',
-  'Elbow bend': 'कोहनी मोड़ना',
-  'Shoulder external rotation': 'कंधा बाहर की ओर घुमाना',
-  'Crossover arm stretch': 'हाथ सीने के पार ले जाना',
-  'Mini squats': 'छोटा स्क्वाट',
-  'Wall push ups': 'दीवार पर पुश-अप',
-  'One leg stand': 'एक पैर पर खड़े होना',
-  'Calf stretch': 'पिंडली का स्ट्रेच',
-  'Side bends': 'बगल में झुकना',
-  'Double knee to chest': 'दोनों घुटने छाती तक',
-  'Lying hip abduction': 'लेटकर पैर बाहर ले जाना',
-  'Lying hamstring stretch': 'लेटकर जाँघ के पीछे का स्ट्रेच',
-  'Knee rolls': 'दोनों घुटने एक ओर ले जाना',
-  'Short arc quads': 'घुटने के नीचे तौलिया रखकर पैर सीधा करना',
-  'Assisted shoulder flexion': 'दूसरे हाथ की मदद से हाथ उठाना',
-  'Prone leg raise': 'पेट के बल पैर उठाना',
-  'Prone hip extension': 'पेट के बल जाँघ उठाना',
-  'Prone press up': 'पेट के बल छाती उठाना',
-  'Side lying leg raise': 'करवट लेकर पैर उठाना',
-  'Clamshell': 'करवट लेकर घुटना खोलना (क्लैमशेल)',
-  'Kneeling back stretch': 'घुटनों के बल पीछे जाना',
-  'Standing hip abduction': 'खड़े होकर पैर बाहर ले जाना', 'Standing hip extension': 'खड़े होकर पैर पीछे ले जाना', 'Bird dog': 'उल्टा हाथ-पैर उठाना (बर्ड डॉग)', 'Forward arm raise': 'हाथ सामने से ऊपर उठाना', 'Neck rotation': 'गर्दन घुमाना',
-  'Seated knee extension': 'बैठकर घुटना सीधा करना', 'Straight leg raise': 'सीधा पैर उठाना', 'Heel slides': 'एड़ी खिसकाना', Squats: 'स्क्वाट', 'Knee to chest': 'घुटना छाती तक', 'Ankle pumps': 'पंजे ऊपर-नीचे', 'Seated heel raises': 'बैठकर एड़ियाँ उठाना',
-  // Home
+  'Knee and leg': 'घुटना और पैर', 'Back and spine': 'पीठ और कमर', Shoulder: 'कंधा',   Hip: 'कूल्हा', Neck: 'गर्दन',                                                             // Home
   'Your physio’s sheet, shown and spoken.': 'फ़िज़ियो की शीट, अब देखिए और सुनिए।',
   'Prop up your phone and follow along. It counts with you and stops when you say so.': 'फ़ोन सामने टिकाइए और साथ-साथ कीजिए। यह आपके साथ गिनता है और आपके कहते ही रुक जाता है।',
   'Try the demo': 'डेमो आज़माएँ', 'See it read a sample sheet': 'नमूना शीट पढ़वाकर देखें', 'Photo of my sheet': 'मेरी शीट की फ़ोटो', 'Pick my exercises': 'मेरी एक्सरसाइज़ चुनें', 'Squats, counted by camera': 'स्क्वाट, कैमरा गिनेगा', 'Type it in': 'लिखकर भरें',

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { MIN_PASSWORD, mustChoose, phoneNumber, type Kept } from '../shared/account.ts'
 import type { Lang } from '../shared/types.ts'
 import { deleteAccount, enter, giveUp, hasAccount, leave, Refused, settle, unclaimed, type Opened, type Synced } from './account.ts'
-import { ownName } from './Library.tsx'
+import { ownName } from '../shared/library.ts'
 import { amounts } from './Mine.tsx'
 import { words } from './words.ts'
 

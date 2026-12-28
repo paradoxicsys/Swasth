@@ -169,7 +169,7 @@ describe('what is next, and why did you stop', () => {
   it.each(['What is next?', "what's next", 'which exercise is next', 'aage kya hai?', 'आगे क्या है?', 'अगला क्या है', 'agla exercise kya hai', 'अब आगे क्या करना है'])('%s', (q) => {
     if (q === 'agla exercise kya hai') return expect(matchKeyword(q)?.intent).toBe('next') // read as a whole by Prism
     const s = run(ready(), say('shuru'), say(q))
-    expect(s).toMatchObject({ index: 0, phase: 'paused', line: { kind: 'upcoming', name: s.exercises[1]!.name } })
+    expect(s).toMatchObject({ index: 0, phase: 'paused', line: { kind: 'upcoming', next: s.exercises[1]! } })
     expect(run(s, say('shuru'))).toMatchObject({ index: 0, phase: 'exercising' })
   })
   it('says when it is the last one', () => {
@@ -215,7 +215,7 @@ describe('what is next, and why did you stop', () => {
     for (const t of ['stop', 'please stop', 'ruko', 'stop now']) expect(matchKeyword(t)?.intent).toBe('pause')
   })
   it('its answers cannot trip the safety words by echo', () => {
-    const lines: Line[] = [{ kind: 'upcoming', name: 'Heel slides' }, { kind: 'upcoming', name: null }, ...(['heard', 'button', 'phone', 'check', 'question', 'rest', 'ready', 'going'] as const).map((reason) => ({ kind: 'why' as const, reason }))]
+    const lines: Line[] = [{ kind: 'upcoming', next: samplePlan().exercises[1]! }, { kind: 'upcoming', next: null }, ...(['heard', 'button', 'phone', 'check', 'question', 'rest', 'ready', 'going'] as const).map((reason) => ({ kind: 'why' as const, reason }))]
     for (const lang of ['hi-IN', 'en-IN', 'kn-IN'] as Lang[]) for (const l of lines) {
       const t = render(l, ex(null), lang), hit = matchKeyword(t)
       expect(hit && isSafetyIntent(hit.intent) ? t : null).toBeNull()
