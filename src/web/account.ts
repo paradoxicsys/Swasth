@@ -1,5 +1,6 @@
 import { join, merge, mustAsk, nothing, readAccount, seenIn, type Kept } from '../shared/account.ts'
 import { keepAll, keepGone, loadGone, loadHistory } from './history.ts'
+import { keepNow, keepPicks } from './pages.ts'
 import { keepMine, keepPrefs, loadMine, loadPrefs, removeMine } from './saved.ts'
 
 // The login itself is in a cookie that this code cannot read. Only the name and one date are kept here.
@@ -8,23 +9,33 @@ const store = (): Storage | null => { try { return localStorage } catch { return
 /** `id` says whose exercises these are, so that they never end up in the account of the next person. */
 interface Me { id: string; name: string; removedAt?: number; /** The exercises when the phone and the account were last the same. */ seen?: string[] }
 const me = (): Me | null => { try { const m = JSON.parse(store()?.getItem(KEY) ?? 'null') as Me | null; return typeof m?.name === 'string' && typeof m.id === 'string' ? m : null } catch { return null } }
-const ownerNow = () => me()?.id ?? ''
 const TAB = 'swasth-tab', OUT = 'swasth-out'
-const tabStore = (): Storage | null => { try { return sessionStorage } catch { return null } }
-let tab: string | null = null
-/** This tab now shows what belongs to whoever is logged in. */
-export const claimTab = () => { tab = ownerNow(); try { tabStore()?.setItem(TAB, tab) } catch { /* `tab` still knows */ } }
-/** True when somebody logged in or out in another tab, so what this one shows may be another person's. */
-export const tabIsStale = () => { let was = tab; try { was ??= tabStore()?.getItem(TAB) ?? null } catch { /* a new tab */ } return was !== null && was !== ownerNow() }
-const setMe = (m: Me | null) => { try { if (m) store()?.setItem(KEY, JSON.stringify(m)); else store()?.removeItem(KEY) } catch { /* then the next visit asks for the login */ } claimTab() }
+const tab = (): Storage | null => { try { return sessionStorage } catch { return null } }
+/** Whose data this tab has read. The copy in the tab's own storage is for a reload. */
+let owner: string | null = null
+const setMe = (m: Me | null) => { owner = m?.id ?? ''; try { tab()?.setItem(TAB, m?.id ?? '') } catch { /* then this tab forgets on the next visit */ } try { if (m) store()?.setItem(KEY, JSON.stringify(m)); else store()?.removeItem(KEY) } catch { /* then the next visit asks for the login */ } }
 export const hasAccount = (): string | null => me()?.name ?? null
+
+/** True when another tab has logged someone in or out, so what this tab still shows may not be theirs. */
+export const changedHands = () => owner !== null && owner !== (me()?.id ?? '')
+/** Before anything is read: the unfinished work of one person must not open for the next. */
+export function startTab() {
+  owner = me()?.id ?? ''
+  try {
+    const before = tab()?.getItem(TAB)
+    // Work done without an account belongs to whoever is here.
+    if (before && before !== owner) { keepNow(null); keepPicks([]) }
+    tab()?.setItem(TAB, owner)
+  } catch { /* nothing is kept in this tab */ }
+}
 
 export type Synced = 'waiting' | 'ok' | 'failed' | 'expired'
 export class Refused extends Error { constructor(readonly status: number, message: string) { super(message) } }
 const DOWN = 'Accounts are not reachable now. Your exercises are still on this phone.'
 
-async function ask<T>(method: string, path = '', body?: unknown, owner?: string): Promise<T> {
-  const res = await fetch(`/api/account${path}`, { method, signal: AbortSignal.timeout(20_000), headers: { ...(body !== undefined && { 'content-type': 'application/json' }), ...(owner && { 'x-account': owner }) }, ...(body !== undefined && { body: JSON.stringify(body) }) }).catch(() => { throw new Refused(0, DOWN) })
+/** `id`: whose account this is about. The server refuses it if someone else is logged in by now. */
+async function ask<T>(method: string, path = '', body?: unknown, id = me()?.id): Promise<T> {
+  const res = await fetch(`/api/account${path}`, { method, signal: AbortSignal.timeout(20_000), headers: { ...(id && { 'x-swasth-id': id }), ...(body !== undefined && { 'content-type': 'application/json' }) }, ...(body !== undefined && { body: JSON.stringify(body) }) }).catch(() => { throw new Refused(0, DOWN) })
   const out = (await res.json().catch(() => null)) as (T & { message?: string }) | null
   if (!res.ok || !out) throw new Refused(res.status, out?.message ?? DOWN)
   return out
@@ -55,17 +66,17 @@ export function sync(): Promise<{ state: Synced; changed: boolean }> {
     try {
       const { id, name, data } = await ask<Answer>('GET')
       // Somebody else has logged in here meanwhile. Nothing may pass between the two.
-      if (tabIsStale() || me()?.id !== id) return { state: 'expired', changed: false }
+      if (changedHands() || me()?.id !== id) return { state: 'expired', changed: false }
       const account = readAccount(data)
       if (!account) return { state: 'failed', changed: false }
       const phone = onPhone(), all = merge(phone, account, me()?.seen)
       const changed = !same(all, phone)
       const kept = !changed || toPhone(all)
       if (!same(all, account)) await ask('PUT', '', all, id)
-      if (tabIsStale() || me()?.id !== id) return { state: 'expired', changed: false }
+      if (changedHands() || me()?.id !== id) return { state: 'expired', changed: false }
       setMe({ id, name, ...(!all.mine && all.mineAt > 0 && { removedAt: all.mineAt }), seen: seenIn(all.mine) })
       return { state: kept ? 'ok' : 'failed', changed }
-    } catch (e) { return { state: e instanceof Refused && (e.status === 401 || e.status === 409) ? 'expired' : 'failed', changed: false } }
+    } catch (e) { return { state: e instanceof Refused && e.status === 401 ? 'expired' : 'failed', changed: false } }
   }
   running = (async () => {
     let r = await once()
@@ -105,7 +116,7 @@ const clearPhone = () => { removeMine(); keepAll([]); try { store()?.removeItem(
 /** True when logged out. False when the latest changes are not in the account yet, unless the user insists. */
 export async function leave(anyway = false): Promise<boolean> {
   if (!anyway && (await sync()).state !== 'ok') return false
-  const id = ownerNow()
+  const id = me()?.id
   // Cleared first: with no internet the phone may still be handed to somebody else.
   clearPhone()
   try { store()?.setItem(OUT, id || '1') } catch { /* the login then ends by itself */ }
@@ -117,10 +128,14 @@ export async function finishLeaving(): Promise<void> {
   try {
     const id = store()?.getItem(OUT)
     if (!id || me()) return
-    await ask('POST', '/logout', undefined, id === '1' ? undefined : id)
+    await ask('POST', '/logout', undefined, id)
     store()?.removeItem(OUT)
-  } catch { /* tried again at the next visit */ }
+  } catch (e) {
+    // Refused: that login is over, or another person's has replaced it. Otherwise it is tried again at the next visit.
+    if (e instanceof Refused && e.status === 401) try { store()?.removeItem(OUT) } catch { /* nothing kept */ }
+  }
 }
 /** The login that has just been made is given up again. What is on the phone stays. */
-export const giveUp = (id: string) => ask('POST', '/logout', undefined, id)
-export async function deleteAccount(): Promise<void> { await ask('DELETE', '', undefined, me()?.id); setMe(null); keepGone([]) }
+export const giveUp = (o: { id: string }) => ask('POST', '/logout', undefined, o.id)
+/** Also off this phone, or the next person's new account would take it in. */
+export async function deleteAccount(): Promise<void> { await ask('DELETE'); clearPhone() }

@@ -24,7 +24,7 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
   // Leaving the question unanswered must not leave the new login behind.
   const asked = useRef<string | null>(null)
   const left = useRef(false)
-  useEffect(() => { left.current = false; return () => { left.current = true; if (asked.current) void giveUp(asked.current).catch(() => {}) } }, [])
+  useEffect(() => { left.current = false; return () => { left.current = true; if (asked.current) void giveUp({ id: asked.current }).catch(() => {}) } }, [])
   const submit = (ev: FormEvent) => {
     ev.preventDefault()
     if (!phoneNumber(f.phone)) return setBad('Check the phone number.')
@@ -32,7 +32,7 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
     void run(async () => {
       const o = await enter(how, { phone: f.phone, password: f.password, ...(how === 'signup' && { name: f.name }) })
       // Back was pressed while waiting: they no longer want this login.
-      if (left.current) return void (await giveUp(o.id))
+      if (left.current) return void (await giveUp(o))
       if (o.others || unclaimed(o)) { asked.current = o.id; return setOpened(o) }
       await settle(o)
       onChange(o.name, !o.own)
@@ -48,7 +48,7 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
         <h1>{w('This phone has another person’s exercises')}</h1>
         <section className="card sure">
           <p>{w('They belong to another account. If you go on, they are taken off this phone. Changes not yet saved to that account are lost.')}</p>
-          <div className="yesno"><button disabled={busy} onClick={() => void run(async () => { await giveUp(opened.id); asked.current = null; setOpened(null) })}>{w('Cancel')}</button><button className="danger" disabled={busy} onClick={() => void finish(opened)}>{w('Take them off and log in')}</button></div>
+          <div className="yesno"><button disabled={busy} onClick={() => void run(async () => { await giveUp(opened); asked.current = null; setOpened(null) })}>{w('Cancel')}</button><button className="danger" disabled={busy} onClick={() => void finish(opened)}>{w('Take them off and log in')}</button></div>
         </section>
         {error}
       </main>
@@ -94,8 +94,8 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
         {error}
         {sure === 'delete' ? (
           <section className="card sure">
-            <p>{w('Delete the account and everything in it? This cannot be undone. Your exercises stay on this phone.')}</p>
-            <div className="yesno"><button disabled={busy} onClick={() => setSure(null)}>{w('Keep my account')}</button><button className="danger" disabled={busy} onClick={() => void run(async () => { await deleteAccount(); onChange(null) })}>{w('Yes, delete it')}</button></div>
+            <p>{w('Delete the account and everything in it? This cannot be undone. Your exercises are taken off this phone too.')}</p>
+            <div className="yesno"><button disabled={busy} onClick={() => setSure(null)}>{w('Keep my account')}</button><button className="danger" disabled={busy} onClick={() => void run(async () => { await deleteAccount(); onChange(null, true) })}>{w('Yes, delete it')}</button></div>
           </section>
         ) : (
           <div className="stack">
