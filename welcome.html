@@ -8,7 +8,7 @@
     <meta name="description" content="Swasth reads your physiotherapist's exercise sheet aloud at home, shows each movement, and stops when you say so." />
     <link rel="icon" href="/icon-192.png" />
     <title>Swasth: your physio's sheet, spoken at home</title>
-    <script>{ const q = new URLSearchParams(location.search), d = document.documentElement.dataset; d.look = ['soft', 'studio'].find((l) => l === q.get('look')) ?? 'vivid'; d.street = ['ink', 'pencil', 'flat', 'wash'].find((s) => s === q.get('street')) ?? 'ink'; d.air = d.look === 'soft' || q.get('sky') === 'vivid' ? 'own' : 'pale'; d.figure = q.get('figure') === 'drawn' ? 'drawn' : 'solid' }</script>
+    <script>{ const q = new URLSearchParams(location.search), d = document.documentElement.dataset; d.look = ['soft', 'studio'].find((l) => l === q.get('look')) ?? 'vivid'; d.street = ['ink', 'pencil', 'flat', 'wash'].find((s) => s === q.get('street')) ?? 'ink'; d.air = d.look === 'soft' || q.get('sky') === 'vivid' ? 'own' : 'pale'; d.notes = d.look === 'vivid' && q.get('notes') !== 'plain' ? 'boards' : 'plain'; d.figure = q.get('figure') === 'drawn' ? 'drawn' : 'solid' }</script>
     <noscript><style>.read { position: static !important; width: auto !important; height: auto !important; clip-path: none !important; padding: 110px 24px 40px; max-width: 640px; margin: auto !important; }</style></noscript>
   </head>
   <body>
@@ -80,9 +80,9 @@
       <section id="honest" data-len="1.9">
         <h2>What it <em>won’t do.</em></h2>
         <ul>
-          <li><b>Invent an exercise</b><span>It never adds an exercise or changes a number.</span></li>
-          <li><b>Say you are fine</b><span>It cannot judge pain. It stops and sends you to a person.</span></li>
-          <li><b>Send your camera away</b><span>The exercise camera’s picture stays on your phone. Your sheet photo and voice go to Sarvam to be understood.</span></li>
+          <li><i lang="hi">सख़्त मना है</i><b>Invent an exercise</b><span>It never adds an exercise or changes a number.</span></li>
+          <li><i lang="hi">सख़्त मना है</i><b>Say you are fine</b><span>It cannot judge pain. It stops and sends you to a person.</span></li>
+          <li><i lang="hi">सख़्त मना है</i><b>Send your camera away</b><span>The exercise camera’s picture stays on your phone. Your sheet photo and voice go to Sarvam to be understood.</span></li>
         </ul>
       </section>
       <section id="end" data-len="2.6">
