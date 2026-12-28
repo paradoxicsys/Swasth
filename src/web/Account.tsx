@@ -14,23 +14,26 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
   const [busy, setBusy] = useState(false)
   const [bad, setBad] = useState<string | null>(null)
   const [opened, setOpened] = useState<Opened | null>(null)
-  const [sure, setSure] = useState<'unsaved' | 'delete' | null>(null)
+  const [sure, setSure] = useState<'unsaved' | 'delete' | 'here' | null>(null)
 
   const run = async (what: () => Promise<void>) => {
     setBusy(true); setBad(null)
     try { await what() } catch (e) { setBad(e instanceof Refused ? e.message : 'Accounts are not reachable now. Your exercises are still on this phone.') } finally { setBusy(false) }
   }
-  const finish = (o: Opened, pick?: 'phone' | 'account') => run(async () => { await settle(o, pick); asked.current = false; onChange(o.name, !o.own && pick !== 'phone') })
+  const finish = (o: Opened, pick?: 'phone' | 'account') => run(async () => { await settle(o, pick); asked.current = null; onChange(o.name, !o.own && pick !== 'phone') })
   // Leaving the question unanswered must not leave the new login behind.
-  const asked = useRef(false)
-  useEffect(() => () => { if (asked.current) void giveUp().catch(() => {}) }, [])
+  const asked = useRef<string | null>(null)
+  const left = useRef(false)
+  useEffect(() => { left.current = false; return () => { left.current = true; if (asked.current) void giveUp(asked.current).catch(() => {}) } }, [])
   const submit = (ev: FormEvent) => {
     ev.preventDefault()
     if (!phoneNumber(f.phone)) return setBad('Check the phone number.')
     if (how === 'signup' && f.password.length < MIN_PASSWORD) return setBad('Use at least 8 characters for the password.')
     void run(async () => {
       const o = await enter(how, { phone: f.phone, password: f.password, ...(how === 'signup' && { name: f.name }) })
-      if (o.others || unclaimed(o)) { asked.current = true; return setOpened(o) }
+      // Back was pressed while waiting: they no longer want this login.
+      if (left.current) return void (await giveUp(o.id))
+      if (o.others || unclaimed(o)) { asked.current = o.id; return setOpened(o) }
       await settle(o)
       onChange(o.name, !o.own)
     })
@@ -45,7 +48,7 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
         <h1>{w('This phone has another person’s exercises')}</h1>
         <section className="card sure">
           <p>{w('They belong to another account. If you go on, they are taken off this phone. Changes not yet saved to that account are lost.')}</p>
-          <div className="yesno"><button disabled={busy} onClick={() => void run(async () => { await giveUp(); asked.current = false; setOpened(null) })}>{w('Cancel')}</button><button className="danger" disabled={busy} onClick={() => void finish(opened)}>{w('Take them off and log in')}</button></div>
+          <div className="yesno"><button disabled={busy} onClick={() => void run(async () => { await giveUp(opened.id); asked.current = null; setOpened(null) })}>{w('Cancel')}</button><button className="danger" disabled={busy} onClick={() => void finish(opened)}>{w('Take them off and log in')}</button></div>
         </section>
         {error}
       </main>
@@ -123,6 +126,12 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
         <button className="primary" disabled={busy}>{w(busy ? 'One moment' : fresh ? 'Make an account' : 'Log in')}</button>
       </form>
       <button onClick={() => { setHow(fresh ? 'login' : 'signup'); setBad(null) }}>{w(fresh ? 'I already have an account' : 'I am new here')}</button>
+      {!name && hasAccount() && (sure === 'here' ? (
+        <section className="card sure">
+          <p>{w('Changes not yet saved to your account are lost. What is in your account stays there.')}</p>
+          <div className="yesno"><button onClick={() => setSure(null)}>{w('Keep them')}</button><button className="danger" disabled={busy} onClick={() => void run(async () => { await leave(true); onChange(null, true) })}>{w('Yes, remove')}</button></div>
+        </section>
+      ) : <button onClick={() => setSure('here')}>{w('Take my exercises off this phone')}</button>)}
       {fresh && <p className="small">{w('We keep your name, number, exercises (with the words from your sheet) and the past sessions you chose to keep. Never your photo, voice, video or notes. You can delete it all at any time.')}</p>}
     </main>
   )

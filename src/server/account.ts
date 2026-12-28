@@ -137,7 +137,9 @@ export async function accountRoutes(app: FastifyInstance) {
     // The same words for a wrong number and a wrong password.
     if (r.status >= 400 && r.status < 500) throw new AccountError(401, 'The number or password is not right.')
     if (!r.ok) throw new AccountError(502, DOWN)
+    // Only wrong tries count, or a clinic on one connection would be shut out.
     tries.delete(`n:${phone}`)
+    tries.set(`ip:${req.ip}`, (tries.get(`ip:${req.ip}`) ?? 1) - 1)
     return open(remember(reply, r.body))
   })
   /** The page says whose data it is acting on. Another tab may have logged somebody else in since. */
@@ -156,6 +158,8 @@ export async function accountRoutes(app: FastifyInstance) {
   })
   app.post('/api/account/logout', async (req, reply) => {
     const t = await token(req, reply).catch(() => null)
+    // A late logout, for a login that another person's has already replaced.
+    if (t && req.headers['x-account'] && req.headers['x-account'] !== claimsIn(t).sub) return { ok: true }
     if (t) await call('/auth/v1/logout?scope=local', { method: 'POST', token: t }).catch(() => {})
     forget(reply)
     return { ok: true }

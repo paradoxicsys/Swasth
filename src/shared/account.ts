@@ -49,12 +49,30 @@ export function unpack(raw: unknown): unknown {
   return { ...k, mine: { ...k!.mine, plan: { ...k!.mine!.plan, exercises } } }
 }
 
+/** Names an exercise well enough to tell whether both sides already knew it. */
+const known = (e: Mine['plan']['exercises'][number]) => `${e.id} ${e.name}`
+export const seenIn = (m: Mine | null) => m?.plan.exercises.map(known) ?? []
+/** The newer exercises, plus any that were added to the older ones since both were last the same (`seen`). */
+function both(newer: Kept, older: Kept, seen: string[]): Pick<Kept, 'mine' | 'mineAt'> {
+  const have = newer.mine?.plan.exercises ?? [], names = new Set(have.map((e) => `${e.name} ${e.side}`))
+  const added = (older.mine?.plan.exercises ?? []).filter((e) => !seen.includes(known(e)) && !names.has(`${e.name} ${e.side}`)).slice(0, 40 - have.length)
+  if (!older.mine || !added.length) return { mine: newer.mine, mineAt: newer.mineAt }
+  const ids = new Set(have.map((e) => e.id)), at = newer.mineAt + 1
+  const fresh = added.map((e) => { let id = e.id; while (ids.has(id)) id = `${id}b`; ids.add(id); return { from: e.id, e: { ...e, id } } })
+  const base = newer.mine ?? older.mine
+  return { mineAt: at, mine: {
+    ...base, at, plan: { ...base.plan, exercises: [...have, ...fresh.map((f) => f.e)] },
+    figures: [...(newer.mine?.figures ?? []), ...fresh.filter((f) => older.mine!.figures.includes(f.from)).map((f) => f.e.id)],
+  } }
+}
+
 /** This phone and the account, put together. Nothing is lost unless it was changed later or deleted. */
-export function merge(phone: Kept, account: Kept): Kept {
+export function merge(phone: Kept, account: Kept, seen?: string[]): Kept {
   const gone = [...new Set([...phone.gone, ...account.gone])].sort((a, b) => b - a).slice(0, MOST_GONE)
   const all = new Map([...account.past, ...phone.past].map((p) => [p.at, p]))
   const newer = phone.mineAt >= account.mineAt ? phone : account
-  return { ...account, ...phone, mine: newer.mine, mineAt: newer.mineAt, gone, past: [...all.values()].filter((p) => !gone.includes(p.at)).sort((a, b) => b.at - a.at).slice(0, MOST_PAST) }
+  const older = newer === phone ? account : phone
+  return { ...account, ...phone, ...(seen ? both(newer, older, seen) : { mine: newer.mine, mineAt: newer.mineAt }), gone, past: [...all.values()].filter((p) => !gone.includes(p.at)).sort((a, b) => b.at - a.at).slice(0, MOST_PAST) }
 }
 /** What an account sent. Null if any of it cannot be read: then nothing may be written over it. */
 export function readAccount(raw: unknown): Kept | null {
@@ -75,7 +93,8 @@ export const mustAsk = (phone: Kept, account: Kept) => (!!phone.mine && shape(ph
 
 /** An Indian mobile number, or any number typed with its country code. Null if it cannot be one. */
 export function phoneNumber(typed: string): string | null {
-  const t = typed.replace(/[\s().-]/g, '')
+  // Hindi digits, and the unseen marks that come along when a number is copied.
+  const t = typed.replace(/[०-९]/g, (d) => String('०१२३४५६७८९'.indexOf(d))).replace(/[\s().-]|\p{Cf}/gu, '').replace(/^\+910+/, '+91')
   if (/^\+?\d+$/.test(t) === false) return null
   if (t.startsWith('+')) return /^\+[1-9]\d{7,14}$/.test(t) && (!t.startsWith('+91') || /^\+91[6-9]\d{9}$/.test(t)) ? t : null
   const d = t.replace(/^0+/, '').replace(/^91(?=[6-9]\d{9}$)/, '')
