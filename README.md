@@ -84,7 +84,7 @@ The phone's camera follows the body all through a session. It counts repetitions
 - Without the camera, or for an exercise it cannot follow, a set with holds runs on the clock, and the app says first: "I cannot see you, so please follow my count." If the camera is on but cannot check the exercise, it says that the camera is only a mirror.
 - Before the first exercise, and again when the next one needs another place, it shows where to put the phone (`Place.tsx`) and goes on by itself once it can see enough.
 - **The limits are the team's guesses.** They were set on our own 3D figures (`test/fixtures/figure-moves.json`). No physio has reviewed them, and they have not been tested on real phones or enough real people.
-- `/app?debug=1` shows the measured number and can save body points, never pictures, for tuning.
+- `/app?debug=1` shows the measured number and can save body points, never pictures, for tuning. They are saved before smoothing, so `replay` in `record.ts` can play the last two minutes through a later version of the rules.
 
 ## Teaching the movement
 

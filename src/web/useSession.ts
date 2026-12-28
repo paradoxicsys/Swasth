@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createSession, current, nextUp, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, FormTracker, ViewCheck, viewOf, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
+import { frameOf, type Frame } from '../shared/record.ts'
 import { contextOf, NO_PROFILE, TURNS, type Profile, type Turn } from '../shared/context.ts'
 import { byTouch, cuePrompts, placePrompts, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter, type Routed } from '../shared/router.ts'
@@ -89,7 +90,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const nearly = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [noticing, setNoticing] = useState<{ view: Seen['view']; live: FormCue | null } | null>(null)
   const talking = useRef(false)
-  const points = useRef<unknown[]>([])
+  const points = useRef<Frame[]>([])
   const [reading, setReading] = useState('')
 
   const dispatch = useCallback((ev: SessionEvent) => {
@@ -274,7 +275,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     if (!DEBUG) return
     setReading(`${move} ${out.view} ${out.angle === null ? '-' : Math.round(out.angle)}° ${Math.round(took)} ms`)
     if (out.rep) setDebug((d) => [{ heard: `camera: rep ${live.current.seen}`, result: out.faults?.join(', ') || 'nothing noticed', ms: null }, ...d].slice(0, 30))
-    points.current.push({ t: Math.round(at), aspect, move, phase: s.phase, p: p?.map((x) => [x.x, x.y, x.visibility].map((v) => Math.round(v * 1000) / 1000)) ?? null })
+    points.current.push(frameOf({ t: at, aspect, move, side, phase: s.phase, set: key, holding }, p))
     if (points.current.length > KEEP) points.current.shift()
   }, [dispatch, follows])
   const closeCamera = useCallback(() => { camera.current?.stop(); camera.current = null; setCameraStatus('off'); setNoticing(null); setSeeing(null); dispatch({ type: 'CAMERA_FOLLOWS', on: false }) }, [dispatch])
