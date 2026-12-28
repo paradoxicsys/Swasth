@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { foldScript, numberIsTraceable } from './numbers.ts'
-import { FIELDS, NUMBER_FIELDS, type Exercise, type ExerciseValues, type FieldMeta, type FieldName, type NumberField, type Plan, type Side } from './types.ts'
+import { FIELDS, NUMBER_FIELDS, SCHEDULE_FIELDS, type Exercise, type ExerciseValues, type FieldMeta, type FieldName, type NumberField, type Plan, type Side } from './types.ts'
 
 export { numberIsTraceable }
 export const CONFIDENCE_FLOOR = 0.8
@@ -8,6 +8,7 @@ export const CONFIDENCE_FLOOR = 0.8
 /** Limits only catch misreads and typos. They are not clinical advice. */
 const LIMITS: Record<NumberField, number> = {
   repetitions: 200, duration_seconds: 3600, hold_seconds: 300, sets: 20, rest_seconds: 900,
+  times_per_day: 12, days_per_week: 7, for_days: 365,
 }
 
 const text = z.string().trim().transform((s) => s || null).nullable().catch(null)
@@ -26,6 +27,9 @@ export const rawExerciseSchema = z.object({
   hold_seconds: num.default(null),
   sets: num.default(null),
   rest_seconds: num.default(null),
+  times_per_day: num.default(null),
+  days_per_week: num.default(null),
+  for_days: num.default(null),
   frequency_text: text.default(null),
   precautions_text: text.default(null),
   crossed_out_text: text.default(null),
@@ -49,6 +53,9 @@ const DOUBT: Record<NumberField, RegExp> = {
   hold_seconds: /hold[^.,;\n—–-]*\?|\?\s*(s|secs?|seconds?)?\s*hold/i,
   sets: /(sets?|सेट)\s*\?|\?\s*(sets?|सेट)/i,
   rest_seconds: /rest[^.,;\n—–-]*\?|\?\s*(s|secs?|seconds?)?\s*rest/i,
+  times_per_day: /\?[^.,;\n]*(a|per|\/)\s*day|(a|per|\/)\s*day\s*\?|daily\s*\?/i,
+  days_per_week: /\?[^.,;\n]*(a|per|\/)\s*week|(a|per|\/)\s*week\s*\?/i,
+  for_days: /\?\s*(days?|weeks?|months?)|(days|weeks|months)\s*\?/i,
 }
 
 const SIDE_WORDS: Record<Side, RegExp> = {
@@ -72,7 +79,7 @@ export function usesCrossedOut(f: FieldName, value: string | number, crossedOut:
     if (typeof value === 'string') return ` ${normalise(value)} `.includes(` ${gone} `)
     const numbers = (gone.match(/\d+/g) ?? []).map(Number)
     // A crossed-out "1 min" is 60 seconds.
-    return numbers.includes(value) || (f.endsWith('_seconds') && numbers.some((n) => n * 60 === value))
+    return numbers.includes(value) || (f.endsWith('_seconds') && numbers.some((n) => n * 60 === value)) || (f === 'for_days' && numbers.some((n) => n * 7 === value))
   })
 }
 
@@ -89,11 +96,14 @@ export function buildExercise(raw: unknown, id: string, confidences: Confidences
     name: r.name, instruction_text: r.instruction_text, side: r.side,
     repetitions: r.repetitions, duration_seconds: r.duration_seconds, hold_seconds: r.hold_seconds,
     sets: r.sets, rest_seconds: r.rest_seconds,
+    times_per_day: r.times_per_day, days_per_week: r.days_per_week, for_days: r.for_days,
     frequency_text: r.frequency_text, precautions_text: r.precautions_text,
   }
   const fields = {} as Record<FieldName, FieldMeta>
   for (const f of FIELDS) {
-    const confidence = confidences[f] ?? null
+    // "6 weeks" makes the reader unsure of 42, though the words are clear. Then the words count, as surely as they were read.
+    const inWords = (SCHEDULE_FIELDS as readonly string[]).includes(f) && r.frequency_text && typeof values[f] === 'number' && numberIsTraceable(f as NumberField, values[f], r.frequency_text)
+    const confidence = confidences[inWords ? 'frequency_text' : f] ?? null
     let reason: string | undefined
     let value = values[f]
     if (typeof value === 'number' && !validNumber(f as NumberField, value)) {
@@ -165,7 +175,7 @@ export function planProblems(plan: Plan, before = 0): string[] {
     if (!e.name) out.push(`${label} needs a name.`)
     if (e.needs_confirmation) out.push(`${label} has highlighted details to check.`)
     if (e.repetitions && e.duration_seconds) out.push(`${label} has both repetitions and a duration. Keep one.`)
-    for (const f of NUMBER_FIELDS) if (e[f] !== null && !validNumber(f, e[f])) out.push(`${label}: ${f.replace('_', ' ')} must be a whole number from 1 to ${LIMITS[f]}.`)
+    for (const f of NUMBER_FIELDS) if (e[f] !== null && !validNumber(f, e[f])) out.push(`${label}: ${f.replaceAll('_', ' ')} must be a whole number from 1 to ${LIMITS[f]}.`)
     return out
   })
 }

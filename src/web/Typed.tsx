@@ -5,7 +5,7 @@ import { Field, LABEL } from './Confirm.tsx'
 import { Icon } from './Icon.tsx'
 import { LIBRARY, ownName } from '../shared/library.ts'
 import { MovePicture } from './Library.tsx'
-import { amounts } from './Mine.tsx'
+import { amounts, schedule } from './Mine.tsx'
 import type { Who } from './person.ts'
 import { words } from './words.ts'
 
@@ -66,7 +66,7 @@ export function Typed({ initial, onDraft, lang, who, onConfirm }: { initial: Pla
             return (
               <li key={e.id} className="card line">
                 <button className="see" onClick={() => show(e.id)} aria-label={`${w('Change this')}: ${nameOf(e, i)}`}>
-                  <MovePicture e={e} who={who} /><span><b>{nameOf(e, i)}</b><small>{amounts(e, w, lang)}</small></span><Icon name="pen" />
+                  <MovePicture e={e} who={who} /><span><b>{nameOf(e, i)}</b><small>{amounts(e, w, lang)}</small>{schedule(e, w) && <small>{schedule(e, w)}</small>}</span><Icon name="pen" />
                 </button>
                 <button className="off" aria-label={`${w('Remove')}: ${nameOf(e, i)}`} onClick={() => remove(e)}><Icon name="close" /></button>
               </li>

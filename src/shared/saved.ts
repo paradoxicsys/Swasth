@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { planProblems } from './plan.ts'
-import { FIELDS, NUMBER_FIELDS, TEXT_FIELDS, type Exercise, type FieldMeta, type FieldName, type Plan } from './types.ts'
+import { AMOUNT_FIELDS, FIELDS, SCHEDULE_FIELDS, TEXT_FIELDS, type Exercise, type ScheduleField, type FieldMeta, type FieldName, type Plan } from './types.ts'
 
 /** A confirmed plan, with the choices that were made for it. Never a sample, a photo, sound, video or note. */
 export interface Mine { plan: Plan; figures: string[]; mic: boolean; camera: boolean; at: number }
@@ -9,10 +9,12 @@ const words = z.string().max(4000).nullable()
 const meta = z.object({ status: z.enum(['read', 'uncertain', 'missing', 'confirmed', 'edited']), confidence: z.number().nullable(), source_text: words, reason: z.string().max(400).optional() })
 const each = <K extends string, V extends z.ZodType>(keys: readonly K[], v: V) => Object.fromEntries(keys.map((k) => [k, v])) as Record<K, V>
 const exercise = z.object({
-  ...each(TEXT_FIELDS.filter((f) => f !== 'side'), words), ...each(NUMBER_FIELDS, z.number().nullable()),
+  ...each(TEXT_FIELDS.filter((f) => f !== 'side'), words), ...each(AMOUNT_FIELDS, z.number().nullable()),
+  // Plans kept before these were read from the sheet do not have them.
+  ...each(SCHEDULE_FIELDS, z.number().nullable().default(null)),
   side: z.enum(['left', 'right', 'both']).nullable(),
   id: z.string().min(1).max(60), source_text: words, confidence: z.number().nullable(), needs_confirmation: z.boolean(), excluded: z.boolean(),
-  fields: z.object(each<FieldName, typeof meta>(FIELDS, meta)), spoken: z.record(z.string(), z.string().max(4000)),
+  fields: z.object({ ...each<Exclude<FieldName, ScheduleField>, typeof meta>(FIELDS.filter((f): f is Exclude<FieldName, ScheduleField> => !(SCHEDULE_FIELDS as readonly string[]).includes(f)), meta), ...each(SCHEDULE_FIELDS, meta.default({ status: 'missing', confidence: null, source_text: null })) }), spoken: z.record(z.string(), z.string().max(4000)),
 })
 const mine = z.object({
   plan: z.object({ source: z.enum(['document', 'manual']), confirmed_at: z.number(), exercises: z.array(exercise).min(1).max(40) }),

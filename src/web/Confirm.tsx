@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { acceptField, confirmPlan, editField, emptyExercise, isNumberField, maxFor, planProblems } from '../shared/plan.ts'
-import { FIELDS, type Exercise, type FieldName, type Lang, type Plan } from '../shared/types.ts'
+import { FIELDS, SCHEDULE_FIELDS, type Exercise, type FieldName, type Lang, type Plan } from '../shared/types.ts'
 import { Icon } from './Icon.tsx'
 import { ownName } from '../shared/library.ts'
 import { MovePicture } from './Library.tsx'
+import { lasting, schedule } from './Mine.tsx'
 import type { Who } from './person.ts'
 import { words, type Words } from './words.ts'
 
 export const LABEL: Record<FieldName, string> = {
   name: 'Exercise', instruction_text: 'How to do it', side: 'Side', repetitions: 'Repetitions', duration_seconds: 'Keep going for (seconds)',
-  hold_seconds: 'Hold (seconds)', sets: 'Sets', rest_seconds: 'Rest between sets (seconds)', frequency_text: 'How often', precautions_text: 'Warning on the sheet',
+  hold_seconds: 'Hold (seconds)', sets: 'Sets', rest_seconds: 'Rest between sets (seconds)', times_per_day: 'Times a day', days_per_week: 'Days a week', for_days: 'For how many days', frequency_text: 'How often (as written)', precautions_text: 'Warning on the sheet',
 }
 
 /** Shown large, because these are what the app counts. */
@@ -93,6 +94,7 @@ function Card({ e, n, manual, live, lang, who, w, change }: { e: Exercise; n: nu
   const has = (f: FieldName) => e[f] !== null && !doubtful.includes(f)
   const counts = COUNTS.filter(([f]) => has(f))
   const title = w('Exercise {n}', { n })
+  const often = schedule({ ...e, ...Object.fromEntries(SCHEDULE_FIELDS.filter((f) => !has(f)).map((f) => [f, null])) }, w)
   const hindi = has('name') ? ownName(e, lang) : null
   const said = has('instruction_text') && e.spoken[lang] && e.spoken[lang] !== e.instruction_text ? e.spoken[lang] : null
   if (e.excluded) {
@@ -111,7 +113,8 @@ function Card({ e, n, manual, live, lang, who, w, change }: { e: Exercise; n: nu
           {said && <p lang={lang}>{said}</p>}
           {has('instruction_text') && <p className={said ? 'small' : ''} lang="und">{e.instruction_text}</p>}
           {counts.length > 0 && <dl className="counts">{counts.map(([f, unit]) => <div key={f}><dt>{w(unit)}</dt><dd>{e[f]}</dd></div>)}</dl>}
-          {has('frequency_text') && <p className="small">{w('How often')}: {e.frequency_text}</p>}
+          {often && <p className="often"><span>{w('How often')}</span><b>{often}</b></p>}
+          {has('frequency_text') && !often && <p className="small">{w('How often')}: {e.frequency_text}</p>}
           {has('precautions_text') && <p className="warn">{e.precautions_text}</p>}
         </>
       )}
@@ -158,6 +161,7 @@ export function Field({ e, f, manual, w, change }: { e: Exercise; f: FieldName; 
       ) : (
         <input id={id} list={f === 'name' && manual ? 'known' : undefined} autoComplete="off" maxLength={f === 'name' ? 100 : 300} value={value} onChange={(ev) => set(ev.target.value)} />
       )}
+      {f === 'for_days' && e.for_days !== null && e.for_days >= 7 && e.for_days % 7 === 0 && <p className="small">{lasting(e.for_days, w)}</p>}
       {!manual && <p className="state">{w(state)}{showConfidence && `, ${w('{n}% sure', { n: Math.round(meta.confidence! * 100) })}`}</p>}
       {uncertain && <button className="accept" onClick={() => change((x) => acceptField(x, f))}>{w(e[f] === null ? 'Leave it empty' : 'This is right')}</button>}
     </div>

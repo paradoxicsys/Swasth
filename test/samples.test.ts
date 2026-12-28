@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { NUMBER_FIELDS, type ExerciseValues, type NumberField } from '../src/shared/types.ts'
+import { scheduleOnSheet } from '../src/shared/numbers.ts'
+import { AMOUNT_FIELDS, type ExerciseValues, type NumberField } from '../src/shared/types.ts'
 
 // Typed from the pictures, not from the answer keys, so a mistake in a key shows up here.
 // ~~words~~ are crossed out on the sheet. `numbers` holds the words that give each number, one entry per exercise.
@@ -117,7 +118,8 @@ describe('answer keys match the sheets word for word', () => {
       for (const f of ['name', 'instruction_text', 'frequency_text', 'precautions_text'] as const) {
         if (e[f] !== null) expect(words(lines[i]!), `${e.name}: ${f}`).toContain(words(e[f]))
       }
-      for (const f of NUMBER_FIELDS) {
+      for (const f of ['times_per_day', 'for_days'] as const) expect([...scheduleOnSheet(e.source_text)[f]], `${e.name}: ${f}`).toEqual(e[f] === null ? [] : [e[f]])
+      for (const f of AMOUNT_FIELDS) {
         const quote = numbers[i]![f]
         if (quote) expect(words(lines[i]!), `${e.name}: ${f} quote`).toContain(words(quote))
         const n = quote ? Number(quote.match(/\d+/)![0]) * (quote.includes('min') ? 60 : 1) : null

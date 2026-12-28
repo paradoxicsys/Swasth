@@ -10,6 +10,9 @@
    "hold_seconds": null,
    "sets": 2,
    "rest_seconds": null,
+   "times_per_day": 2,
+   "days_per_week": null,
+   "for_days": null,
    "frequency_text": "morning/evening",
    "precautions_text": "Stop if sharp pain",
    "source_text": "Pendulum — L arm — 1 min x 2. Do morning/evening. Stop if sharp pain"
@@ -23,6 +26,9 @@
    "hold_seconds": 3,
    "sets": null,
    "rest_seconds": null,
+   "times_per_day": 2,
+   "days_per_week": null,
+   "for_days": null,
    "frequency_text": "morning/evening",
    "precautions_text": "Stop if sharp pain",
    "source_text": "Wall walk — fingers up wall — 5 times, hold 3 sec. Do morning/evening. Stop if sharp pain"
@@ -36,6 +42,9 @@
    "hold_seconds": 10,
    "sets": null,
    "rest_seconds": null,
+   "times_per_day": 2,
+   "days_per_week": null,
+   "for_days": null,
    "frequency_text": "morning/evening",
    "precautions_text": "Stop if sharp pain",
    "source_text": "Towel stretch — 10 sec hold — reps? Do morning/evening. Stop if sharp pain"
