@@ -13,7 +13,7 @@ import { Confirm } from './Confirm.tsx'
 import { Figure } from './Figure.tsx'
 import { loadHistory } from './history.ts'
 import { AccountPage } from './Account.tsx'
-import { changedHands, hasAccount, startTab, sync, type Synced } from './account.ts'
+import { changedHands, finishLeaving, hasAccount, startTab, sync, type Synced } from './account.ts'
 import { MineCard } from './Mine.tsx'
 import { keepMine, keepPrefs, loadMine, loadPrefs, removeMine } from './saved.ts'
 import { Recent } from './Recent.tsx'
@@ -83,6 +83,14 @@ export function App() {
     setMine(loadMine()); setUnsaved(false); setKept(loadHistory().on)
     hearLang((l) => LANGS.find((x) => x.id === p.lang)?.id ?? l); chooseWho((x) => (p.who === 'woman' || p.who === 'man' ? p.who : x))
   }, [])
+  useEffect(() => {
+    // Another tab may log someone in or out. This one then starts afresh, so nobody sees or saves what is not theirs.
+    const look = () => { if (changedHands()) location.reload() }
+    const on = [[window, 'storage'], [window, 'focus'], [window, 'pageshow'], [document, 'visibilitychange']] as const
+    for (const [at, what] of on) at.addEventListener(what, look)
+    void finishLeaving()
+    return () => { for (const [at, what] of on) at.removeEventListener(what, look) }
+  }, [])
   const saveUp = useCallback(() => {
     if (!hasAccount()) return
     setSynced('waiting')
@@ -90,14 +98,6 @@ export function App() {
   }, [readPhone])
   // At the start, and each time the user returns to a page where nothing is being timed.
   useEffect(() => { if (accounts && (page.at === 'setup' || page.at === 'summary')) saveUp() }, [accounts, page.at, saveUp])
-  // Another tab may log someone in or out. This one then starts afresh, so nobody sees or saves what is not theirs.
-  useEffect(() => {
-    const look = () => { if (changedHands()) location.reload() }
-    const on = ['storage', 'focus', 'pageshow'] as const
-    for (const e of on) window.addEventListener(e, look)
-    document.addEventListener('visibilitychange', look)
-    return () => { for (const e of on) window.removeEventListener(e, look); document.removeEventListener('visibilitychange', look) }
-  }, [])
   useEffect(() => { document.documentElement.lang = ui }, [ui])
   useLayoutEffect(() => {
     window.scrollTo(0, page.y)
@@ -173,6 +173,7 @@ export function App() {
   const drawn = (plan: Plan) => plan.exercises.filter(moveFor).map((e) => e.id)
   /** The session opens inside this same tap, because a phone lets sound, microphone and camera start only then. */
   const launch = (plan: Plan, mic: boolean, figures = drawn(plan), camera = false) => {
+    if (changedHands()) return location.reload()
     // Only what the user has checked and started is remembered, and never our samples.
     if (plan.source !== 'sample') {
       const now = { plan, figures, mic, camera, at: Date.now() }

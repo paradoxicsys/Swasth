@@ -31,7 +31,10 @@ describe('putting a phone and an account together', () => {
     const phone = kept({ mine: mine('Squats'), mineAt: 9 }), account = kept({ mine: mine('Bridge'), mineAt: 2 })
     const name = (k: Kept) => k.mine?.plan.exercises[0]!.name
     expect(name(join(kept({ mineAt: 50 }), account, 99))).toBe('Bridge')
-    expect(name(join(phone, nothing(), 99))).toBe('Squats')
+    expect(join(phone, nothing(), 99).mine).toBeNull() // never without being asked
+    expect(name(join(phone, nothing(), 99, 'phone'))).toBe('Squats')
+    const pasts = join(kept({ past: [past(7)] }), kept({ past: [past(1)] }), 99, 'account').past
+    expect(pasts.map((p) => p.at)).toEqual([1])
     expect([name(join(phone, account, 99, 'phone')), name(join(phone, account, 99, 'account'))]).toEqual(['Squats', 'Bridge'])
   })
   it('refuses odd data, and drops only damaged exercises', () => {
@@ -74,6 +77,37 @@ describe('two people on one phone', () => {
     expect(box.has('swasth-exercises')).toBe(false)
     expect(JSON.parse(box.get('swasth-history')!)).toEqual({ on: false, past: [] })
     expect(hasAccount()).toBe('B')
+  })
+  it('asks before anything without an owner goes into an account', async () => {
+    const { enter, settle, unclaimed } = await import('../src/web/account.ts')
+    box.delete('swasth-account') // used without an account, or left behind by a deleted one
+    const o = await enter('login', body)
+    expect(unclaimed(o)).toBe(true)
+    await expect(settle(o)).rejects.toThrow()
+    expect(sent.some((x) => x.method === 'PUT')).toBe(false)
+    await settle(o, 'account')
+    expect(sent.at(-1)).toMatchObject({ method: 'PUT', body: { mine: null, past: [] } })
+    expect(box.has('swasth-exercises')).toBe(false)
+  })
+  it('takes everything off the phone at a log out without internet, and ends the login later', async () => {
+    const { leave, finishLeaving } = await import('../src/web/account.ts')
+    const online = globalThis.fetch
+    vi.stubGlobal('fetch', async () => { throw new TypeError() })
+    expect(await leave(true)).toBe(true)
+    expect([box.has('swasth-exercises'), box.has('swasth-account'), box.has('swasth-history')]).toEqual([false, false, false])
+    vi.stubGlobal('fetch', online)
+    await finishLeaving()
+    expect(sent.at(-1)!.url).toBe('/api/account/logout')
+    sent = []; await finishLeaving(); expect(sent).toEqual([])
+  })
+  it('drops a waiting log out once another person has logged in here', async () => {
+    const { leave, finishLeaving } = await import('../src/web/account.ts')
+    vi.stubGlobal('fetch', async () => { throw new TypeError() })
+    await leave(true)
+    const tries: string[] = []
+    vi.stubGlobal('fetch', async (_url: string, init: any) => { tries.push(init.headers['x-swasth-id']); return new Response(JSON.stringify({ message: 'Log in again.' }), { status: 401 }) })
+    await finishLeaving(); await finishLeaving()
+    expect(tries).toEqual([A])
   })
   it('does not sync into a login that is not theirs', async () => {
     const { sync } = await import('../src/web/account.ts')
@@ -217,6 +251,12 @@ describe('the account server, with Supabase faked', () => {
     expect(r.body).not.toContain('Bela')
     expect(r.json().data.past).toEqual([])
     expect(calls[0]!.url).toContain(`id=eq.${ID}`)
+  })
+  it('never calls an account empty when it cannot read it', async () => {
+    for (const data of [{ ...nothing(), mine: { plan: 'from a newer version' } }, { past: 1 }]) {
+      answer = () => [200, [{ id: ID, name: 'Asha', data }]]
+      expect((await (await buildApp()).inject({ url: '/api/account', headers: { cookie: cookies, 'x-swasth-id': ID } })).statusCode).toBe(500)
+    }
   })
   it('repairs an account whose first save was cut off', async () => {
     answer = (url, method) => (url.includes('/auth/') ? [200, good] : method === 'GET' ? [200, []] : [201, null])

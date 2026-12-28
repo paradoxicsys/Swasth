@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { MIN_PASSWORD, nothing, pack, phoneNumber, readKept, unpack, type Kept } from '../shared/account.ts'
+import { MIN_PASSWORD, nothing, pack, phoneNumber, readAccount, readKept, unpack, type Kept } from '../shared/account.ts'
 
 // The browser never talks to Supabase. This server passes each person's own login on, and the database rules
 // in db/setup.sql decide what that person may reach. No key here can read anyone else's row.
@@ -112,7 +112,12 @@ export async function accountRoutes(app: FastifyInstance) {
   const open = async (t: string) => {
     const row = await load(t)
     const id = claimsIn(t).sub
-    if (row) return { id, name: row.name, data: readKept(unpack(row.data)) ?? nothing() }
+    if (row) {
+      const data = readAccount(unpack(row.data))
+      // Called empty, it would be written over at the next save.
+      if (!data) throw new AccountError(500, 'Your account could not be read. Nothing in it was changed.')
+      return { id, name: row.name, data }
+    }
     // The sign-up was cut off before its row was written.
     const name = claimsIn(t).user_metadata?.name?.trim() || 'Swasth'
     await save(t, { name, data: nothing() })

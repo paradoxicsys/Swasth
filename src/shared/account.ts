@@ -56,14 +56,22 @@ export function merge(phone: Kept, account: Kept): Kept {
   const newer = phone.mineAt >= account.mineAt ? phone : account
   return { ...account, ...phone, mine: newer.mine, mineAt: newer.mineAt, gone, past: [...all.values()].filter((p) => !gone.includes(p.at)).sort((a, b) => b.at - a.at).slice(0, MOST_PAST) }
 }
-/** The first login on a phone. An empty phone never empties the account, and `pick` settles a real difference. */
+/** What an account sent. Null if any of it cannot be read: then nothing may be written over it. */
+export function readAccount(raw: unknown): Kept | null {
+  const k = readKept(raw)
+  return k && (!(raw as { mine?: unknown }).mine || k.mine) ? k : null
+}
+/** A login on a phone whose exercises have no owner. Only a clear 'phone' puts any of them in the account. */
 export function join(phone: Kept, account: Kept, now: number, pick?: 'phone' | 'account'): Kept {
-  const ours = pick ? pick === 'phone' : !!phone.mine && !account.mine
-  return merge({ ...phone, mineAt: ours ? now : -1 }, account)
+  const lang = account.lang ?? phone.lang, who = account.who ?? phone.who
+  const k = pick === 'phone' ? merge({ ...phone, mineAt: phone.mine ? now : -1 }, account) : account
+  return { ...k, ...(lang && { lang }), ...(who && { who }) }
 }
 const shape = (m: Mine | null) => JSON.stringify(m?.plan.exercises.map(({ id: _id, ...e }) => e) ?? null)
-/** At the first login both sides may hold different exercises. Then the user chooses. */
+/** Then the user chooses which exercises stay. */
 export const mustChoose = (phone: Kept, account: Kept) => !!phone.mine && !!account.mine && shape(phone.mine) !== shape(account.mine)
+/** Anything on the phone that the account does not have may be somebody else's, so the user is asked first. */
+export const mustAsk = (phone: Kept, account: Kept) => (!!phone.mine && shape(phone.mine) !== shape(account.mine)) || phone.past.some((p) => !account.past.some((q) => q.at === p.at))
 
 /** An Indian mobile number, or any number typed with its country code. Null if it cannot be one. */
 export function phoneNumber(typed: string): string | null {

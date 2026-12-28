@@ -1,4 +1,4 @@
-import { join, merge, nothing, readKept, type Kept } from '../shared/account.ts'
+import { join, merge, mustAsk, nothing, readAccount, type Kept } from '../shared/account.ts'
 import { keepAll, keepGone, loadGone, loadHistory } from './history.ts'
 import { keepNow, keepPicks } from './pages.ts'
 import { keepMine, keepPrefs, loadMine, loadPrefs, removeMine } from './saved.ts'
@@ -9,7 +9,7 @@ const store = (): Storage | null => { try { return localStorage } catch { return
 /** `id` says whose exercises these are, so that they never end up in the account of the next person. */
 interface Me { id: string; name: string; removedAt?: number }
 const me = (): Me | null => { try { const m = JSON.parse(store()?.getItem(KEY) ?? 'null') as Me | null; return typeof m?.name === 'string' && typeof m.id === 'string' ? m : null } catch { return null } }
-const TAB = 'swasth-tab'
+const TAB = 'swasth-tab', OUT = 'swasth-out'
 const tab = (): Storage | null => { try { return sessionStorage } catch { return null } }
 /** Whose data this tab has read. The copy in the tab's own storage is for a reload. */
 let owner: string | null = null
@@ -64,8 +64,10 @@ export function sync(): Promise<{ state: Synced; changed: boolean }> {
     try {
       const { id, name, data } = await ask<Answer>('GET')
       // Somebody else has logged in here meanwhile. Nothing may pass between the two.
-      if (me()?.id !== id) return { state: 'expired', changed: false }
-      const account = readKept(data) ?? nothing(), phone = onPhone(), all = merge(phone, account)
+      if (changedHands() || me()?.id !== id) return { state: 'expired', changed: false }
+      const account = readAccount(data)
+      if (!account) return { state: 'failed', changed: false }
+      const phone = onPhone(), all = merge(phone, account)
       const changed = !same(all, phone)
       if (changed) { toPhone(all); setMe({ id, name, ...(!all.mine && { removedAt: all.mineAt }) }) }
       if (!same(all, account)) await ask('PUT', '', all, id)
@@ -80,18 +82,25 @@ export function sync(): Promise<{ state: Synced; changed: boolean }> {
   return running
 }
 
-/** `others`: this phone still holds what belongs to another account, so none of it is in `phone`. */
-export interface Opened { id: string; name: string; account: Kept; phone: Kept; others: boolean }
+/** `others`: this phone still holds what belongs to another account, so none of it is in `phone`. `own`: it belongs to this one. */
+export interface Opened { id: string; name: string; account: Kept; phone: Kept; others: boolean; own: boolean }
 /** Nothing on the phone or in the account changes until `settle`. */
 export async function enter(how: 'signup' | 'login', body: { name?: string; phone: string; password: string }): Promise<Opened> {
+  try { store()?.removeItem(OUT) } catch { /* nothing was waiting */ }
   const { id, name, data } = await ask<Answer>('POST', `/${how}`, body)
+  const account = readAccount(data)
+  if (!account) throw new Refused(500, 'Your account could not be read. Nothing in it was changed.')
   const before = me(), others = !!before && before.id !== id
-  return { id, name, account: readKept(data) ?? nothing(), phone: others ? nothing() : onPhone(), others }
+  return { id, name, account, phone: others ? nothing() : onPhone(), others, own: before?.id === id }
 }
-export async function settle({ id, name, account, phone, others }: Opened, pick?: 'phone' | 'account'): Promise<void> {
-  const all = join(phone, account, Date.now(), pick)
+/** Exercises with no owner are on this phone, and the user has not yet said whose they are. */
+export const unclaimed = (o: Opened) => !o.others && !o.own && mustAsk(o.phone, o.account)
+export async function settle(o: Opened, pick?: 'phone' | 'account'): Promise<void> {
+  const { id, name, account, phone, own } = o
+  if (!pick && unclaimed(o)) throw new Error('not asked')
+  const all = own ? merge(phone, account) : join(phone, account, Date.now(), pick)
   await ask('PUT', '', all, id)
-  if (others) clearPhone()
+  clearPhone()
   toPhone(all)
   setMe({ id, name, ...(!all.mine && { removedAt: all.mineAt }) })
 }
@@ -99,11 +108,26 @@ const clearPhone = () => { removeMine(); keepAll([]); try { store()?.removeItem(
 /** True when logged out. False when the latest changes are not in the account yet, unless the user insists. */
 export async function leave(anyway = false): Promise<boolean> {
   if (!anyway && (await sync()).state !== 'ok') return false
-  await ask('POST', '/logout')
+  const id = me()?.id
+  // Cleared first: with no internet the phone may still be handed to somebody else.
   clearPhone()
+  try { store()?.setItem(OUT, id || '1') } catch { /* the login then ends by itself */ }
+  await finishLeaving()
   return true
 }
+/** Ends a login that could not be ended earlier, for want of internet. */
+export async function finishLeaving(): Promise<void> {
+  try {
+    const id = store()?.getItem(OUT)
+    if (!id || me()) return
+    await ask('POST', '/logout', undefined, id)
+    store()?.removeItem(OUT)
+  } catch (e) {
+    // Refused: that login is over, or another person's has replaced it. Otherwise it is tried again at the next visit.
+    if (e instanceof Refused && e.status === 401) try { store()?.removeItem(OUT) } catch { /* nothing kept */ }
+  }
+}
 /** The login that has just been made is given up again. What is on the phone stays. */
-export const giveUp = (o: Opened) => ask('POST', '/logout', undefined, o.id)
+export const giveUp = (o: { id: string }) => ask('POST', '/logout', undefined, o.id)
 /** Also off this phone, or the next person's new account would take it in. */
 export async function deleteAccount(): Promise<void> { await ask('DELETE'); clearPhone() }
