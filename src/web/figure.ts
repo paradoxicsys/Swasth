@@ -34,9 +34,8 @@ export function build(model: Group, { id, side }: Move) {
   const S = side === 'left' ? 'L' : 'R'
   const person = makePerson(model, COLOURED[id] ?? (side === 'both' ? ['L', 'R'] : [S]).flatMap((s) => (ARM.has(id) ? [`${s}_UpperArm`, `${s}_Forearm`] : [`${s}_Thigh`, `${s}_Calf`])))
   const { aim, level, bend, between } = person
-  // A warm smile. The amounts go past 1 because the head is small on a phone.
-  for (const s of ['Left', 'Right']) for (const [part, amount] of [['MouthSmile', 1.45], ['CheekSquint', 0.9], ['EyeSquint', 0.3], ['MouthDimple', 0.4], ['BrowOuterUp', 0.15]] as const) person.face(part + s, amount)
-  person.face('BrowInnerUp', 0.3)
+  // Barely a smile. More than this looks forced from the side and with the head tilted.
+  for (const s of ['Left', 'Right']) person.face('MouthSmile' + s, 0.3)
 
   const flat = (a: string, b: string) => { const v = person.between(a, b); return Math.hypot(v.x, v.y, v.z) }
   const THIGH = flat('upperleg01.R', 'lowerleg01.R'), SHANK = flat('lowerleg01.R', 'foot.R')
