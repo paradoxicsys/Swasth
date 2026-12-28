@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { buildExercise, normalise, rawPlanSchema, sameNumbers, type Confidences } from '../shared/plan.ts'
 import { FIELDS, type Lang, type Plan } from '../shared/types.ts'
+import { firstAnswer } from './hedge.ts'
 import { chatJson, createJob, waitForJob, type Upload } from './sarvam.ts'
 
 const str = (description: string) => ({ type: 'string', description })
@@ -87,8 +88,8 @@ function toPlan(raw: unknown, conf: (i: number) => Confidences): Plan {
 }
 
 export async function viaExtract(file: Upload): Promise<Plan> {
-  const id = await createJob('extract', file, { schema: JSON.stringify(SCHEMA), instructions: RULES, mode: 'advanced', output_format: 'json' })
-  const out = (await waitForJob(id)) as { result?: unknown; annotations?: unknown }
+  const out = (await firstAnswer(async () =>
+    waitForJob(await createJob('extract', file, { schema: JSON.stringify(SCHEMA), instructions: RULES, mode: 'advanced', output_format: 'json' })))) as { result?: unknown; annotations?: unknown }
   return toPlan(withSheetWarning(out.result), (i) => withSheetConfidence(out.result, out.annotations, i))
 }
 

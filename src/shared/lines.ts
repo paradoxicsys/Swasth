@@ -214,9 +214,16 @@ export function render(line: Line, e: Exercise, lang: Lang): string {
   }
 }
 
+/** The same line for someone without a microphone: it names the button to press, not a word to say. */
+export const byTouch = (text: string) => text
+  .replace('or end session to finish', 'or End to finish').replace(/\bSay start\b/g, 'Press Start').replace(/\bsay start\b/g, 'press Start')
+  .replace(/\bSay done\b/g, 'Press Done').replace(/\bsay done\b/g, 'press Done')
+  .replace(/बोलिए, (शुरू|हो गया|बंद करो)।/g, '$1 दबाइए।')
+
 /** Prompts that contain nothing from the user's sheet, so the server may cache them. */
 export function fixedPrompts(lang: Lang): string[] {
-  return [...Object.values(COPY[lang].fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  const all = [...Object.values(COPY[lang].fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  return [...new Set([...all, ...all.map(byTouch)])]
 }
 
 /** Everything this exercise can need, so audio is ready before the user is. */

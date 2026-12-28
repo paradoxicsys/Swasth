@@ -4,7 +4,7 @@ import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, FormTracker, spineFor, ViewCheck, type FormCue, type Point, type Seen } from '../shared/form.ts'
 import { languageOf } from '../shared/language.ts'
 import { isTrial } from '../shared/trial.ts'
-import { cuePrompts, practicePrompt, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
+import { byTouch, cuePrompts, practicePrompt, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { leftover, practiceAnswer, practised } from '../shared/practice.ts'
 import { VoiceRouter } from '../shared/router.ts'
 import { settle } from '../shared/safety.ts'
@@ -38,6 +38,9 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     return noSpine.current && spineFor(move) ? null : move
   }, [figures])
   const [mic, setMic] = useState<MicStatus>('off')
+  /** False without a microphone: then no line may ask for a word to be said. */
+  const voiced = useRef(false)
+  const aloud = useCallback((text: string) => (voiced.current ? text : byTouch(text)), [])
   const [backupVoice, setBackupVoice] = useState(!sarvam)
   const [awake, setAwake] = useState(true)
   const [debug, setDebug] = useState<DebugRow[]>([])
@@ -78,14 +81,14 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     const { seq, line } = next
     talking.current = !!line
     if (!line) return speaker.current?.stop()
-    const say = () => void speaker.current?.say(render(line, current(next), tongue.current)).then((finished) => {
+    const say = () => void speaker.current?.say(aloud(render(line, current(next), tongue.current))).then((finished) => {
       if (live.current.seq === seq && finished) talking.current = false
       if (finished) dispatch({ type: 'SPEECH_DONE', seq })
     })
     reply.current = { at: performance.now(), say }
     say()
     if (next.index !== before.index || before.seq === 0) {
-      const upcoming = next.exercises.slice(next.index, next.index + 2).flatMap((e) => promptsFor(e, tongue.current, next.teach.includes(e.id)))
+      const upcoming = next.exercises.slice(next.index, next.index + 2).flatMap((e) => promptsFor(e, tongue.current, next.teach.includes(e.id))).map(aloud)
       void speaker.current?.prepare(upcoming)
     }
   }, [])
@@ -102,7 +105,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     if (!sp) return
     sp.lang = spoken
     const s = live.current
-    void sp.prepare([...urgentPrompts(spoken), ...(camera.current ? cuePrompts(spoken) : []), ...s.exercises.slice(s.index, s.index + 2).flatMap((e) => promptsFor(e, spoken, s.teach.includes(e.id)))])
+    void sp.prepare([...urgentPrompts(spoken).map(aloud), ...(camera.current ? cuePrompts(spoken) : []), ...s.exercises.slice(s.index, s.index + 2).flatMap((e) => promptsFor(e, spoken, s.teach.includes(e.id))).map(aloud)])
   }, [onLang])
 
   const command = useCallback((intent: Intent, via: Via = 'touch', phrase?: string) => dispatch({ type: 'INTENT', intent, via, ...(phrase && { phrase }) }), [dispatch])
@@ -260,11 +263,12 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
 
   /** Must run inside a tap. */
   const start = useCallback((withMic: boolean, withCamera = false) => {
+    voiced.current = withMic
     const sp = (speaker.current = new Speaker(tongue.current, sarvam))
     sp.onFallback = () => setBackupVoice(true)
     sp.unlock()
     // A pain message must be ready at once in either language.
-    void sp.prepare(urgentPrompts(tongue.current)).then(() => { for (const l of ['hi-IN', 'en-IN'] as const) if (l !== tongue.current) void sp.prepare(urgentPrompts(l), l) })
+    void sp.prepare(urgentPrompts(tongue.current).map(aloud)).then(() => { for (const l of ['hi-IN', 'en-IN'] as const) if (l !== tongue.current) void sp.prepare(urgentPrompts(l).map(aloud), l) })
     let request: Promise<MediaStream> | undefined
     if (withCamera) {
       void sp.prepare(cuePrompts(tongue.current))
@@ -280,6 +284,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
       let asked = false
       micRef.current = new Mic(tongue.current, hear, (status) => {
         setMic(status)
+        voiced.current = status !== 'denied' && status !== 'lost'
         if (!practising.current) return
         if (status === 'denied') begin()
         if (status === 'listening' && !asked) {

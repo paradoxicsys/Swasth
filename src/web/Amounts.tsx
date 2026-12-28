@@ -3,6 +3,7 @@ import { cameraMove, spineFor } from '../shared/form.ts'
 import { moveFor, type Move } from '../shared/moves.ts'
 import { confirmPlan, editField, emptyExercise, maxFor, planProblems } from '../shared/plan.ts'
 import type { Exercise, Lang, Plan } from '../shared/types.ts'
+import { Icon } from './Icon.tsx'
 import { LIBRARY } from './Library.tsx'
 import type { Who } from './person.ts'
 import { words } from './words.ts'
@@ -25,15 +26,15 @@ export function pickedPlan(names: string[]): Plan {
 }
 
 /** For exercises picked by their picture: only the amounts are left to copy, so they all fit on one page. */
-export function Amounts({ initial, onDraft, lang, who, sarvam, onStart, onMore }: { initial: Plan; onDraft: (p: Plan) => void; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean, camera: boolean) => void; onMore: (p: Plan) => void }) {
+export function Amounts({ initial, withCamera, onSave, onDraft, lang, who, sarvam, onStart, onMore }: { initial: Plan; withCamera: boolean; onSave: (p: Plan, camera: boolean) => void; onDraft: (p: Plan) => void; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean, camera: boolean) => void; onMore: (p: Plan) => void }) {
   const [plan, setPlan] = useState(initial)
   useEffect(() => { onDraft(plan) }, [plan, onDraft])
   const w = words(lang)
-  const [camera, setCamera] = useState(true)
+  const [camera, setCamera] = useState(withCamera)
   const watched = 'mediaDevices' in navigator ? plan.exercises.filter((e) => cameraMove(e)) : []
   const set = (id: string, f: Parameters<typeof editField>[1], v: Parameters<typeof editField>[2]) => setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (e.id === id ? editField(e, f, v) : e)) }))
   // Without a side there is no figure to show, and we never guess it.
-  const sideless = plan.exercises.find((e) => sidesFor(e).length > 1 && !e.side)
+  const without = plan.exercises.filter((e) => sidesFor(e).length > 1 && !e.side), sideless = without[0]
   const problem = planProblems(plan)[0]
   const go = (mic: boolean) => onStart(confirmPlan(plan, Date.now()), mic, camera && watched.length > 0)
   return (
@@ -58,6 +59,7 @@ export function Amounts({ initial, onDraft, lang, who, sarvam, onStart, onMore }
                 <label key={f}>{w(label)}<input type="number" inputMode="numeric" min={1} max={maxFor(f)} step={1} value={e[f] ?? ''} onChange={(ev) => set(e.id, f, ev.target.value.trim() === '' ? null : Number(ev.target.value))} /></label>
               ))}
             </div>
+            {plan.exercises.length > 1 && <button className="link remove" aria-label={`${w('Remove')}: ${name}`} onClick={() => setPlan((p) => ({ ...p, exercises: p.exercises.filter((x) => x.id !== e.id) }))}><Icon name="close" />{w('Remove')}</button>}
           </section>
         )
       })}
@@ -73,9 +75,12 @@ export function Amounts({ initial, onDraft, lang, who, sarvam, onStart, onMore }
       )}
       <button className="link" onClick={() => onMore(plan)}>{w('Add rest, warnings or other details')}</button>
       <div className="dock">
-        {problem ? <p role="status">{w(problem)}</p> : sideless && <p role="status">{w('Choose the side for {x}.', { x: w(LIBRARY.find((m) => m.name === sideless.name)?.name ?? '') || sideless.name! })}</p>}
+        {problem ? <p role="status">{w(problem)}</p> : sideless && <button className="missing-side" onClick={() => { const b = document.getElementById(`${sideless.id}-name`)?.closest('section'); b?.scrollIntoView({ block: 'center' }); b?.querySelector<HTMLElement>('.pick button')?.focus({ preventScroll: true }) }}>{w('Choose the side for {x}.', { x: w(LIBRARY.find((m) => m.name === sideless.name)?.name ?? '') || sideless.name! })}{without.length > 1 && ` ${w('{n} more to choose.', { n: without.length - 1 })}`}</button>}
         <button className="primary" disabled={!!problem || !!sideless} onClick={() => go(sarvam)}>{w(sarvam ? 'Turn on microphone and start' : 'Start with buttons')}</button>
-        {sarvam && <div className="row"><button className="link" disabled={!!problem || !!sideless} onClick={() => go(false)}>{w('Start without microphone')}</button></div>}
+        <div className="row">
+          {sarvam && <button className="link" disabled={!!problem || !!sideless} onClick={() => go(false)}>{w('Start without microphone')}</button>}
+          <button className="link" disabled={!!problem || !!sideless} onClick={() => onSave(confirmPlan(plan, Date.now()), camera && watched.length > 0)}>{w('Save for later')}</button>
+        </div>
       </div>
     </main>
   )

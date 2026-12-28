@@ -2,6 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { demo, ease, MOVE_WORDS, moveFor } from '../src/shared/moves.ts'
 import { buildExercise, emptyExercise } from '../src/shared/plan.ts'
+import { LIBRARY } from '../src/web/Library.tsx'
+import { teaching } from '../src/shared/teach.ts'
 import { samplePlan } from '../src/shared/sample.ts'
 import type { Exercise } from '../src/shared/types.ts'
 
@@ -44,7 +46,7 @@ describe('which exercises get a moving figure', () => {
     }
   })
   it.each([
-    ['a wall squat', { name: 'Wall squat' }], ['mini squats', { name: 'Mini squats' }], ['one leg', { side: 'left' as const }],
+    ['a wall squat', { name: 'Wall squat' }], ['one leg', { side: 'left' as const }],
     ['one leg, in words', { instruction_text: 'Stand on one leg and bend.' }],
     ['a wall in the instruction', { instruction_text: 'Lean on the wall and bend your knees.' }],
     ['a support', { instruction_text: 'Hold on to a table and bend your knees.' }], ['a chair, in Hindi', { instruction_text: 'कुर्सी पकड़कर घुटने मोड़िए।' }],
@@ -133,4 +135,32 @@ describe('sit to stand with the hands is not the version we draw or teach', () =
   const sts = (instruction_text: string) => moveFor({ ...emptyExercise('a'), name: 'Sit to stand', instruction_text })
   it.each(['Stand up from the chair using your hands.', 'Use your arms to stand up.', 'Haath ka sahara lekar uthein.', 'Haath se uthein.', 'Haathon se kursi pakdein.'])('%s', (t) => expect(sts(t)).toBeNull())
   it('still knows the plain one', () => expect(sts('Sit on a chair. Stand up slowly, then sit down.')?.id).toBe('sit_to_stand'))
+})
+
+describe('the movements added later', () => {
+  const said = (name: string, side: Exercise['side'], instruction_text: string | null = null) => moveFor({ ...emptyExercise('a'), name, side, instruction_text })
+  it.each(LIBRARY.map((m) => [m.name, m] as const))('%s: the name in our own list is recognised, has a picture of both people, and is taught in both languages', (_, m) => {
+    expect(said(m.name, m.side)).toEqual({ id: m.id, side: m.side })
+    for (const who of ['man', 'woman']) expect(readFileSync(`public/moves/${who}-${m.id}.webp`).length).toBeGreaterThan(1000)
+    for (const lang of ['en-IN', 'hi-IN'] as const) { expect(teaching(m.id, lang)).toHaveLength(3); expect(MOVE_WORDS[m.id][lang]).toHaveLength(2) }
+  })
+  it('lists every movement once', () => expect(new Set(LIBRARY.map((m) => m.id)).size).toBe(LIBRARY.length))
+  // The plain words of the guides themselves.
+  it.each([
+    ['Seated marching', null, 'Sit upright. Hold on to the sides of the chair. Lift your left leg with your knee bent.', 'seated_march'], ['Mini squats', null, 'Rest your hands on the back of a chair. Slowly bend your knees.', 'mini_squat'],
+    ['Wall push ups', null, "Stand arm's length from the wall. Bend your elbows slowly, then push back.", 'wall_pushup'], ['Knee roll', null, 'Lie on your back with your knees together and bent. Roll your knees to one side.', 'knee_rolls'],
+    ['Short arc quads', 'left', 'Lie on your back with a rolled towel under the knee. Straighten the knee.', 'short_arc'], ['Clamshell', 'left', 'Lie on your side with your knees bent. Keep your feet together and lift your top knee.', 'clamshell'],
+    ['Side lying hip abduction', 'right', 'Lie on your side with the bottom leg bent. Raise your top leg.', 'side_leg_raise'], ['Prone hip extension', 'left', 'Lie on your stomach with a pillow under your hips. Bend your knee and lift.', 'prone_hip_extension'],
+    ['Calf stretch', 'right', 'Stand facing the wall. Keep your back leg straight and your heels down.', 'calf_stretch'], ['Double knee to chest', null, 'Peeth ke bal letiye. Dono ghutne seene ki taraf laiye.', 'both_knees'],
+    ['Kneeling back extension', null, 'Begin on your hands and knees. Sit back on your heels.', 'kneel_back'], ['One leg stand', null, 'Stand near a wall. Lift one leg.', 'one_leg_stand'], ['Shoulder external rotation', 'both', 'Sit with your elbows at your sides and turn your hands outwards.', 'rotate_out'],
+  ] as const)('knows %s (%s): %s', (name, side, text, id) => expect(said(name, side, text)?.id).toBe(id))
+  it.each([
+    ['One leg stand', 'left', null], ['Calf stretch', null, null], ['Calf stretch', 'left', 'Sit and pull your foot with a towel.'], ['Calf stretch', 'left', 'Stand on a step and drop your heel.'], ['Lying hamstring stretch', 'left', 'Loop a strap around your foot.'],
+    ['Hamstring stretch', 'left', null], ['Seated marching', null, 'March on the spot, standing.'], ['Neck side bend', null, 'Pull gently with your hand.'], ['Neck flexion', null, 'Push against your hand.'], ['Upper body twist', null, 'Stand and turn.'],
+    ['Shoulder abduction', 'left', 'Lift your arm all the way above your head.'], ['Shoulder external rotation', 'left', 'Use a band.'], ['Shoulder external rotation', 'left', 'Stand in a doorway.'], ['Shoulder extension', 'left', 'Lie on your stomach.'],
+    ['Elbow flexion', 'left', 'Hold a 1 kg weight.'], ['Mini squats', null, 'Lean against the wall.'], ['Mini squats', 'left', null], ['Wall push ups', null, 'Use one arm.'], ['Side bends', null, 'Reach your arm over your head.'], ['Side plank', null, null],
+    ['Double knee to chest', 'left', null], ['Supine hip abduction', 'left', 'Bend both knees.'], ['Knee rolls', null, 'Lift your feet up and roll.'], ['Short arc quads', null, null], ['Short arc quads', 'left', 'Use a 2 kg weight.'],
+    ['Assisted shoulder flexion', 'left', 'Hold a stick.'], ['Prone leg raise', 'left', 'Lift both legs.'], ['Prone hip extension', 'left', 'Keep your knee straight.'], ['Prone press up', null, 'Rest on your elbows.'], ['Reverse clamshell', 'left', null],
+    ['Clamshell', 'left', 'Keep your feet up.'], ['Clamshell', 'left', 'Put a band above your knees.'], ['Clamshell', null, null], ['Side lying leg raise', 'left', 'Lift the bottom leg.'], ['Seated ankle stretch', 'left', 'Make circles.'],
+  ] as const)('shows words for %s (%s): %s', (name, side, text) => expect(said(name, side, text)).toBeNull())
 })

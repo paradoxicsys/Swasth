@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { MIN_PASSWORD, nothing, pack, phoneNumber, readKept, unpack, type Kept } from '../shared/account.ts'
+import { MIN_PASSWORD, nothing, pack, phoneNumber, readAccount, readKept, unpack, type Kept } from '../shared/account.ts'
 
 // The browser never talks to Supabase. This server passes each person's own login on, and the database rules
 // in db/setup.sql decide what that person may reach. No key here can read anyone else's row.
@@ -56,6 +56,15 @@ async function token(req: FastifyRequest, reply: FastifyReply): Promise<string> 
 const claims = z.object({ sub: z.string().uuid(), user_metadata: z.object({ name: z.string().max(60).optional() }).optional() })
 const claimsIn = (jwt: string) => { try { return claims.parse(JSON.parse(Buffer.from(jwt.split('.')[1]!, 'base64url').toString())) } catch { throw new AccountError(401, 'Log in again.') } }
 
+/**
+ * The page says whose account it is showing. The cookies are shared by every tab, so another person may have logged in
+ * since, and then this page may not read, change or delete what is theirs.
+ */
+function own(req: FastifyRequest, t: string): string {
+  if (req.headers['x-swasth-id'] !== claimsIn(t).sub) throw new AccountError(401, 'Log in again.')
+  return t
+}
+
 // Guessing passwords must be slow, for one number and for one connection.
 const tries = new Map<string, number>()
 setInterval(() => tries.clear(), 10 * 60_000).unref()
@@ -81,10 +90,12 @@ export async function accountRoutes(app: FastifyInstance) {
     return reply.code(500).send({ message: DOWN })
   })
   const load = async (t: string) => {
-    const r = await call('/rest/v1/profiles?select=name,data', { method: 'GET', token: t })
+    // The database rules already return only this person's row. It is asked for by name and checked, so a mistake in them shows nobody else's.
+    const id = claimsIn(t).sub
+    const r = await call(`/rest/v1/profiles?select=id,name,data&id=eq.${id}`, { method: 'GET', token: t })
     if (r.status === 401) throw new AccountError(401, 'Log in again.')
     if (!r.ok) throw new AccountError(502, DOWN)
-    return (r.body as unknown as { name: string; data: unknown }[] | null)?.[0] ?? null
+    return (r.body as unknown as { id: string; name: string; data: unknown }[] | null)?.find((row) => row.id === id) ?? null
   }
   const save = async (t: string, given: { name?: string; data: Kept }) => {
     const id = claimsIn(t).sub, row = { ...given, data: pack(given.data) }
@@ -101,7 +112,12 @@ export async function accountRoutes(app: FastifyInstance) {
   const open = async (t: string) => {
     const row = await load(t)
     const id = claimsIn(t).sub
-    if (row) return { id, name: row.name, data: readKept(unpack(row.data)) ?? nothing() }
+    if (row) {
+      const data = readAccount(unpack(row.data))
+      // Called empty, it would be written over at the next save.
+      if (!data) throw new AccountError(500, 'Your account could not be read. Nothing in it was changed.')
+      return { id, name: row.name, data }
+    }
     // The sign-up was cut off before its row was written.
     const name = claimsIn(t).user_metadata?.name?.trim() || 'Swasth'
     await save(t, { name, data: nothing() })
@@ -132,25 +148,28 @@ export async function accountRoutes(app: FastifyInstance) {
     // The same words for a wrong number and a wrong password.
     if (r.status >= 400 && r.status < 500) throw new AccountError(401, 'The number or password is not right.')
     if (!r.ok) throw new AccountError(502, DOWN)
+    // Only wrong tries count, or a clinic on one connection would be shut out.
     tries.delete(`n:${phone}`)
+    tries.set(`ip:${req.ip}`, (tries.get(`ip:${req.ip}`) ?? 1) - 1)
     return open(remember(reply, r.body))
   })
-  app.get('/api/account', async (req, reply) => open(await token(req, reply)))
+  app.get('/api/account', async (req, reply) => open(own(req, await token(req, reply))))
   // Forty exercises with long Hindi instructions are far more than the 64 KB that other requests may have.
   app.put('/api/account', { bodyLimit: 2 * 1024 * 1024 }, async (req, reply) => {
     const data = readKept(req.body)
     if (!data) throw new AccountError(400, 'That request was not valid.')
-    await save(await token(req, reply), { data })
+    await save(own(req, await token(req, reply)), { data })
     return { ok: true }
   })
   app.post('/api/account/logout', async (req, reply) => {
     const t = await token(req, reply).catch(() => null)
+    if (t) own(req, t)
     if (t) await call('/auth/v1/logout?scope=local', { method: 'POST', token: t }).catch(() => {})
     forget(reply)
     return { ok: true }
   })
   app.delete('/api/account', async (req, reply) => {
-    const r = await call('/rest/v1/rpc/delete_me', { method: 'POST', token: await token(req, reply), body: {} })
+    const r = await call('/rest/v1/rpc/delete_me', { method: 'POST', token: own(req, await token(req, reply)), body: {} })
     if (!r.ok) throw new AccountError(502, 'The account could not be deleted. Try again.')
     forget(reply)
     return { ok: true }
