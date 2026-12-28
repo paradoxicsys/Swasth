@@ -5,9 +5,15 @@ import type { Trial } from './trial.ts'
 export type Lang = 'hi-IN' | 'en-IN' | 'kn-IN' | Trial
 export type Side = 'left' | 'right' | 'both'
 
-export const NUMBER_FIELDS = ['repetitions', 'duration_seconds', 'hold_seconds', 'sets', 'rest_seconds'] as const
+/** What one session needs. */
+export const AMOUNT_FIELDS = ['repetitions', 'duration_seconds', 'hold_seconds', 'sets', 'rest_seconds'] as const
+/** When to do it, and until when. `for_days` holds weeks too: 6 weeks is 42. */
+export const SCHEDULE_FIELDS = ['times_per_day', 'days_per_week', 'for_days'] as const
+export const NUMBER_FIELDS = [...AMOUNT_FIELDS, ...SCHEDULE_FIELDS] as const
 export const TEXT_FIELDS = ['name', 'instruction_text', 'side', 'frequency_text', 'precautions_text'] as const
 export const FIELDS = [...TEXT_FIELDS, ...NUMBER_FIELDS] as const
+export type AmountField = (typeof AMOUNT_FIELDS)[number]
+export type ScheduleField = (typeof SCHEDULE_FIELDS)[number]
 export type NumberField = (typeof NUMBER_FIELDS)[number]
 export type FieldName = (typeof FIELDS)[number]
 
@@ -20,6 +26,9 @@ export interface ExerciseValues {
   hold_seconds: number | null
   sets: number | null
   rest_seconds: number | null
+  times_per_day: number | null
+  days_per_week: number | null
+  for_days: number | null
   frequency_text: string | null
   precautions_text: string | null
 }
