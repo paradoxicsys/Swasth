@@ -14,11 +14,12 @@ export interface Item { group: keyof Tongue; key: string; en: string; hi: string
 const flat = (o: object, at = ''): [string, string][] => Object.entries(o).flatMap(([k, v]): [string, string][] => (typeof v === 'string' ? [[at + k, v]] : v && typeof v === 'object' ? flat(v as object, `${at}${k}.`) : []))
 const pairs = (group: keyof Tongue, en: object, hi: object): Item[] => { const h = new Map(flat(hi)); return flat(en).map(([key, x]) => ({ group, key, en: x, hi: h.get(key) ?? '' })) }
 const en = ALL['en-IN'], hi = ALL['hi-IN']
+const cheer = (c: typeof en) => ({ ...c.cheer!, more: c.cheer!.more('{n}' as never), watched: c.cheer!.watched('{n}' as never) })
 const move = (lang: 'en-IN' | 'hi-IN') => Object.fromEntries(Object.entries(MOVE_WORDS).map(([id, w]) => [id, w[lang]!]))
 export const ITEMS: Item[] = [
   ...Object.entries(HINDI).map(([k, h]) => ({ group: 'screen' as const, key: k, en: k, hi: h })),
   ...pairs('stage', EN, INFO['hi-IN']), ...pairs('label', T['en-IN'], T['hi-IN']), ...pairs('move', move('en-IN'), move('hi-IN')), ...pairs('teach', TEACH, TEACH_HI),
-  ...pairs('say', { why: en.why, aside: en.aside, hands: en.hands, cue: en.cue, upcoming: en.upcoming('{name}'), last: en.upcoming(null) }, { why: hi.why, aside: hi.aside, hands: hi.hands, cue: hi.cue, upcoming: hi.upcoming('{name}'), last: hi.upcoming(null) }),
+  ...pairs('say', { why: en.why, aside: en.aside, hands: en.hands, cue: en.cue, place: en.place, waiting: en.waiting, guided: en.guided, cheer: cheer(en), upcoming: en.upcoming('{name}'), last: en.upcoming(null) }, { why: hi.why, aside: hi.aside, hands: hi.hands, cue: hi.cue, place: hi.place, waiting: hi.waiting, guided: hi.guided, cheer: cheer(hi), upcoming: hi.upcoming('{name}'), last: hi.upcoming(null) }),
 ]
 export const fileOf = (l: Far) => new URL(`../src/shared/tongues/${l}.json`, import.meta.url)
 export function broken(t: Tongue, lang: Far): string[] {

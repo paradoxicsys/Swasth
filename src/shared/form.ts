@@ -91,6 +91,8 @@ const sag = (b: Body) => {
   return (b.hip.y - line) / (dist(b.shoulder, b.knee) || 1)
 }
 
+/** Where the camera has to be. */
+export type View = 'side' | 'front' | 'head' | 'floor'
 /** How the person lies or kneels for the second model. */
 export type Spined = 'kneeling' | 'lying'
 interface Rule {
@@ -104,7 +106,7 @@ interface Rule {
   /** Going one way in less than this many seconds is too fast. */
   quickest: number
   /** `floor` is lying down or on hands and knees, seen from the side. */
-  view: 'side' | 'front' | 'head' | 'floor'
+  view: View
   needs: Joint[]
   /** MediaPipe alone does not show this movement well enough, so SpinePose looks too. */
   spine?: Spined
@@ -168,8 +170,7 @@ const RULES: Partial<Record<Move, Rule>> = {
   },
 }
 
-/** Where the camera has to be. */
-export const viewOf = (m: Move): Rule['view'] => RULES[m]!.view
+export const viewOf = (m: Move): View => RULES[m]!.view
 /** Whether the second model is needed. It is a separate download. */
 export const spineFor = (m: Move | null): Spined | null => (m && RULES[m]!.spine) || null
 
@@ -185,6 +186,15 @@ const GAP_MS = 600 // unseen for longer than this, a repetition is not judged
 const VIEW_AFTER_MS = 4000
 const VIEW_EVERY_MS = 20_000
 const VIEW_TIMES = 2
+const ARRIVE_MS = 1500
+/** Nothing counts until somebody has been at rest this long, so walking into place or sitting down is not a repetition. */
+const SETTLE_MS = 500
+/** Small movements are measured from where somebody rests, so it takes longer to be sure where that is. */
+const SETTLE_SMALL_MS = 1500
+/** A movement has to stand out from how much the reading shakes from one picture to the next. */
+const SHAKE = 4
+/** Out and back in less than this is a jump in the reading. Nobody moves that fast. */
+const SHORTEST_MS = 350
 const FAULT_MS = 350 // long enough not to be one bad picture, short enough to be said while it is happening
 const SPEED_MS = 300
 const SHOW_MS = 1600 // a word on the screen has to stay long enough to be read
@@ -195,6 +205,8 @@ const SHALLOWER = 0.25 // of the whole movement, short of the user's own first r
 
 export interface Seen {
   rep: boolean
+  /** The user has just arrived at the position to hold. */
+  reached: boolean
   /** To be spoken now. */
   cue: Cue | null
   view: 'ok' | ViewCue
@@ -215,6 +227,10 @@ export class FormTracker {
   private lately: { t: number; v: number }[] = []
   private hurried = 0
   private left = 0
+  private crossed: number | null = null
+  private restedFrom: number | null = null
+  private readings: number[] = []
+  private worked = 0
   private steps = 0
   private rest: Rest = { flat: null, wide: null }
   private far = 0
@@ -232,10 +248,14 @@ export class FormTracker {
   private said = new Map<FormCue, { at: number; times: number }>()
   private toPraise: FormCue | null = null
 
-  constructor(readonly move: Move, readonly side: Side | null = null) {
+  /** `before`: the same person, watched while they got ready. If they were at rest then, their first repetition counts. */
+  constructor(readonly move: Move, readonly side: Side | null = null, before?: FormTracker) {
     const rule = RULES[move]
     if (!rule) throw new Error(`The camera cannot follow ${move}.`)
     this.rule = rule
+    if (before?.move === move && before.at === 'top') {
+      this.at = 'top'; this.rest = before.rest; this.lately = before.lately; this.readings = before.readings; this.value = before.value; this.raw = before.raw; this.turned = before.turned; this.lastGood = before.lastGood
+    }
   }
 
   /** `aspect` is width over height. `mayCue` is false while anyone is speaking: the screen still shows it. */
@@ -244,7 +264,7 @@ export class FormTracker {
     const view = both ? this.judgeView(both) : 'not_seen'
     const { rule } = this
     if (view !== 'ok' && !(view === 'sideways' && this.turned! <= FRONT_ON)) {
-      return { rep: false, cue: this.askView(both ? view : this.missing(), t, mayCue), view: both ? view : this.missing(), live: null, angle: null }
+      return { rep: false, reached: false, cue: this.askView(both ? view : this.missing(), t, mayCue), view: both ? view : this.missing(), live: null, angle: null }
     }
     if (view === 'ok') this.badSince = null
     const turn = view === 'sideways' && this.at !== 'moving' ? this.askView(view, t, mayCue) : null
@@ -254,37 +274,50 @@ export class FormTracker {
     const b = this.pick(both!)
     // The middle of three drops a single wild reading. The second model gives too few pictures for that: there it
     // would flatten a quick repetition, so a repetition has to show in at least two pictures instead.
-    this.raw = [...this.raw.slice(-2), this.fromRest(rule.read(b, both!), t)]
+    const read = rule.read(b, both!)
+    this.readings = [...this.readings.slice(-39), read]
+    this.raw = [...this.raw.slice(-2), this.fromRest(read, t)]
     const now = rule.spine ? this.raw.at(-1)! : median(this.raw)
     this.value = this.value === null || rule.spine ? now : (this.value + now) / 2
     this.path = [...this.path.filter((p) => t - p.t <= SPEED_MS), { t, v: this.value }]
     const way = rule.work > rule.rest ? 1 : -1
     const judge = view === 'ok'
     let raised: FormCue[] = []
+    let reached = false
     let done: FormCue[] | null = null
 
     if (way * (this.value - rule.rest) <= 0) {
       if (this.at === 'moving') {
         if (judge) raised = this.watch(b, both!, t)
-        done = this.finish(judge)
+        done = this.finish(judge, t)
         // The second model sees too few pictures a second to catch the quick middle, so it goes by the whole repetition.
         if (done && judge && rule.spine && t - this.left < 1200 * rule.quickest) raised.push('fast')
       }
-      this.at = 'top'
+      this.restedFrom ??= t
+      if (this.at !== 'wait' || t - this.restedFrom >= (rule.relative ? SETTLE_SMALL_MS : SETTLE_MS)) this.at = 'top'
       this.learn(b, both!)
     } else {
+      this.restedFrom = null
       // Lying down for squats, or standing for push-ups, is somebody getting ready.
       if (this.at === 'top' && (rule.bent || (rule.view === 'floor') === trunk(b) > 50)) {
         this.at = 'moving'
         this.left = t
-        this.steps = 0
+        this.crossed = null
+        this.steps = this.worked = 0
         this.far = this.value
         this.noticed.clear()
       }
       if (this.at === 'moving') {
         this.steps++
+        if (way * (this.value - rule.work) >= 0) this.worked++
         this.far = way > 0 ? Math.max(this.far, this.value) : Math.min(this.far, this.value)
         if (judge) raised = this.watch(b, both!, t)
+        // There once they slow down, or soon after passing the least that counts.
+        if (this.crossed === null && way * (this.value - rule.work) >= 0) this.crossed = t
+        if (this.crossed !== null && this.crossed !== Infinity) {
+          const from = this.path[0]!, still = t - from.t >= 200 && Math.abs(this.value - from.v) < 0.08 * rule.range
+          if (still || t - this.crossed >= ARRIVE_MS) { reached = true; this.crossed = Infinity }
+        }
       }
     }
     if (done?.includes('shallow')) raised.push('shallow')
@@ -292,7 +325,7 @@ export class FormTracker {
     const worst = FORM_CUES.find((f) => raised.includes(f)) ?? null
     if (worst) this.shown = { cue: worst, until: t + SHOW_MS }
     else if (this.shown && t > this.shown.until) this.shown = null
-    const out = { rep: !!done, view, live: this.shown?.cue ?? null, angle: this.value }
+    const out = { rep: !!done, reached, view, live: this.shown?.cue ?? null, angle: this.value }
     return { ...out, cue: turn ?? this.choose(raised, done, t, mayCue), ...(done && { faults: FORM_CUES.filter((f) => this.noticed.has(f)) }) }
   }
 
@@ -302,6 +335,13 @@ export class FormTracker {
     this.lately = [...this.lately.filter((p) => t - p.t <= REST_MS), { t, v }]
     const low = this.lately.map((p) => p.v).sort((a, b) => a - b)
     return v - low[Math.floor(low.length / 10)]!
+  }
+
+  /** How much the reading jumps from one picture to the next. */
+  private shake(): number {
+    const v = this.readings
+    // Moving changes the reading steadily. Shaking goes back and forth, so only what does not add up is counted.
+    return v.length < 8 ? 0 : median(v.slice(2).map((x, i) => Math.abs(x - 2 * v[i + 1]! + v[i]!))) / 2
   }
 
   /** Only whether the camera can see enough. Counts nothing and says nothing. */
@@ -381,9 +421,10 @@ export class FormTracker {
   }
 
   /** null when it was too small to be a repetition. */
-  private finish(judge: boolean): FormCue[] | null {
+  private finish(judge: boolean, t: number): FormCue[] | null {
     const { rule } = this, way = rule.work > rule.rest ? 1 : -1
-    if (way * (this.far - rule.work) < 0 || this.steps < 2) return null
+    if (way * (this.far - rule.work) < 0 || this.steps < 2 || this.worked < 2 || t - this.left < SHORTEST_MS) return null
+    if (Math.abs(this.far - rule.rest) < SHAKE * this.shake()) return null
     if (!judge) return []
     const less = this.peaks.length >= 3 && way * (median(this.peaks.slice(0, 3)) - this.far) > SHALLOWER * rule.range
     this.short = less ? this.short + 1 : 0
@@ -417,7 +458,7 @@ export class FormTracker {
     this.viewsSaid++
     return view
   }
-  private restart() { this.at = 'wait'; this.value = null; this.raw = []; this.path = []; this.hurried = 0; this.since.clear(); this.shown = null }
+  private restart() { this.at = 'wait'; this.restedFrom = null; this.value = null; this.raw = []; this.path = []; this.hurried = 0; this.since.clear(); this.shown = null }
 }
 
 const STEADY_MS = 400

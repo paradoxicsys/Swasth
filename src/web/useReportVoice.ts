@@ -81,10 +81,11 @@ export function useReportVoice(lang: Lang, e: Exercise, act: ReportActions) {
     if (!rest || (echo && !barge.current.someone && heardWords(rest).filter((w) => !known.has(w)).length < 2)) return
     if (hit?.intent === 'severe_symptom') return void say(render({ kind: 'severe' }, e, l))
     if (m.type !== 'final') return
-    clearTimeout(off.current)
-    off.current = setTimeout(stop, QUIET_MS)
+    // Only something asked for keeps the microphone on. A television in the room must not.
+    const asked = () => { clearTimeout(off.current); off.current = setTimeout(stop, QUIET_MS) }
     if (noting.current) {
       noting.current = false
+      asked()
       a.note(rest)
       return void say(reportLine(l, 'noted'))
     }
@@ -96,6 +97,7 @@ export function useReportVoice(lang: Lang, e: Exercise, act: ReportActions) {
     if (!out || mine !== turn.current) return
     if (out.severe >= 0.6) return void say(render({ kind: 'severe' }, e, l))
     if (out.pain >= 0.6 && out.wish !== 'note') return void say(render({ kind: 'pain' }, e, l))
+    if (out.wish !== 'other') asked()
     try {
       switch (out.wish) {
         case 'read': return void say(...a.lines())

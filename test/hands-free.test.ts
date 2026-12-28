@@ -23,7 +23,7 @@ describe('an exercise that was left out', () => {
   const end = run(four(), START, ...DO, say('skip'), ...DO, ...DO)
   it('is offered after the last one', () => {
     expect(end).toMatchObject({ phase: 'paused', offer: 1, line: { kind: 'offer', next: { name: 'Move 2' } } })
-    expect(render(end.line!, end.exercises[3]!, 'en-IN')).toBe('You have not finished Move 2. We can do it now. Say start to go on, or end session to finish.')
+    expect(render(end.line!, end.exercises[3]!, 'en-IN')).toBe('Excellent! You did it. You have not finished Move 2. We can do it now. Say start to go on, or end session to finish.')
   })
   it('is done when the user says yes, and then the session is over', () => {
     const s = run(end, say('resume'))
@@ -113,4 +113,17 @@ it('asks about pain again when the answer was something else, and never moves on
   const same = new VoiceRouter()
   same.route({ type: 'partial', text: 'lag gaya', utterance: 3 }, null, run(four(), START))
   expect(same.route({ type: 'final', text: 'lag gaya bhai', utterance: 3 }, null, asked)).toBeNull()
+})
+
+it('takes "no" to be about one exercise only, and offers the next one that was left out', () => {
+  const no: SessionEvent = { type: 'INTENT', intent: 'next', via: 'voice' }
+  // The first two are skipped, and then the last two, which leaves the first to be offered.
+  const first = run(four(), START, say('skip'), say('skip'), say('skip'), say('skip'))
+  expect(first).toMatchObject({ offer: 0, line: { kind: 'offer' } })
+  const second = run(first, no)
+  expect(second).toMatchObject({ phase: 'paused', offer: 1, line: { kind: 'offer' } })
+  expect(run(second, say('resume'))).toMatchObject({ index: 1, phase: 'instructing', offer: null })
+  // Each is asked about once, and then it is over.
+  expect(run(second, no, no)).toMatchObject({ phase: 'completed', line: { kind: 'ended' } })
+  for (const intent of ['stop', 'completed', 'report'] as const) expect(run(first, say(intent)), intent).toMatchObject({ phase: 'completed' })
 })
