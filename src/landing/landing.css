@@ -298,3 +298,6 @@ a { color: inherit; }
   #scenes :is(#how, #sheet, #langs, #end) h2 { font-size: 1.65rem; } #end footer { font-size: .66rem; line-height: 1.35; bottom: 8px; } #end p { translate: 0 -14px; }
   [data-notes='boards'] #honest li { padding: 18px 22px 17px; } [data-notes='boards'] #honest b { font-size: 1.25rem; } [data-notes='boards'] #honest span { font-size: .82rem; line-height: 1.22; }
 }
+/* On narrow phones the text under the stop button takes four lines: the button moves up to clear it. */
+@media (max-width: 385px) and (orientation: portrait) { .stop { bottom: 138px; } }
+@media (max-width: 340px) { .nav .btn { padding-inline: 14px; font-size: .88rem; } }

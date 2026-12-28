@@ -113,7 +113,7 @@ export function AccountPage({ lang, fresh: start, name, synced, onRetry, onChang
     <main className="account">
       <Top>
         <h1>{w(fresh ? 'Make an account' : 'Log in')}</h1>
-        <p className="lead">{w(fresh ? 'See your exercises on any phone. You can also use the app without an account.' : 'Your exercises are saved in your account.')}</p>
+        <p className="lead">{w(fresh ? 'See your exercises on any phone. You can also use the app without an account.' : 'Log in to see your saved exercises.')}</p>
       </Top>
       <form className="card" onSubmit={submit}>
         {fresh && <label>{w('Your name')}<input required maxLength={60} autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>}

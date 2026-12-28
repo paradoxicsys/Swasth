@@ -294,6 +294,7 @@ h1:focus, .phase:focus { outline: none; }
 .sign .icon { width: 2.6rem; height: 2.6rem; stroke-width: 3; }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; margin-bottom: 1rem; }
 .next .icon { stroke-width: 2.8; }
+.severe .halt .small { color: #fff; }
 .severe .sign { background: #fff; color: var(--stop); box-shadow: 0 0 0 .5rem #ffffff40; }
 .pain_stopped:not(.severe) .phase { color: var(--stop-dark); }
 .next { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
