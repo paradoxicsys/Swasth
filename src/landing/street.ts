@@ -1,7 +1,9 @@
 // The ride home. The pictures were painted by code (wobbly lines, brush marks, layered leaves) and saved in
 // public/landing/street, so the page only has to move them. Things further away move less. Sizes follow the window's height.
 
-const pic = (name: string, left: string, height: number, style = '') => `<img class="bit" src="/landing/street/${name}.webp" alt="" decoding="async" style="left:${left};height:${height}vh;${style}">`
+/** `wash` is watercolour, `ink` has outlines and flat colour, `pencil` is shaded with colour pencil. */
+const STYLE = document.documentElement.dataset.street!, DIR = `/landing/street${STYLE === 'wash' || STYLE === 'flat' ? '' : `-${STYLE}`}`
+const pic = (name: string, left: string, height: number, style = '') => `<img class="bit" src="${DIR}/${name}.webp" alt="" decoding="async" style="left:${left};height:${height}vh;${style}">`
 
 export const far = () => pic('clouds', '-6vw', 52, 'bottom:26vh') + pic('clouds', 'calc(150vh - 6vw)', 44, 'bottom:33vh') + pic('far', '-4vw', 40) + pic('far', 'calc(-4vw + 215vh)', 40)
 
@@ -15,4 +17,4 @@ export const near = () => tree('2vw', 48) + pic('clinic', 'calc(50vw - 6vh)', 58
 export const front = () => ['112vw', '176vw', '262vw', '436vw', '478vw'].map((x) => pic('bush', x, 27)).join('')
 
 /** The auto-rickshaw with its driver and the man, in one picture. Only the wheels turn. */
-export const auto = () => `<div class="shade"></div><img src="/landing/street/auto.webp" alt="">${[26.05, 76.75].map((x) => `<img class="tyre" src="/landing/street/tyre.webp" alt="" style="left:${x}%">`).join('')}`
+export const auto = () => `<div class="shade"></div><img src="${DIR}/auto.webp" alt="">${[26.05, 76.75].map((x) => `<img class="tyre" src="${DIR}/tyre.webp" alt="" style="left:${x}%">`).join('')}`

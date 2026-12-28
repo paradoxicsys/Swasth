@@ -9,7 +9,8 @@ import { LIST } from './list.ts'
 import { flatKolam } from './kolam.ts'
 import { STIFF } from './stiff.ts'
 import { SLIDES, WAYS } from './ways.ts'
-import { auto, far, front, mid, near } from './street.ts'
+import * as painted from './street.ts'
+import * as flat from './street-flat.ts'
 import type { Shot, Stage } from './stage.ts'
 
 const $ = <T extends Element = HTMLElement>(q: string, from: ParentNode = document) => from.querySelector<T & HTMLElement>(q)!
@@ -33,6 +34,7 @@ backs[0]!.innerHTML = '<div class="sun"></div><div class="pane-light"></div>'
 backs[4]!.innerHTML = `<div class="spin">${flatKolam()}</div>`
 // The voice passes behind him, so his arm is never crossed out.
 backs[2]!.append($('.wave'))
+const { auto, far, front, mid, near } = document.documentElement.dataset.street === 'flat' ? flat : painted
 $('#far').innerHTML = far(); $('#mid').innerHTML = mid(); $('#near').innerHTML = near(); $('#front').innerHTML = front(); $('#auto').innerHTML = auto()
 let starts: number[] = [], total = 0
 const measure = () => {
