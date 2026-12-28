@@ -1,5 +1,7 @@
+import { cueWords } from './cues.ts'
 import type { Line, Reason } from './engine.ts'
-import type { Cue, View } from './form.ts'
+import { STEPS } from './coach.ts'
+import { FORM_CUES, VIEW_CUES, type Cue, type View } from './form.ts'
 import { agreedName } from './library.ts'
 import { MOVE_WORDS, moveFor, type MoveId } from './moves.ts'
 import { POINTS, teaching } from './teach.ts'
@@ -138,23 +140,23 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
     hands: { offer: '{name} अभी पूरी नहीं हुई है। हम इसे अब कर सकते हैं।', which: 'कौन सी एक्सरसाइज़? उसका नाम या नंबर बोलिए।', ready: 'आपकी रिपोर्ट तैयार है। मैं इसे पढ़कर सुना सकती हूँ, PDF में सेव कर सकती हूँ, नोट लिख सकती हूँ, या भेजने के लिए खोल सकती हूँ।', saved: 'PDF इस फ़ोन पर सेव हो गई है।', tap: 'रिपोर्ट खुल गई है। भेजने के लिए फ़ोन पर हरा बटन एक बार दबाना होगा।', note: 'अब अपना नोट बोलिए।', noted: 'मैंने इसे रिपोर्ट में जोड़ दिया है।', failed: 'यह नहीं हो पाया। स्क्रीन के बटन इस्तेमाल कीजिए।' },
     aside: { slower: 'ठीक है, मैं धीरे गिनूँगा।', own_pace: 'आराम से कीजिए। यह आपकी अपनी रफ़्तार से होता है।', volume: 'फ़ोन के वॉल्यूम बटन से आवाज़ बदलिए।' },
     cue: {
-      heels: 'लगता है एड़ियाँ उठ रही हैं। आराम से हो सके, तो उन्हें ज़मीन पर रखिए।',
-      lean: 'लगता है शरीर काफ़ी आगे झुक रहा है। आराम से हो सके, तो छाती थोड़ी ऊपर रखिए।',
-      hips_low: 'लगता है कमर नीचे जा रही है। आराम से हो सके, तो शरीर एक सीध में रखिए।',
-      hips_high: 'लगता है कमर ऊपर उठ रही है। आराम से हो सके, तो शरीर एक सीध में रखिए।',
-      fast: 'आराम से। थोड़ा और समय लीजिए।',
+      heels: 'लगता है एड़ियाँ उठ रही हैं। सहज लगे, तो उन्हें ज़मीन पर रखिए।',
+      lean: 'लगता है शरीर काफ़ी सामने झुक रहा है। सहज लगे, तो छाती थोड़ी ऊपर रखिए।',
+      hips_low: 'लगता है कमर नीचे जा रही है। सहज लगे, तो शरीर एक सीध में रखिए।',
+      hips_high: 'लगता है कमर ऊपर उठ रही है। सहज लगे, तो शरीर एक सीध में रखिए।',
+      fast: 'इत्मीनान से। थोड़ा और समय लीजिए।',
       high: 'लगता है यह ज़रूरत से ऊपर जा रहा है। थोड़ा नीचे भी ठीक है।',
       upright: 'लगता है शरीर झुक रहा है। सीधे रहने की कोशिश कीजिए।',
-      shoulders: 'लगता है कंधे भी घूम रहे हैं। सिर्फ़ सिर घुमाइए।',
+      shoulders: 'लगता है कंधे भी घूम रहे हैं। सिर्फ़ गर्दन घुमाइए।',
       level: 'लगता है सिर एक तरफ़ झुक रहा है। ठोड़ी सीधी रखिए।',
-      elbow: 'लगता है कोहनी मुड़ रही है। आराम से हो सके, तो थोड़ी सीधी कीजिए।',
-      knee_bent: 'लगता है घुटना मुड़ रहा है। आराम से हो सके, तो थोड़ा सीधा कीजिए।',
+      elbow: 'लगता है कोहनी मुड़ रही है। सहज लगे, तो थोड़ी सीधी कीजिए।',
+      knee_bent: 'लगता है घुटना मुड़ रहा है। सहज लगे, तो थोड़ा सीधा कीजिए।',
       knees_close: 'लगता है घुटना सामने जा रहा है। दोनों घुटने साथ-साथ रखिए।',
       better: 'धन्यवाद। अब बेहतर लग रहा है।',
       head_not_seen: 'मुझे आपका सिर और कंधे नहीं दिख रहे। कैमरे के सामने आइए।',
       face_me: 'कैमरे की ओर मुँह कीजिए।',
       other_side: 'घूम जाइए, ताकि जिस तरफ़ की एक्सरसाइज़ है वह कैमरे को दिखे।',
-      shallow: 'यह शुरुआत से थोड़ा कम लगा। थकान हो तो आराम कीजिए।',
+      shallow: 'हरकत पहले से थोड़ी छोटी दिखी। थकान लगे तो आराम कीजिए।',
       not_seen: 'मुझे आपका पूरा शरीर नहीं दिख रहा। थोड़ा पीछे जाइए।',
       sideways: 'थोड़ा घूम जाइए, ताकि कैमरे को आपके शरीर की एक तरफ़ दिखे।',
     },
@@ -185,7 +187,7 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
     setOf: (set, sets) => `ಇದು ${sets} ರಲ್ಲಿ ${set} ನೇ ಸೆಟ್.`, goOn: 'ಮುಂದುವರಿಸಲು ಶುರು ಎಂದು ಹೇಳಿ.', planNotSheet: ['ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ', 'ನಿಮ್ಮ ಯೋಜನೆಯಲ್ಲಿ'],
     cue: {
       heels: 'ಹಿಮ್ಮಡಿಗಳು ಮೇಲೇಳುತ್ತಿರುವಂತೆ ಕಾಣುತ್ತಿದೆ. ಆರಾಮವಾಗಿದ್ದರೆ ನೆಲದ ಮೇಲೆ ಇಡಿ.',
-      lean: 'ದೇಹ ತುಂಬಾ ಮುಂದೆ ಬಾಗುತ್ತಿರುವಂತೆ ಕಾಣುತ್ತಿದೆ. ಆರಾಮವಾಗಿದ್ದರೆ ಎದೆಯನ್ನು ಸ್ವಲ್ಪ ಮೇಲೆ ಇಡಿ.',
+      lean: 'ದೇಹ ತುಂಬಾ ಮುಂದಕ್ಕೆ ಬಾಗುತ್ತಿರುವಂತೆ ಕಾಣುತ್ತಿದೆ. ಆರಾಮವಾಗಿದ್ದರೆ ಎದೆಯನ್ನು ಸ್ವಲ್ಪ ಮೇಲೆ ಇಡಿ.',
       hips_low: 'ಸೊಂಟ ಕೆಳಗೆ ಹೋಗುತ್ತಿರುವಂತೆ ಕಾಣುತ್ತಿದೆ. ಆರಾಮವಾಗಿದ್ದರೆ ದೇಹವನ್ನು ನೇರವಾಗಿ ಇಡಿ.',
       hips_high: 'ಸೊಂಟ ಮೇಲೆ ಇರುವಂತೆ ಕಾಣುತ್ತಿದೆ. ಆರಾಮವಾಗಿದ್ದರೆ ದೇಹವನ್ನು ನೇರವಾಗಿ ಇಡಿ.',
       fast: 'ಸ್ವಲ್ಪ ವೇಗವಾಯಿತು. ಇನ್ನೂ ಸ್ವಲ್ಪ ಸಮಯ ತೆಗೆದುಕೊಳ್ಳಿ.',
@@ -222,7 +224,7 @@ function copyIn(lang: Lang): Copy {
   if (!own || !isFar(lang)) return c
   let all = complete.get(own)
   if (!all) {
-    const mapped = <K extends string>(at: string, lines: Record<K, string>, mine: Partial<Record<K, string>> = {}) => Object.fromEntries(Object.entries<string>(lines).map(([k, en]) => [k, mine[k as K] ?? own.say[`${at}.${k}`] ?? en])) as Record<K, string>
+    const mapped = <K extends string>(at: string, lines: Record<K, string>, mine: Partial<Record<K, string>> = {}) => Object.fromEntries(Object.entries<string>(lines).map(([k, en]) => [k, own.say[`${at}.${k}`] ?? mine[k as K] ?? en])) as Record<K, string>
     const next = own.say.upcoming, last = own.say.last, kind = (k: string) => own.say[`cheer.${k}`], { half, more, last: end, praise, watched } = { half: kind('half'), more: kind('more'), last: kind('last'), praise: kind('praise'), watched: kind('watched') }
     all = {
       ...c, why: mapped('why', why), aside: mapped('aside', aside), hands: mapped('hands', hands), place: mapped('place', place), held: mapped('held', held), small: [0, 1, 2].map((n) => own.say[`small.${n}`] ?? small[n]) as Copy['small'], waiting: own.say.waiting ?? waiting, guided: own.say.guided ?? guided, mirror: own.say.mirror ?? mirror,
@@ -286,7 +288,8 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
     case 'volume': return line.go ? `${c.aside[line.kind]} ${c.goOn}` : c.aside[line.kind]
     case 'pain':
     case 'severe': return line.why ? `${c.told[line.kind]} ${c.fixed[line.kind]}` : c.fixed[line.kind]
-    case 'cue': return c.cue[line.cue]
+    // Two or three words for somebody who is moving. The whole sentence is for between the sets.
+    case 'cue': return line.step ? sentence(cueWords(line.cue, line.step, lang)) : c.cue[line.cue]
     case 'which': return c.hands.which
     // The paused line ends with how to go on and how to finish, which is just what is asked here.
     case 'offer': return `${c.hands.offer.replace('{name}', agreedName(line.next, lang, shown) ?? line.next.name ?? '')} ${c.fixed.paused.replace(/^[^.।]+[.।]\s*/u, '')}`
@@ -315,7 +318,7 @@ export const byTouch = (text: string) => text
 /** Prompts that contain nothing from the user's sheet, so the server may cache them. */
 export function fixedPrompts(lang: Lang): string[] {
   const c = copyIn(lang)
-  const all = [...Object.values(c.fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...Object.values(c.place), ...heldPrompts(lang), ...c.small, c.waiting, c.guided, c.mirror, ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  const all = [...Object.values(c.fixed), ...cueClips(ALL_CUES, lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...Object.values(c.place), ...heldPrompts(lang), ...c.small, c.waiting, c.guided, c.mirror, ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
   return [...new Set([...all, ...all.map(byTouch)])]
 }
 
@@ -354,4 +357,10 @@ const formPrompts = (id: MoveId, lang: Lang) => { const p = teaching(id, lang), 
 const heldPrompts = (lang: Lang) => { const { held: h, goOn } = copyIn(lang); return [h.left, h.back, h.unseen, `${h.unseen} ${h.return} ${goOn}`] }
 export const placePrompts = (lang: Lang) => { const { place, small, waiting, guided, mirror } = copyIn(lang); return [...Object.values(place), ...heldPrompts(lang), ...small, waiting, guided, mirror] }
 export const cuePrompts = (lang: Lang) => Object.values(copyIn(lang).cue)
+const ALL_CUES: readonly Cue[] = [...FORM_CUES, ...VIEW_CUES, 'better']
+/** Every way to say these cues, the words said while moving first. Load them ahead for what an exercise can need, and no more. */
+export const cueClips = (cues: readonly Cue[], lang: Lang): string[] => {
+  const short = STEPS.flatMap((step) => cues.map((cue) => sentence(cueWords(cue, step, lang))))
+  return [...new Set([...short, ...cues.map((cue) => copyIn(lang).cue[cue])])]
+}
 export const urgentPrompts = (lang: Lang) => Object.values(copyIn(lang).fixed)
