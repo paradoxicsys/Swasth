@@ -1,6 +1,7 @@
-import type { NormalizedLandmark, PoseLandmarker } from '@mediapipe/tasks-vision'
+import type { NormalizedLandmark } from '@mediapipe/tasks-vision'
 import type { Point } from '../shared/form.ts'
 import type { World } from '../shared/turn.ts'
+import { loadPose, restPose, wakePose, withoutWorker, type Reader } from './pose.client.ts'
 
 // Pictures are read on this phone and thrown away. Nothing here sends or saves one.
 
@@ -8,25 +9,8 @@ const VIDEO = { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 
 const EVERY_MS = 75
 const BONES: [number, number][] = [[7, 0], [0, 8], [11, 13], [13, 15], [12, 14], [14, 16], [11, 12], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 29], [29, 31], [27, 31], [28, 30], [30, 32], [28, 32]]
 
-let model: Promise<PoseLandmarker> | null = null
-/** About 20 MB the first time, so it is fetched only when someone turns the camera on. Kept for the next session. */
-export function loadPose(): Promise<PoseLandmarker> {
-  model ??= (async () => {
-    const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision')
-    const files = await FilesetResolver.forVisionTasks('/mediapipe')
-    const make = async (delegate: 'GPU' | 'CPU') => {
-      const pose = await PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: '/models/pose_landmarker_lite.task', delegate }, runningMode: 'VIDEO', numPoses: 1 })
-      // The first picture is slow. Spend that time here and not in the middle of an exercise.
-      const blank = Object.assign(document.createElement('canvas'), { width: 64, height: 64 })
-      blank.getContext('2d')!.fillRect(0, 0, 64, 64)
-      pose.detectForVideo(blank, performance.now())
-      return pose
-    }
-    return make('GPU').catch(() => make('CPU'))
-  })()
-  model.catch(() => { model = null })
-  return model
-}
+// The page before a session starts loading it early.
+export { loadPose }
 
 export type CameraStatus = 'off' | 'starting' | 'on' | 'denied' | 'lost'
 
@@ -58,10 +42,10 @@ export class Camera {
       tracks[0]!.onended = () => { if (!this.stopped) this.onStatus('lost') }
       this.video.srcObject = this.stream
       await this.video.play()
-      const pose = await loadPose()
+      const reader = await wakePose()
       if (this.stopped) return
       this.onStatus('on')
-      this.loop(pose)
+      void this.loop(reader)
     } catch {
       if (this.stopped) return
       this.stop()
@@ -76,24 +60,44 @@ export class Camera {
     if (!this.looking) this.draw(null)
   }
 
-  private loop(pose: PoseLandmarker) {
+  /** Always the newest picture. While one is being read the others go by, and none is kept waiting. */
+  private async loop(reader: Reader): Promise<void> {
     if (this.stopped) return
-    const from = performance.now()
+    let from = performance.now()
     const { video } = this
     if (this.looking && video.readyState >= 2 && video.videoWidth && video.currentTime !== this.lastTime) {
       this.lastTime = video.currentTime
+      const aspect = video.videoWidth / video.videoHeight
       try {
-        const found = pose.detectForVideo(video, from), points = found.landmarks[0] ?? null
+        const { points, world } = await reader.read(video, from)
         this.failures = 0
-        this.draw(points)
-        this.onPoints(points, video.videoWidth / video.videoHeight, from, performance.now() - from, found.worldLandmarks[0] ?? null)
+        // The app may have been hidden or closed in the meantime.
+        if (this.looking && !this.stopped) {
+          this.draw(points)
+          this.onPoints(points, aspect, from, performance.now() - from, world)
+        }
       } catch {
-        if (++this.failures > 10) { this.stop(); return this.onStatus('lost') }
+        if (this.stopped) return
+        if (reader.broken || ++this.failures > 10) {
+          if (!reader.away) return this.lose()
+          this.failures = 0
+          try { reader = await withoutWorker(reader) } catch { return this.lose() }
+          // That took long. There is nothing to rest from.
+          from = performance.now()
+        }
       }
+      if (this.stopped) return
     }
-    // Always leave at least half the time free for the voice and the buttons.
     const took = performance.now() - from
-    this.timer = setTimeout(() => this.loop(pose), Math.max(EVERY_MS - took, took, 15))
+    // On the main thread, leave at least half the time free for the voice and the buttons. A worker only needs a
+    // short rest, so that the phone stays cool.
+    this.timer = setTimeout(() => void this.loop(reader), Math.max(EVERY_MS - took, reader.away ? took / 4 : took, 15))
+  }
+
+  private lose() {
+    if (this.stopped) return
+    this.stop()
+    this.onStatus('lost')
   }
 
   private draw(points: NormalizedLandmark[] | null) {
@@ -116,6 +120,7 @@ export class Camera {
   }
 
   stop() {
+    if (!this.stopped) restPose()
     this.stopped = true
     clearTimeout(this.timer)
     this.stream?.getTracks().forEach((t) => t.stop())
