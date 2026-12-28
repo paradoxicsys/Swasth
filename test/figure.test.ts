@@ -224,7 +224,11 @@ describe.each(['man', 'woman'])('the movements of the %s', (who) => {
 
   it('arm raise: the straight arm comes up in front to beside the ear', () => {
     const f = look('arm_raise', 'right')
-    still(f, ['foot.L', 'foot.R', 'wrist.L', 'upperarm01.R'])
+    still(f, ['foot.L', 'foot.R', 'wrist.L', 'upperarm01.L'])
+    // A real shoulder rises a little with the arm. More than this would be a shrug, which physios correct.
+    const joint = STEPS.map((k) => f.at('upperarm01.R', k).sub(f.at('upperarm01.R', 0)))
+    joint.forEach((d, n) => { expect(d.y).toBeGreaterThan(-0.001); if (n) expect(d.y).toBeGreaterThanOrEqual(joint[n - 1]!.y - 0.001) })
+    const top = f.at('upperarm01.R', 1).sub(f.at('upperarm01.R', 0)); expect(top.y).toBeGreaterThan(0.03); expect(top.y).toBeLessThan(0.1); expect(Math.abs(top.x)).toBeLessThan(0.02); expect(Math.abs(top.z)).toBeLessThan(0.05)
     const v = (k: number) => f.at('wrist.R', k).sub(f.at('upperarm01.R', k))
     expect(v(0).y).toBeLessThan(-0.4); expect(v(0.5).x).toBeGreaterThan(0.4); expect(v(1).y).toBeGreaterThan(0.45); expect(v(1).x).toBeGreaterThan(-0.02)
     for (const k of STEPS) expect(v(k).length()).toBeGreaterThan(0.44)

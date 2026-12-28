@@ -406,6 +406,7 @@ export function build(model: Group, { id, side }: Move) {
         const z = s === 'L' ? -1 : 1
         if (side !== 'both' && s !== S) { hang(s); continue }
         const a = -Math.PI / 2 + 0.08 + 2.75 * k, fore = a + 0.06, way = V(Math.cos(fore), Math.sin(fore), z * 0.05)
+        person.lift(s, a + Math.PI / 2)
         point(`upperarm01.${s}`, `lowerarm01.${s}`, V(Math.cos(a), Math.sin(a), z * (0.16 - 0.06 * k)))
         point(`lowerarm01.${s}`, `wrist.${s}`, way, z * -1.2)
         palm(s, way, V(0, 0, -z))

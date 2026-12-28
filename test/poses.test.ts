@@ -58,7 +58,11 @@ describe.each(['man', 'woman'])('the later movements of the %s', (who) => {
       for (const s of ['L', 'R']) for (const k of STEPS) expect(f.at(`wrist.${s}`, k).distanceTo(f.at(`upperarm01.${s === 'L' ? 'R' : 'L'}`, k))).toBeLessThan(0.29)
     })
     it('side arm raise: a straight arm, out to its own side, up to shoulder height', () => {
-      const f = look('side_arm_raise', side); still(f, [...SHOULDERS, ...FEET, `wrist.${other}`])
+      const f = look('side_arm_raise', side); still(f, [`upperarm01.${other}`, ...FEET, `wrist.${other}`])
+      // A real shoulder rises a little with the arm. More than this would be a shrug, which physios correct.
+      const joint = STEPS.map((k) => f.at(`upperarm01.${me}`, k).sub(f.at(`upperarm01.${me}`, 0)))
+      joint.forEach((d, n) => { expect(d.y).toBeGreaterThan(-0.001); if (n) expect(d.y).toBeGreaterThanOrEqual(joint[n - 1]!.y - 0.001) })
+      const top = f.at(`upperarm01.${me}`, 1).sub(f.at(`upperarm01.${me}`, 0)); expect(top.y).toBeGreaterThan(0.02); expect(top.y).toBeLessThan(0.07); expect(Math.abs(top.x)).toBeLessThan(0.02); expect(Math.abs(top.z)).toBeLessThan(0.05)
       const v = f.way(`upperarm01.${me}`, `wrist.${me}`, 1); expect(v.z * z).toBeGreaterThan(0.95); between(Math.asin(v.y) * DEG, -12, 5)
       for (const k of STEPS) { expect(f.elbow(me, k)).toBeGreaterThan(170); expect(Math.abs(f.way(`upperarm01.${me}`, `wrist.${me}`, k).x)).toBeLessThan(0.1) }
     })

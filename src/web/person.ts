@@ -105,6 +105,42 @@ function loosen(model: Group) {
   }
 }
 
+/**
+ * A second joint inside each shoulder, that always turns half as far as the arm. With only one joint the skin over a
+ * raised arm folds inwards, and the shoulder looks as if it drops.
+ */
+function softShoulders(model: Group, meshes: SkinnedMesh[]) {
+  const made: Bone[] = []
+  for (const s of ['L', 'R']) {
+    const arm = model.getObjectByName(`Bip01_${s}_UpperArm`) as Bone, half = new Bone()
+    half.name = `Bip01_${s}_Shoulder`
+    arm.parent!.add(half)
+    half.position.copy(arm.position)
+    half.quaternion.copy(arm.quaternion)
+    half.updateMatrixWorld(true)
+    made.push(half)
+    for (const m of meshes) {
+      const i = m.skeleton.bones.indexOf(arm)
+      if (i < 0) continue
+      const rest = arm.matrixWorld.clone().multiply(m.skeleton.boneInverses[i]!), own = m.skeleton.bones.length
+      const below = new Set(m.skeleton.bones.flatMap((b, n) => (/Forearm|Hand|Finger/.test(b.name) ? [n] : [])))
+      m.bind(new Skeleton([...m.skeleton.bones, half], [...m.skeleton.boneInverses, half.matrixWorld.clone().invert().multiply(rest)]), m.bindMatrix)
+      const { skinIndex, skinWeight } = m.geometry.attributes
+      for (let v = 0; v < skinIndex!.count; v++) {
+        const parts = [0, 1, 2, 3].map((j) => [skinIndex!.getComponent(v, j), skinWeight!.getComponent(v, j)] as [number, number]).filter((p) => p[1] > 0)
+        const ours = parts.find((p) => p[0] === i)
+        if (!ours || parts.some((p) => below.has(p[0]))) continue
+        const rest_ = parts.reduce((t, p) => t + p[1], 0) - ours[1], take = Math.min(ours[1], rest_)
+        if (take < 0.01) continue
+        for (const p of parts) p[1] -= p === ours ? take : (take * p[1]) / rest_
+        const next = [...parts, [own, 2 * take] as [number, number]].sort((a, b) => b[1] - a[1]).slice(0, 4), all = next.reduce((t, p) => t + p[1], 0)
+        for (let j = 0; j < 4; j++) { skinIndex!.setComponent(v, j, next[j]?.[0] ?? 0); skinWeight!.setComponent(v, j, (next[j]?.[1] ?? 0) / all) }
+      }
+    }
+  }
+  return made
+}
+
 /** `working` names the bones whose part of the body is coloured. */
 export function makePerson(model: Group, working: string[]) {
   const root = new Group(), turned = new Group()
@@ -150,6 +186,9 @@ export function makePerson(model: Group, working: string[]) {
     mesh.frustumCulled = false
   }
 
+  // After the colouring, so that the coloured part stays the same.
+  for (const b of softShoulders(model, meshes)) { index.set(b.name.replace('Bip01_', ''), bones.length); bones.push(b); rest.push(b.getWorldPosition(new Vector3())); restTurn.push(b.getWorldQuaternion(new Quaternion())) }
+
   const between = (a: string, b: string) => rest[find(b)]!.clone().sub(rest[find(a)]!)
   const now = new Quaternion(), parent = new Quaternion(), turn = new Quaternion(), from = new Vector3(), to = new Vector3(), side = new Vector3(0, 0, 1)
   const facing = (o: Bone, out: Quaternion) => {
@@ -161,7 +200,11 @@ export function makePerson(model: Group, working: string[]) {
   const moved = (i: number, out: Quaternion) => facing(bones[i]!, out).multiply(parent.copy(restTurn[i]!).multiply(restLocal[i]!.clone().invert()).invert())
   const restLocal = bones.map((b) => b.quaternion.clone())
   /** Gives the bone a turn from its rest, in the person's own space. */
-  const put = (i: number, delta: Quaternion) => { bones[i]!.quaternion.copy(facing(bones[i]!, parent).invert()).multiply(delta).multiply(restTurn[i]!) }
+  const put = (i: number, delta: Quaternion) => {
+    bones[i]!.quaternion.copy(facing(bones[i]!, parent).invert()).multiply(delta).multiply(restTurn[i]!)
+    const s = /_([LR])_UpperArm$/.exec(bones[i]!.name)?.[1]
+    if (s) { const d = delta.clone(); put(index.get(`${s}_Shoulder`)!, moved(i, new Quaternion()).slerp(d, 0.5)) }
+  }
 
   const shoe: Vector3[] = []
   return {
@@ -177,6 +220,10 @@ export function makePerson(model: Group, working: string[]) {
       turn.setFromUnitVectors(from, to)
       if (twist) turn.premultiply(new Quaternion().setFromAxisAngle(to, twist))
       put(i, turn.multiply(now))
+    },
+    /** Lifts the collarbone with a rising arm, as a real one does. `up` is how far the arm is from hanging. Before the arm. */
+    lift(s: 'L' | 'R', up: number) {
+      put(find(`clavicle.${s}`), new Quaternion().setFromAxisAngle(new Vector3(s === 'R' ? -1 : 1, 0, 0), Math.max(0, up - 0.4) * 0.25))
     },
     /** Lays the hand with its fingers and its palm facing the given ways. */
     palm(s: 'L' | 'R', fingers: Vector3, facing: Vector3) {

@@ -160,9 +160,11 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
       for (const s of both) {
         if (!works(s)) { hang(s); continue }
         const z = sign(s), a = 0.16 + 1.4 * k, way = V(0.03, -Math.cos(a), z * Math.sin(a))
+        person.lift(s, a)
         point(`upperarm01.${s}`, `lowerarm01.${s}`, way)
-        point(`lowerarm01.${s}`, `wrist.${s}`, way, z * -1.2)
-        palm(s, way, V(0, -Math.sin(a), -z * Math.cos(a)))
+        // The elbow is soft, not locked, and the hand trails a little.
+        point(`lowerarm01.${s}`, `wrist.${s}`, V(0.07, -Math.cos(a - 0.07), z * Math.sin(a - 0.07)), z * -1.2)
+        palm(s, V(0.09, -Math.cos(a - 0.17), z * Math.sin(a - 0.17)), V(0, -Math.sin(a), -z * Math.cos(a)))
       }
     },
     /** The straight arm goes behind, and the body does not lean. */
