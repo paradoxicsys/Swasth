@@ -42,10 +42,11 @@ a { color: inherit; }
 
 #world, #stage, #scenes > section { position: fixed; inset: 0; height: 100vh; height: 100lvh; }
 #stage { width: 100%; z-index: 2; pointer-events: none; }
-#world { z-index: 1; } #scenes { position: relative; z-index: 3; }
-#scenes > section { display: none; overflow: hidden; pointer-events: none; } #scenes > section.on { display: block; }
+#world { z-index: 1; } #over { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+#scenes > section { display: none; overflow: hidden; pointer-events: none; z-index: 3; } #scenes > section.on { display: block; }
 #scenes :is(a, button, .strip), #wheel { pointer-events: auto; }
 .back { position: absolute; inset: 0; display: none; overflow: hidden; } .back.on { display: block; }
+.curl { position: absolute; left: 0; top: -40vh; z-index: 1; width: 15vw; height: 180vh; margin-left: -8vw; background: linear-gradient(90deg, #0000, #4a203a1f 34%, #fff 40%, #f3e6e0 62%, #cdb7b4 80%, #0002 86%, #0000); opacity: 0; }
 #length { position: relative; z-index: 0; width: 1px; pointer-events: none; }
 
 /* opening */
@@ -61,7 +62,7 @@ a { color: inherit; }
 .count b { font: 400 2.1rem/1 'Instrument Serif'; min-width: 1ch; text-align: right; font-variant-numeric: tabular-nums; } .count small { font-size: .95rem; padding-left: 12px; margin-left: 4px; border-left: 1px solid #fff5; }
 
 /* the ride home */
-#trip { z-index: 2; background: var(--sky); will-change: transform; } #trip .sky { position: absolute; inset: 0; background: var(--sky2); opacity: var(--dusk, 0); }
+#trip { background: var(--sky); will-change: transform; } #trip .sky { position: absolute; inset: 0; background: var(--sky2); opacity: var(--dusk, 0); }
 .lay { position: absolute; left: 0; right: 0; top: 0; bottom: 17vh; will-change: transform; } .lay .bit { position: absolute; bottom: 0; overflow: visible; }
 #front { bottom: -3vh; }
 .road { position: absolute; inset: auto 0 0; height: 17vh; background: linear-gradient(var(--lane), var(--lane)) 0 52%/14vw .7vh no-repeat, var(--road); background-image: repeating-linear-gradient(90deg, var(--lane) 0 5vw, transparent 5vw 10vw); background-size: 10vw .7vh; background-repeat: repeat-x; background-position-y: 55%; background-color: var(--road); border-top: 1.3vh solid color-mix(in srgb, var(--road) 60%, #fff); }

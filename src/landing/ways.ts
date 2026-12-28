@@ -18,13 +18,7 @@ const flower = (cx: number, cy: number, petals: number): Way => (el, t) => {
 const turnPage: Way = (el, t) => {
   const lean = 13, x = 100 + lean + 4 - t * (108 + 2 * lean)
   clip(el, `polygon(${pc(x + lean)} 0%, 220% 0%, 220% 100%, ${pc(x - lean)} 100%)`)
-  let curl = el.parentElement!.querySelector<HTMLElement>('.curl')
-  if (!curl) {
-    curl = document.createElement('div')
-    curl.className = 'curl'
-    el.parentElement!.append(curl)
-  }
-  curl.style.opacity = t <= 0 || t >= 1 ? '0' : '1'
+  const curl = document.querySelector<HTMLElement>('.curl')!
   curl.style.transform = `translateX(${x}vw) rotate(${Math.atan((2 * lean * innerWidth) / 100 / innerHeight)}rad)`
 }
 

@@ -7,6 +7,7 @@ import { ease, type MoveId } from '../shared/moves.ts'
 import type { Who } from '../web/person.ts'
 import { LIST } from './list.ts'
 import { flatKolam } from './kolam.ts'
+import { WAYS } from './ways.ts'
 import { auto, far, front, mid, near } from './street.ts'
 import type { Shot, Stage } from './stage.ts'
 
@@ -23,7 +24,7 @@ const raise = (t: number) => { const u = ((t % 1) + 1) % 1; return u < 0.38 ? ea
 
 // ---------- the scenes sit on top of each other; the scrollbar says where in the story we are ----------
 const scenes = $$('#scenes > section')
-const world = $('#world')
+const world = $('#world'), over = $('#over')
 const backs = scenes.map((s) => { const b = document.createElement('div'); b.className = `back ${s.id}`; world.append(b); return b })
 backs[0]!.innerHTML = '<div class="sun"></div><div class="pane-light"></div>'
 backs[4]!.innerHTML = `<div class="spin">${flatKolam()}</div>`
@@ -130,7 +131,15 @@ const paint = () => {
   stage?.kolam.colour(css['--chalk']!, css['--gold']!, css['--pink']!)
 }
 const show = (el: HTMLElement, on: number, more = '') => { el.style.opacity = on.toFixed(3); el.style.visibility = on < 0.01 ? 'hidden' : 'visible'; if (more || el.style.transform) el.style.transform = more }
-const circle = (r: number, x = 50, y = 50) => `circle(${(r * 125).toFixed(2)}vmax at ${x}% ${y}%)`
+/** How far into a scene its opening is finished. Until then the scene before it stays where it is, underneath. */
+const OPENS: Record<string, number> = { trip: 0.09, how: 0.13, ruko: 0.15, wheel: 0.17, langs: 0.17, honest: 0.15, end: 0.13 }
+/** Opens a scene in its own way, or simply fades it in for people who asked for less motion. */
+const open = (id: string, i: number, t: number) => {
+  const back = backs[i]!, home = t < 1 ? over : world
+  if (back.parentElement !== home) home.append(back)
+  scenes[i]!.style.zIndex = t < 1 || id === 'trip' ? '5' : ''
+  for (const el of [back, scenes[i]!]) if (still) el.style.opacity = String(t); else WAYS[id]!(el, t)
+}
 
 let y = scrollY, before = performance.now(), sway = 0, swaySpeed = 0
 const local = (id: string) => { const i = scenes.findIndex((s) => s.id === id); return (y - starts[i]!) / (i === scenes.length - 1 ? length(i) - innerHeight : length(i)) }
@@ -144,11 +153,13 @@ function frame(now: number) {
   const P = Object.fromEntries(scenes.map((s) => [s.id, local(s.id)])) as Record<string, number>
   // A scene is there from just before its start until the next one has covered it.
   scenes.forEach((s, i) => {
-    const p = P[s.id]!, next = scenes[i + 1], on = (p > -0.001 || i === 0) && (!next || P[next.id]! < 0.2)
+    const p = P[s.id]!, next = scenes[i + 1], on = (p > -0.02 || i === 0) && (!next || P[next.id]! < (OPENS[next.id] ?? 0.1))
+    if (OPENS[s.id] && on) open(s.id, i, step(p, -0.02, OPENS[s.id]!))
     s.classList.toggle('on', on); backs[i]!.classList.toggle('on', on)
     s.inert = !(p >= -0.001 && (!next || P[next.id]! < 0.02))
   })
   let shot: Shot | null = null
+  $('.curl').style.opacity = !still && P.how! > -0.02 && P.how! < OPENS.how! ? '1' : '0'
 
   if (P.hero! < 1.2) {
     const p = P.hero!, out = step(p, 0.45, 0.95), auto_ = now - mine > 5000
@@ -167,7 +178,6 @@ function frame(now: number) {
   }
   if (P.trip! > -0.001 && P.trip! < 1.2) {
     const p = P.trip!, s = $('#trip')
-    s.style.clipPath = p < 0.09 ? circle(step(p, 0, 0.09), 50, m ? 40 : 34) : 'none'
     const go = 0.46 * step(p, 0.12, 0.44) + 0.54 * step(p, 0.5, 0.86), vw = 320 * go
     $$('.lay', s).forEach((l) => { l.style.transform = `translate3d(${-vw * Number(l.dataset.speed)}vw,0,0)` })
     $('.road', s).style.backgroundPositionX = `${-vw}vw`
@@ -185,8 +195,8 @@ function frame(now: number) {
     s.style.transform = z ? `scale(${1 + z * 13})` : ''
     s.style.opacity = String(1 - step(p, 1.0, 1.09))
   }
-  if (P.sheet! > -0.05 && P.sheet! < 1.2) {
-    const p = P.sheet!, s = $('#sheet'), a = step(p, 0.03, 0.2), b = step(p, 0.1, 0.27), out = step(p, 0.94, 1.08)
+  if (P.sheet! > -0.05 && P.sheet! < 1.4) {
+    const p = P.sheet!, s = $('#sheet'), a = step(p, 0.03, 0.2), b = step(p, 0.1, 0.27), out = 0
     const folds = $$('.fold', s)
     folds[0]!.style.transform = `rotateX(${-177 * (1 - a)}deg)`; folds[2]!.style.transform = `rotateX(${177 * (1 - b)}deg)`
     folds[0]!.classList.toggle('shut', a < 0.5); folds[2]!.classList.toggle('shut', b < 0.5)
@@ -205,39 +215,35 @@ function frame(now: number) {
     const wave = step(p, 0.52, 0.62) * (1 - out)
     voice(wave, T, m)
   }
-  if (P.how! > -0.05 && P.how! < 1.2) {
-    const p = P.how!, s = $('#how'), into = step(p, -0.02, 0.1), out = step(p, 0.93, 1.05)
+  if (P.how! > -0.05 && P.how! < 1.4) {
+    const p = P.how!, s = $('#how'), into = step(p, -0.02, 0.13)
     const at = step(p, 0.3, 0.42) + step(p, 0.6, 0.72)
     $('.reel', s).style.transform = `translateX(${(-at * 100) / 3}%)`
     const tilt = Math.sin(at * Math.PI) ** 2 * (at % 1 < 0.5 ? 1 : 1)
-    $('.phone', s).style.transform = `translateX(${(1 - into) * 80}vw) rotateY(${still ? 0 : mix(-16, 16, at / 2) + tilt * 14}deg) rotateZ(${mix(3, -3, at / 2)}deg) scale(${1 + out * 0.5})`
+    $('.phone', s).style.transform = `translateX(${(1 - into) * 80}vw) rotateY(${still ? 0 : mix(-16, 16, at / 2) + tilt * 14}deg) rotateZ(${mix(3, -3, at / 2)}deg)`
     $$('ol li', s).forEach((l, i) => l.classList.toggle('on', Math.round(at) === i))
-    show($('h2', s), into * (1 - out)); s.style.opacity = String(into && 1 - out)
-    backs[3]!.style.opacity = String(step(p, -0.02, 0.06))
+    
   }
-  if (P.ruko! > -0.05 && P.ruko! < 1.2) {
-    const p = P.ruko!, into = step(p, 0, 0.16), s = $('#ruko')
-    backs[4]!.style.clipPath = p < 0.16 ? circle(into, m ? 50 : 50, 60) : 'none'
+  if (P.ruko! > -0.05 && P.ruko! < 1.4) {
+    const p = P.ruko!, into = step(p, 0.13, 0.22), s = $('#ruko')
     if (!stopped) {
       ran += still ? 0 : dt
       $('.spin').style.transform = `rotate(${ran * 7}deg)`
       const n = Math.floor(ran / 2.4)
       if (n !== said) { said = n; const l = $('.line', s); l.innerHTML = CUES[n % 4]!; l.classList.remove('flip'); void l.offsetWidth; l.classList.add('flip') }
     }
-    const out = step(p, 0.92, 1.06)
-    shot = { act: 'squat', side: 'both', who: FATHER, k: raise(ran / 9.6 + 0.0) , az: mix(52, 90, into), el: 5, tall: m ? 3.9 : 2.6, feet: m ? 0.715 : 0.9, fade: into * (1 - out), floor: null }
-    s.style.opacity = String(into * (1 - out))
-  } else if (stopped && (P.ruko! < -0.2 || P.ruko! > 1.4)) stop.click()
-  if (P.wheel! > -0.05 && P.wheel! < 1.2) {
-    const p = P.wheel!, into = step(p, 0, 0.22), out = step(p, 0.92, 1.05), s = $('#wheel')
+    if (p > 0.15) shot = { act: 'squat', side: 'both', who: FATHER, k: raise(ran / 9.6 + 0.0) , az: mix(52, 90, into), el: 5, tall: m ? 3.9 : 2.6, feet: m ? 0.715 : 0.9, fade: into, floor: null }
+  } else if (stopped) stop.click()
+  if (P.wheel! > -0.05 && P.wheel! < 1.4) {
+    const p = P.wheel!, into = step(p, -0.02, 0.2), s = $('#wheel')
     if (!still && drag === null && picked === null) spinTo -= speed * 0.16
     if (Math.abs(speed) > 0.004) picked = null
     spin += (spinTo - spin) * (1 - Math.exp(-dt * 7))
     const R = m ? Math.min(innerWidth * 0.84, innerHeight * 0.335) : innerHeight * 0.385, R2 = R * (m ? 0.74 : 0.765)
     let near_ = 9, best = 0
-    const open = mix(0.15, 1, into) + out * 1.4
+    const spread = mix(0.3, 1, into)
     cards.forEach((c, i) => {
-      const v = turnOf(i, spin + (1 - into) * 0.3), a = v * 2 * Math.PI - Math.PI / 2, r = (i < OUT ? R : R2) * open
+      const v = turnOf(i, spin + (1 - into) * 0.3), a = v * 2 * Math.PI - Math.PI / 2, r = (i < OUT ? R : R2) * spread
       if (i < OUT) { const d = top(v); if (d < near_) { near_ = d; best = i } }
       c.style.transform = `translate3d(${(Math.cos(a) * r).toFixed(1)}px,${(Math.sin(a) * r).toFixed(1)}px,0) scale(${i === chosen ? 1.22 : 1})`
     })
@@ -248,28 +254,22 @@ function frame(now: number) {
     backs[5]!.style.setProperty('--d', `${D}px`)
     if (now - chosenAt > 180) $('.which b', s).textContent = c.name
     // The still picture of the newly chosen one is on its card already, so the big one can wait until the wheel rests.
-    if (into > 0.5) shot = { act: c.id as MoveId, side: c.side, who: c.who, k: still ? 1 : raise((now - chosenAt) / 4200), box: { x: cx - D / 2, y: cy - D / 2, w: D, h: D }, fade: (1 - out) * step((now - chosenAt) / 1000, 0.18, 0.5) }
-    s.style.opacity = String(step(p, 0, 0.08) * (1 - out)); backs[5]!.style.clipPath = p < 0.2 ? circle(into, 50, 54) : 'none'
+    if (p > 0.17) shot = { act: c.id as MoveId, side: c.side, who: c.who, k: still ? 1 : raise((now - chosenAt) / 4200), box: { x: cx - D / 2, y: cy - D / 2, w: D, h: D }, fade: step(p, 0.17, 0.22) * step((now - chosenAt) / 1000, 0.18, 0.5) }
   }
-  if (P.langs! > -0.05 && P.langs! < 1.2) {
-    const p = P.langs!, into = step(p, -0.02, 0.12), out = step(p, 0.92, 1.05), s = $('#langs')
+  if (P.langs! > -0.05 && P.langs! < 1.4) {
+    const p = P.langs!, into = step(p, 0.16, 0.24)
     if (now - tongueHeld > 6000) speakIn(clamp(Math.floor(((p - 0.08) / 0.82) * TONGUES.length), 0, TONGUES.length - 1))
-    backs[6]!.style.clipPath = p < 0.12 ? `inset(0 0 0 ${(1 - into) * 100}%)` : 'none'
-    shot = p < 0.02 ? shot : { act: 'side_arm_raise', side: 'right', who: FATHER, k: still ? 1 : raise(T / 4.6), az: mix(-10, 10, p), el: 6, tall: m ? 4.3 : 3.15, feet: m ? 0.8 : 0.83, x: 0.5, fade: into * (1 - out) }
-    s.style.opacity = String(into * (1 - out)); s.style.transform = `translateX(${(1 - into) * 40}vw)`
+    if (p > 0.17) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: still ? 1 : raise(T / 4.6), az: mix(-10, 10, p), el: 6, tall: m ? 4.3 : 3.15, feet: m ? 0.8 : 0.83, x: 0.5, fade: into }
   }
-  if (P.honest! > -0.05 && P.honest! < 1.2) {
-    const p = P.honest!, into = step(p, -0.02, 0.14), out = step(p, 0.9, 1.04), s = $('#honest')
-    backs[7]!.style.opacity = String(step(p, -0.02, 0.08))
+  if (P.honest! > -0.05 && P.honest! < 1.4) {
+    const p = P.honest!, s = $('#honest')
     // Three notes on a string. They swing with the scroll and settle by themselves.
     swaySpeed += (-sway * 34 - swaySpeed * 3.2 + clamp(speed * 60, -3, 3) * 26) * dt; sway += swaySpeed * dt
-    $$('li', s).forEach((l, i) => { const on = step(p, i * 0.05, 0.14 + i * 0.05); l.style.transform = `translateX(${(1 - on) * (70 + i * 20) - out * (40 + i * 25)}vw) rotate(${still ? 0 : clamp(sway * (1 - i * 0.14), -9, 9) + [-1.6, 0.8, -0.7][i]!}deg)` })
-    s.style.opacity = String(into * (1 - out))
+    $$('li', s).forEach((l, i) => { const on = step(p, 0.04 + i * 0.05, 0.2 + i * 0.05); l.style.transform = `translateX(${(1 - on) * (70 + i * 20)}vw) rotate(${still ? 0 : clamp(sway * (1 - i * 0.14), -9, 9) + [-1.6, 0.8, -0.7][i]!}deg)` })
   }
   if (P.end! > -0.05) {
-    const p = clamp(P.end!), into = step(p, 0, 0.12), rise = step(p, 0.08, 0.86), s = $('#end')
-    backs[8]!.style.opacity = String(into)
-    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: 0, az: mix(0, 34, rise), el: mix(8, 56, rise), tall: mix(m ? 3.9 : 2.8, m ? 8.8 : 7.3, rise), feet: mix(0.86, m ? 0.53 : 0.555, rise), x: mix(0.5, m ? 0.5 : 0.5, rise), kolam: [1, step(p, 0.12, 0.36), step(p, 0.22, 0.58), step(p, 0.4, 0.76), step(p, 0.56, 0.95)], floor: css['--floor'], fade: into }
+    const p = clamp(P.end!), into = step(p, 0.12, 0.2), rise = step(p, 0.16, 0.88), s = $('#end')
+    if (p > 0.13) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: 0, az: mix(0, 34, rise), el: mix(8, 56, rise), tall: mix(m ? 3.9 : 2.8, m ? 8.8 : 7.3, rise), feet: mix(0.86, m ? 0.53 : 0.555, rise), x: mix(0.5, m ? 0.5 : 0.5, rise), kolam: [1, step(p, 0.12, 0.36), step(p, 0.22, 0.58), step(p, 0.4, 0.76), step(p, 0.56, 0.95)], floor: css['--floor'], fade: into }
     show($('h2', s), step(p, 0.55, 0.78)); show($('p', s), step(p, 0.66, 0.86)); show($('footer', s), step(p, 0.75, 0.95))
   }
 
