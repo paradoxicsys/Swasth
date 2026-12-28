@@ -1085,3 +1085,11 @@ html:lang(ml) .bar .me { max-width: none; flex: none; } @media (max-width: 27rem
 .howmany .yesno { display: flex; flex-wrap: wrap; }
 .howmany .yesno button { flex: 1 1 0; min-width: min-content; max-width: 100%; }
 @media (max-width: 22rem) { .dock .primary { font-size: 1.02rem; padding-inline: .6rem; } }
+/* While counting beside a large camera picture, the count is a narrow column in the corner: a card over the head and chest would hide the very thing the picture is for. */
+.call:not(.duo):has(.mirror.large) > .strip.strip:has(.counter) { width: 7.6rem; margin-left: -.9rem; padding: .35rem .7rem .5rem; border-radius: 1.1rem; }
+.call:not(.duo):has(.mirror.large) > .strip:has(.counter) :is(h1, .words-on-sheet) { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.call:not(.duo):has(.mirror.large) > .strip .counter { display: block; margin: 0; }
+.call:not(.duo):has(.mirror.large) > .strip .counter .big.big { font-size: 2.9rem; line-height: 1; margin: 0; } .call:not(.duo):has(.mirror.large) > .strip .counter .big.big b { font-size: inherit; line-height: 1; } .call:not(.duo):has(.mirror.large) > .strip .counter .big small { font-size: 1.25rem; }
+.call:not(.duo):has(.mirror.large) > .strip .counter .where.where { margin: .05rem 0 0; font-size: 1.05rem; line-height: 1.2; white-space: nowrap; }
+.call:not(.duo):has(.mirror.large) > .strip:has(.counter) .warn { margin: .15rem 0 0; font-size: .78rem; line-height: 1.2; overflow-wrap: anywhere; }
+.call:not(.duo) .scene.scene:has(.mirror.large) > .figure.figure { width: 5rem; height: 5.8rem; }
