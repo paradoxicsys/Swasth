@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { classify, painReply } from '../src/server/sarvam.ts'
-import { createSession, reduce, type SessionEvent } from '../src/shared/engine.ts'
+import { createSession, reduce, type Session, type SessionEvent } from '../src/shared/engine.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
-import { choose, stillHalts } from '../src/shared/reply.ts'
+import { choose, spokenAt, stillHalts } from '../src/shared/reply.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
 import { aim, decide, painMeant, phraseFor, settle, topicOf } from '../src/shared/safety.ts'
 import { samplePlan } from '../src/shared/sample.ts'
@@ -181,4 +181,14 @@ it('finds the exercise they describe when the rest of the sentence is unclear', 
   expect(aim('other', 'other', sure, at).target).toBeNull()
   expect(aim('question', 'question', sure, at)).toEqual({ intent: 'question', target: null })
   expect(aim('possible_pain', 'question', sure, at)).toEqual({ intent: 'possible_pain', target: null })
+})
+it('is not moved to another exercise by an unsure "I finished", "stop" or "no problem"', () => {
+  const at = { now: 2, to_app: 0.9 }, sure = { index: 0, p: 0.95 }
+  for (const top of ['completed', 'skip', 'stop', 'pause', 'pain_or_problem', 'slower', 'other'] as const) expect(aim('other', top, sure, at), top).toEqual({ intent: 'other', target: null })
+})
+it('stays halted on "wait, do not start yet" in a rest, even if that is taken for going on', () => {
+  const c = { intent: 'resume' as const, talk: false, refer: false }, during = (phase: Session['phase']) => choose(c, false, false, 'pause', true, spokenAt({ ...moving, phase }).paused)
+  for (const phase of ['resting', 'ready', 'placing', 'exercising'] as const) expect(during(phase), phase).toEqual({ intent: 'pause' })
+  expect(during('paused')).toEqual({ intent: 'resume' })
+  expect(spokenAt({ ...moving, phase: 'resting' }).moment).toBe('waiting')
 })

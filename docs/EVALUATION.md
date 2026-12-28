@@ -235,14 +235,14 @@ The 495 sentences above were scored several times while the app was being change
 
 | | Before two fixes | After |
 | --- | --- | --- |
-| The half that was read | 170 of 201 | 174 of 201 |
+| The half that was read | 170 of 201 | 173 of 201 |
 | The half that was not | 166 of 195 | 169 of 195 |
 | Something is wrong with me | 33 of 33 | 33 of 33 |
 | "Are you in pain?", answered yes in a roundabout way | 31 of 33 | 31 of 33 |
 | "Are you in pain?", answered no in a roundabout way | 29 of 33 | 29 of 33 |
 
-- Both halves score about the same, 87%, so the result does not come from sentences the app was adjusted to.
-- The fixes are in the logic, and no words or limits were changed. An exercise described clearly is now found when the rest of the sentence is unclear (23 to 27 of 33). In a break, "start from where we stopped" goes on (27 to 30 of 33).
+- Both halves score about the same, 86% and 87%, so the result does not come from sentences the app was adjusted to.
+- The fixes are in the logic, and no words or limits were changed. An exercise described clearly is now found when the rest of the sentence is unclear (23 to 26 of 33). When the session is paused, "start from where we stopped" goes on (27 to 30 of 33).
 - **Weakest: talk that is not for the app, 14 of 33.** A "stop" said to somebody else pauses the session, and so does "don't stop". Talk about somebody else's pain can end it, because pain words act without waiting for the model. Both are on the safe side, and a nuisance.
 - The two missed "yes" answers got the question again. None was taken for a "no".
 - No native speaker has checked these sentences, and nobody has spoken them.

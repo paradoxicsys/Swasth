@@ -6,7 +6,7 @@ import { contextOf, NO_PROFILE, TURNS, type Profile, type Turn } from '../shared
 import { byTouch, cuePrompts, placePrompts, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter, type Routed } from '../shared/router.ts'
 import { phraseFor, type PainReply } from '../shared/safety.ts'
-import { choose, clearlyTheirs, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
+import { choose, clearlyTheirs, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, MIC_SOUND, Speaker, type MicStatus } from './audio.ts'
 import { Camera, type CameraStatus } from './camera.ts'
@@ -28,7 +28,6 @@ const KEEP = 1500
 const post = <T,>(path: string, body: unknown): Promise<T> =>
   fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) })
     .then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error())))
-const momentOf = (s: Session) => (s.offer != null ? 'offered' : ['exercising', 'holding', 'instructing'].includes(s.phase) ? 'moving' : 'waiting')
 const meaningOf = (text: string, s: Session, lang: Lang, moment: string) => post<Classification>('/api/classify', {
   text, moment, exercises: s.exercises.slice(0, 40).map((e, i) => { const own = agreedName(e, lang, s.teach); return { name: [e.name, own !== e.name && own].filter(Boolean).join(', ').slice(0, 200), state: stateOf(s, i) } }),
 })
@@ -135,7 +134,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   }, [dispatch])
 
   const painReplies = useRef(0)
-  const spokenIn = useRef<{ utterance: number; moment: string } | null>(null)
+  const spokenIn = useRef<({ utterance: number } & ReturnType<typeof spokenAt>) | null>(null)
   /** `typed`: from the debug box, so there was no voice to hear. */
   const hear = useCallback((m: SttMessage, typed = false) => {
     if (m.type === 'ready') spokenIn.current = null
@@ -145,7 +144,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     const asking = live.current.asking_pain
     const out = router.current.route(m, (asking ? sp?.text : sp?.echo) ?? null, live.current, bargeIn.current.someone, asking ? null : sp?.before)
     // A halting word pauses at once, but the sentence was said in the middle of whatever went on before it.
-    if ('utterance' in m && spokenIn.current?.utterance !== m.utterance) spokenIn.current = { utterance: m.utterance, moment: momentOf(live.current) }
+    if ('utterance' in m && spokenIn.current?.utterance !== m.utterance) spokenIn.current = { utterance: m.utterance, ...spokenAt(live.current) }
     const note = (result: string) => {
       if (!DEBUG || !('text' in m)) return
       const ms = utteranceFrom.current === null ? null : Math.round(performance.now() - utteranceFrom.current)
@@ -189,7 +188,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     }
     const now = live.current
     const then: Moment = { turn: ++turn.current, index: now.index, set: now.set }, did = acted.current
-    const asked = performance.now(), moment = spokenIn.current?.moment ?? momentOf(now)
+    const asked = performance.now(), { moment, paused } = spokenIn.current ?? { ...spokenAt(now), paused: false }
     // Our own count can sound just as they finish, which hides that they spoke. So look at the whole sentence.
     const theirs = (typed || voiceAt.current >= (utteranceFrom.current ?? Infinity)) && clearlyTheirs(heardAll.classify, lately.current)
     // What came before this sentence. It becomes part of the conversation only if it was meant for us.
@@ -199,7 +198,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     void (async () => {
       const c = await meaningOf(heardAll.classify, now, tongue.current, moment).catch(() => null)
       note(c ? `Prism: ${c.intent} ${JSON.stringify(c.probabilities)}` : 'Prism unavailable')
-      const what = choose(c, talkRef.current.on && TALKS.includes(tongue.current), !!heardAll.safetyOnly, heardAll.word, theirs, moment === 'waiting')
+      const what = choose(c, talkRef.current.on && TALKS.includes(tongue.current), !!heardAll.safetyOnly, heardAll.word, theirs, paused)
       if (!what) return note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
       // A slow answer to anything but pain is out of date once the user or the session has moved on.
       const pain = 'intent' in what && (what.intent === 'severe_symptom' || what.intent === 'pain_or_problem' || what.intent === 'possible_pain')
