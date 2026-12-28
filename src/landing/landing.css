@@ -123,7 +123,7 @@ a { color: inherit; }
 /* the wheel */
 .back.wheel { background: var(--b-wheel); } #wheel { cursor: grab; touch-action: pan-y; user-select: none; } #wheel:active { cursor: grabbing; }
 .back.wheel::before { content: ''; position: absolute; left: 50%; top: 54%; width: var(--d); height: var(--d); translate: -50% -50%; border-radius: 50%; background: var(--pic, none) center/92% no-repeat var(--hub); }
-#wheel h2 { position: absolute; left: max(32px, calc(50vw - 600px)); top: 22vh; width: min(240px, 18vw); font-size: clamp(2.2rem, 3.5vw, 3.5rem); } .which { position: absolute; right: max(32px, calc(50vw - 600px)); top: 47vh; width: min(260px, 18vw); margin: 0; text-align: right; } .which b { font: 400 clamp(1.7rem, 2.4vw, 2.5rem)/1.05 'Instrument Serif'; }
+#wheel h2 { position: absolute; left: var(--side, 32px); top: 22vh; width: min(250px, 18vw); font-size: clamp(2.2rem, 3.5vw, 3.5rem); } .which { position: absolute; right: var(--side, 32px); top: 47vh; width: min(250px, 18vw); margin: 0; text-align: right; } .which b { font: 400 clamp(1.7rem, 2.4vw, 2.5rem)/1.05 'Instrument Serif'; }
 .ring { position: absolute; left: 50%; top: 54%; } .card { position: absolute; width: var(--card-size, 8.2vh); height: var(--card-size, 8.2vh); margin: calc(var(--card-size, 8.2vh) / -2); padding: 0; border: 0; border-radius: 50%; background: var(--card); overflow: hidden; will-change: transform; } .card img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; } .card.on { box-shadow: 0 0 0 7px var(--onc); z-index: 2; background: #fff; } .card:hover { background: #fff; }
 
 /* languages */
