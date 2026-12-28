@@ -1,46 +1,18 @@
+import { HINDI_NAMES } from '../shared/library.ts'
+import { tongueOf } from '../shared/tongues.ts'
 import type { Lang } from '../shared/types.ts'
 
 // The English text is the key, so the screens stay readable in the code and anything
-// without a translation is still shown. Kannada uses English here until a native speaker helps.
+// without a translation is still shown. The other languages are in src/shared/tongues.
 export const HINDI: Record<string, string> = {
+  ...HINDI_NAMES,
   // Every screen
   'Step {n} of 3': '3 में से कदम {n}', 'Delete and start over': 'मिटाएँ, नई शुरुआत करें', Back: 'पीछे',
   // The library on the home screen
   'See the exercises': 'एक्सरसाइज़ देखिए', 'Point at a picture to see it move. Press + for the ones your physio gave you.': 'माउस तस्वीर पर लाइए, वह चलने लगेगी। जो फ़िज़ियो ने बताई हैं, उन पर + दबाइए।', 'Hold a picture to see it move. Tap + for the ones your physio gave you.': 'तस्वीर को दबाए रखिए, वह चलने लगेगी। जो फ़िज़ियो ने बताई हैं, उन पर + दबाइए।',
   'Continue with {n}': '{n} के साथ आगे बढ़ें', 'This only shows the movement. Do what your physio told you, in the amount they wrote.': 'यह सिर्फ़ तरीका दिखाता है। उतना ही कीजिए जितना फ़िज़ियो ने लिखा है।',
   Close: 'बंद करें', 'Take it out': 'हटा दें', 'It is on my sheet': 'मेरी शीट में है',
-  'Knee and leg': 'घुटना और पैर', 'Back and spine': 'पीठ और कमर', Shoulder: 'कंधा', 'Pelvic tilt': 'कमर फ़र्श पर दबाना', Bridge: 'कूल्हे उठाना (ब्रिज)', 'Cat camel': 'पीठ गोल करना (कैट कैमल)', Pendulum: 'हाथ झुलाना (पेंडुलम)', 'Wall walk': 'दीवार पर उँगलियाँ चलाना', 'Shoulder blade squeeze': 'कंधे की हड्डियाँ पीछे मिलाना',
-  Hip: 'कूल्हा', Neck: 'गर्दन', 'Sit to stand': 'कुर्सी से उठना-बैठना', 'Quad set': 'जाँघ कसना', 'Standing hamstring curl': 'खड़े होकर एड़ी पीछे उठाना', 'Standing calf raises': 'खड़े होकर एड़ियाँ उठाना', 'Standing knee raise': 'खड़े होकर घुटना उठाना',
-  'Seated marching': 'बैठकर घुटने उठाना',
-  'Seated ankle stretch': 'बैठकर टखने का स्ट्रेच',
-  'Neck side bend': 'गर्दन बगल में झुकाना',
-  'Neck flexion': 'गर्दन आगे झुकाना',
-  'Upper body twist': 'बैठकर शरीर घुमाना',
-  'Side arm raise': 'हाथ बगल से उठाना',
-  'Shoulder extension': 'हाथ पीछे ले जाना',
-  'Elbow bend': 'कोहनी मोड़ना',
-  'Shoulder external rotation': 'कंधा बाहर की ओर घुमाना',
-  'Crossover arm stretch': 'हाथ सीने के पार ले जाना',
-  'Mini squats': 'छोटा स्क्वाट',
-  'Wall push ups': 'दीवार पर पुश-अप',
-  'One leg stand': 'एक पैर पर खड़े होना',
-  'Calf stretch': 'पिंडली का स्ट्रेच',
-  'Side bends': 'बगल में झुकना',
-  'Double knee to chest': 'दोनों घुटने छाती तक',
-  'Lying hip abduction': 'लेटकर पैर बाहर ले जाना',
-  'Lying hamstring stretch': 'लेटकर जाँघ के पीछे का स्ट्रेच',
-  'Knee rolls': 'दोनों घुटने एक ओर ले जाना',
-  'Short arc quads': 'घुटने के नीचे तौलिया रखकर पैर सीधा करना',
-  'Assisted shoulder flexion': 'दूसरे हाथ की मदद से हाथ उठाना',
-  'Prone leg raise': 'पेट के बल पैर उठाना',
-  'Prone hip extension': 'पेट के बल जाँघ उठाना',
-  'Prone press up': 'पेट के बल छाती उठाना',
-  'Side lying leg raise': 'करवट लेकर पैर उठाना',
-  'Clamshell': 'करवट लेकर घुटना खोलना (क्लैमशेल)',
-  'Kneeling back stretch': 'घुटनों के बल पीछे जाना',
-  'Standing hip abduction': 'खड़े होकर पैर बाहर ले जाना', 'Standing hip extension': 'खड़े होकर पैर पीछे ले जाना', 'Bird dog': 'उल्टा हाथ-पैर उठाना (बर्ड डॉग)', 'Forward arm raise': 'हाथ सामने से ऊपर उठाना', 'Neck rotation': 'गर्दन घुमाना',
-  'Seated knee extension': 'बैठकर घुटना सीधा करना', 'Straight leg raise': 'सीधा पैर उठाना', 'Heel slides': 'एड़ी खिसकाना', Squats: 'स्क्वाट', 'Knee to chest': 'घुटना छाती तक', 'Ankle pumps': 'पंजे ऊपर-नीचे', 'Seated heel raises': 'बैठकर एड़ियाँ उठाना',
-  // Home
+  'Knee and leg': 'घुटना और पैर', 'Back and spine': 'पीठ और कमर', Shoulder: 'कंधा',   Hip: 'कूल्हा', Neck: 'गर्दन',                                                             // Home
   'Your physio’s sheet, shown and spoken.': 'फ़िज़ियो की शीट, अब देखिए और सुनिए।',
   'Prop up your phone and follow along. It counts with you and stops when you say so.': 'फ़ोन सामने टिकाइए और साथ-साथ कीजिए। यह आपके साथ गिनता है और आपके कहते ही रुक जाता है।',
   'Try the demo': 'डेमो आज़माएँ', 'See it read a sample sheet': 'नमूना शीट पढ़वाकर देखें', 'Photo of my sheet': 'मेरी शीट की फ़ोटो', 'Pick my exercises': 'मेरी एक्सरसाइज़ चुनें', 'Squats, counted by camera': 'स्क्वाट, कैमरा गिनेगा', 'Type it in': 'लिखकर भरें',
@@ -79,6 +51,12 @@ export const HINDI: Record<string, string> = {
   'Remove these exercises from this phone?': 'क्या ये एक्सरसाइज़ इस फ़ोन से हटा दें?', 'Keep them': 'रहने दें', 'Yes, remove': 'हाँ, हटाएँ', Change: 'बदलें', Remove: 'हटाएँ', Cancel: 'रद्द करें', 'Delete this record': 'यह रिकॉर्ड मिटाएँ',
   'A new sheet or typed plan replaces your exercises when you start it.': 'नई शीट या लिखा हुआ प्लान शुरू करने पर वह इन एक्सरसाइज़ की जगह ले लेगा।', 'Add {n} to my exercises': 'मेरी एक्सरसाइज़ में {n} जोड़ें', 'Your exercises stay on this phone for next time.': 'आपकी एक्सरसाइज़ अगली बार के लिए इस फ़ोन पर रहेंगी।',
   'Which side did your physio say?': 'फ़िज़ियो ने कौन सी तरफ़ बताई है?', 'Choose the side for {x}.': '{x} के लिए तरफ़ चुनिए।', 'To see a figure, tap “Change the plan” and choose the side.': 'तस्वीर देखने के लिए प्लान बदलिए और तरफ़ चुनिए।', 'Add rest, warnings or other details': 'आराम, चेतावनी या और बातें जोड़ें',
+  'This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.': 'यह ऐप आपकी शीट की एक्सरसाइज़ करवाता है। हिन्दी और अंग्रेज़ी में आप इससे आम सवाल भी पूछ सकते हैं। जवाब एक एआई मॉडल देता है। वह ग़लत हो सकता है, और फ़िज़ियो या डॉक्टर की जगह नहीं लेता।',
+  'When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.': 'इससे बात करने पर आपके शब्द, शीट की एक्सरसाइज़, आपने कितना किया और अपने बारे में जो लिखा, वह भी Sarvam को भेजा जाता है। यह ऐप बातचीत सेव नहीं करता।',
+  'About you (optional)': 'आपके बारे में (ज़रूरी नहीं)', 'This helps the voice talk with you. It is sent to Sarvam when you talk, and this app does not save it.': 'इससे आवाज़ आपसे बेहतर बात कर पाती है। बात करने पर यह Sarvam को भेजा जाता है, और यह ऐप इसे सेव नहीं करता।',
+  'What should it call you?': 'आपको किस नाम से बुलाएँ?', 'What do you want to be able to do?': 'आप क्या कर पाना चाहते हैं?', 'For example, climb the stairs at home': 'जैसे, घर की सीढ़ियाँ चढ़ना', 'How do you feel today?': 'आज आप कैसा महसूस कर रहे हैं?', Good: 'अच्छा', Tired: 'थका हुआ', Sore: 'शरीर में अकड़न',
+  'What you wrote can be an emergency. If you have it now, do not exercise. Get medical help.': 'आपने जो लिखा वह इमरजेंसी हो सकती है। अगर अभी ऐसा है, तो एक्सरसाइज़ मत कीजिए। डॉक्टरी मदद लीजिए।', 'If you do not have it now, take it out to carry on.': 'अगर अभी ऐसा नहीं है, तो आगे बढ़ने के लिए इसे हटा दीजिए।',
+  'You can also just ask, for example “Why am I doing this one?”': 'आप सीधे पूछ भी सकते हैं, जैसे “यह वाली क्यों कर रहे हैं?”',
   'This app repeats a sheet you already have. It does not give medical advice.': 'यह ऐप आपकी शीट ही दोहराता है। यह इलाज की सलाह नहीं देता।',
   'Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.': 'शीट पढ़ने के लिए Sarvam को भेजी जाती है। Sarvam अपनी डेटा नीति के अनुसार शीट और नतीजे रख सकता है। असली शीट नहीं भेजनी हो तो नमूना चुनें या लिखकर भरें।',
   'If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.': 'माइक चालू करने पर आपकी आवाज़ बात समझने और आपका नोट लिखने के लिए Sarvam को भेजी जाती है। यह ऐप आपकी फ़ोटो या आवाज़ की कोई कॉपी नहीं रखता। जो एक्सरसाइज़ आप शुरू करते हैं, वे इस फ़ोन पर याद रहती हैं, जब तक आप उन्हें न हटाएँ। पुराने सेशन तभी रहते हैं जब आप इसे चालू करें। फ़ोटो लेने से पहले नाम और फ़ोन नंबर ढक दें।',
@@ -93,6 +71,8 @@ export const HINDI: Record<string, string> = {
   'A figure sitting on a chair, slowly straightening the right knee': 'कुर्सी पर बैठा व्यक्ति धीरे-धीरे दायाँ घुटना सीधा कर रहा है',
   'Sample home exercise sheet for a knee, with three exercises': 'घुटने की तीन एक्सरसाइज़ वाली नमूना शीट',
   // Reading
+  'Your sheet is ready': 'आपकी शीट पढ़ ली गई है', 'Set up while you wait': 'तब तक तैयारी कर लीजिए', 'You can change these later.': 'इन्हें बाद में बदल सकते हैं।', 'Still reading your sheet': 'शीट अभी पढ़ी जा रही है',
+  'Found 1 exercise. Check it against your sheet.': '1 एक्सरसाइज़ मिली। इसे अपनी शीट से मिलाइए।', 'Found {n} exercises. Check them against your sheet.': '{n} एक्सरसाइज़ मिलीं। इन्हें अपनी शीट से मिलाइए।', 'Check my sheet': 'शीट से मिलाएँ',
   'Reading your sheet': 'आपकी शीट पढ़ी जा रही है', 'The sheet you sent': 'आपकी भेजी हुई शीट', 'Type it in instead': 'इसके बजाय लिखकर भरें',
   'This can take up to a minute. You will check every detail before anything is spoken.': 'इसमें एक मिनट तक लग सकता है। कुछ भी बोलने से पहले आप हर बात जाँचेंगे।',
   'The sheet could not be sent.': 'शीट भेजी नहीं जा सकी।', 'Reading took too long.': 'पढ़ने में बहुत समय लग गया।', 'The connection dropped.': 'इंटरनेट कनेक्शन टूट गया।', 'The sheet could not be read.': 'शीट पढ़ी नहीं जा सकी।',
@@ -125,7 +105,7 @@ export const HINDI: Record<string, string> = {
   // Set up
   'Your plan for today': 'आज की एक्सरसाइज़', 'Speak Hindi, English or Kannada. It answers in the language you use.': 'हिंदी, अंग्रेज़ी या कन्नड़ में बोलिए। जवाब उसी भाषा में मिलेगा।',
   'If you speak Hindi:': 'अगर आप हिंदी में बोलें:', 'If you speak English:': 'अगर आप अंग्रेज़ी में बोलें:',
-  Language: 'भाषा', 'Voice language': 'आवाज़ की भाषा', trial: 'परीक्षण', 'Who should show you the exercises?': 'एक्सरसाइज़ कौन करके दिखाए?', Man: 'पुरुष', Woman: 'महिला',
+  Language: 'भाषा', 'Voice language': 'आवाज़ की भाषा', 'This language is new here and has not been checked by a native speaker.': 'यह भाषा यहाँ नई है। इसे अभी किसी मातृभाषी ने नहीं जाँचा है।', trial: 'परीक्षण', 'Who should show you the exercises?': 'एक्सरसाइज़ कौन करके दिखाए?', Man: 'पुरुष', Woman: 'महिला',
   'Writing this in your language': 'आपकी भाषा में लिखा जा रहा है', 'Some instructions could not be put into this language. They stay in the sheet’s own words.': 'कुछ निर्देश इस भाषा में नहीं लिखे जा सके। वे शीट के अपने शब्दों में ही रहेंगे।',
   'Check that each picture and instruction means the same as your sheet.': 'देख लीजिए कि हर तस्वीर और निर्देश का मतलब आपकी शीट जैसा ही है।',
   '{name}: start and end position': '{name}: शुरू और आख़िर की स्थिति', 'Is this what your physio showed you?': 'क्या फ़िज़ियो ने यही दिखाया था?', 'Yes, show it': 'हाँ, यही', 'No, use words': 'नहीं, सिर्फ़ शब्द',
@@ -171,24 +151,39 @@ export const HINDI: Record<string, string> = {
 }
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (all, k: string) => String(v[k] ?? all))
+type Pattern = { test: RegExp; keys: string[]; own: string }
 /** Messages that arrive already filled in, such as "Heel slides needs a name." */
-const PATTERNS = Object.entries(HINDI).filter(([en]) => en.startsWith('{x}') || en.startsWith('Read as')).map(([en, hi]) => {
+const patternsIn = (lines: Record<string, string>): Pattern[] => Object.entries(lines).filter(([en]) => en.startsWith('{x}') || en.startsWith('Read as')).map(([en, own]) => {
   const keys = [...en.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!)
-  return { test: new RegExp(`^${en.replace(/[.?()]/g, '\\$&').replace(/\{\w+\}/g, '(.+)')}$`), keys, hi }
+  return { test: new RegExp(`^${en.replace(/[.?()]/g, '\\$&').replace(/\{\w+\}/g, '(.+)')}$`), keys, own }
 })
+const patterns = new WeakMap<Record<string, string>, Pattern[]>()
 
 export type Words = (text: string, values?: Record<string, string | number>) => string
-export const inHindi = (lang: Lang) => lang === 'hi-IN'
+const linesOf = (lang: Lang) => (lang === 'hi-IN' ? HINDI : tongueOf(lang)?.screen)
+/** The screens are in this language, and not in English for want of a translation. */
+export const inOwnWords = (lang: Lang) => !!linesOf(lang)
+/** For the `lang` attribute. */
+export const pageLang = (lang: Lang) => (inOwnWords(lang) ? lang.replace('od-', 'or-') : 'en-IN')
+/** Numbers stay 1, 2, 3, as on the sheet. */
+export function dateIn(at: Date | number, lang: Lang, how: 'day' | 'moment'): string {
+  const page = pageLang(lang), known = Intl.DateTimeFormat.supportedLocalesOf(page).length > 0
+  // Few browsers know the months in Odia. Numbers are better than English there.
+  if (!known) return new Date(at).toLocaleString('en-IN', { day: '2-digit', month: '2-digit', ...(how === 'moment' && { year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) })
+  return new Date(at).toLocaleString(`${page}-u-nu-latn`, how === 'day' ? { day: 'numeric', month: 'long' } : { dateStyle: 'medium', timeStyle: 'short' })
+}
 export function words(lang: Lang): Words {
-  if (!inHindi(lang)) return (text, v = {}) => fill(text, v)
+  const lines = linesOf(lang)
+  if (!lines) return (text, v = {}) => fill(text, v)
+  if (!patterns.has(lines)) patterns.set(lines, patternsIn(lines))
   const say: Words = (text, v = {}) => {
-    if (HINDI[text]) return fill(HINDI[text], v)
-    for (const p of PATTERNS) {
+    if (lines[text]) return fill(lines[text], v)
+    for (const p of patterns.get(lines)!) {
       const m = text.match(p.test)
-      if (m) return fill(p.hi, Object.fromEntries(p.keys.map((k, i) => [k, m[i + 1]!])))
+      if (m) return fill(p.own, Object.fromEntries(p.keys.map((k, i) => [k, m[i + 1]!])))
     }
     const n = text.match(/^Exercise (\d+)$/)
-    return n ? `एक्सरसाइज़ ${n[1]}` : fill(text, v)
+    return n && lines['Exercise {n}'] ? fill(lines['Exercise {n}'], { n: n[1]! }) : fill(text, v)
   }
   return say
 }

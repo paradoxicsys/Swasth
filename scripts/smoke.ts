@@ -5,6 +5,10 @@ import type { AddressInfo } from 'node:net'
 import { WebSocket } from 'ws'
 import { buildApp } from '../src/server/app.ts'
 import { apiKey, MODELS, VOICES } from '../src/server/sarvam.ts'
+import { contextOf, NO_PROFILE } from '../src/shared/context.ts'
+import { createSession, reduce } from '../src/shared/engine.ts'
+import { confirmPlan } from '../src/shared/plan.ts'
+import { samplePlan } from '../src/shared/sample.ts'
 import type { ExtractStatus, Lang, SttMessage } from '../src/shared/types.ts'
 
 if (!apiKey()) { console.error('Set SARVAM_API_KEY in .env first.'); process.exit(1) }
@@ -72,6 +76,11 @@ const checks: [string, () => Promise<string>][] = [
   ...(Object.keys(VOICES) as Lang[]).map((lang): [string, () => Promise<string>] => [`${MODELS.tts} ${lang}`, async () => `${(await (await post('/api/tts', { text: '1.', lang })).arrayBuffer()).byteLength} bytes`]),
   [MODELS.prism, async () => JSON.stringify(await (await post('/api/classify', { text: 'ghutne mein kuch ajeeb sa lag raha hai' })).json())],
   [MODELS.chat, async () => JSON.stringify(await (await post('/api/wording', { texts: ['Bend your knee to 90 degrees.'], lang: 'hi-IN' })).json())],
+  ...(['en-IN', 'hi-IN'] as const).map((lang): [string, () => Promise<string>] => [`${MODELS.talk} ${lang}`, async () => {
+    process.env.CHAT = 'on'
+    const s = reduce(createSession(confirmPlan(samplePlan(), 0)), { type: 'START' }, 0)
+    return JSON.stringify(await (await post('/api/chat', { text: lang === 'hi-IN' ? 'यह वाली क्यों कर रहे हैं?' : 'why am I doing this one?', lang, context: contextOf(s, lang), profile: NO_PROFILE, turns: [], refer: false })).json())
+  }]),
   [`${MODELS.stt} hi-IN`, () => hear('रुको', 'hi-IN')],
   [`${MODELS.stt} en-IN`, () => hear('It hurts, stop', 'en-IN')],
   [`${MODELS.stt} kn-IN`, () => hear('ನಿಲ್ಲಿಸಿ', 'kn-IN')],

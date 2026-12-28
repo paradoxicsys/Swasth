@@ -36,8 +36,12 @@ export type Line =
   | { kind: 'left'; n: number; unit: 'reps' | 'seconds' | 'sheet_reps'; set: number }
   | { kind: 'not_on_sheet'; topic: Topic }
   /** null: this is the last exercise. */
-  | { kind: 'upcoming'; name: string | null }
+  | { kind: 'upcoming'; next: Exercise | null }
   | { kind: 'why'; reason: Reason | 'rest' | 'ready' | 'going' }
+  /** Written by the conversation model, and checked in reply.ts. `go`: this has paused the session, so say how to carry on. */
+  | { kind: 'reply'; text: string; go?: true }
+  /** Short answers to "slower" and "louder". */
+  | { kind: 'slower' | 'own_pace' | 'volume'; go?: true }
   /** What the camera seems to see. */
   | { kind: 'cue'; cue: Cue }
   /** `why`: the user asked why we stopped. */
@@ -103,6 +107,8 @@ export type SessionEvent =
   | { type: 'SPEECH_DONE'; seq: number }
   | { type: 'INTENT'; intent: Intent; via: Via; phrase?: string }
   | { type: 'PAIN_ANSWER'; pain: boolean; via: Via }
+  /** `refer`: only the physio can answer, so it goes in the summary. */
+  | { type: 'REPLY'; text: string; refer: boolean }
   | { type: 'CAMERA_REP' }
   | { type: 'CAMERA_CUE'; cue: Cue }
   | { type: 'FINISH' }
@@ -228,10 +234,14 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     }
   }
 
+  /** A few words that need no pause, unless they would cut the instruction short. */
+  const aside = (x: Session, kind: 'slower' | 'own_pace' | 'volume'): Session =>
+    x.phase === 'instructing' ? pause(x, { kind, go: true }, 'question') : say(x, { kind })
+
   const answer = (x: Session, topic: Question | null): Line => {
     const e = current(x)
     if (!topic) return { kind: 'cannot_answer' }
-    if (topic === 'upcoming') return { kind: 'upcoming', name: x.exercises[x.index + 1]?.name ?? null }
+    if (topic === 'upcoming') return { kind: 'upcoming', next: x.exercises[x.index + 1] ?? null }
     if (topic === 'why') return { kind: 'why', reason: x.phase === 'paused' ? x.paused_for ?? 'heard' : x.phase === 'resting' ? 'rest' : x.phase === 'ready' ? 'ready' : 'going' }
     if (topic === 'side') return e.side ? { kind: 'side' } : { kind: 'not_on_sheet', topic }
     const doing = x.phase === 'paused' ? x.resume_to : x.phase
@@ -289,6 +299,14 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       if (!s.asking_pain) return s
       return ev.pain ? painStop(s, false, ev.via) : pause(s, { kind: 'paused' }, 'check')
 
+    // The model only talks. It cannot speak before the start, over the pain question or after a pain stop.
+    case 'REPLY': {
+      if (s.seq === 0 || s.asking_pain || (!isActive(s) && s.phase !== 'paused')) return s
+      const n = ev.refer ? log(s, 'unanswered', 'model') : s
+      if (s.phase === 'ready' || s.phase === 'paused') return say(n, { kind: 'reply', text: ev.text })
+      return pause(n, { kind: 'reply', text: ev.text, go: true }, 'question')
+    }
+
     case 'INTENT': {
       const { intent, via, phrase } = ev
       if (s.phase === 'summary' || s.seq === 0) return s
@@ -330,7 +348,11 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
         case 'previous':
           return goTo(s, s.index - 1)
         case 'slower':
-          return { ...s, pace: Math.min(2.5, s.pace + 0.5) }
+          return aside({ ...s, pace: Math.min(2.5, s.pace + 0.5) }, current(s).repetitions && current(s).hold_seconds && !current(s).duration_seconds ? 'slower' : 'own_pace')
+        // iPhones do not let a web page change the volume.
+        case 'louder':
+        case 'quieter':
+          return aside(s, 'volume')
         case 'question': {
           const line = answer(s, topicOf(phrase))
           const n = line.kind === 'cannot_answer' || line.kind === 'not_on_sheet' ? log(s, 'unanswered', via, phrase) : s

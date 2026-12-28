@@ -71,6 +71,10 @@ export interface Classification {
   /** Raw model output, kept for debugging. */
   probabilities: { pain: number; severe: number; unclear: number; intent: number; halt?: number }
   thresholds: Record<string, number>
+  /** Meant for the app, so the voice may answer if conversation is on. */
+  talk: boolean
+  /** Only their physio or doctor can really answer it. */
+  refer: boolean
 }
 
 export type ExtractStatus =

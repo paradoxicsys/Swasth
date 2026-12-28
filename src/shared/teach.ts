@@ -1,3 +1,4 @@
+import { tell } from './tongues.ts'
 import type { MoveId } from './moves.ts'
 import type { Lang } from './types.ts'
 
@@ -8,7 +9,7 @@ import type { Lang } from './types.ts'
 
 type Points = [begin: string, move: string, watch: string]
 
-const EN: Record<MoveId, Points> = {
+export const EN: Record<MoveId, Points> = {
   knee_extension: ['Sit tall on the chair, with your thigh resting on the seat.', 'Slowly straighten your knee, then lower your foot slowly.', 'Keep your back upright and your thigh on the seat.'],
   heel_slide: ['Lie on your back with your legs flat.', 'Slowly slide your heel towards you, then slide it back.', 'Keep your heel on the bed all the way.'],
   heel_raise: ['Sit tall, with both feet flat on the floor.', 'Slowly lift both heels, then lower them slowly.', 'Keep your toes on the floor.'],
@@ -61,7 +62,7 @@ const EN: Record<MoveId, Points> = {
   kneel_back: ['Come onto your hands and knees.', 'Slowly move your hips back towards your heels, then come forward.', 'Keep your hands where they are and your arms long.'],
 }
 
-const HI: Record<MoveId, Points> = {
+export const HI: Record<MoveId, Points> = {
   knee_extension: ['कुर्सी पर सीधे बैठिए, जाँघ सीट पर टिकी रहे।', 'धीरे-धीरे घुटना सीधा कीजिए, फिर पैर धीरे से नीचे लाइए।', 'पीठ सीधी और जाँघ सीट पर रखिए।'],
   heel_slide: ['पीठ के बल लेटिए, पैर सीधे रखिए।', 'धीरे-धीरे एड़ी को अपनी ओर खिसकाइए, फिर वापस ले जाइए।', 'एड़ी पूरे समय बिस्तर पर टिकी रहे।'],
   heel_raise: ['सीधे बैठिए, दोनों पैर ज़मीन पर रखिए।', 'धीरे-धीरे दोनों एड़ियाँ उठाइए, फिर धीरे से नीचे लाइए।', 'पंजे ज़मीन पर ही रखिए।'],
@@ -114,6 +115,6 @@ const HI: Record<MoveId, Points> = {
   kneel_back: ['हाथों और घुटनों पर आइए।', 'धीरे-धीरे कूल्हे एड़ियों की ओर पीछे ले जाइए, फिर आगे आइए।', 'हाथ अपनी जगह पर और लंबे रखिए।'],
 }
 
-/** Kannada hears these in English until a native speaker has checked a translation. */
-export const teaching = (id: MoveId, lang: Lang): Points => (lang === 'hi-IN' ? HI : EN)[id]
+/** The languages in tongues.ts hear their own lines, and English where one is missing. */
+export const teaching = (id: MoveId, lang: Lang): Points => (lang === 'hi-IN' ? HI[id] : EN[id].map((en, n) => tell(lang, 'teach', `${id}.${n}`, en)) as Points)
 export const POINTS = 3

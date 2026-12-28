@@ -1,7 +1,9 @@
 import type { Line, Reason } from './engine.ts'
 import type { Cue } from './form.ts'
+import { agreedName } from './library.ts'
 import { MOVE_WORDS, moveFor, type MoveId } from './moves.ts'
 import { POINTS, teaching } from './teach.ts'
+import { isFar, tongueOf, type Tongue } from './tongues.ts'
 import { TRIAL, TRIAL_COPY, TRIAL_WORDS, type Trial } from './trial.ts'
 import type { Exercise, FieldName, Lang, Side } from './types.ts'
 
@@ -28,13 +30,14 @@ type Copy = {
   upcoming: (name: string | null) => string
   why: Record<Reason | 'rest' | 'ready' | 'going', string>
   told: Record<'pain' | 'severe', string>
+  aside: Record<'slower' | 'own_pace' | 'volume', string>
   /** From the camera. Always "seems", never "wrong", and never told to push further. */
   cue: Record<Cue, string>
   /** Swaps "your sheet" for "your plan" when the user typed or changed the value. */
   planNotSheet: [string, string]
 }
 
-const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'warning' | 'upcoming' | 'why' | 'told' | 'cue'> & { cue: Partial<Copy['cue']> } } = {
+export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'aside' | 'cue'> & { cue: Partial<Copy['cue']> } } = {
   'en-IN': {
     side: { left: 'Left side.', right: 'Right side.', both: 'Both sides.' },
     reps: (n) => `${n} times.`, duration: (n) => `For ${n} seconds.`, hold: (n) => `Hold each one for ${n} seconds.`,
@@ -50,6 +53,7 @@ const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 
       check: 'I was checking that you are all right.', question: 'I was answering your question.', rest: 'That set is over. This is your rest.', ready: 'I am ready when you are.', going: 'The exercise was still going when you asked.',
     },
     told: { pain: 'You told me about pain or a problem.', severe: 'You told me about a serious symptom.' },
+    aside: { slower: 'Okay, I will count more slowly.', own_pace: 'Take your time. This one goes at your own speed.', volume: 'Please use the volume buttons on your phone.' },
     cue: {
       heels: 'Your heels seem to lift. Try keeping them down, if that is comfortable.',
       lean: 'You seem to lean far forward. Try lifting your chest, if that is comfortable.',
@@ -101,6 +105,7 @@ const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 
       check: 'मैं देख रहा था कि आप ठीक हैं या नहीं।', question: 'मैं आपके सवाल का जवाब दे रहा था।', rest: 'सेट पूरा हुआ। यह आराम का समय है।', ready: 'आप तैयार हों, तो मैं भी तैयार हूँ।', going: 'आपके पूछने तक एक्सरसाइज़ चल रही थी।',
     },
     told: { pain: 'आपने दर्द या परेशानी बताई थी।', severe: 'आपने एक गंभीर लक्षण बताया था।' },
+    aside: { slower: 'ठीक है, मैं धीरे गिनूँगा।', own_pace: 'आराम से कीजिए। यह आपकी अपनी रफ़्तार से होता है।', volume: 'फ़ोन के वॉल्यूम बटन से आवाज़ बदलिए।' },
     cue: {
       heels: 'लगता है एड़ियाँ उठ रही हैं। आराम से हो सके, तो उन्हें ज़मीन पर रखिए।',
       lean: 'लगता है शरीर काफ़ी आगे झुक रहा है। आराम से हो सके, तो छाती थोड़ी ऊपर रखिए।',
@@ -138,6 +143,8 @@ const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 
     },
   },
   'kn-IN': {
+    warning: 'ನಿಮ್ಮ ಹಾಳೆಯಲ್ಲಿ ಒಂದು ಎಚ್ಚರಿಕೆ ಇದೆ.',
+    told: { pain: 'ನೋವು ಅಥವಾ ತೊಂದರೆ ಇದೆ ಎಂದು ನೀವು ಹೇಳಿದ್ದಿರಿ.', severe: 'ಗಂಭೀರ ಲಕ್ಷಣ ಇದೆ ಎಂದು ನೀವು ಹೇಳಿದ್ದಿರಿ.' },
     side: { left: 'ಎಡಭಾಗ.', right: 'ಬಲಭಾಗ.', both: 'ಎರಡೂ ಬದಿ.' },
     reps: (n) => `${n} ಬಾರಿ.`, duration: (n) => `${n} ಸೆಕೆಂಡು.`, hold: (n) => `ಪ್ರತಿ ಬಾರಿ ${n} ಸೆಕೆಂಡು ಹಿಡಿದಿಡಿ.`,
     sets: (n) => `${n} ಸೆಟ್.`, rest: (n) => `${n} ಸೆಕೆಂಡು ವಿಶ್ರಾಂತಿ.`,
@@ -173,24 +180,41 @@ const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 
   },
 }
 
-// Kannada says these in English until a native speaker has checked a translation. So do the languages on trial for `upcoming` and `why`,
-// and all of them for the newer camera messages.
-const { warning, upcoming, why, told, cue } = ALL['en-IN']
-const COPY: Record<Lang, Copy> = {
-  ...ALL, 'kn-IN': { ...ALL['kn-IN'], warning, upcoming, why, told, cue: { ...cue, ...ALL['kn-IN'].cue } },
-  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
+// Where a language has no line of its own yet, the one from tongues.ts is used, and the English one if that is missing too.
+const { upcoming, why, aside, cue } = ALL['en-IN']
+const WRITTEN: Record<Lang, Copy> = {
+  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, aside, cue: { ...cue, ...ALL['kn-IN'].cue } },
+  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
+}
+
+const complete = new WeakMap<Tongue, Copy>()
+function copyIn(lang: Lang): Copy {
+  const own = tongueOf(lang), c = WRITTEN[lang]
+  if (!own || !isFar(lang)) return c
+  let all = complete.get(own)
+  if (!all) {
+    const mapped = <K extends string>(at: string, lines: Record<K, string>, mine: Partial<Record<K, string>> = {}) => Object.fromEntries(Object.entries<string>(lines).map(([k, en]) => [k, mine[k as K] ?? own.say[`${at}.${k}`] ?? en])) as Record<K, string>
+    const next = own.say.upcoming, last = own.say.last
+    all = {
+      ...c, why: mapped('why', why), aside: mapped('aside', aside), cue: mapped('cue', cue, (lang === 'kn-IN' ? ALL['kn-IN'] : TRIAL_COPY[lang]).cue),
+      upcoming: next && last ? (name) => (name ? next.replace('{name}', name) : last) : upcoming,
+    }
+    complete.set(own, all)
+  }
+  return all
 }
 
 const sentence = (s: string) => (/[.।!?]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`)
 
-export function render(line: Line, e: Exercise, lang: Lang): string {
-  const c = COPY[lang]
+/** `shown`: the exercises whose picture the user has said yes to. Only those get our name for the movement. */
+export function render(line: Line, e: Exercise, lang: Lang, shown: readonly string[] = []): string {
+  const c = copyIn(lang)
   const from = (f: FieldName, text: string) => (e.source_text === null || e.fields[f].status === 'edited' ? text.replace(...c.planNotSheet) : text)
   switch (line.kind) {
     case 'instruction': {
-      const how = e.spoken[lang] ?? e.instruction_text
+      const how = e.spoken[lang] ?? e.instruction_text, name = agreedName(e, lang, shown) ?? e.name
       return [
-        e.name && sentence(e.name), e.side && c.side[e.side], how && sentence(how),
+        name && sentence(name), e.side && c.side[e.side], how && sentence(how),
         e.repetitions && c.reps(e.repetitions), e.duration_seconds && c.duration(e.duration_seconds),
         e.hold_seconds && c.hold(e.hold_seconds), e.sets && c.sets(e.sets), !line.more && c.whenReady,
       ].filter(Boolean).join(' ')
@@ -199,8 +223,12 @@ export function render(line: Line, e: Exercise, lang: Lang): string {
     case 'warning': return [
       from('precautions_text', c.warning), sentence(e.precautions_text!), !line.go && c.whenReady,
     ].filter(Boolean).join(' ')
-    case 'upcoming': return `${c.upcoming(line.name)} ${c.goOn}`
+    case 'upcoming': return `${c.upcoming(line.next && (agreedName(line.next, lang, shown) ?? line.next.name))} ${c.goOn}`
     case 'why': return `${c.why[line.reason]} ${c.goOn}`
+    case 'reply': return line.go ? `${sentence(line.text)} ${c.goOn}` : sentence(line.text)
+    case 'slower':
+    case 'own_pace':
+    case 'volume': return line.go ? `${c.aside[line.kind]} ${c.goOn}` : c.aside[line.kind]
     case 'pain':
     case 'severe': return line.why ? `${c.told[line.kind]} ${c.fixed[line.kind]}` : c.fixed[line.kind]
     case 'cue': return c.cue[line.cue]
@@ -219,10 +247,15 @@ export const byTouch = (text: string) => text
   .replace('or end session to finish', 'or End to finish').replace(/\bSay start\b/g, 'Press Start').replace(/\bsay start\b/g, 'press Start')
   .replace(/\bSay done\b/g, 'Press Done').replace(/\bsay done\b/g, 'press Done')
   .replace(/बोलिए, (शुरू|हो गया|बंद करो)।/g, '$1 दबाइए।')
+  .replace(/(ಶುರು|ಆಯ್ತು|ಮುಗಿಸಿ) ಎಂದು ಹೇಳಿ/g, '$1 ಬಟನ್ ಒತ್ತಿ').replace(/(ஆரம்பி|முடிந்தது|முடித்துவிடு) என்று சொல்லுங்கள்/g, '$1 பட்டனை அழுத்துங்கள்')
+  .replace(/(మొదలుపెట్టు|అయిపోయింది|ముగించు) అని చెప్పండి/g, '$1 బటన్ నొక్కండి').replace(/(തുടങ്ങാം|കഴിഞ്ഞു|അവസാനിപ്പിക്കൂ) എന്ന് പറയൂ/g, '$1 ബട്ടൺ അമർത്തൂ')
+  .replace(/বলুন, (শুরু|হয়ে গেছে|বন্ধ করো)।/g, '$1 বোতাম টিপুন।').replace(/म्हणा, (सुरू करा|झालं|बंद करा)\./g, '$1 बटण दाबा.')
+  .replace(/બોલો, (શરૂ|થઈ ગયું|બંધ કરો)\./g, '$1 બટન દબાવો.').replace(/ਬੋਲੋ, (ਸ਼ੁਰੂ|ਹੋ ਗਿਆ|ਬੰਦ ਕਰੋ)।/g, '$1 ਬਟਨ ਦਬਾਓ।').replace(/କୁହନ୍ତୁ, (ଆରମ୍ଭ|ହୋଇଗଲା|ବନ୍ଦ କର)।/g, '$1 ବଟନ୍ ଦବାନ୍ତୁ।')
 
 /** Prompts that contain nothing from the user's sheet, so the server may cache them. */
 export function fixedPrompts(lang: Lang): string[] {
-  const all = [...Object.values(COPY[lang].fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  const c = copyIn(lang)
+  const all = [...Object.values(c.fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
   return [...new Set([...all, ...all.map(byTouch)])]
 }
 
@@ -239,16 +272,16 @@ export function promptsFor(e: Exercise, lang: Lang, teach = false): string[] {
     else lines.push({ kind: 'do_reps' })
   }
   if (e.rest_seconds) lines.push({ kind: 'rest_timed' })
-  return lines.map((l) => render(l, e, lang))
+  return lines.map((l) => render(l, e, lang, teach ? [e.id] : []))
 }
-export const practicePrompt = (lang: Lang) => COPY[lang].fixed.practice
+export const practicePrompt = (lang: Lang) => copyIn(lang).fixed.practice
 /** The word to try, exactly as the user would say it to pause. */
 export const PRACTICE_WORD: Record<Lang, string> = {
   'hi-IN': 'रुको', 'en-IN': 'Stop', 'kn-IN': 'ನಿಲ್ಲಿಸಿ',
   ...(Object.fromEntries(TRIAL.map((l) => [l, TRIAL_WORDS[l].hints[0]![0]])) as Record<Trial, string>),
 }
-const whyPrompts = (lang: Lang) => Object.values(COPY[lang].why).map((t) => `${t} ${COPY[lang].goOn}`)
+const whyPrompts = (lang: Lang) => Object.values(copyIn(lang).why).map((t) => `${t} ${copyIn(lang).goOn}`)
 /** The last point is followed by "say start", unless the sheet has a warning to read first. */
-const formPrompts = (id: MoveId, lang: Lang) => { const p = teaching(id, lang); return [...p, `${p[POINTS - 1]} ${COPY[lang].whenReady}`] }
-export const cuePrompts = (lang: Lang) => Object.values(COPY[lang].cue)
-export const urgentPrompts = (lang: Lang) => Object.values(COPY[lang].fixed)
+const formPrompts = (id: MoveId, lang: Lang) => { const p = teaching(id, lang); return [...p, `${p[POINTS - 1]} ${copyIn(lang).whenReady}`] }
+export const cuePrompts = (lang: Lang) => Object.values(copyIn(lang).cue)
+export const urgentPrompts = (lang: Lang) => Object.values(copyIn(lang).fixed)

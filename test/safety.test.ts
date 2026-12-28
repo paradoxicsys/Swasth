@@ -65,3 +65,8 @@ it('reads the answer to the pain question', () => {
   expect(painAnswer('nahi bahut dard hai')).toBe('yes')
   expect(painAnswer('agla')).toBeNull()
 })
+
+it.each(['घुटना दुःख रहा है', 'गुडघा दुःखतोय', 'ઘૂંટણ દુઃખે છે'])('hears pain in either spelling: %s', (text) => {
+  expect(matchKeyword(text)?.intent).toBe('pain_or_problem')
+  expect(matchKeyword(text.replace(/[\u0903\u0a83]/g, ''))?.intent).toBe('pain_or_problem')
+})

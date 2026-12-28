@@ -8,6 +8,8 @@ export interface Page { at: At; index: number; depth: number; key: string; y: nu
 /** What the user is working on. Kept in this tab only, so a reload does not lose it. Closing the tab does. */
 export interface Now {
   plan?: Plan
+  /** `plan` is a sheet that has just been read, and the user has not opened it yet. Any later change to the work ends this. */
+  unopened?: boolean
   /** Pictures the user has said yes to, and the plan they said it about. */
   approved?: { plan: Plan; figures: string[] }
   start?: { mic: boolean; camera: boolean; figures: string[] }
@@ -39,6 +41,8 @@ export function readPage(raw: unknown, now: Now): Page {
   const home: Page = { at: 'setup', index: 0, depth: typeof p?.depth === 'number' ? p.depth : 0, key: 'home', y: 0 }
   if (!p || !PAGES.includes(p.at!) || typeof p.index !== 'number' || typeof p.key !== 'string') return home
   const page = { ...home, ...p, y: p.y ?? 0 } as Page
+  // The sheet was read before the page was reloaded, so there is nothing left to wait for.
+  if (page.at === 'reading' && now.unopened && now.plan) page.at = 'confirm'
   const needs = page.at === 'summary' ? ended(now.session) : page.at === 'session' ? !!now.session && !!now.start && !!now.plan : page.at === 'setup' || page.at === 'reading' || page.at === 'account' || page.at === 'add' || page.at === 'pick' || !!now.plan?.exercises?.length
   return needs ? page : home
 }

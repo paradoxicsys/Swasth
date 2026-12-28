@@ -4,7 +4,7 @@ import { moveFor, type Move } from '../shared/moves.ts'
 import { confirmPlan, editField, emptyExercise, maxFor, planProblems } from '../shared/plan.ts'
 import type { Exercise, Lang, Plan } from '../shared/types.ts'
 import { Icon } from './Icon.tsx'
-import { LIBRARY } from './Library.tsx'
+import { LIBRARY } from '../shared/library.ts'
 import type { Who } from './person.ts'
 import { words } from './words.ts'
 

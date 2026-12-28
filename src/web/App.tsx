@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { reduce, suspend, type Session } from '../shared/engine.ts'
+import { NO_PROFILE } from '../shared/context.ts'
 import { cameraMove } from '../shared/form.ts'
 import { confirmPlan, emptyExercise } from '../shared/plan.ts'
 import { samplePlan, workoutPlan } from '../shared/sample.ts'
@@ -21,13 +22,16 @@ import { Recent } from './Recent.tsx'
 import { Icon } from './Icon.tsx'
 import { ended, keepNow, keepPicks, loadNow, loadPicks, underWay, usePages, type At, type Now } from './pages.ts'
 import { Resume } from './Resume.tsx'
-import { Library, LIBRARY, Peek } from './Library.tsx'
+import { LIBRARY } from '../shared/library.ts'
+import { Library, Peek } from './Library.tsx'
 import type { Who } from './person.ts'
 import { LANGS, Ready } from './Ready.tsx'
 import { SessionScreen } from './SessionScreen.tsx'
 import { Typed } from './Typed.tsx'
 import { Summary } from './Summary.tsx'
-import { inHindi, words } from './words.ts'
+import { loadTongue } from './tongues.ts'
+import { Waiting } from './Waiting.tsx'
+import { pageLang, words } from './words.ts'
 
 const SAMPLE_IMAGE = '/samples/sheet-1-knee.png'
 const HERO: Move = { id: 'knee_extension', side: 'right' }
@@ -40,13 +44,16 @@ const MISSED_CHECKS = 5 // in a row, before a reading is given up
 export function App() {
   const [before] = useState(() => { startTab(); return loadNow() })
   const now = useRef<Now>(before)
-  const keep = useCallback((change: Partial<Now> | null) => { now.current = change ? { ...now.current, ...change } : {}; keepNow(change ? now.current : null) }, [])
+  const keep = useCallback((change: Partial<Now> | null) => { now.current = change ? { ...now.current, unopened: false, ...change } : {}; keepNow(change ? now.current : null) }, [])
   const reading = useRef<AbortController | null>(null)
   const { page, live, go, swap, home, back } = usePages(now, (from, playing) => {
     reading.current?.abort()
     // Back in the middle of an exercise pauses and asks. It never throws the session away.
     return playing && from.at === 'session' && underWay(now.current.session)
   })
+  /** Exercises found on a sheet that was read while the user was still setting up. */
+  const [found, setFound] = useState<number | null>(null)
+  const settingUp = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [accounts, setAccounts] = useState(false)
   const [name, setName] = useState(hasAccount)
@@ -54,12 +61,21 @@ export function App() {
   const [synced, setSynced] = useState<Synced>('waiting')
   const [picked, choosePicked] = useState(loadPicks)
   const setPicked = (p: string[]) => { choosePicked(p); keepPicks(p) }
-  const [lang, hearLang] = useState<Lang>(() => LANGS.find((l) => l.id === loadPrefs().lang)?.id ?? 'en-IN')
+  const [lang, showLang] = useState<Lang>(() => LANGS.find((l) => l.id === loadPrefs().lang)?.id ?? 'en-IN')
+  /** What the menu shows. The page follows once the words are here, so it never goes through English on the way. No session starts in between. */
+  const [choice, setChoice] = useState(lang)
+  const wanted = useRef(lang)
+  const hearLang = useCallback((l: Lang) => { wanted.current = l; setChoice(l); void loadTongue(l).then(() => { if (wanted.current === l) showLang(l) }) }, [])
   /** Chosen by hand, so it is remembered. A language only heard during a session is not. */
   const setLang = (l: Lang) => { hearLang(l); keepPrefs({ lang: l }) }
   const [sarvam, setSarvam] = useState(false)
+  /** The server lets the voice hold a conversation. */
+  const [chat, setChat] = useState(false)
+  /** Only in memory: not kept with the plan, the account or the tab. */
+  const [about, setAbout] = useState(NO_PROFILE)
   /** Until the server has answered, a one-tap start would run without voice. */
   const [checked, setChecked] = useState(false)
+  const canStart = checked && choice === lang
   const [image, setImage] = useState<string | null>(null)
   const [who, chooseWho] = useState<Who>(() => (loadPrefs().who === 'woman' ? 'woman' : 'man'))
   const setWho = (x: Who) => { chooseWho(x); keepPrefs({ who: x }) }
@@ -68,7 +84,7 @@ export function App() {
   const [noFigure, setNoFigure] = useState(false)
   const [kept, setKept] = useState(() => loadHistory().on)
   const w = words(lang)
-  const ui = inHindi(lang) ? 'hi' : 'en'
+  const ui = pageLang(lang).slice(0, 2)
   const stays = page.at === 'summary' && kept
   // The exercises kept on the phone are not touched here, so the words must not suggest it.
   const over = page.at === 'summary'
@@ -76,14 +92,14 @@ export function App() {
 
   useEffect(() => {
     const limit = setTimeout(() => setChecked(true), HEALTH_WAIT_MS)
-    fetch('/api/health').then((r) => r.json()).then((h: { sarvam: boolean; accounts?: boolean }) => { setSarvam(h.sarvam); setAccounts(!!h.accounts) }, () => setSarvam(false)).finally(() => { clearTimeout(limit); setChecked(true) })
+    fetch('/api/health').then((r) => r.json()).then((h: { sarvam: boolean; chat?: boolean; accounts?: boolean }) => { setSarvam(h.sarvam); setChat(!!h.chat); setAccounts(!!h.accounts) }, () => setSarvam(false)).finally(() => { clearTimeout(limit); setChecked(true) })
     return () => clearTimeout(limit)
   }, [])
   /** What the phone holds may have come from the account, so every choice is read again. */
   const readPhone = useCallback(() => {
     const p = loadPrefs()
     setMine(loadMine()); setUnsaved(false); setKept(loadHistory().on)
-    hearLang((l) => LANGS.find((x) => x.id === p.lang)?.id ?? l); chooseWho((x) => (p.who === 'woman' || p.who === 'man' ? p.who : x))
+    const l = LANGS.find((x) => x.id === p.lang)?.id; if (l) hearLang(l); chooseWho((x) => (p.who === 'woman' || p.who === 'man' ? p.who : x))
   }, [])
   const awake = useRef(() => {})
   useEffect(() => {
@@ -139,6 +155,7 @@ export function App() {
     reading.current?.abort()
     showImage(null)
     keep(null)
+    setAbout(NO_PROFILE)
     setPicked([])
     home()
   }
@@ -146,6 +163,9 @@ export function App() {
   async function read(file: File) {
     showImage(file.type.startsWith('image/') ? URL.createObjectURL(file) : null)
     setError(null)
+    setFound(null)
+    settingUp.current = false
+    keep({})
     const abort = (reading.current = new AbortController())
     go('reading')
     const limit = setTimeout(() => abort.abort('timeout'), READ_LIMIT_MS)
@@ -170,7 +190,7 @@ export function App() {
           if (++missed >= MISSED_CHECKS) throw new TypeError()
           continue
         }
-        if (s.state === 'done') { keep({ plan: s.plan, approved: undefined, session: undefined, notes: '' }); swap('confirm'); break }
+        if (s.state === 'done') { keep({ plan: s.plan, approved: undefined, session: undefined, notes: '', unopened: true }); if (settingUp.current) setFound(s.plan.exercises.length); else swap('confirm'); break }
         if (s.state !== 'processing') throw new Error(s.message)
       }
     } catch (e) {
@@ -262,7 +282,7 @@ export function App() {
         {page.at === 'setup' || page.at === 'session' ? <span className="brand">Swasth</span> : <button className="link back" onClick={back}><Icon name="back" />{w('Back')}</button>}
         {page.at !== 'session' && (
           <span className="lang"><Icon name="globe" /><span lang={lang}>{LANGS.find((l) => l.id === lang)?.name}</span><Icon name="down" />
-          <select className="tongue" aria-label={w('Language')} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+          <select className="tongue" aria-label={w('Language')} value={choice} onChange={(e) => setLang(e.target.value as Lang)}>
             {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
           </select></span>
         )}
@@ -284,16 +304,16 @@ export function App() {
               <button onClick={() => go('session')}>{w('Continue')}</button>
             </section>
           )}
-          {mine ? <MineCard mine={mine} unsaved={unsaved} ready={checked} sarvam={sarvam} lang={lang} who={who} onStart={() => careful(startMine)} onChange={() => careful(() => change(mine.plan))} onRemove={() => { if (removeMine()) { noteRemoved(); setMine(null); setUnsaved(false); saveUp() } }} /> : <>
+          {mine ? <MineCard mine={mine} unsaved={unsaved} ready={canStart} sarvam={sarvam} lang={lang} who={who} onStart={() => careful(startMine)} onChange={() => careful(() => change(mine.plan))} onRemove={() => { if (removeMine()) { noteRemoved(); setMine(null); setUnsaved(false); saveUp() } }} /> : <>
           <h1>{w('Your physio’s sheet, shown and spoken.')}</h1>
           <p className="lead">{w('Prop up your phone and follow along. It counts with you and stops when you say so.')}</p>
           </>}
           {error && <p className="notice bad" role="alert">{w(error)}</p>}
 
           <div className="stack">
-            {mine ? <button onClick={() => go('add')}><Icon name="plus" />{w('Add exercises')}</button> : <button className="primary" disabled={!checked} onClick={() => careful(tryNow)}>{w('Try the demo')}</button>}
-            {mine ? <button disabled={!checked} onClick={() => careful(tryNow)}>{w('Try the demo')}</button> : <button onClick={() => go('add')}><Icon name="plus" />{w('Add my exercises')}</button>}
-            {'mediaDevices' in navigator && <button disabled={!checked} onClick={() => careful(tryCamera)}><Icon name="camera" />{w('Squats, counted by camera')}</button>}
+            {mine ? <button onClick={() => go('add')}><Icon name="plus" />{w('Add exercises')}</button> : <button className="primary" disabled={!canStart} onClick={() => careful(tryNow)}>{w('Try the demo')}</button>}
+            {mine ? <button disabled={!canStart} onClick={() => careful(tryNow)}>{w('Try the demo')}</button> : <button onClick={() => go('add')}><Icon name="plus" />{w('Add my exercises')}</button>}
+            {'mediaDevices' in navigator && <button disabled={!canStart} onClick={() => careful(tryCamera)}><Icon name="camera" />{w('Squats, counted by camera')}</button>}
           </div>
           <p className="small">{w('The demo and the squats are made-up samples, not a treatment plan.')} {sarvam && w('Your phone may ask for the microphone. If you say no, use the buttons.')} {w('Camera counting downloads about 10 MB the first time, and it can be wrong.')}</p>
 
@@ -302,9 +322,9 @@ export function App() {
           <Recent key={`${synced}${name}`} lang={lang} onDelete={() => { setKept(false); saveUp() }} />
 
           <section className="terms">
-            <p><Icon name="shield" /><span>{w('This app repeats a sheet you already have. It does not give medical advice.')}</span></p>
+            <p><Icon name="shield" /><span>{chat ? w('This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.') : w('This app repeats a sheet you already have. It does not give medical advice.')}</span></p>
             <p><Icon name="sheet" /><span>{w('Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.')}</span></p>
-            <p><Icon name="mic" /><span>{w('If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.')}{accounts && ` ${w('If you make an account, your exercises and the past sessions you keep are stored in it too.')}`}</span></p>
+            <p><Icon name="mic" /><span>{w('If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.')}{accounts && ` ${w('If you make an account, your exercises and the past sessions you keep are stored in it too.')}`} {chat && w('When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.')}</span></p>
             <p><Icon name="camera" /><span>{w('The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.')}</span></p>
           </section>
         </main>
@@ -322,27 +342,24 @@ export function App() {
       {page.at === 'pick' && <main className="picking"><Library who={who} setWho={setWho} w={w} have={mine ? mine.plan.exercises.filter((e) => !e.excluded).map((e) => e.name!) : []} picked={picked} setPicked={setPicked} onUse={(names) => careful(() => pick(names))} /></main>}
 
       {page.at === 'reading' && (
-        <main className="reading" aria-live="polite">
-          {image && <img src={image} alt={w('The sheet you sent')} />}
-          <h1>{w('Reading your sheet')}</h1>
-          <p>{w('This can take up to a minute. You will check every detail before anything is spoken.')}</p>
-          <button onClick={() => { showImage(null); reading.current?.abort(); keep({ plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] }, approved: undefined, session: undefined, notes: '' }); swap('confirm') }}>{w('Type it in instead')}</button>
-        </main>
+        <Waiting found={found} image={image} lang={lang} choice={choice} setLang={setLang} who={who} setWho={setWho}
+          onBusy={() => { settingUp.current = true }} onCheck={() => swap('confirm')}
+          onType={() => { showImage(null); reading.current?.abort(); keep({ plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] }, approved: undefined, session: undefined, notes: '' }); swap('confirm') }} />
       )}
 
       {page.at === 'confirm' && now.current.plan!.source === 'manual' && <Typed key={page.key} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} onConfirm={(plan) => { keep({ plan }); go('ready') }} />}
       {page.at === 'confirm' && now.current.plan!.source !== 'manual' && <Confirm key={page.key} index={page.index} onAt={(n) => go('confirm', n)} onDraft={draft} lang={lang} who={who} initial={now.current.plan!} image={now.current.plan!.source === 'sample' ? SAMPLE_IMAGE : image} onConfirm={(plan) => { keep({ plan }); go('ready') }} />}
       {page.at === 'amounts' && <Amounts key={page.key} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} sarvam={sarvam} withCamera={!!now.current.camera} onSave={(plan, camera) => store(plan, undefined, camera)} onStart={(plan, mic, camera) => launch(plan, mic, undefined, camera)} onMore={(plan) => { keep({ plan }); go('confirm') }} />}
       {page.at === 'ready' && (
-        <Ready key={page.key} plan={now.current.plan!} shown={[...stillShown(mine, now.current.plan!.exercises), ...stillShown(now.current.approved ?? null, now.current.plan!.exercises)]} onDraft={approve} withCamera={!!now.current.camera} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
+        <Ready key={page.key} about={chat ? about : null} setAbout={setAbout} plan={now.current.plan!} shown={[...stillShown(mine, now.current.plan!.exercises), ...stillShown(now.current.approved ?? null, now.current.plan!.exercises)]} onDraft={approve} withCamera={!!now.current.camera} lang={lang} choice={choice} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
           onBack={(plan) => { keep({ plan: { ...plan, confirmed_at: null } }); go('confirm') }}
           {...(now.current.plan!.source !== 'sample' && { onSave: store })} onStart={launch} />
       )}
       {page.at === 'session' && now.current.start && (live ? (
-        <SessionScreen key={page.key} plan={now.current.plan!} lang={lang} setLang={hearLang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} figures={now.current.start.figures} who={who}
+        <SessionScreen key={page.key} talk={{ on: chat, profile: about }} plan={now.current.plan!} lang={lang} setLang={hearLang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} figures={now.current.start.figures} who={who}
           {...(underWay(now.current.session) && { earlier: now.current.session! })} onChange={follow} onDone={(session) => { keep({ session }); swap('summary') }} />
       ) : underWay(now.current.session) && <Resume session={now.current.session!} lang={lang} onContinue={takeUp} onEnd={endEarly} onLeave={reset} />)}
-      {page.at === 'account' && <AccountPage lang={lang} name={synced === 'expired' ? null : name} synced={synced} onRetry={saveUp} onChange={(n, cleared) => { setName(n); setSynced(n ? 'ok' : 'waiting'); readPhone(); if (cleared) reset(); else if (n && ended(now.current.session)) back(); else home() }} />}
+      {page.at === 'account' && <AccountPage lang={lang} name={synced === 'expired' ? null : name} synced={synced} onRetry={saveUp} onChange={(n, cleared) => { setAbout(NO_PROFILE); setName(n); setSynced(n ? 'ok' : 'waiting'); readPhone(); if (cleared) reset(); else if (n && ended(now.current.session)) back(); else home() }} />}
       {page.at === 'summary' && <Summary onAccount={accounts && !name && !sample ? () => go('account') : null} key={page.key} draft={now.current.notes ?? ''} onDraft={note} session={now.current.session!} sample={sample} kept={kept} setKept={setKept} saved={!sample && !!mine && !unsaved} lang={lang} who={who} sarvam={sarvam} onReset={reset} />}
       <dialog className="show ask" ref={(d) => { if (d && losing && !d.open) d.showModal(); if (d?.open && !losing) d.close() }} aria-labelledby="losing" onClose={() => setLosing(null)}>
         {losing && (
