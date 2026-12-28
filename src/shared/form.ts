@@ -1,4 +1,5 @@
 import { moveFor, type MoveId } from './moves.ts'
+import { Smoother } from './smooth.ts'
 import type { Exercise, Side } from './types.ts'
 
 // Follows a movement in body points while it happens. It counts repetitions and notices a few simple
@@ -90,7 +91,7 @@ interface Rule {
   work: number
   /** How much the number changes in a whole repetition of our figure. */
   range: number
-  /** Going one way in less than this many seconds is too fast. */
+  /** Out and back in less than 1.2 times this many seconds is too fast. */
   quickest: number
   /** `floor` is lying down or on hands and knees, seen from the side. */
   view: View
@@ -128,7 +129,7 @@ const RULES: Partial<Record<Move, Rule>> = {
   wall_walk: { read: arm, rest: 82, work: 100, range: 70, quickest: 0.9, view: 'side', needs: ARM },
   pendulum: { read: arm, rest: 52, work: 62, range: 45, quickest: 0.8, view: 'side', needs: ARM, bent: true },
   neck_turn: {
-    read: (_, both) => headTurn(both), rest: 14, work: 22, range: 42, quickest: 1.2, view: 'head', needs: ['shoulder'],
+    read: (_, both) => headTurn(both), rest: 14, work: 22, range: 42, quickest: 1.05, view: 'head', needs: ['shoulder'],
     faults: [
       ['shoulders', (_, { l, r }, rest) => rest.wide !== null && Math.abs(l.shoulder.x - r.shoulder.x) < 0.8 * rest.wide],
       ['level', (_, { l, r }) => Math.abs(slope(l.ear, r.ear) - slope(l.shoulder, r.shoulder)) > 25 && Math.abs(l.ear.x - r.ear.x) > 0.25 * Math.abs(l.shoulder.x - r.shoulder.x)],
@@ -170,9 +171,14 @@ const SETTLE_MS = 500
 /** Small movements are measured from where somebody rests, so it takes longer to be sure where that is. */
 const SETTLE_SMALL_MS = 1500
 /** A movement has to stand out from how much the reading shakes from one picture to the next. */
-const SHAKE = 4
-/** Out and back in less than this is a jump in the reading. Nobody moves that fast. */
+const SHAKE = 2.5
+/** Out and back in less than this, or than this share of the quickest good movement, is a jump in the reading. */
 const SHORTEST_MS = 350
+const SHORTEST_SHARE = 0.45
+/** With fewer than five pictures a second the times are too coarse, so a hurry has to be clearer. */
+const COARSE_MS = 200
+/** Smoothing shows the start of a movement about this much late. A mistake that began in that time is not made to wait. */
+const LATE_MS = 160
 const FAULT_MS = 350 // long enough not to be one bad picture, short enough to be said while it is happening
 const SPEED_MS = 300
 const SHOW_MS = 1600 // a word on the screen has to stay long enough to be read
@@ -198,16 +204,18 @@ export interface Seen {
 /** One set of one exercise. Feed it body points as they arrive. */
 export class FormTracker {
   private readonly rule: Rule
+  private smoother = new Smoother()
   private at: 'wait' | 'top' | 'moving' = 'wait'
   private raw: number[] = []
   private value: number | null = null
   private path: { t: number; v: number }[] = []
   private lately: { t: number; v: number }[] = []
-  private hurried = 0
   private left = 0
   private crossed: number | null = null
   private restedFrom: number | null = null
   private readings: number[] = []
+  /** The latest readings of this person at rest. */
+  private resting: number[] = []
   private worked = 0
   private steps = 0
   private rest: Rest = { flat: null, wide: null }
@@ -232,13 +240,13 @@ export class FormTracker {
     if (!rule) throw new Error(`The camera cannot follow ${move}.`)
     this.rule = rule
     if (before?.move === move && before.at === 'top') {
-      this.at = 'top'; this.rest = before.rest; this.lately = before.lately; this.readings = before.readings; this.value = before.value; this.raw = before.raw; this.turned = before.turned; this.lastGood = before.lastGood
+      this.at = 'top'; this.smoother = before.smoother; this.rest = before.rest; this.lately = before.lately; this.readings = before.readings; this.resting = before.resting; this.value = before.value; this.raw = before.raw; this.turned = before.turned; this.lastGood = before.lastGood
     }
   }
 
   /** `aspect` is width over height. `mayCue` is false while anyone is speaking: the screen still shows it. */
   frame(points: Point[] | null, aspect: number, t: number, mayCue = true): Seen {
-    const both = this.sides(points, aspect)
+    const both = this.sides(points && this.smoother.points(points, t), aspect)
     const view = both ? this.judgeView(both) : 'not_seen'
     const { rule } = this
     if (view !== 'ok' && !(view === 'sideways' && this.turned! <= FRONT_ON)) {
@@ -247,15 +255,18 @@ export class FormTracker {
     if (view === 'ok') this.badSince = null
     const turn = view === 'sideways' && this.at !== 'moving' ? this.askView(view, t, mayCue) : null
     if (this.lastGood !== null && t - this.lastGood > GAP_MS) this.restart()
+    const before = this.lastGood ?? t
     this.lastGood = t
 
     const b = this.pick(both!)
-    // The middle of three drops a single wild reading.
+    // The points are already smoothed. The middle of three drops a single wild reading that still gets through.
     const read = rule.read(b, both!)
-    this.readings = [...this.readings.slice(-39), read]
+    // Mistakes are looked for in the points as they came: they have to last a while anyway, and smoothing would only
+    // show them later. How much the reading shakes is measured there too.
+    const plain = this.sides(points, aspect)!
+    this.readings = [...this.readings.slice(-39), rule.read(this.pick(plain), plain)]
     this.raw = [...this.raw.slice(-2), this.fromRest(read, t)]
-    const now = median(this.raw)
-    this.value = this.value === null ? now : (this.value + now) / 2
+    this.value = median(this.raw)
     this.path = [...this.path.filter((p) => t - p.t <= SPEED_MS), { t, v: this.value }]
     const way = rule.work > rule.rest ? 1 : -1
     const judge = view === 'ok'
@@ -265,12 +276,17 @@ export class FormTracker {
 
     if (way * (this.value - rule.rest) <= 0) {
       if (this.at === 'moving') {
-        if (judge) raised = this.watch(b, both!, t)
+        if (judge) raised = this.watch(this.pick(plain), plain, t)
         done = this.finish(judge, t)
+        // Judged by the whole repetition. The speed of the moment jumps when the reading shakes, and a slow phone sees too little of it.
+        const step = t - before
+        if (done && judge && t - this.left + (step > COARSE_MS ? step : 0) < 1200 * rule.quickest) raised.push('fast')
       }
       this.restedFrom ??= t
       if (this.at !== 'wait' || t - this.restedFrom >= (rule.relative ? SETTLE_SMALL_MS : SETTLE_MS)) this.at = 'top'
+      this.resting = [...this.resting.slice(-59), this.value]
       this.learn(b, both!)
+      this.watch(this.pick(plain), plain, t)
     } else {
       this.restedFrom = null
       // Lying down for squats, or standing for push-ups, is somebody getting ready.
@@ -281,12 +297,13 @@ export class FormTracker {
         this.steps = this.worked = 0
         this.far = this.value
         this.noticed.clear()
+        for (const [cue, from] of this.since) this.since.set(cue, Math.max(from, t - LATE_MS))
       }
       if (this.at === 'moving') {
         this.steps++
         if (way * (this.value - rule.work) >= 0) this.worked++
         this.far = way > 0 ? Math.max(this.far, this.value) : Math.min(this.far, this.value)
-        if (judge) raised = this.watch(b, both!, t)
+        if (judge) raised = this.watch(this.pick(plain), plain, t)
         // There once they slow down, or soon after passing the least that counts.
         if (this.crossed === null && way * (this.value - rule.work) >= 0) this.crossed = t
         if (this.crossed !== null && this.crossed !== Infinity) {
@@ -362,7 +379,6 @@ export class FormTracker {
   }
 
   private learn(b: Body, { l, r }: Both) {
-    this.since.clear()
     // Only from somebody who is still. The start of a movement is not what they look like at rest.
     if (this.rest.wide !== null && Math.abs(this.value! - this.path[0]!.v) > 0.04 * this.rule.range) return
     const smooth = (was: number | null, now: number) => (was === null ? now : (was + now) / 2)
@@ -379,19 +395,14 @@ export class FormTracker {
       this.since.set(cue, from)
       if (t - from >= FAULT_MS) out.push(cue)
     }
-    const first = this.path[0]!, ms = t - first.t
-    // An unhurried movement is quickest in the middle, at 1.875 times its average speed.
-    const speed = ms >= 120 ? (Math.abs(this.value! - first.v) / this.rule.range / ms) * 1000 : 0
-    this.hurried = speed > 1.75 / this.rule.quickest ? this.hurried + 1 : 0
-    if (this.hurried >= 2) out.push('fast')
     return out
   }
 
   /** null when it was too small to be a repetition. */
   private finish(judge: boolean, t: number): FormCue[] | null {
     const { rule } = this, way = rule.work > rule.rest ? 1 : -1
-    if (way * (this.far - rule.work) < 0 || this.steps < 2 || this.worked < 2 || t - this.left < SHORTEST_MS) return null
-    if (Math.abs(this.far - rule.rest) < SHAKE * this.shake()) return null
+    if (way * (this.far - rule.work) < 0 || this.steps < 2 || this.worked < 2 || t - this.left < Math.max(SHORTEST_MS, 1000 * SHORTEST_SHARE * rule.quickest)) return null
+    if (Math.abs(this.far - median(this.resting)) < SHAKE * this.shake()) return null
     if (!judge) return []
     const less = this.peaks.length >= 3 && way * (median(this.peaks.slice(0, 3)) - this.far) > SHALLOWER * rule.range
     this.short = less ? this.short + 1 : 0
@@ -425,7 +436,7 @@ export class FormTracker {
     this.viewsSaid++
     return view
   }
-  private restart() { this.at = 'wait'; this.restedFrom = null; this.value = null; this.raw = []; this.path = []; this.hurried = 0; this.since.clear(); this.shown = null }
+  private restart() { this.at = 'wait'; this.restedFrom = null; this.value = null; this.raw = []; this.path = []; this.since.clear(); this.shown = null }
 }
 
 const STEADY_MS = 400

@@ -75,6 +75,7 @@ The phone's camera follows the body all through a session. It counts repetitions
 - On a real sheet it teaches and judges only after the user says that our figure is what their physio showed them.
 - A pelvic tilt is a small movement, so it is measured from where each person rests. Knee to chest follows the hands, because they hide the knee: it cannot tell if the knee comes along.
 - Most movements are done side-on. Neck rotation and hip abduction face the camera. It asks the user to turn or move if it cannot see enough.
+- Body points shake, so `smooth.ts` smooths them first (a One Euro filter, after dropping single wild pictures). Whether a repetition was too fast is judged from its whole length, when it is over. These settings are provisional: they were set on our figures with made-up shaking.
 - A problem has to last about a third of a second. The voice then waits at least 4.5 seconds between cues, and repeats the same one at most three times in a set. The screen always shows it.
 - It never speaks during a pause, the pain question or after a pain stop. It never makes a hold longer.
 - **While the camera is on, only movement counts.** Time alone never counts a repetition. If nobody moves the app says there is no hurry, twice, and an exercise with a hold is paused after a minute. The seconds of a hold start when the user has reached the position.
