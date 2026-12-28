@@ -1,3 +1,4 @@
+import { CUE_WORDS } from '../shared/cues.ts'
 import type { viewOf, FormCue, Seen } from '../shared/form.ts'
 import type { Lang } from '../shared/types.ts'
 import { TRIAL_WORDS, type Trial } from '../shared/trial.ts'
@@ -23,13 +24,13 @@ export const EN: Info = {
     head: 'Sit facing the camera, with your head and shoulders in the picture. The picture stays on your phone.', floor: 'Put the phone low down beside you, so it sees your whole body. The picture stays on your phone.',
   },
   learn: 'How to do it', following: 'Following you', onlyMirror: 'Mirror only. The camera cannot check this one.',
-  live: { fast: 'Slower', high: 'A little lower', upright: 'Stay tall', lean: 'Chest up', shoulders: 'Shoulders still', level: 'Chin level', elbow: 'Straighten elbow', knee_bent: 'Straighten knee', knees_close: 'Knees together', heels: 'Heels down', hips_low: 'Hips up', hips_high: 'Hips lower', shallow: 'Rest if tired' },
+  live: CUE_WORDS['en-IN'].live,
   counted: 'counted by the camera', noCamera: 'The camera is not counting', near: 'Nearly',
   camera: { ask: 'Follow along with your camera', stays: 'The picture stays on your device. The first time, this downloads about 10 MB.', later: 'Not now', on: 'Turn on camera', off: 'Turn off your camera', starting: 'Opening', failed: 'The camera is blocked or missing', lost: 'The camera stopped', grow: 'Make the camera picture large', shrink: 'Make the guide large' },
   sample: 'Sample', ask: (q) => `Try asking “${q}”`,
   anyTime: 'You can say this at any time to pause.',
   place: { title: 'Set up your camera', steady: 'Lean the phone on something, so it stands still.', light: 'Keep the light in front of you, not behind you.', good: 'Good, I can see you.', skip: 'Carry on without this', again: 'Camera help' },
-  next: 'After this', last: 'This is the last set', check: { ok: 'Ready', not_seen: 'Move back', head_not_seen: 'Show head and shoulders', sideways: 'Turn to the side', face_me: 'Face the camera', other_side: 'Turn around' },
+  next: 'After this', last: 'This is the last set', check: { ok: 'Ready', ...CUE_WORDS['en-IN'].check },
   settle: 'Sit or lie down somewhere comfortable.', danger: 'Chest pain, trouble breathing, numbness or feeling faint? Get medical help now.', call: 'Call 112',
   mic: { off: 'Buttons only', starting: 'Connecting microphone', listening: 'Listening', denied: 'No microphone. Use the buttons.', lost: 'Voice control lost. Use the buttons.' },
 }
@@ -46,13 +47,13 @@ export const INFO: Record<Exclude<Lang, Trial>, Info> = {
       head: 'कैमरे की ओर मुँह करके बैठिए, सिर और कंधे दिखने चाहिए। वीडियो फ़ोन में ही रहता है।', floor: 'फ़ोन को अपने बगल में नीचे रखिए, ताकि पूरा शरीर दिखे। वीडियो फ़ोन में ही रहता है।',
     },
     learn: 'कैसे करें', following: 'देख रहा हूँ', onlyMirror: 'सिर्फ़ आईना। कैमरा इसे जाँच नहीं सकता।',
-    live: { fast: 'धीरे', high: 'थोड़ा नीचे', upright: 'सीधे रहिए', lean: 'छाती ऊपर', shoulders: 'कंधे स्थिर', level: 'ठोड़ी सीधी', elbow: 'कोहनी सीधी', knee_bent: 'घुटना सीधा', knees_close: 'घुटने साथ', heels: 'एड़ियाँ नीचे', hips_low: 'कमर ऊपर', hips_high: 'कमर नीचे', shallow: 'थकान हो तो आराम' },
+    live: CUE_WORDS['hi-IN'].live,
     counted: 'कैमरे ने गिने', noCamera: 'कैमरा नहीं गिन रहा', near: 'थोड़ा और',
     camera: { ask: 'कैमरे के साथ एक्सरसाइज़ कीजिए', stays: 'वीडियो फ़ोन में ही रहता है। पहली बार लगभग 10 MB डाउनलोड होगा।', later: 'अभी नहीं', on: 'कैमरा चालू करें', off: 'कैमरा बंद करें', starting: 'खुल रहा है', failed: 'कैमरा नहीं मिला', lost: 'कैमरा बंद हो गया', grow: 'कैमरा बड़ा करें', shrink: 'गाइड बड़ा करें' },
     sample: 'नमूना', ask: (q) => `पूछिए “${q}”`,
     anyTime: 'आप कभी भी यह बोलकर रोक सकते हैं।',
     place: { title: 'कैमरा ठीक से रखिए', steady: 'फ़ोन को किसी चीज़ से टिकाइए, ताकि वह हिले नहीं।', light: 'रोशनी आपके सामने हो, पीछे नहीं।', good: 'ठीक है, आप दिख रहे हैं।', skip: 'इसके बिना आगे बढ़ें', again: 'कैमरे की मदद' },
-    next: 'इसके बाद', last: 'यह आख़िरी सेट है', check: { ok: 'तैयार', not_seen: 'पीछे जाइए', head_not_seen: 'सिर और कंधे दिखाइए', sideways: 'साइड में घूमिए', face_me: 'कैमरे की ओर देखिए', other_side: 'घूम जाइए' },
+    next: 'इसके बाद', last: 'यह आख़िरी सेट है', check: { ok: 'तैयार', ...CUE_WORDS['hi-IN'].check },
     settle: 'आराम से बैठ जाइए या लेट जाइए।', danger: 'सीने में दर्द, साँस लेने में तकलीफ़, सुन्नपन या चक्कर? अभी डॉक्टरी मदद लीजिए।', call: '112 पर कॉल करें',
     mic: { off: 'सिर्फ़ बटन', starting: 'माइक जुड़ रहा है', listening: 'सुन रहा हूँ', denied: 'माइक नहीं मिला। बटन दबाइए।', lost: 'आवाज़ सुनना बंद हो गया। बटन दबाइए।' },
   },
