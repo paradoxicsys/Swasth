@@ -76,7 +76,7 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
     person.curl(s, 0.15)
   }
   const onBack = () => { body.rotation.set(0, 0, Math.PI / 2); body.position.set(0, LIE, 0) }
-  const FEET = 0.43
+  const FEET = 0.43 * Math.max(1, (THIGH + SHANK) / 0.83)
   const planted = (s: S) => { const [t, c] = bent(FEET - body.position.x, ANKLE - body.position.y); leg(s, t, c, 0) }
   const flatLeg = (s: S, turn?: Quaternion) => { const a = Math.asin(HEEL / LEG); leg(s, a, a, 1.3, turn) }
 
@@ -134,12 +134,12 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
       seated()
       for (const s of both) onLap(s, 0)
       const to: S = side === 'both' ? turnOf(swap) : me
-      person.turn('head', X, sign(to) * 0.6 * k)
+      person.nod(X, sign(to) * 0.6 * k)
     },
     neck_bend(k) {
       seated()
       for (const s of both) onLap(s, 0)
-      person.turn('head', Z, -0.68 * k)
+      person.nod(Z, -0.68 * k)
     },
     /** Arms crossed on the shoulders. The chest turns and the hips and legs stay. */
     trunk_turn(k, late, _b, swap) {
@@ -159,10 +159,12 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
       upright(); stand(0.03, 0.02)
       for (const s of both) {
         if (!works(s)) { hang(s); continue }
-        const z = sign(s), a = 0.16 + 1.4 * k, way = V(0.03, -Math.cos(a), z * Math.sin(a))
+        const z = sign(s), a = 0.16 + person.room + (1.4 - person.room) * k, way = V(0.03, -Math.cos(a), z * Math.sin(a))
+        person.lift(s, a)
         point(`upperarm01.${s}`, `lowerarm01.${s}`, way)
-        point(`lowerarm01.${s}`, `wrist.${s}`, way, z * -1.2)
-        palm(s, way, V(0, -Math.sin(a), -z * Math.cos(a)))
+        // The elbow is soft, not locked, and the hand trails a little.
+        point(`lowerarm01.${s}`, `wrist.${s}`, V(0.07, -Math.cos(a - 0.07), z * Math.sin(a - 0.07)), z * -1.2)
+        palm(s, V(0.09, -Math.cos(a - 0.17), z * Math.sin(a - 0.17)), V(0, -Math.sin(a), -z * Math.cos(a)))
       }
     },
     /** The straight arm goes behind, and the body does not lean. */
@@ -212,7 +214,8 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
     },
     /** Hands on a chair. A small bend, the back straight and the heels down. */
     mini_squat(k) {
-      const thigh = 0.05 + 0.62 * k, shin = 0.04 + 0.36 * k, lean = 0.08 + 0.2 * k
+      const most = Math.min(0.4, Math.asin((person.between('foot.R', 'toe1-1.R').x + 0.027) / SHANK)) // the knees stay over the toes
+      const thigh = 0.05 + 0.62 * k, shin = 0.04 + (most - 0.04) * k, lean = 0.08 + 0.2 * k
       body.rotation.set(0, 0, -lean)
       stand(thigh, shin)
       person.bend('neck01', lean * 0.7)
@@ -256,7 +259,7 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
       const to = sign(side === 'both' ? turnOf(swap) : me), a = to * 0.42 * k
       place('spine01', about(X, a * 0.45)); place('spine02', about(X, a)); place('head', about(X, a * 1.1))
       for (const s of both) {
-        const z = sign(s) * (HIP + 0.145), shoulder = where(`upperarm01.${s}`)
+        const z = sign(s) * (HIP + 0.145 + person.room * 0.8), shoulder = where(`upperarm01.${s}`)
         grip(s, V(0.02, shoulder.y - Math.sqrt((ARM * 0.985) ** 2 - (z - shoulder.z) ** 2), z), V(-0.4, 0, sign(s)))
         palm(s, V(0.08, -1), V(0, 0, -sign(s)))
       }
@@ -271,12 +274,12 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
         const t = t0 + (2.34 - t0) * k, c = c0 + (-0.08 - c0) * k
         leg(s, t, c, 1.15 * k, about(X, z * 0.1 * k))
         const from = where(`wrist.${s}`), d = V(Math.cos(c), Math.sin(c)), front = V(-d.y, d.x)
-        const to = where(`lowerleg01.${s}`).addScaledVector(d, 0.07).addScaledVector(front, SHIN + 0.045 + 0.06 * (1 - shut)).add(V(0, 0, z * 0.08))
+        const to = where(`lowerleg01.${s}`).addScaledVector(d, 0.07).addScaledVector(front, SHIN + (person.room ? 0.034 : 0.045) + 0.06 * (1 - shut)).add(V(0, 0, z * 0.08))
         // The hands wait beside the chest until the knees are within reach, then go over the top of them, never through a leg.
         const over = where(`lowerleg01.${s}`).add(V(-0.17, 0.13, z * 0.08))
         grip(s, from.lerp(over, near).add(V(-0.05, 0.04, z * 0.08).multiplyScalar(Math.sin(Math.PI * near))).lerp(to, there), V(-0.3, -0.5, z))
-        palm(s, V(1 - there, 0, -z * there * 0.8).addScaledVector(front, there * 0.35), V(0, there - 1).addScaledVector(front, -there))
-        person.curl(s, 0.35 * ease(Math.max(0, (k - 0.85) / 0.15)))
+        palm(s, V(1 - there, 0, -z * there * 0.8).addScaledVector(front, there * (person.room ? 0.02 : 0.35)), V(0, there - 1).addScaledVector(front, -there))
+        person.curl(s, (person.room ? 0.45 : 0.35) * ease(Math.max(0, (k - 0.85) / 0.15)))
       }
     },
     /** The straight leg slides out along the floor and back, toes up. */
@@ -306,7 +309,7 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
       place('spine01', about(X, a * 0.12).multiply(about(Z, Math.PI / 2))); place('spine02', about(Z, Math.PI / 2))
       sides()
       for (const s of both) {
-        const hip = where(`upperleg01.${s}`), foot = V(FEET, ANKLE + (sign(s) === to ? 0.05 : 0.04) * k, sign(s) * Math.max(0.065, CUFF * 0.92)), line = foot.sub(hip)
+        const hip = where(`upperleg01.${s}`), foot = V(FEET, ANKLE + (sign(s) === to ? 0.05 : 0.04) * k, sign(s) * (Math.max(0.065, CUFF * 0.92) + person.room * 0.4)), line = foot.sub(hip)
         const [t, c] = bent(Math.hypot(line.x, line.z), line.y)
         const yaw = about(Y, Math.atan2(-line.z, line.x)), axis = line.clone().normalize()
         leg(s, t, c, 0, about(axis, a * (sign(s) === to ? 1.03 : 0.94)).multiply(yaw))
@@ -372,7 +375,7 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
       // The top foot rests on the lower one, so the leg slopes down a little from the hip.
       const slope = Math.asin((2 * HIP - 0.115) / V(THIGH * Math.cos(t) + SHANK * Math.cos(c), THIGH * Math.sin(t) + SHANK * Math.sin(c)).length())
       const sloped = about(V(0, 0, 1).cross(axis), -sign(me) * -slope)
-      leg(me, t, c, f, lay.clone().multiply(sloped).multiply(about(axis, sign(me) * 0.85 * k)))
+      leg(me, t, c, f, lay.clone().multiply(sloped).multiply(about(axis, sign(me) * (person.room * 2 + (0.85 - person.room * 2) * k))))
       // The feet stay together, sole beside sole.
       place(`foot.${me}`, lay.clone().multiply(sloped).multiply(about(axis, sign(me) * 0.2 * k)).multiply(about(Z, f)))
     },

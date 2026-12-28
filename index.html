@@ -2,6 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- A first visit opens the page that introduces the app. Anyone with something saved, and every link to /?app, goes straight in. -->
+    <script>try { if (location.pathname === '/' && !location.search && !location.hash && ![...Object.keys(localStorage), ...Object.keys(sessionStorage)].some((k) => k.startsWith('swasth-'))) location.replace('/welcome.html') } catch { /* no storage: open the app */ }</script>
     <!-- Blocks every other website. The pose tracker would otherwise send usage metrics to Google. -->
     <meta http-equiv="Content-Security-Policy" content="connect-src 'self' ws: wss: blob: data:" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />

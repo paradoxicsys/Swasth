@@ -168,8 +168,8 @@ describe.each(['man', 'woman'])('the movements of the %s', (who) => {
   it('calf raise: toes stay down, knees stay straight, the body rises and the hands stay on the chair', () => {
     const f = look('calf_raise', 'both')
     still(f, ['toe1-1.L', 'toe1-1.R', 'wrist.L', 'wrist.R'], 0.01)
-    for (const s of ['L', 'R']) { expect(f.at(`foot.${s}`, 1).y - f.at(`foot.${s}`, 0).y).toBeGreaterThan(0.05); for (const k of STEPS) expect(f.knee(s, k)).toBeGreaterThan(172) }
-    expect(f.at('head', 1).y - f.at('head', 0).y).toBeGreaterThan(0.05)
+    for (const s of ['L', 'R']) { expect(f.at(`foot.${s}`, 1).y - f.at(`foot.${s}`, 0).y).toBeGreaterThan(0.36 * f.person.between(`foot.${s}`, `toe1-1.${s}`).length()); for (const k of STEPS) expect(f.knee(s, k)).toBeGreaterThan(172) }
+    expect(f.at('head', 1).y - f.at('head', 0).y).toBeGreaterThan(0.36 * f.person.between('foot.R', 'toe1-1.R').length())
     expect(Math.abs(f.at('head', 1).x - f.at('head', 0).x)).toBeLessThan(0.07)
   })
 
@@ -224,10 +224,14 @@ describe.each(['man', 'woman'])('the movements of the %s', (who) => {
 
   it('arm raise: the straight arm comes up in front to beside the ear', () => {
     const f = look('arm_raise', 'right')
-    still(f, ['foot.L', 'foot.R', 'wrist.L', 'upperarm01.R'])
+    still(f, ['foot.L', 'foot.R', 'wrist.L', 'upperarm01.L'])
+    // A real shoulder rises a little with the arm. More than this would be a shrug, which physios correct.
+    const joint = STEPS.map((k) => f.at('upperarm01.R', k).sub(f.at('upperarm01.R', 0)))
+    joint.forEach((d, n) => { expect(d.y).toBeGreaterThan(-0.001); if (n) expect(d.y).toBeGreaterThanOrEqual(joint[n - 1]!.y - 0.001) })
+    const top = f.at('upperarm01.R', 1).sub(f.at('upperarm01.R', 0)); expect(top.y).toBeGreaterThan(0.03); expect(top.y).toBeLessThan(0.1); expect(Math.abs(top.x)).toBeLessThan(0.02); expect(Math.abs(top.z)).toBeLessThan(0.05)
     const v = (k: number) => f.at('wrist.R', k).sub(f.at('upperarm01.R', k))
-    expect(v(0).y).toBeLessThan(-0.4); expect(v(0.5).x).toBeGreaterThan(0.4); expect(v(1).y).toBeGreaterThan(0.45); expect(v(1).x).toBeGreaterThan(-0.02)
-    for (const k of STEPS) expect(v(k).length()).toBeGreaterThan(0.44)
+    expect(v(0).y).toBeLessThan(-0.4); expect(v(0.5).x).toBeGreaterThan(0.4); expect(v(1).y).toBeGreaterThan(0.92 * v(0).length()); expect(v(1).x).toBeGreaterThan(-0.02)
+    for (const k of STEPS) expect(v(k).length()).toBeGreaterThan(0.96 * f.person.between('upperarm01.R', 'lowerarm01.R').length() + 0.96 * f.person.between('lowerarm01.R', 'wrist.R').length())
   })
 
   it('neck rotation: only the head turns, 45 to 60 degrees, to the right and then to the left', () => {
