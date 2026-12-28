@@ -279,7 +279,7 @@ export function App() {
   return (
     <>
       <header className="bar">
-        {page.at === 'setup' || page.at === 'session' ? <span className="brand">Swasth</span> : <button className="link back" onClick={back}><Icon name="back" />{w('Back')}</button>}
+        {page.at === 'setup' || page.at === 'session' ? <span className="brand" lang={lang === 'hi-IN' ? 'hi' : 'en'}><img src="/mark.svg" alt="" width="34" height="34" />{lang === 'hi-IN' ? 'स्वस्थ' : 'Swasth'}</span> : <button className="link back" onClick={back}><Icon name="back" />{w('Back')}</button>}
         {page.at !== 'session' && (
           <span className="lang"><Icon name="globe" /><span lang={lang}>{LANGS.find((l) => l.id === lang)?.name}</span><Icon name="down" />
           <select className="tongue" aria-label={w('Language')} value={choice} onChange={(e) => setLang(e.target.value as Lang)}>

@@ -20,7 +20,8 @@ section { margin-top: 2rem; }
 .lead { font-size: 1.1rem; color: var(--quiet); }
 .small, .state { font-size: .875rem; color: var(--quiet); }
 .bar { position: relative; gap: .9rem; display: flex; justify-content: flex-end; align-items: center; min-height: 3.25rem; padding: env(safe-area-inset-top) 1.125rem 0; }
-.brand { font-weight: 700; font-size: 1.2rem; letter-spacing: -.03em; margin-right: auto; }
+.brand { display: inline-flex; align-items: center; gap: .45rem; margin-right: auto; font: 400 1.85rem/1 'Instrument Serif', serif; letter-spacing: -.015em; white-space: nowrap; }
+.brand:lang(hi) { font: 400 1.5rem/1.35 'Tiro Devanagari Hindi', serif; letter-spacing: 0; } .brand img { flex: none; width: 2.1rem; height: 2.1rem; }
 /* The pill shows only the language in use. The phone's own menu lies over it, unseen. */
 .lang { position: relative; flex: none; display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: 0 .7rem 0 .8rem; border-radius: 2rem; font-weight: 600; font-size: 1rem; line-height: 1; white-space: nowrap; color: var(--ink); background: var(--paper); }
 .lang .icon { flex: none; width: 1.2rem; height: 1.2rem; }
@@ -596,7 +597,7 @@ h1:focus, .phase:focus { outline: none; }
 .duo.duo.duo.duo > .top { left: 50%; right: auto; transform: translateX(-50%); top: 1.2rem; bottom: auto; }
 .duo.duo .scene:has(.mirror) .glow { left: 75%; }
 .duo.duo.duo .more { left: auto; right: 2rem; width: min(30rem, 50% - 3rem); bottom: calc(var(--base) + .8rem); }
-.duo.duo.duo .scene.scene.scene .upnext.upnext { position: absolute; z-index: 2; left: 0; top: 0; width: 8rem; }
+.duo.duo.duo .scene.scene.scene .upnext.upnext { position: absolute; z-index: 2; left: .8rem; top: .8rem; width: 8rem; padding: .45rem; border-radius: 1.1rem; background: #ffffffe6; }
 .duo.duo.duo .scene.scene:has(.mirror.on, .mirror.watch) .upnext.upnext.upnext { left: calc(50% + .75rem); }
 .duo.duo.duo:not(.instructing, .ready) .words-on-sheet { display: none; }
 .duo.duo.duo .scene.scene .check.check { left: 25%; bottom: 1rem; font-size: 1.8rem; }
@@ -1021,3 +1022,7 @@ html:has(.summary) { overflow-x: clip; }
 @media (max-width: 20rem) { .bar:has(+ .setup) { background: none; } .setup { margin-top: -4rem; padding-top: 4rem; } }
 /* The warning is read over a live picture, so the glass there is nearly white and the words are dark. */
 .call:has(.mirror.large) > .strip.strip { background: #fffdfae0 !important; } .call:has(.mirror.large) > .strip.strip :not(.red, .stop, .warn) { --quiet: var(--ink); }
+/* Headings that only name a part of the page share the letters of the large ones. Instructions, numbers and warnings stay plain. */
+:is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.75rem/1.1 'Instrument Serif', serif; letter-spacing: -.01em; } .ways b { font-size: 1.6rem; }
+html:lang(hi) :is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.35rem/1.35 'Tiro Devanagari Hindi', serif; letter-spacing: 0; }
+html:not(:lang(en), :lang(hi)) :is(.library:not(.all) > h2, #recent, .ways b) { font: 700 1.2rem/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
