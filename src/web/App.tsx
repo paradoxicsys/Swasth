@@ -13,7 +13,7 @@ import { Confirm } from './Confirm.tsx'
 import { Figure } from './Figure.tsx'
 import { loadHistory } from './history.ts'
 import { AccountPage } from './Account.tsx'
-import { hasAccount, sync, type Synced } from './account.ts'
+import { changedHands, hasAccount, startTab, sync, type Synced } from './account.ts'
 import { MineCard } from './Mine.tsx'
 import { keepMine, keepPrefs, loadMine, loadPrefs, removeMine } from './saved.ts'
 import { Recent } from './Recent.tsx'
@@ -36,7 +36,7 @@ const READ_LIMIT_MS = 120_000
 const MISSED_CHECKS = 5 // in a row, before a reading is given up
 
 export function App() {
-  const [before] = useState(loadNow)
+  const [before] = useState(() => { startTab(); return loadNow() })
   const now = useRef<Now>(before)
   const keep = useCallback((change: Partial<Now> | null) => { now.current = change ? { ...now.current, ...change } : {}; keepNow(change ? now.current : null) }, [])
   const reading = useRef<AbortController | null>(null)
@@ -90,6 +90,14 @@ export function App() {
   }, [readPhone])
   // At the start, and each time the user returns to a page where nothing is being timed.
   useEffect(() => { if (accounts && (page.at === 'setup' || page.at === 'summary')) saveUp() }, [accounts, page.at, saveUp])
+  // Another tab may log someone in or out. This one then starts afresh, so nobody sees or saves what is not theirs.
+  useEffect(() => {
+    const look = () => { if (changedHands()) location.reload() }
+    const on = ['storage', 'focus', 'pageshow'] as const
+    for (const e of on) window.addEventListener(e, look)
+    document.addEventListener('visibilitychange', look)
+    return () => { for (const e of on) window.removeEventListener(e, look); document.removeEventListener('visibilitychange', look) }
+  }, [])
   useEffect(() => { document.documentElement.lang = ui }, [ui])
   useLayoutEffect(() => {
     window.scrollTo(0, page.y)

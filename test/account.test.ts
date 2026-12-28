@@ -48,12 +48,13 @@ it('stores the words of the sheet once, and gives them back as they were', () =>
 
 describe('two people on one phone', () => {
   const A = 'aaaaaaaa-1111-4111-8111-111111111111', B = 'bbbbbbbb-1111-4111-8111-111111111111'
-  let box: Map<string, string>, sent: { method: string; url: string; body: any }[], loggedIn: string
+  let box: Map<string, string>, tab: Map<string, string>, sent: { method: string; url: string; body: any; id?: string }[], loggedIn: string
   beforeEach(() => {
-    box = new Map(); sent = []; loggedIn = B
+    box = new Map(); sent = []; loggedIn = B; tab = new Map()
+    vi.stubGlobal('sessionStorage', { getItem: (k: string) => tab.get(k) ?? null, setItem: (k: string, v: string) => void tab.set(k, v), removeItem: (k: string) => void tab.delete(k) })
     vi.stubGlobal('localStorage', { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => void box.set(k, v), removeItem: (k: string) => void box.delete(k) })
     vi.stubGlobal('fetch', async (url: string, init: any) => {
-      sent.push({ method: init.method, url, body: init.body && JSON.parse(init.body) })
+      sent.push({ id: init.headers['x-swasth-id'], method: init.method, url, body: init.body && JSON.parse(init.body) })
       return new Response(JSON.stringify({ id: loggedIn, name: 'B', data: nothing() }))
     })
     box.set('swasth-account', JSON.stringify({ id: A, name: 'A' }))
@@ -79,6 +80,30 @@ describe('two people on one phone', () => {
     expect(await sync()).toEqual({ state: 'expired', changed: false })
     expect(sent.map((x) => x.method)).toEqual(['GET'])
   })
+  it('says whose account each request is about', async () => {
+    const { enter, settle } = await import('../src/web/account.ts')
+    await settle(await enter('login', body))
+    expect(sent.at(-1)).toMatchObject({ method: 'PUT', id: B })
+  })
+  it('takes everything off the phone when the account is deleted', async () => {
+    const { deleteAccount } = await import('../src/web/account.ts')
+    await deleteAccount()
+    expect(sent.at(-1)).toMatchObject({ method: 'DELETE', id: A })
+    expect([box.has('swasth-exercises'), box.has('swasth-history'), box.has('swasth-account')]).toEqual([false, false, false])
+  })
+  it('drops unfinished work in a tab whose person has changed, and keeps it for the same one', async () => {
+    const { startTab, changedHands } = await import('../src/web/account.ts')
+    tab.set('swasth-tab', A); tab.set('swasth-now', '{}')
+    startTab()
+    expect(tab.has('swasth-now')).toBe(true)
+    box.set('swasth-account', JSON.stringify({ id: B, name: 'B' }))
+    expect(changedHands()).toBe(true)
+    startTab()
+    expect([tab.has('swasth-now'), changedHands()]).toEqual([false, false])
+    // Logged out elsewhere counts too.
+    tab.set('swasth-now', '{}'); box.delete('swasth-account'); startTab()
+    expect(tab.has('swasth-now')).toBe(false)
+  })
   it('still joins the phone when the same person logs in again', async () => {
     loggedIn = A
     const { enter } = await import('../src/web/account.ts')
@@ -96,7 +121,7 @@ describe('the account server, with Supabase faked', () => {
   beforeEach(() => {
     process.env.SUPABASE_URL = 'https://db.test/'; process.env.SUPABASE_API_KEY = 'sb_publishable_x'
     calls = []
-    answer = (url, method) => (url.includes('/auth/') ? [200, good] : method === 'GET' ? [200, [{ name: 'Asha', data: nothing() }]] : [200, [{}]])
+    answer = (url, method) => (url.includes('/auth/') ? [200, good] : method === 'GET' ? [200, [{ id: ID, name: 'Asha', data: nothing() }]] : [200, [{}]])
     vi.stubGlobal('fetch', async (url: string, init: any) => {
       calls.push({ url: url.replace('https://db.test', ''), method: init.method, auth: init.headers.authorization, body: init.body && JSON.parse(init.body) })
       const [status, body] = answer(url, init.method)
@@ -145,17 +170,17 @@ describe('the account server, with Supabase faked', () => {
   })
   it('renews an old login, and asks again when it cannot', async () => {
     const app = await buildApp()
-    const r = await app.inject({ url: '/api/account', headers: { cookie: 'swasth_r=r1' } })
+    const r = await app.inject({ url: '/api/account', headers: { cookie: 'swasth_r=r1', 'x-swasth-id': ID } })
     expect([r.json().name, calls[0]!.url]).toEqual(['Asha', '/auth/v1/token?grant_type=refresh_token'])
     answer = () => [400, {}]
     expect((await app.inject({ url: '/api/account', headers: { cookie: 'swasth_r=old' } })).statusCode).toBe(401)
     answer = () => [503, {}]
-    const down = await app.inject({ url: '/api/account', headers: { cookie: 'swasth_r=r1' } })
+    const down = await app.inject({ url: '/api/account', headers: { cookie: 'swasth_r=r1', 'x-swasth-id': ID } })
     expect([down.statusCode, down.headers['set-cookie']]).toEqual([502, undefined])
     expect((await app.inject('/api/account')).statusCode).toBe(401)
   })
   it('saves only checked data, and notices when nothing was saved', async () => {
-    const app = await buildApp(), put = (payload: object) => app.inject({ method: 'PUT', url: '/api/account', headers: { cookie: cookies }, payload })
+    const app = await buildApp(), put = (payload: object) => app.inject({ method: 'PUT', url: '/api/account', headers: { cookie: cookies, 'x-swasth-id': ID }, payload })
     expect((await put({ hack: 1 })).statusCode).toBe(400)
     expect(calls).toHaveLength(0)
     expect((await put(kept({ mine: mine('Squats'), mineAt: 4 }))).statusCode).toBe(200)
@@ -170,13 +195,28 @@ describe('the account server, with Supabase faked', () => {
     m.plan.exercises = Array.from({ length: 30 }, (_, i) => ({ ...one, id: `e${i}`, source_text: long, fields }))
     const data = kept({ mine: m, mineAt: 4 })
     expect(JSON.stringify(data).length).toBeGreaterThan(64 * 1024)
-    expect((await app.inject({ method: 'PUT', url: '/api/account', headers: { cookie: cookies }, payload: data })).statusCode).toBe(200)
+    expect((await app.inject({ method: 'PUT', url: '/api/account', headers: { cookie: cookies, 'x-swasth-id': ID }, payload: data })).statusCode).toBe(200)
     const stored = calls.at(-1)!.body.data
     expect(Buffer.byteLength(JSON.stringify(stored))).toBeLessThan(150_000)
-    answer = (_url, method) => (method === 'GET' ? [200, [{ name: 'Asha', data: stored }]] : [400, { code: '23514' }])
-    expect((await app.inject({ url: '/api/account', headers: { cookie: cookies } })).json().data).toEqual(JSON.parse(JSON.stringify(data)))
-    const full = await app.inject({ method: 'PUT', url: '/api/account', headers: { cookie: cookies }, payload: data })
+    answer = (_url, method) => (method === 'GET' ? [200, [{ id: ID, name: 'Asha', data: stored }]] : [400, { code: '23514' }])
+    expect((await app.inject({ url: '/api/account', headers: { cookie: cookies, 'x-swasth-id': ID } })).json().data).toEqual(JSON.parse(JSON.stringify(data)))
+    const full = await app.inject({ method: 'PUT', url: '/api/account', headers: { cookie: cookies, 'x-swasth-id': ID }, payload: data })
     expect([full.statusCode, full.json().message]).toEqual([413, expect.stringContaining('too much to save')])
+  })
+  it('does nothing for a page that shows somebody else', async () => {
+    const app = await buildApp(), other = '22222222-2222-4222-8222-222222222222'
+    for (const id of [other, undefined]) for (const [method, url] of [['GET', ''], ['PUT', ''], ['DELETE', ''], ['POST', '/logout']] as const) {
+      const r = await app.inject({ method, url: `/api/account${url}`, headers: { cookie: cookies, ...(id && { 'x-swasth-id': id }) }, ...(method === 'PUT' && { payload: nothing() }) })
+      expect([r.statusCode, r.headers['set-cookie']], `${method} ${id}`).toEqual([401, undefined])
+    }
+    expect(calls).toHaveLength(0)
+  })
+  it('never passes on a row of somebody else, even if the database gave one', async () => {
+    answer = (_url, method) => (method === 'GET' ? [200, [{ id: '22222222-2222-4222-8222-222222222222', name: 'Bela', data: kept({ past: [past(1)] }) }]] : [201, null])
+    const r = await (await buildApp()).inject({ url: '/api/account', headers: { cookie: cookies, 'x-swasth-id': ID } })
+    expect(r.body).not.toContain('Bela')
+    expect(r.json().data.past).toEqual([])
+    expect(calls[0]!.url).toContain(`id=eq.${ID}`)
   })
   it('repairs an account whose first save was cut off', async () => {
     answer = (url, method) => (url.includes('/auth/') ? [200, good] : method === 'GET' ? [200, []] : [201, null])
@@ -187,12 +227,12 @@ describe('the account server, with Supabase faked', () => {
   it('logs out and deletes, and takes the login off the phone', async () => {
     const app = await buildApp()
     for (const [method, url, last] of [['POST', '/api/account/logout', '/auth/v1/logout?scope=local'], ['DELETE', '/api/account', '/rest/v1/rpc/delete_me']] as const) {
-      const r = await app.inject({ method, url, headers: { cookie: cookies } })
+      const r = await app.inject({ method, url, headers: { cookie: cookies, 'x-swasth-id': ID } })
       expect([r.statusCode, calls.at(-1)!.url]).toEqual([200, last])
       expect((r.headers['set-cookie'] as string[]).every((c) => c.includes('Max-Age=0'))).toBe(true)
     }
     answer = () => [500, {}]
-    const failed = await app.inject({ method: 'DELETE', url: '/api/account', headers: { cookie: cookies } })
+    const failed = await app.inject({ method: 'DELETE', url: '/api/account', headers: { cookie: cookies, 'x-swasth-id': ID } })
     expect([failed.statusCode, failed.headers['set-cookie']]).toEqual([502, undefined])
   })
 })

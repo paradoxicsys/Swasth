@@ -42,7 +42,7 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
         <h1>{w('This phone has another person’s exercises')}</h1>
         <section className="card sure">
           <p>{w('They belong to another account. If you go on, they are taken off this phone. Changes not yet saved to that account are lost.')}</p>
-          <div className="yesno"><button disabled={busy} onClick={() => void run(async () => { await giveUp(); setOpened(null) })}>{w('Cancel')}</button><button className="danger" disabled={busy} onClick={() => void finish(opened)}>{w('Take them off and log in')}</button></div>
+          <div className="yesno"><button disabled={busy} onClick={() => void run(async () => { await giveUp(opened); setOpened(null) })}>{w('Cancel')}</button><button className="danger" disabled={busy} onClick={() => void finish(opened)}>{w('Take them off and log in')}</button></div>
         </section>
         {error}
       </main>
@@ -71,8 +71,8 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
         {error}
         {sure === 'delete' ? (
           <section className="card sure">
-            <p>{w('Delete the account and everything in it? This cannot be undone. Your exercises stay on this phone.')}</p>
-            <div className="yesno"><button disabled={busy} onClick={() => setSure(null)}>{w('Keep my account')}</button><button className="danger" disabled={busy} onClick={() => void run(async () => { await deleteAccount(); onChange(null) })}>{w('Yes, delete it')}</button></div>
+            <p>{w('Delete the account and everything in it? This cannot be undone. Your exercises are taken off this phone too.')}</p>
+            <div className="yesno"><button disabled={busy} onClick={() => setSure(null)}>{w('Keep my account')}</button><button className="danger" disabled={busy} onClick={() => void run(async () => { await deleteAccount(); onChange(null, true) })}>{w('Yes, delete it')}</button></div>
           </section>
         ) : (
           <div className="stack">
