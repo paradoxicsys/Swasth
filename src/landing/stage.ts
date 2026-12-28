@@ -56,7 +56,7 @@ export async function makeStage(canvas: HTMLCanvasElement, asDrawing = false) {
     size() { w = innerWidth; h = innerHeight; r.setPixelRatio(Math.min(w < 760 ? 2 : 1.75, devicePixelRatio)); r.setSize(w, h, false) },
     draw(s: Shot, now: number, still: boolean) {
       const who = s.who ?? 'man', name = key(s.act, s.side, who), a = acts.get(name)
-      if (!a) { void need(s.act, s.side, who).catch(() => {}); return false }
+      if (!a) { void need(s.act, s.side, who).catch(() => {}); canvas.style.opacity = '0'; return false }
       // Only the few most recent people are kept, because a phone has little memory for them.
       if (used[0] !== name) {
         const i = used.indexOf(name); if (i >= 0) used.splice(i, 1); used.unshift(name)

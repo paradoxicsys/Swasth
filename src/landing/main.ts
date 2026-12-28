@@ -3,11 +3,10 @@ import '@fontsource/instrument-serif/400-italic.css'
 import '@fontsource/tiro-devanagari-hindi/400.css'
 import './landing.css'
 import { TRIAL_COPY } from '../shared/trial.ts'
-import { ease, type MoveId } from '../shared/moves.ts'
+import type { MoveId } from '../shared/moves.ts'
 import type { Who } from '../web/person.ts'
 import { LIST } from './list.ts'
 import { flatKolam } from './kolam.ts'
-import { STIFF } from './stiff.ts'
 import { WAYS } from './ways.ts'
 import * as painted from './street.ts'
 import * as flat from './street-flat.ts'
@@ -16,13 +15,15 @@ import type { Shot, Stage } from './stage.ts'
 const $ = <T extends Element = HTMLElement>(q: string, from: ParentNode = document) => from.querySelector<T & HTMLElement>(q)!
 const $$ = (q: string, from: ParentNode = document) => [...from.querySelectorAll<HTMLElement>(q)]
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+const ease = (x: number) => x * x * (3 - 2 * x)
 /** 0 before `a`, 1 after `b`, smooth in between. */
 const step = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 /** People are drawn like the street. `?figure=solid` shows them in 3D instead, to compare. */
 const DRAWN = document.documentElement.dataset.figure !== 'solid'
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-const narrow = () => innerWidth < 760
+/** The upright layout: phones and tablets held upright. A very short window gets the sideways one. The same rule is in landing.css. */
+const narrow = () => matchMedia('(max-width: 760px) and (min-height: 481px), (max-width: 1000px) and (orientation: portrait)').matches
 /** One raise and lower, 0 to 1 to 0, with a rest at each end. */
 const raise = (t: number) => { const u = ((t % 1) + 1) % 1; return u < 0.38 ? ease(u / 0.38) : u < 0.5 ? 1 : u < 0.88 ? 1 - ease((u - 0.5) / 0.38) : 0 }
 
@@ -30,7 +31,8 @@ const raise = (t: number) => { const u = ((t % 1) + 1) % 1; return u < 0.38 ? ea
 const scenes = $$('#scenes > section')
 const world = $('#world'), over = $('#over')
 const backs = scenes.map((s) => { const b = document.createElement('div'); b.className = `back ${s.id}`; world.append(b); return b })
-backs[0]!.innerHTML = '<div class="sun"></div><div class="pane-light"></div>'
+// The picture of him is there until the moving one has loaded, and stays if this device cannot show it.
+backs[0]!.innerHTML = '<div class="sun"></div><div class="pane-light"></div><div class="ground"></div><img class="him" src="/landing/him.webp" alt="">'
 backs[4]!.innerHTML = `<div class="spin">${flatKolam()}</div>`
 // The voice passes behind him, so his arm is never crossed out.
 backs[2]!.append($('.wave'))
@@ -53,6 +55,8 @@ const REST: Record<string, number> = { hero: 0, trip: 0.17, sheet: 0.26, how: 0.
 addEventListener('click', (e) => { const a = (e.target as Element).closest?.('a[href^="#"]'); if (a) { e.preventDefault(); goTo(a.getAttribute('href')!.slice(1)) } })
 
 // ---------- opening: pull his hand up; his shoulder is stiff, so the arm and the drawing stop part way ----------
+/** How far his stiff shoulder lets the arm go. */
+const STIFF = 0.42
 let arm = 0, want = 0, mine = 0, held = false
 /** However hard it is pulled, the arm slows down and stops at its limit. It is never forced. */
 const give = (pull: number) => STIFF * (1 - Math.exp(-2.2 * pull)) / (1 - Math.exp(-2.2))
@@ -68,7 +72,7 @@ const follow = (e: PointerEvent) => {
 hand.addEventListener('pointerdown', (e) => { held = true; hand.setPointerCapture(e.pointerId); mine = performance.now() })
 hand.addEventListener('pointermove', follow)
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) hand.addEventListener(t, () => { if (held) { held = false; want = 0 } })
-hand.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { want = clamp(want + 0.25); mine = performance.now(); e.preventDefault() } if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { want = clamp(want - 0.25); mine = performance.now(); e.preventDefault() } })
+hand.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { want = clamp(want + 0.25); mine = performance.now(); e.preventDefault() } if (e.key === 'ArrowRight') { want = clamp(want - 0.25); mine = performance.now(); e.preventDefault() } })
 hand.addEventListener('click', (e) => { if (e.detail === 0) { want = want > 0.5 ? 0 : 1; mine = performance.now() } })
 
 // ---------- stop ----------
@@ -86,7 +90,7 @@ stop.addEventListener('click', () => {
 const ring = $('.ring')
 const cards = LIST.map((m, i) => {
   const b = document.createElement('button')
-  b.type = 'button'; b.className = 'card'; b.setAttribute('aria-label', m.name)
+  b.type = 'button'; b.className = 'card'; b.tabIndex = i ? -1 : 0; b.setAttribute('aria-label', m.name); b.setAttribute('aria-pressed', String(!i))
   b.innerHTML = `<img src="${DRAWN ? '/landing/moves' : '/moves'}/${m.who}-${m.id}.webp" alt="" loading="lazy" draggable="false">`
   b.addEventListener('click', () => { if (dragged < 8) pick(i) })
   ring.append(b)
@@ -103,6 +107,14 @@ const pick = (i: number) => {
   const now = turnOf(i, spinTo), off = ((((now + 0.5) % 1) + 1) % 1) - 0.5
   spinTo -= i < OUT ? off : -off * ((LIST.length - OUT) / OUT)
 }
+// One stop for the Tab key. The arrow keys go round the fifty.
+ring.addEventListener('keydown', (e) => {
+  const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+  if (!by) return
+  e.preventDefault()
+  const next = ((picked ?? chosen) + by + LIST.length) % LIST.length
+  pick(next); cards[next]!.focus()
+})
 const wheel = $('#wheel')
 wheel.addEventListener('pointerdown', (e) => { drag = e.clientX; dragged = 0 })
 addEventListener('pointermove', (e) => { if (drag === null) return; const d = e.clientX - drag; dragged += Math.abs(d); if (dragged > 8) { picked = null; spinTo += (d / innerWidth) * (narrow() ? 0.55 : 0.35) } drag = e.clientX })
@@ -122,7 +134,7 @@ function speakIn(i: number) {
   tongue = i
   const [code, name, ...lines] = TONGUES[i]!, b = $('.tongue b')
   b.lang = code; b.innerHTML = lines.map((w, n) => `<i style="animation-delay:${n * 90}ms">${w}</i>`).join('')
-  $('.tongue span').textContent = i > 2 ? `${name}, on trial` : name
+  $('.tongue span').textContent = i > 1 ? `${name}, on trial` : name
   $$('.strip button').forEach((x, n) => { x.classList.toggle('on', n === i); if (n === i) { const s = $('.strip'); s.scrollTo({ left: x.offsetLeft - s.clientWidth / 2 + x.clientWidth / 2, behavior: still ? 'instant' : 'smooth' }) } })
 }
 
@@ -178,11 +190,12 @@ function frame(now: number) {
     arm += (give(want) - arm) * (1 - Math.exp(-dt * (held ? 14 : 8)))
     // The line starts, and goes back when the arm sinks. It is only finished at the end of the page.
     const drawn = 0.46 * (arm / STIFF)
-    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: arm, stiff: 1, az: mix(0, -16, out), el: mix(m ? 14 : 12, 9, out), x: mix(0.5, m ? -0.55 : -0.3, clamp(step(P.trip!, -0.05, OPENS.trip! * 0.8))), tall: (m ? 3.75 : 2.95) * mix(1, 0.8, out), feet: m ? 0.82 : 0.86, kolam: [drawn, 0, 0, 0, 0], floor: css['--floor'] }
+    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: arm, stiff: 1, az: mix(0, -16, out), el: mix(m ? 14 : 12, 9, out), x: mix(0.5, m ? -0.55 : -0.3, clamp(step(P.trip!, -0.05, OPENS.trip! * 0.8))), tall: (m ? 3.75 : 2.95) * mix(1, 0.8, out), feet: m ? (innerHeight < 700 ? 0.785 : 0.82) : 0.86, kolam: [drawn, 0, 0, 0, 0], floor: css['--floor'] }
     const [a, b] = [$('#hero h1 span'), $('#hero h1 em')]
-    show(a, 1 - out, `translateX(${-out * 40}vw)`); show(b, 1 - out, `translateX(${out * 40}vw)`)
-    show($('.count'), 1 - step(p, 0.3, 0.6)); show(hand, stage && p < 0.3 ? 1 : 0)
-    const words = mine ? 'That is as far as it goes today' : 'Pull his hand up', small = $('.count small')
+    const slide = still ? 0 : out * 40
+    show(a, 1 - out, `translateX(${-slide}vw)`); show(b, 1 - out, `translateX(${slide}vw)`); show($('.what'), 1 - out)
+    show($('.count'), stage ? 1 - step(p, 0.3, 0.6) : 0); show(hand, stage && p < 0.3 ? 1 : 0)
+    const words = mine ? 'That is as far as it goes today' : 'Pull his hand up, then scroll', small = $('.count')
     if (small.textContent !== words) small.textContent = words
   }
   if (P.trip! > -0.03 && P.trip! < 1.2) {
@@ -190,19 +203,20 @@ function frame(now: number) {
     $('.day', s).style.opacity = clamp((outside - 0.12) / 0.62).toFixed(3)
     s.style.setProperty('--town', clamp((outside - 0.42) / 0.4).toFixed(3))
     $('.road', s).style.transform = outside < 1 ? `translateY(${(1 - clamp((outside - 0.1) / 0.6)) ** 2 * 105}%)` : ''
-    const go = 0.46 * step(p, 0.12, 0.44) + 0.54 * step(p, 0.5, 0.86), vw = 320 * go
+    // For people who asked for less motion the street changes place twice and does not travel.
+    const go = still ? (p < 0.31 ? 0 : p < 0.66 ? 0.46 : 1) : 0.46 * step(p, 0.12, 0.44) + 0.54 * step(p, 0.5, 0.86), vw = 320 * go
     $$('.lay', s).forEach((l) => { l.style.transform = `translate3d(${-vw * Number(l.dataset.speed) + (1 - outside) * (30 + 95 * Number(l.dataset.speed))}vw,0,0)` })
     $('.road', s).style.backgroundPositionX = `${-vw}vw`
-    const rides = step(p, 0.06, 0.17), leaves = step(p, 0.86, 0.95)
+    const rides = still ? 1 : step(p, 0.06, 0.17), leaves = still ? 0 : step(p, 0.86, 0.95)
     const bump = still ? 0 : Math.sin(vw * 1.9) * 1.4 + Math.sin(vw * 0.7)
     $('#auto').style.transform = `translate3d(${mix(m ? -98 : -70, 0, rides) + leaves * 85}vw,${bump}px,0) rotate(${bump * 0.12}deg)`
     $$('.tyre').forEach((w) => { w.style.transform = `rotate(${(vw + rides * 70 + leaves * 85) * 8}deg)` })
     s.style.setProperty('--dusk', step(p, 0.3, 0.8).toFixed(3))
     // Each title travels with the street, so the words go past like everything else.
-    const pass = (el: HTMLElement, a: number, b: number, c: number, d: number) => { const i = step(p, a, b), o = step(p, c, d); show(el, i * (1 - o), `translateX(${(1 - i) * 30 - o * 45}vw)`) }
+    const pass = (el: HTMLElement, a: number, b: number, c: number, d: number) => { const i = step(p, a, b), o = step(p, c, d); show(el, i * (1 - o), still ? '' : `translateX(${(1 - i) * 30 - o * 45}vw)`) }
     pass($('.t1', s), 0.08, 0.15, 0.2, 0.3); pass($('.t2', s), 0.32, 0.42, 0.52, 0.63); pass($('.t3', s), 0.68, 0.8, 0.88, 0.95)
     // In through the front door.
-    const z = step(p, 0.93, 1.06)
+    const z = still ? 0 : step(p, 0.93, 1.06)
     s.style.transformOrigin = m ? '50% 74%' : '50% 72%'
     s.style.transform = z ? `scale(${1 + z * 13})` : ''
     s.style.opacity = String(1 - step(p, 1.0, 1.09))
@@ -253,7 +267,7 @@ function frame(now: number) {
     spin += (spinTo - spin) * (1 - Math.exp(-dt * 7))
     const mid = innerHeight * (m ? 0.575 : 0.54), title = m ? (innerHeight < 700 ? 158 : 175) : 78
     // The wheel stays below the title, or below the menu bar on a wide screen, however short the screen is.
-    const R = Math.min(m ? innerWidth * 0.84 : Infinity, innerHeight * (m ? 0.335 : 0.385), (mid - title) / 1.13), R2 = R * (m ? 0.74 : 0.765)
+    const R = Math.min(m ? innerWidth * 0.84 : Infinity, innerHeight * (m ? (innerWidth > 760 ? 0.3 : 0.335) : 0.385), (mid - title) / 1.13), R2 = R * (m ? 0.74 : 0.765)
     let near_ = 9, best = 0
     const spread = mix(0.3, 1, into)
     s.style.setProperty('--card-size', `${(R * 0.213).toFixed(1)}px`)
@@ -263,7 +277,7 @@ function frame(now: number) {
       c.style.transform = `translate3d(${(Math.cos(a) * r).toFixed(1)}px,${(Math.sin(a) * r).toFixed(1)}px,0) scale(${i === chosen ? 1.22 : 1})`
     })
     if (picked !== null) best = picked
-    if (best !== chosen) { cards[chosen]!.classList.remove('on'); chosen = best; chosenAt = now; cards[best]!.classList.add('on') }
+    if (best !== chosen) { const old = cards[chosen]!, c = cards[best]!; old.classList.remove('on'); old.tabIndex = -1; old.setAttribute('aria-pressed', 'false'); chosen = best; chosenAt = now; c.classList.add('on'); c.tabIndex = 0; c.setAttribute('aria-pressed', 'true') }
     cards[chosen]!.classList.add('on')
     const c = LIST[chosen]!, D = R2 * 1.36, cx = m ? innerWidth / 2 : innerWidth / 2, cy = mid
     backs[5]!.style.setProperty('--d', `${D}px`)
@@ -283,7 +297,7 @@ function frame(now: number) {
     $$('li', s).forEach((l, i) => { const on = step(p, 0.04 + i * 0.05, 0.2 + i * 0.05); l.style.transform = `translateX(${(1 - on) * (70 + i * 20)}vw) rotate(${still ? 0 : clamp(sway * (1 - i * 0.14), -9, 9) + [-1.6, 0.8, -0.7][i]!}deg)` })
   }
   if (P.end! > -0.05) {
-    const p = clamp(P.end!), into = step(p, 0.12, 0.2), rise = step(p, 0.16, 0.88), s = $('#end')
+    const p = clamp(P.end!), into = step(p, 0.12, 0.2), rise = still ? 1 : step(p, 0.16, 0.88), s = $('#end')
     if (p > 0.13) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: step(p, 0.2, 0.62), az: mix(0, 34, rise), el: mix(8, 56, rise), tall: mix(m ? 3.9 : 2.8, m ? 8.8 : innerHeight < 480 ? 10.2 : 7.3, rise), feet: mix(0.86, m ? 0.53 : 0.555, rise), x: mix(0.5, m ? 0.5 : 0.5, rise), kolam: [1, step(p, 0.12, 0.36), step(p, 0.22, 0.58), step(p, 0.4, 0.76), step(p, 0.56, 0.95)], floor: css['--floor'], fade: into }
     show($('h2', s), step(p, 0.55, 0.78)); show($('p', s), step(p, 0.66, 0.86)); show($('footer', s), step(p, 0.75, 0.95))
   }
@@ -291,15 +305,13 @@ function frame(now: number) {
   // Once a section has fully opened, the person from the one before is gone.
   if (P.how! >= OPENS.how! && P.ruko! <= 0.15) shot = null
   if (P.honest! >= OPENS.honest! && P.end! <= 0.13) shot = null
-  if (stage) {
-    const there = shot ? stage.draw(shot, stopped ? 0 : now, still || stopped) : (stage.clear(), true)
-    // Until the chosen person has loaded, the wheel's centre shows their picture.
-    backs[5]!.style.setProperty('--pic', there || P.wheel! < 0 ? 'none' : `url("${cards[chosen]!.querySelector('img')!.src}")`)
-    if (shot && there && P.hero! < 0.3) {
-      shoulder = stage.where('upperarm01.R')
-      const h = stage.where('wrist.R')
-      if (h) hand.style.transform = `translate(${h.x}px,${h.y}px)`
-    }
+  // Until the chosen person has loaded, the wheel's centre shows their picture.
+  const there = !!stage && (shot ? stage.draw(shot, stopped ? 0 : now, still || stopped) : (stage.clear(), true))
+  backs[5]!.style.setProperty('--pic', there || P.wheel! < 0 ? 'none' : `url("${cards[chosen]!.querySelector('img')!.src}")`)
+  if (stage && shot && there && P.hero! < 0.3) {
+    shoulder = stage.where('upperarm01.R')
+    const h = stage.where('wrist.R')
+    if (h) hand.style.transform = `translate(${h.x}px,${h.y}px)`
   }
   const dark = P.ruko! > 0.1 && P.wheel! < 0.1
   document.documentElement.classList.toggle('dark', dark)
@@ -316,7 +328,7 @@ function voice(on: number, T: number, m: boolean, word: number) {
   const svg = $<SVGSVGElement>('.wave') as unknown as SVGSVGElement, [soft, strong] = [...svg.children] as SVGPathElement[]
   svg.style.opacity = String(on)
   if (on < 0.01) return
-  const lit = $('.lit').getBoundingClientRect(), n = m ? 17 : 26, gap = m ? 7.5 : Math.min(13, (innerWidth * 0.628 - lit.right - 26) / n)
+  const lit = $('.lit').getBoundingClientRect(), room = innerWidth * 0.628 - lit.right - 26, n = m ? 17 : Math.max(5, Math.min(26, Math.floor(room / 9))), gap = m ? 7.5 : Math.min(13, room / n)
   const x0 = m ? 26 : lit.right + 26, y0 = m ? innerHeight * 0.745 : lit.top + lit.height / 2, y1 = m ? y0 : y0 - innerHeight * 0.02
   const said = word < 0 ? 0 : Math.sin(Math.PI * Math.min(1, word * 1.15)) ** 0.6, tall = m ? 32 : 70
   let quiet = '', heard = ''
@@ -331,11 +343,18 @@ function voice(on: number, T: number, m: boolean, word: number) {
   soft!.setAttribute('d', quiet); strong!.setAttribute('d', heard)
 }
 
-const resize = () => { measure(); stage?.size() }
+/** The length of the page depends on the height of the screen, so after a turn or a resize we go back to the same place in the story. */
+const resize = () => {
+  const span = (i: number, high: number) => (i === scenes.length - 1 ? length(i) - high : length(i))
+  const i = Math.max(0, starts.findLastIndex((s) => s <= y)), p = (y - starts[i]!) / span(i, h0)
+  measure(); stage?.size()
+  y = starts[i]! + p * span(i, innerHeight)
+  scrollTo({ top: y, behavior: 'instant' })
+}
 measure()
 let w0 = innerWidth, h0 = innerHeight
 // A phone's address bar changes the height while scrolling. That must not make the page jump.
-addEventListener('resize', () => { if (innerWidth === w0 && Math.abs(innerHeight - h0) < 130 && narrow()) { stage?.size(); return } w0 = innerWidth; h0 = innerHeight; resize() })
+addEventListener('resize', () => { if (innerWidth === w0 && Math.abs(innerHeight - h0) < 130 && narrow()) { stage?.size(); return } resize(); w0 = innerWidth; h0 = innerHeight })
 if (location.hash) requestAnimationFrame(() => goTo(location.hash.slice(1), false))
 requestAnimationFrame(frame)
 // For checking the page in tests.

@@ -7,7 +7,7 @@
   --trunk: #6d4030; --leaf: #2f7d5a; --leaf2: #4b9b6c; --leaf3: #1c4a3c; --pole: #40203a; --clinic: #f5efe6; --board: #1f4f8f; --boardink: #fff; --home: #c5316c; --roof: #7c1c49; --room: #f9c9d6; --road: #4b2b4b; --lane: #ffc247;
   --auto: #2e8b57; --auto2: #1f6b42; --hood: #ffc02e; --seat: #7a2b3f;
   --b-sheet: linear-gradient(115deg, #f9c9d6, #ffe0d2); --lit: #ffc247; --wave: #c5316c;
-  --b-how: linear-gradient(#ffe8d8, #ffd9a8); --b-ruko: #1b1d52; --stop: #ff5a36; --b-wheel: #ffbd3a; --card: #fff6e2; --hub: #fffdf8; --onc: #c5316c;
+  --b-how: linear-gradient(#ffe8d8, #ffd9a8); --b-ruko: #1b1d52; --stop: #d63d1a; --b-wheel: #ffbd3a; --card: #fff6e2; --hub: #fffdf8; --onc: #c5316c;
   --b-langs: linear-gradient(#cfe0fb, #eaf1ff); --b-honest: linear-gradient(#ffd6e0, #ffe9e1); --note1: #fff; --note2: #fff; --note3: #fff; --string: #c5316c;
 }
 [data-look='soft'] {
@@ -59,7 +59,9 @@ a { color: inherit; }
 .hand i { position: absolute; inset: 10px; border: 2.5px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #0002, inset 0 0 0 40px #ffffff2e; animation: ping 2s infinite; }
 @keyframes ping { 50% { transform: scale(1.22); opacity: .55; } }
 .count { position: absolute; left: 50%; bottom: 3.4vh; margin: 0; translate: -50% 0; display: flex; align-items: baseline; gap: 8px; padding: 9px 22px 11px; border-radius: 99px; background: var(--btn); color: #fff; white-space: nowrap; }
-.count b { font: 400 2.1rem/1 'Instrument Serif'; min-width: 1ch; text-align: right; font-variant-numeric: tabular-nums; } .count small { font-size: .95rem; padding-left: 12px; margin-left: 4px; border-left: 1px solid #fff5; }
+.what { position: absolute; left: max(32px, calc(50vw - 600px)); bottom: 3.4vh; width: min(330px, 30vw); margin: 0; color: #fff; font-size: 1.12rem; line-height: 1.4; }
+.him { position: absolute; left: 50%; top: 0; height: 100%; translate: -50% 0; transition: opacity .3s; } .ground { position: absolute; inset: 73.2% 0 0; background: var(--floor); } .ready :is(.him, .ground) { opacity: 0; }
+.flat .back.end { background: var(--floor); }
 
 /* the ride home */
 #trip { will-change: transform; } #trip .day { position: absolute; inset: 0; background: var(--sky); } #trip .sky { position: absolute; inset: 0; background: var(--sky2); opacity: var(--dusk, 0); }
@@ -91,7 +93,7 @@ a { color: inherit; }
 .back.how { background: var(--b-how); }
 #how h2 { position: absolute; left: max(32px, calc(50vw - 600px)); top: 17vh; width: min(620px, 50vw); font-size: clamp(2.5rem, 4.6vw, 4.5rem); }
 #how ol { position: absolute; left: max(32px, calc(50vw - 600px)); bottom: 11vh; width: min(480px, 42vw); margin: 0; padding: 0; list-style: none; counter-reset: s; }
-#how li { counter-increment: s; position: relative; padding: 16px 0 16px 62px; opacity: .45; transition: opacity .35s; } #how li.on { opacity: 1; }
+#how li { counter-increment: s; position: relative; padding: 16px 0 16px 62px; opacity: .75; transition: opacity .35s; } #how li.on { opacity: 1; }
 #how li::before { content: counter(s); position: absolute; left: 0; top: 14px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font: 400 1.6rem/1 'Instrument Serif'; border: 2px solid var(--ink); transition: background .35s, color .35s; } #how li.on::before { background: var(--ink); color: #fff; }
 #how li b { display: block; font-size: 1.25rem; letter-spacing: -.01em; }
 #how { perspective: 1500px; } .phone { position: absolute; right: max(9vw, calc(50vw - 470px)); top: 50%; height: min(76vh, 700px); aspect-ratio: 1/2; margin-top: calc(min(76vh, 700px) / -2 + 3vh); padding: 10px; border-radius: 46px; background: #1c1820; box-shadow: 0 50px 70px -36px #40203a99, 0 0 0 1.5px #55495a; }
@@ -109,7 +111,7 @@ a { color: inherit; }
 /* the wheel */
 .back.wheel { background: var(--b-wheel); } #wheel { cursor: grab; touch-action: pan-y; user-select: none; } #wheel:active { cursor: grabbing; }
 .back.wheel::before { content: ''; position: absolute; left: 50%; top: 54%; width: var(--d); height: var(--d); translate: -50% -50%; border-radius: 50%; background: var(--pic, none) center/92% no-repeat var(--hub); }
-#wheel h2 { position: absolute; left: max(32px, calc(50vw - 600px)); top: 22vh; width: min(240px, 18vw); font-size: clamp(2.2rem, 3.5vw, 3.5rem); } .which { position: absolute; right: max(32px, calc(50vw - 600px)); top: 47vh; width: min(260px, 18vw); margin: 0; text-align: right; } .which b { font: 400 clamp(1.9rem, 3vw, 3rem)/1.05 'Instrument Serif'; }
+#wheel h2 { position: absolute; left: max(32px, calc(50vw - 600px)); top: 22vh; width: min(240px, 18vw); font-size: clamp(2.2rem, 3.5vw, 3.5rem); } .which { position: absolute; right: max(32px, calc(50vw - 600px)); top: 47vh; width: min(260px, 18vw); margin: 0; text-align: right; } .which b { font: 400 clamp(1.7rem, 2.4vw, 2.5rem)/1.05 'Instrument Serif'; }
 .ring { position: absolute; left: 50%; top: 54%; } .card { position: absolute; width: var(--card-size, 8.2vh); height: var(--card-size, 8.2vh); margin: calc(var(--card-size, 8.2vh) / -2); padding: 0; border: 0; border-radius: 50%; background: var(--card); overflow: hidden; will-change: transform; } .card img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; } .card.on { box-shadow: 0 0 0 4px var(--onc); z-index: 2; background: #fff; } .card:hover { background: #fff; }
 
 /* languages */
@@ -129,11 +131,12 @@ a { color: inherit; }
 #end { color: #fff; text-align: center; } #end h2 { position: absolute; left: 0; right: 0; top: 12vh; } #end .btn { box-shadow: 0 0 0 12px var(--floor); } #end p { position: absolute; left: 0; right: 0; bottom: 14vh; margin: 0; }
 #end footer { position: absolute; left: max(24px, calc(50vw - 420px)); right: max(24px, calc(50vw - 420px)); bottom: 2.6vh; font-size: .875rem; color: #ffffffe0; }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (min-height: 481px), (max-width: 1000px) and (orientation: portrait) {
   h1, h2 { font-size: clamp(2.35rem, 11.2vw, 3rem); }
   .nav { gap: 8px; padding-left: 20px; } .nav nav { display: none; } .nav .btn { margin-left: auto; min-height: 46px; padding: 0 18px; }
   #hero h1 > * { left: 20px !important; right: 20px !important; width: auto; text-align: center !important; top: 88px; font-size: inherit; } #hero h1 em { top: calc(88px + 2.05em); }
   .sun { top: 50%; width: 118vw; } .pane-light { display: none; }
+  .what { left: 24px; right: 24px; width: auto; bottom: 14px; font-size: 1rem; text-align: center; } .count { bottom: 74px; padding: 6px 18px 8px; } .him { transform: scale(.787); transform-origin: 50% 69.6%; } .ground { top: 72.4%; } .what { text-wrap: balance; }
   #trip h2, #trip .t2 { left: 20px; right: 20px; top: 92px; max-width: none; text-align: left; }
   #sheet h2 { left: 20px; top: 88px; font-size: 2.35rem; } #sheet h2 > span { white-space: normal; }
   .paper { left: 24px; right: 24px; width: auto; top: 182px; } .fold { height: 92px; padding: 12px 20px; font-size: 1.05rem; } .fold h3 { font-size: 1.6rem; margin: 0; } .fold p { margin: 0 0 .15em; } .fold .lit { left: 8px; right: 8px; }
@@ -147,15 +150,15 @@ a { color: inherit; }
   #honest h2 { top: 92px; } #honest ul { left: 20px; right: 20px; top: 158px; grid-template-columns: 1fr; gap: 0; } #honest li { min-height: 0; margin-top: 26px; padding: 26px 22px 20px; } #honest li::before { top: -26px; height: 40px; } #honest li::after { top: 6px; } #honest b { font-size: 1.75rem; margin-bottom: .2em; } #honest span { font-size: 1.05rem; display: block; line-height: 1.4; }
   #end h2 { top: 92px; padding: 0 20px; } #end p { bottom: 128px; } #end footer { bottom: 18px; }
 }
-@media (max-height: 620px) and (min-width: 761px) { h1, h2 { font-size: 2.6rem; } #how li span { display: none; } .stop { width: 150px; height: 150px; margin-top: -60px; } .stop b { font-size: 3rem; } }
-@media (max-height: 700px) and (max-width: 760px) {
+@media (max-height: 620px) and (min-width: 761px), (max-height: 480px) and (orientation: landscape) { h1, h2 { font-size: 2.6rem; } #how li span { display: none; } .stop { width: 150px; height: 150px; margin-top: -60px; } .stop b { font-size: 3rem; } }
+@media (max-height: 700px) and (min-height: 481px) and (max-width: 760px) {
   #wheel h2 { font-size: 2.1rem; }
   .paper { top: 174px; } .fold { height: 61px; padding: 6px 20px; font-size: 1rem; } .fold h3 { font-size: 1.4rem; line-height: 1; } .phone { top: 170px; height: 46vh; } #how ol { bottom: 0; }
   .ask li:nth-child(1) { top: 67vh; } .ask li:nth-child(2) { top: 72vh; } .ask li:nth-child(3) { top: 80vh; }
-  .tongue { top: 176px; } #end h2 { font-size: 2.2rem; }
+  .tongue { top: 176px; } #end h2 { font-size: 2.2rem; } #honest ul { top: 148px; } #honest li { margin-top: 20px; padding: 22px 20px 12px; } #honest li::before { top: -20px; height: 30px; } #honest li::after { top: 4px; } #honest b { font-size: 1.6rem; } #honest span { font-size: 1rem; line-height: 1.35; }
 }
 /* A phone held sideways: everything starts below the menu bar. */
-@media (max-height: 480px) and (min-width: 761px) {
+@media (max-height: 480px) and (orientation: landscape) {
   h1, h2, #how h2 { font-size: 2.1rem; }
   #trip h2, #sheet h2, #how h2, #langs h2, #honest h2, #end h2 { top: 82px; } #wheel h2 { top: 96px; font-size: 1.9rem; }
   #how ol { bottom: 10px; } #how li { padding: 11px 0 11px 56px; } #how li::before { top: 4px; width: 38px; height: 38px; }
@@ -163,6 +166,17 @@ a { color: inherit; }
   .fold { padding-block: 6px; } .fold h3 { font-size: 1.5rem; margin: 0; } .fold p { margin: 0; font-size: .95rem; }
   .tongue { top: 100px; } .tongue b { font-size: 2rem; }
   #honest ul { top: 124px; } #honest li { margin-top: 26px; padding: 26px 20px 14px; min-height: 0; } #honest li::before { top: -26px; height: 38px; } #honest li::after { top: 6px; } #honest b { font-size: 1.6rem; } #honest span { font-size: 1rem; }
-  .count { transform: translate(0, 6px); }
+  #hero h1 > * { top: 25vh; } .what { bottom: 12px; font-size: .95rem; line-height: 1.35; } .count { bottom: 12px; padding: 5px 16px 7px; font-size: .95rem; }
+}
+/* Very little room: a small phone held sideways, or a laptop page zoomed in to twice its size. */
+@media (max-width: 760px) and (max-height: 480px) and (orientation: landscape) {
+  .nav nav { display: none; } .nav .btn { margin-left: auto; }
+  h1, h2, #how h2 { font-size: 1.75rem; } #hero h1 > * { font-size: 1.75rem; width: 32vw; } .what { font-size: .82rem; line-height: 1.3; bottom: 8px; width: 28vw; } #wheel h2 { font-size: 1.5rem; } #how li b { font-size: 1.05rem; }
+  .stop { width: 116px; height: 116px; margin-top: -40px; } .stop b { font-size: 2.3rem; } .stop small { font-size: .9rem; } #ruko h2 { top: 82px; } #ruko .why { bottom: 14px; font-size: .95rem; line-height: 1.35; width: 32vw; }
+  .fold { height: 15.5vh; font-size: .95rem; padding: 4px 16px; } .fold p { font-size: .85rem; } .fold h3 { font-size: 1.2rem; } .fold .lit { padding: 6px 8px; left: 8px; right: 8px; } .paper { top: 116px; left: 32px; } .spoken { font-size: 2rem; }
+  #honest ul { left: 16px; right: 16px; gap: 12px; top: 116px; } #honest li { padding: 20px 12px 10px; margin-top: 20px; } #honest b { font-size: 1.25rem; } #honest span { font-size: .85rem; line-height: 1.3; display: block; }
+  .tongue b { font-size: 1.6rem; } .strip { bottom: 6px; } .which b { font-size: 1.3rem; }
+  #end p { bottom: 58px; } #end .btn { min-height: 44px; font-size: 1rem; padding: 0 22px; } #end footer { font-size: .72rem; line-height: 1.35; bottom: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+.read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

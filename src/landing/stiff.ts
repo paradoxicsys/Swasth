@@ -2,7 +2,6 @@ import { Quaternion, Vector3, type Object3D } from 'three'
 import type { Person } from '../web/person.ts'
 
 /** How far a stiff shoulder lets the arm go, where 1 is out at shoulder height. */
-export const STIFF = 0.42
 
 /**
  * A man with a sore right shoulder: a little bent, looking down at it, with his left hand resting on it.
