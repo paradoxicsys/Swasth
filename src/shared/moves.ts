@@ -229,6 +229,17 @@ export const MOVE_WORDS: Record<MoveId, Partial<Record<Lang, [out: string, back:
   kneel_back: { 'hi-IN': ['पीछे जाइए', 'आगे आइए'], 'en-IN': ['Sit back', 'Come forward'] },
 }
 
+/**
+ * Whether published guides hold the end position, and for how many seconds. Sources are in docs/MOVEMENTS.md.
+ * 'none': the guide has no hold. null: no guide we have read says. This is only a hint next to an empty box:
+ * the sheet decides, and a number is never filled in.
+ */
+export const HOLDS: Record<MoveId, 'none' | string | null> = {
+  sit_to_stand: 'none', calf_raise: 'none', ankle_pump: 'none', pendulum: 'none', wall_walk: 'none', arm_raise: 'none', hip_abduction: 'none', mini_squat: 'none', heel_slide: 'none', seated_march: 'none', ankle_stretch: 'none', wall_pushup: 'none', short_arc: 'none', lying_arm_lift: 'none', leg_slide_out: 'none', arm_back: 'none', pelvic_tilt: 'none', prone_hip_extension: 'none',
+  neck_turn: '5', quad_set: '5–10', leg_raise: '5', squat: '5', hamstring_curl: '5', knee_to_chest: '5', knee_extension: '5', bridge: '15', bird_dog: '15', blade_squeeze: '10', cat_camel: '3–5', knee_rolls: '3–5', knee_raise: '2–3', hip_extension: '2–3', trunk_turn: '5', neck_tilt: '5', side_bend: '2', one_leg_stand: '5–10', cross_arm: '30', elbow_bend: '2', both_knees: '5–10', hamstring_stretch: '30–60', prone_leg_raise: '5', calf_stretch: '30', side_leg_raise: '5', clamshell: '5', kneel_back: '5',
+  heel_raise: null, neck_bend: null, side_arm_raise: null, rotate_out: null, press_up: null,
+}
+
 /** The speed of an unhurried human movement: no sudden start or stop (the minimum-jerk curve). */
 const ease = (x: number) => { const c = Math.min(1, Math.max(0, x)); return c ** 3 * (10 - 15 * c + 6 * c * c) }
 export { ease }

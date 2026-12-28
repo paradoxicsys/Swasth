@@ -1,4 +1,4 @@
-import { isFormCue, type Cue, type FormCue } from './form.ts'
+import { isFormCue, type Cue, type FormCue, type View } from './form.ts'
 import { topicOf, type Question, type Topic } from './safety.ts'
 import { POINTS } from './teach.ts'
 import type { Exercise, Intent, Plan } from './types.ts'
@@ -7,23 +7,35 @@ import type { Exercise, Intent, Plan } from './types.ts'
 // decides what happens next. No I/O, no clock: time arrives as TICK events.
 
 export type Phase =
-  | 'setup' | 'confirming_plan' | 'instructing' | 'ready' | 'exercising' | 'holding'
+  | 'setup' | 'confirming_plan' | 'placing' | 'instructing' | 'ready' | 'exercising' | 'holding'
   | 'resting' | 'paused' | 'pain_stopped' | 'completed' | 'summary'
 
 /** Why the session is paused, for when the user asks. */
-export type Reason = 'heard' | 'button' | 'phone' | 'check' | 'question'
+export type Reason = 'idle' | 'heard' | 'button' | 'phone' | 'check' | 'question'
 
-export type Line =
+/** `praise`: a set has just been finished, and that is said first. */
+export type Line = { praise?: true } & (
   /** `more`: how to do it, or the sheet's warning, comes next, so it is not yet time to start. */
-  | { kind: 'instruction'; more?: true }
+  | { kind: 'instruction'; more?: true; full?: true }
+  /** Where to put the phone, before an exercise that the camera follows. */
+  | { kind: 'place'; view: View }
+  /** The camera is on, and nobody is moving yet. */
+  | { kind: 'waiting' }
+  /** Nobody can be seen, so the app keeps the time and says so. */
+  | { kind: 'guided' }
   /** One point about how to do the movement. `more`: another point or the warning comes next. */
   | { kind: 'form'; n: number; more?: true }
+  /** The movement in a sentence or two, which is all that is said the first time. */
+  | { kind: 'brief'; more?: true }
   /** `go`: the user has already said start. */
   | { kind: 'warning'; go?: true }
   | { kind: 'count'; n: number }
+  /** The camera has just seen repetition n. */
+  | { kind: 'tally'; n: number }
   | { kind: 'hold' }
   | { kind: 'release' }
-  | { kind: 'do_reps' }
+  /** `watched`: the camera counts, so nobody has to say done. */
+  | { kind: 'do_reps'; watched?: true }
   | { kind: 'timed_start' }
   | { kind: 'open_start' }
   | { kind: 'rest_timed' }
@@ -48,6 +60,7 @@ export type Line =
   | { kind: 'pain' | 'severe'; why?: true }
   | { kind: 'finished' }
   | { kind: 'ended' }
+)
 
 export type Outcome = 'not_started' | 'started' | 'completed' | 'skipped' | 'stopped_pain' | 'stopped_user'
 
@@ -92,8 +105,14 @@ export interface Session {
   /** Exercises whose movement we can teach: the ones shown with a figure. */
   teach: string[]
   pace: number
-  /** Repetitions the camera has counted since this set was started. It never ends a set. */
+  /** Repetitions the camera has counted since this set was started. */
   seen: number
+  /** The camera is on and can follow this exercise. Then only what the user does is counted, and time counts nothing. */
+  watching: boolean
+  /** How long nothing has been seen to happen in a set that the camera follows. */
+  idle_ms: number
+  /** The user has already come back from this hold. */
+  returned: boolean
   progress: Record<string, Progress>
   log: LogEntry[]
   /** seq changes whenever there is something new to say; line null means silence. */
@@ -110,11 +129,22 @@ export type SessionEvent =
   /** `refer`: only the physio can answer, so it goes in the summary. */
   | { type: 'REPLY'; text: string; refer: boolean }
   | { type: 'CAMERA_REP' }
+  /** The user has reached the position to hold. */
+  | { type: 'CAMERA_REACHED' }
+  | { type: 'CAMERA_FOLLOWS'; on: boolean }
+  /** The camera needs another place for this exercise. PLACED: it sees enough, or the user does not want to wait. */
+  | { type: 'PLACE'; view: View }
+  | { type: 'PLACED' }
   | { type: 'CAMERA_CUE'; cue: Cue }
   | { type: 'FINISH' }
 
 /** The app's own gap for moving into and out of a held position. Not from the sheet, and shown as such. */
 export const MOVE_MS = 3000
+/** When somebody whom the camera follows does not move: say that there is no hurry, twice, and then pause. */
+export const NUDGES_MS = [8000, 25_000]
+export const GIVE_UP_MS = 60_000
+/** If the voice never finishes a sentence, the exercise must still go on. */
+const VOICE_MS = 9000
 
 const freshProgress = (): Progress => ({ outcome: 'not_started', sets_done: 0, partial_reps: 0, self_reported: false })
 
@@ -132,7 +162,7 @@ export function createSession(plan: Plan, teach: string[] = []): Session {
   if (!exercises.length || exercises.some((e) => e.needs_confirmation)) throw new Error('The plan still has details to check.')
   return {
     phase: 'ready', exercises, index: 0, set: 1, rep: 1, cue: 'move', remaining_ms: null, resume_to: null,
-    asking_pain: false, paused_for: null, warned: [], teach, pace: 1, seen: 0, progress: Object.fromEntries(exercises.map((e) => [e.id, freshProgress()])),
+    asking_pain: false, paused_for: null, warned: [], teach, pace: 1, seen: 0, watching: false, idle_ms: 0, returned: false, progress: Object.fromEntries(exercises.map((e) => [e.id, freshProgress()])),
     log: [], seq: 0, line: null,
   }
 }
@@ -141,7 +171,7 @@ export function createSession(plan: Plan, teach: string[] = []): Session {
 export const suspend = (s: Session): Session => (ACTIVE.has(s.phase) ? { ...s, phase: 'paused', resume_to: s.phase, paused_for: 'button', line: null } : s)
 
 export const current = (s: Session): Exercise => s.exercises[s.index]!
-const ACTIVE = new Set<Phase>(['instructing', 'ready', 'exercising', 'holding', 'resting'])
+const ACTIVE = new Set<Phase>(['placing', 'instructing', 'ready', 'exercising', 'holding', 'resting'])
 export const isActive = (s: Session) => ACTIVE.has(s.phase)
 
 const say = (s: Session, line: Line | null): Session => ({ ...s, line, seq: s.seq + 1 })
@@ -160,39 +190,44 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   const warned = (x: Session): Session => (toWarn(x) ? { ...x, warned: [...x.warned, current(x).id] } : x)
 
   const teaches = (x: Session): boolean => x.teach.includes(current(x).id)
-  const instruct = (x: Session): Session =>
-    say({ ...patch(x, { outcome: 'started', partial_reps: 0 }), phase: 'instructing', rep: 1, seen: 0, cue: 'move', remaining_ms: null, resume_to: null, asking_pain: false }, { kind: 'instruction', ...((toWarn(x) || teaches(x)) && { more: true as const }) })
+  const instruct = (x: Session, full = false): Session =>
+    say({ ...patch(x, { outcome: 'started', partial_reps: 0 }), phase: 'instructing', rep: 1, seen: 0, cue: 'move', remaining_ms: null, resume_to: null, asking_pain: false }, { kind: 'instruction', ...((toWarn(x) || teaches(x)) && { more: true as const }), ...(full && teaches(x) && { full: true as const }) })
 
-  const goTo = (x: Session, index: number): Session => {
+  const goTo = (x: Session, index: number, praise = false): Session => {
     if (index >= x.exercises.length) {
-      return say(log({ ...x, phase: 'completed', remaining_ms: null }, 'done', 'app'), { kind: 'finished' })
+      return say(log({ ...x, phase: 'completed', remaining_ms: null }, 'done', 'app'), { kind: 'finished', ...(praise && { praise }) })
     }
     let n: Session = { ...x, index: Math.max(0, index), set: 1, rep: 1 }
     const before = n.progress[current(n).id]!
     n = patch(n, { ...freshProgress(), ...(before.outcome !== 'not_started' && { earlier: furthest(before) }) })
-    return instruct(log(n, 'exercise', 'app'))
+    const next = instruct(log(n, 'exercise', 'app'))
+    return praise ? { ...next, line: { ...next.line!, praise } } : next
   }
 
   const beginSet = (x: Session): Session => {
     const e = current(x)
-    const base: Session = { ...x, phase: 'exercising', rep: 1, seen: 0, cue: 'move', remaining_ms: null, resume_to: null }
+    const base: Session = { ...x, phase: 'exercising', rep: 1, seen: 0, idle_ms: 0, returned: false, cue: 'move', remaining_ms: null, resume_to: null }
     if (e.duration_seconds) return say({ ...base, remaining_ms: e.duration_seconds * 1000 }, { kind: 'timed_start' })
-    if (e.repetitions && e.hold_seconds) return beginRep(base, 1)
-    if (e.repetitions) return say(base, { kind: 'do_reps' })
+    // Said once for each exercise, and before anything is timed.
+    if (e.repetitions && e.hold_seconds) return x.watching || x.set > 1 ? beginRep(base, 1) : say(base, { kind: 'guided' })
+    if (e.repetitions) return say(base, { kind: 'do_reps', ...(x.watching && { watched: true as const }) })
+    if (e.hold_seconds && x.watching) return say(base, { kind: 'timed_start' })
     if (e.hold_seconds) return say({ ...base, phase: 'holding', remaining_ms: e.hold_seconds * 1000 }, { kind: 'hold' })
     return say(base, { kind: 'open_start' })
   }
   const beginRep = (x: Session, rep: number): Session =>
-    say({ ...x, phase: 'exercising', rep, cue: 'move', remaining_ms: MOVE_MS * x.pace }, { kind: 'count', n: rep })
+    say({ ...x, phase: 'exercising', rep, cue: 'move', returned: false, idle_ms: 0, remaining_ms: x.watching ? null : MOVE_MS * x.pace }, { kind: 'count', n: rep })
 
   const endSet = (x: Session, selfReported: boolean): Session => {
     const e = current(x)
     const p = x.progress[e.id]!
     let n = patch(x, { sets_done: p.sets_done + 1, partial_reps: 0, self_reported: p.self_reported || selfReported })
     n = log(n, 'set_done', selfReported ? 'voice' : 'app')
-    if (x.set >= (e.sets ?? 1)) return goTo(patch(n, { outcome: 'completed' }), x.index + 1)
+    // Not after hardly any of it, when somebody just wants to move on.
+    const praise = !(selfReported && x.watching && e.repetitions && Math.max(x.seen, x.rep - 1) < e.repetitions / 2)
+    if (x.set >= (e.sets ?? 1)) return goTo(patch(n, { outcome: 'completed' }), x.index + 1, praise)
     n = { ...n, phase: 'resting', set: x.set + 1, rep: 1, remaining_ms: e.rest_seconds ? e.rest_seconds * 1000 : null }
-    return say(n, { kind: e.rest_seconds ? 'rest_timed' : 'rest_open' })
+    return say(n, { kind: e.rest_seconds ? 'rest_timed' : 'rest_open', ...(praise && { praise: true as const }) })
   }
 
   const timeUp = (x: Session): Session => {
@@ -200,12 +235,15 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     if (x.phase === 'resting') return beginSet(x)
     if (x.phase === 'holding') {
       if (!e.repetitions) return endSet(x, false)
-      return say({ ...x, phase: 'exercising', cue: 'return', remaining_ms: MOVE_MS * x.pace }, { kind: 'release' })
+      return say({ ...x, phase: 'exercising', cue: 'return', idle_ms: 0, remaining_ms: x.watching && !x.returned ? null : MOVE_MS * x.pace }, { kind: 'release' })
     }
     if (e.duration_seconds) return endSet(x, false)
-    if (x.cue === 'move') return say({ ...x, phase: 'holding', remaining_ms: e.hold_seconds! * 1000 }, { kind: 'hold' })
+    return x.cue === 'move' ? holdNow(x) : repDone(x)
+  }
+  const holdNow = (x: Session): Session => say({ ...x, phase: 'holding', remaining_ms: current(x).hold_seconds! * 1000 }, { kind: 'hold' })
+  const repDone = (x: Session): Session => {
     const n = patch(x, { partial_reps: x.rep })
-    return x.rep >= e.repetitions! ? endSet(n, false) : beginRep(n, x.rep + 1)
+    return x.rep >= current(x).repetitions! ? endSet(n, false) : beginRep(n, x.rep + 1)
   }
 
   const pause = (x: Session, line: Line, reason: Reason, asking = false): Session =>
@@ -236,7 +274,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
 
   /** A few words that need no pause, unless they would cut the instruction short. */
   const aside = (x: Session, kind: 'slower' | 'own_pace' | 'volume'): Session =>
-    x.phase === 'instructing' ? pause(x, { kind, go: true }, 'question') : say(x, { kind })
+    x.phase === 'instructing' || x.phase === 'placing' ? pause(x, { kind, go: true }, 'question') : say(x, { kind })
 
   const answer = (x: Session, topic: Question | null): Line => {
     const e = current(x)
@@ -253,11 +291,24 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     return e.hold_seconds ? { kind: 'left', unit: 'reps', set: x.set, n: e.repetitions - x.rep + 1 } : { kind: 'left', unit: 'sheet_reps', set: x.set, n: e.repetitions }
   }
 
+  /** The app says when to hold and when to come back. */
+  const holds = (x: Session) => !!current(x).hold_seconds && !current(x).duration_seconds
+  const paced = (x: Session) => !!current(x).repetitions && !!current(x).hold_seconds && !current(x).duration_seconds
+
   switch (ev.type) {
     case 'START':
       return s.seq === 0 ? goTo(log(s, 'start', 'touch'), 0) : s
 
     case 'TICK': {
+      if (s.phase === 'exercising' && s.remaining_ms === null) {
+        if (s.line?.kind === 'guided') return s.idle_ms + ev.ms >= VOICE_MS ? beginRep(s, s.rep) : { ...s, idle_ms: s.idle_ms + ev.ms }
+        if (!s.watching) return s
+        // Time alone never counts anything here.
+        const idle = s.idle_ms + ev.ms, n = { ...s, idle_ms: idle }
+        if (NUDGES_MS.some((at) => s.idle_ms < at && idle >= at)) return say(n, { kind: 'waiting' })
+        // At their own speed they may be moving in a way the camera does not count, so only a hold is given up.
+        return idle >= GIVE_UP_MS && holds(s) ? pause(n, { kind: 'paused' }, 'idle') : n
+      }
       if (s.remaining_ms === null || !['exercising', 'holding', 'resting'].includes(s.phase)) return s
       const left = s.remaining_ms - ev.ms
       return left > 0 ? { ...s, remaining_ms: left } : timeUp({ ...s, remaining_ms: 0 })
@@ -267,17 +318,55 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       if (ev.seq !== s.seq) return s
       if (s.phase === 'instructing') {
         if (s.line?.kind === 'warning') return s.line.go ? beginSet(warned(s)) : { ...warned(s), phase: 'ready' }
-        const n = s.line?.kind === 'form' ? s.line.n + 1 : 0
+        const { line } = s
+        if (line?.kind === 'instruction' && teaches(s) && !line.full) return say(s, { kind: 'brief', ...(toWarn(s) && { more: true as const }) })
+        const n = line?.kind === 'form' ? line.n + 1 : line?.kind === 'instruction' && line.full ? 0 : POINTS
         if (teaches(s) && n < POINTS) return say(s, { kind: 'form', n, ...((n < POINTS - 1 || toWarn(s)) && { more: true as const }) })
         return toWarn(s) ? say(s, { kind: 'warning' }) : { ...s, phase: 'ready' }
       }
       if (s.phase === 'completed') return { ...s, phase: 'summary' }
-      return s
+      // A correction that has been said in full makes room for the next number.
+      if (s.phase === 'exercising' && s.line?.kind === 'guided') return beginRep(s, s.rep)
+      return s.line?.kind === 'cue' || s.line?.kind === 'waiting' ? { ...s, line: null } : s
 
     // The camera may count and comment while the user is exercising, and nothing else.
-    // It cannot speak over a pause, the pain question or a pain stop, and cannot move the session on.
-    case 'CAMERA_REP':
-      return s.phase === 'exercising' ? log({ ...s, seen: s.seen + 1 }, 'camera_rep', 'app') : s
+    // It cannot speak over a pause, the pain question or a pain stop.
+    case 'CAMERA_REP': {
+      const e = current(s)
+      if (paced(s)) {
+        // Back before the time was up. The hold is not made longer, and the next one starts as usual.
+        if (s.phase === 'holding') return { ...s, returned: true }
+        if (s.phase !== 'exercising' || s.cue !== 'return' || s.returned) return s
+        return repDone(log({ ...s, seen: s.seen + 1 }, 'camera_rep', 'app'))
+      }
+      if (s.phase !== 'exercising') return s
+      const n = log({ ...s, seen: s.seen + 1, idle_ms: 0 }, 'camera_rep', 'app')
+      if (e.duration_seconds) return n
+      if (!e.repetitions) return s.line?.kind === 'cue' ? n : say(n, { kind: 'tally', n: n.seen })
+      const x = patch(n, { partial_reps: n.seen })
+      if (n.seen >= e.repetitions) return endSet(x, false)
+      return s.line?.kind === 'cue' ? x : say(x, { kind: 'tally', n: n.seen })
+    }
+
+    case 'CAMERA_REACHED':
+      return s.phase === 'exercising' && s.cue === 'move' && s.watching && holds(s) ? holdNow(s) : s
+
+    case 'CAMERA_FOLLOWS': {
+      if (s.watching === ev.on) return s
+      const n = { ...s, watching: ev.on, idle_ms: 0 }
+      if (s.phase !== 'exercising' || !paced(s)) return n
+      // From the camera to the clock, or back, in the middle of a repetition: that one starts again, and the change is said.
+      return ev.on ? { ...n, remaining_ms: null, cue: 'move', returned: false } : say({ ...n, remaining_ms: null, cue: 'move', returned: false }, { kind: 'guided' })
+    }
+
+    case 'PLACE': {
+      if (s.seq === 0 || s.asking_pain || !['instructing', 'ready', 'placing', 'paused'].includes(s.phase)) return s
+      // Praise for the exercise before must not be lost.
+      const praise = s.line?.praise
+      return say({ ...s, phase: 'placing', remaining_ms: null, resume_to: null, paused_for: null }, { kind: 'place', view: ev.view, ...(praise && { praise }) })
+    }
+    case 'PLACED':
+      return s.phase === 'placing' ? instruct(s) : s
 
     case 'CAMERA_CUE': {
       const { cue } = ev
@@ -286,8 +375,8 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       // A hold is never made longer, so near its end there is no time left to speak.
       if (s.phase === 'holding' && (s.remaining_ms ?? 0) < MOVE_MS) return s
       // When the app keeps the time, the count waits until this has been said.
-      const e = current(s), paced = s.phase === 'exercising' && s.remaining_ms !== null && !e.duration_seconds
-      const x = say(paced ? { ...s, remaining_ms: Math.max(s.remaining_ms!, MOVE_MS) } : s, { kind: 'cue', cue })
+      const timed = s.phase === 'exercising' && s.remaining_ms !== null && !current(s).duration_seconds
+      const x = say(timed ? { ...s, remaining_ms: Math.max(s.remaining_ms!, MOVE_MS) } : isFormCue(cue) ? { ...s, idle_ms: 0 } : s, { kind: 'cue', cue })
       if (!isFormCue(cue)) return x
       return { ...x, log: [...s.log, { ...log(s, 'cue', 'app').log.at(-1)!, cue }] }
     }
@@ -303,7 +392,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     case 'REPLY': {
       if (s.seq === 0 || s.asking_pain || (!isActive(s) && s.phase !== 'paused')) return s
       const n = ev.refer ? log(s, 'unanswered', 'model') : s
-      if (s.phase === 'ready' || s.phase === 'paused') return say(n, { kind: 'reply', text: ev.text })
+      if (s.phase === 'ready' || s.phase === 'paused' || s.phase === 'placing') return say(n, { kind: 'reply', text: ev.text })
       return pause(n, { kind: 'reply', text: ev.text, go: true }, 'question')
     }
 
@@ -333,12 +422,14 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
           return s.phase === 'paused' ? s : pause(log(s, 'pause', via, phrase), { kind: 'paused' }, via === 'app' ? 'phone' : via === 'touch' ? 'button' : 'heard')
         case 'resume':
           if (s.phase === 'paused') return resume(s, via)
+          if (s.phase === 'placing') return instruct(s)
           // Starting early must not skip the warning. Saying it again, while the warning is being read, does.
           if (s.phase === 'instructing' && s.line?.kind !== 'warning' && toWarn(s)) return say(s, { kind: 'warning', go: true })
           if (s.phase === 'ready' || s.phase === 'instructing') return beginSet(warned(s))
           return s.phase === 'resting' ? beginSet(s) : s
         case 'repeat':
-          return instruct(s)
+          if (s.phase === 'placing' && s.line?.kind === 'place') return say(s, { kind: 'place', view: s.line.view })
+          return instruct(s, true)
         case 'completed':
           if (s.phase === 'exercising' || s.phase === 'holding') return endSet(s, true)
           return s.phase === 'resting' ? beginSet(s) : s
