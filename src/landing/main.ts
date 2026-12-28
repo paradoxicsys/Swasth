@@ -30,6 +30,8 @@ const world = $('#world'), over = $('#over')
 const backs = scenes.map((s) => { const b = document.createElement('div'); b.className = `back ${s.id}`; world.append(b); return b })
 backs[0]!.innerHTML = '<div class="sun"></div><div class="pane-light"></div>'
 backs[4]!.innerHTML = `<div class="spin">${flatKolam()}</div>`
+// The voice passes behind him, so his arm is never crossed out.
+backs[2]!.append($('.wave'))
 $('#far').innerHTML = far(); $('#mid').innerHTML = mid(); $('#near').innerHTML = near(); $('#front').innerHTML = front(); $('#auto').innerHTML = auto()
 let starts: number[] = [], total = 0
 const measure = () => {
@@ -224,7 +226,7 @@ function frame(now: number) {
     const say = p < 0.58 || out > 0.5 ? '' : n % 1 < 0.45 ? 'Raise' : 'Lower'
     const sp = $('.spoken', s); if (sp.textContent !== say) { sp.textContent = say; sp.classList.remove('pop'); void sp.offsetWidth; if (say) sp.classList.add('pop') }
     const wave = step(p, 0.52, 0.62) * (1 - out)
-    voice(wave, T, m)
+    voice(wave, T, m, say ? (n % 1 < 0.45 ? (n % 1) / 0.45 : ((n % 1) - 0.45) / 0.55) : -1)
   }
   if (P.how! > -0.05 && P.how! < 1.4) {
     const p = P.how!, s = $('#how'), into = step(p, -0.02, 0.13)
@@ -305,20 +307,29 @@ function frame(now: number) {
   requestAnimationFrame(frame)
 }
 
-/** The line of sound from the sheet to the person. */
-function voice(on: number, T: number, m: boolean) {
-  const svg = $<SVGSVGElement>('.wave') as unknown as SVGSVGElement, path = svg.firstElementChild as SVGPathElement
+/** A steady made-up number from 0 to 1 for every whole `n`. */
+const loud = (n: number) => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v) }
+/**
+ * The voice on its way from the sheet to his ear, as upright bars, like a voice note. The bars travel towards him,
+ * and swell each time a word is spoken. `word` runs from 0 to 1 through the word, and is below 0 in silence.
+ */
+function voice(on: number, T: number, m: boolean, word: number) {
+  const svg = $<SVGSVGElement>('.wave') as unknown as SVGSVGElement, [soft, strong] = [...svg.children] as SVGPathElement[]
   svg.style.opacity = String(on)
   if (on < 0.01) return
-  const lit = $('.lit').getBoundingClientRect(), x0 = m ? innerWidth * 0.1 : lit.right - 6, y0 = m ? $('.paper').getBoundingClientRect().bottom + 4 : lit.top + lit.height / 2
-  const x1 = innerWidth * (m ? 0.43 : 0.655), y1 = innerHeight * (m ? 0.625 : 0.27)
-  let d = ''
-  for (let i = 0; i <= 90; i++) {
-    const t = i / 90, swell = Math.sin(Math.PI * t) ** 1.5 * (0.55 + 0.45 * Math.sin(T * 2.3 + t * 5)), w = Math.sin(t * 46 - T * 9) * (m ? 13 : 26) * swell
-    const px = mix(x0, x1, t), py = mix(y0, y1, ease(t)) + w
-    d += `${i ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`
+  const lit = $('.lit').getBoundingClientRect(), n = m ? 17 : 26, gap = m ? 7.5 : Math.min(13, (innerWidth * 0.628 - lit.right - 26) / n)
+  const x0 = m ? 26 : lit.right + 26, y0 = m ? innerHeight * 0.745 : lit.top + lit.height / 2, y1 = m ? y0 : y0 - innerHeight * 0.02
+  const said = word < 0 ? 0 : Math.sin(Math.PI * Math.min(1, word * 1.15)) ** 0.6, tall = m ? 32 : 70
+  let quiet = '', heard = ''
+  for (let i = 0; i < n * on; i++) {
+    const t = i / (n - 1), u = i - T * 11, a = Math.floor(u), k = u - a
+    // Every third or so is tall, with short ones between, as in real speech.
+    const shape = mix(loud(a), loud(a + 1), ease(k)) ** 1.5 * (0.55 + 0.45 * Math.sin(u * 0.55)), ends = Math.min(1, 0.35 + 5 * Math.min(t, 1 - t))
+    const h = 2 + tall * ends * (0.09 + 0.91 * said * Math.max(0.1, shape)), x = x0 + i * gap, y = mix(y0, y1, ease(t))
+    const bar = `M${x.toFixed(1)} ${(y - h).toFixed(1)}V${(y + h).toFixed(1)}`
+    if (word >= 0 && t <= word * 1.5) heard += bar; else quiet += bar
   }
-  path.setAttribute('d', d); path.style.strokeDashoffset = String(1 - on)
+  soft!.setAttribute('d', quiet); strong!.setAttribute('d', heard)
 }
 
 const resize = () => { measure(); stage?.size() }
