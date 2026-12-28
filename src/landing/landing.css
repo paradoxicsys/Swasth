@@ -129,7 +129,14 @@ a { color: inherit; }
 .back.langs { background: var(--b-langs); }
 #langs h2 { position: absolute; left: max(32px, calc(50vw - 600px)); top: 17vh; width: min(360px, 28vw); }
 .tongue { position: absolute; right: max(32px, calc(50vw - 600px)); top: 33vh; width: min(400px, 32vw); margin: 0; text-align: right; } .tongue b { display: block; font: 400 clamp(2.2rem, 3.9vw, 4rem)/1.3 'Tiro Devanagari Hindi', 'Instrument Serif', 'Noto Serif', serif; perspective: 500px; } .tongue b:lang(en) { font-family: 'Instrument Serif'; line-height: 1.05; } .tongue i { display: block; font-style: normal; animation: flip .45s both ease-out; } .tongue span { color: var(--quiet); font-size: 1.1rem; }
-.strip { position: absolute; left: 0; right: 0; bottom: 3.4vh; display: flex; gap: 8px; justify-content: safe center; padding: 6px max(32px, calc(50vw - 600px)); overflow-x: auto; scrollbar-width: none; } .strip button { flex: none; min-height: 46px; padding: 0 18px; border: 0; border-radius: 99px; background: #ffffffa6; transition: background .25s, color .25s; } .strip button:hover { background: #fff; } .strip .on { background: var(--ink) !important; color: #fff; }
+.strip { position: absolute; left: 0; right: 0; bottom: 3.4vh; display: flex; gap: 8px; justify-content: safe center; padding: 6px max(32px, calc(50vw - 600px)); overflow-x: auto; scrollbar-width: none; } .strip button { flex: none; min-height: 46px; padding: 0 18px; border: 0; border-radius: 99px; background: #ffffffa6; transition: background .25s, color .25s; } .strip button:hover { background: #fff; } .strip .on { background: var(--ink) !important; color: #fff; } .strip b { font-weight: inherit; }
+[data-signs='boards'] .strip { gap: 0; padding-top: 4px; padding-bottom: 14px; bottom: 2vh; background: linear-gradient(#2f1830 1.5px, #d9a05a 1.5px 5.5px, #2f1830 5.5px) 0 2px/100% 7px no-repeat; }
+[data-signs='boards'] .strip button, [data-signs='boards'] .strip .on { position: relative; padding: 0 4px; border-radius: 6px; background: none !important; }
+[data-signs='boards'] .strip b { display: none; }
+[data-signs='boards'] .strip img { position: relative; display: block; width: 100px; height: auto; transform-origin: 50% 0; transition: transform .35s cubic-bezier(.3, 1.5, .5, 1), filter .25s; filter: brightness(.94) saturate(.85); }
+[data-signs='boards'] .strip button:hover img { transform: rotate(-2deg); filter: none; }
+[data-signs='boards'] .strip .on { z-index: 1; } [data-signs='boards'] .strip .on img { transform: scale(1.14); filter: drop-shadow(0 5px 5px #2f183055); animation: sway .9s ease-out; }
+@keyframes sway { 0% { rotate: 0deg; } 25% { rotate: 5deg; } 50% { rotate: -3.5deg; } 75% { rotate: 1.5deg; } 100% { rotate: 0deg; } }
 
 /* limits */
 .back.honest { background: var(--b-honest); }

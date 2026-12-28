@@ -21,8 +21,8 @@ const step = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 /** People are in 3D. `?figure=drawn` draws them like the street instead, to compare. */
 const DRAWN = document.documentElement.dataset.figure !== 'solid'
-/** He exercises well from the start. With `?start=stiff` he begins with a sore shoulder and ends with the full raise, to compare. */
-const STRONG = new URLSearchParams(location.search).get('start') !== 'stiff'
+/** He begins with a sore shoulder and ends with the full raise. With `?start=strong` he exercises well from the start, to compare. */
+const STRONG = new URLSearchParams(location.search).get('start') === 'strong'
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 /** The upright layout: phones and tablets held upright. A very short window gets the sideways one. The same rule is in landing.css. */
 const narrow = () => matchMedia('(max-width: 760px) and (min-height: 481px), (max-width: 1000px) and (orientation: portrait)').matches
@@ -60,7 +60,7 @@ addEventListener('click', (e) => { const a = (e.target as Element).closest?.('a[
 /** How far his stiff shoulder lets the arm go. */
 const STIFF = 0.42
 let arm = 0, want = 0, mine = 0, held = false
-/** Not for `?start=stiff`: ten full raises finish the first ring of the drawing. */
+/** Only for `?start=strong`: ten full raises finish the first ring of the drawing. */
 let reps = 0, up = false, ring1 = 0
 /** However hard it is pulled, the arm slows down and stops at its limit. It is never forced. */
 const give = (pull: number) => STRONG ? pull : STIFF * (1 - Math.exp(-2.2 * pull)) / (1 - Math.exp(-2.2))
@@ -130,8 +130,10 @@ const TONGUES: [string, string, string, string][] = [
   ...(([['ta', 'Tamil'], ['te', 'Telugu'], ['bn', 'Bengali'], ['mr', 'Marathi'], ['gu', 'Gujarati'], ['ml', 'Malayalam'], ['pa', 'Punjabi'], ['od', 'Odia']] as const)
     .map(([c, n]): [string, string, string, string] => { const t = TRIAL_COPY[`${c}-IN`]; return [c === 'od' ? 'or' : c, n, t.side.right, t.reps(10)] })),
 ]
-$('.strip').innerHTML = TONGUES.map(([c, n], i) => `<button type="button" data-i="${i}">${n}</button>`).join('')
-let tongue = -1, tongueHeld = 0
+/** Painted signs, each in its own script. `?signs=plain` shows plain buttons, to compare. */
+const SIGNS = document.documentElement.dataset.signs === 'boards'
+$('.strip').innerHTML = TONGUES.map(([c, n], i) => `<button type="button" data-i="${i}" aria-label="${n}"><b>${n}</b>${SIGNS ? `<img src="/landing/signs/lang-${c}.webp" width="240" height="140" alt="">` : ''}</button>`).join('')
+let tongue = -1, tongueHeld = -Infinity
 $('.strip').addEventListener('click', (e) => { const b = (e.target as Element).closest('button'); if (b) { speakIn(Number(b.dataset.i)); tongueHeld = performance.now() } })
 function speakIn(i: number) {
   if (i === tongue) return
@@ -139,7 +141,7 @@ function speakIn(i: number) {
   const [code, name, ...lines] = TONGUES[i]!, b = $('.tongue b')
   b.lang = code; b.innerHTML = lines.map((w, n) => `<i style="animation-delay:${n * 90}ms">${w}</i>`).join('')
   $('.tongue span').textContent = i > 1 ? `${name}, on trial` : name
-  $$('.strip button').forEach((x, n) => { x.classList.toggle('on', n === i); if (n === i) { const s = $('.strip'); s.scrollTo({ left: x.offsetLeft - s.clientWidth / 2 + x.clientWidth / 2, behavior: still ? 'instant' : 'smooth' }) } })
+  $$('.strip button').forEach((x, n) => { x.classList.toggle('on', n === i); x.setAttribute('aria-pressed', String(n === i)); if (n === i) { const s = $('.strip'); s.scrollTo({ left: x.offsetLeft - s.clientWidth / 2 + x.clientWidth / 2, behavior: still ? 'instant' : 'smooth' }) } })
 }
 
 // ---------- he hears it ----------
@@ -319,7 +321,7 @@ function frame(now: number) {
   if (P.langs! > -0.05 && P.langs! < 1.4) {
     const p = P.langs!, into = step(p, 0.16, 0.24)
     if (now - tongueHeld > 6000) speakIn(clamp(Math.floor(((p - 0.08) / 0.82) * TONGUES.length), 0, TONGUES.length - 1))
-    if (p > 0.17) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: still ? 1 : raise(T / 4.6), az: mix(-10, 10, p), el: 6, tall: m ? 4.3 : 3.15, feet: m ? 0.8 : 0.83, x: 0.5, fade: into }
+    if (p > 0.17) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: still ? 1 : raise(T / 4.6), az: mix(-10, 10, p), el: 6, tall: m ? 4.3 : innerHeight < 480 ? 3.5 : 3.15, feet: m ? 0.8 : innerHeight < 480 ? 0.76 : 0.83, x: 0.5, fade: into }
   }
   if (P.honest! > -0.05 && P.honest! < 1.4) {
     const p = P.honest!, s = $('#honest')

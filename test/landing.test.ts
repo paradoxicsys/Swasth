@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { dots, point, RINGS } from '../src/landing/kolam.ts'
 import { LIST } from '../src/landing/list.ts'
-import { LIBRARY } from '../src/web/Library.tsx'
+import { LIBRARY } from '../src/shared/library.ts'
 
 describe('the page that introduces the app', () => {
   it('shows exactly the exercises the app has', () => {
@@ -12,6 +12,24 @@ describe('the page that introduces the app', () => {
   it('says the right number of exercises', () => {
     expect(LIST).toHaveLength(50)
     expect(readFileSync('welcome.html', 'utf8')).toContain('Fifty exercises.')
+  })
+  it('opens on a first visit only, and its buttons lead into the app', () => {
+    const script = /<script>(.*?)<\/script>/s.exec(readFileSync('index.html', 'utf8'))![1]!
+    const goes = (search: string, kept: object, tab: object = {}, pathname = '/') => {
+      let to = ''
+      new Function('location', 'localStorage', 'sessionStorage', script)({ pathname, search, hash: '', replace: (u: string) => { to = u } }, kept, tab)
+      return to
+    }
+    expect(goes('', {})).toBe('/welcome.html')
+    expect(goes('', { other: '1' })).toBe('/welcome.html')
+    expect(goes('?app', {})).toBe('')
+    expect(goes('?debug', {})).toBe('')
+    expect(goes('', { 'swasth-exercises': '{}' })).toBe('')
+    expect(goes('', {}, { 'swasth-now': '{}' })).toBe('')
+    const page = readFileSync('welcome.html', 'utf8')
+    expect(page.match(/href="\/\?app"/g)).toHaveLength(3)
+    expect(page).not.toContain('href="/"')
+    expect(JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')).start_url).toBe('/?app')
   })
   it('draws each ring as one closed line that goes round every dot once', () => {
     for (const ring of RINGS) {
