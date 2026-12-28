@@ -1,4 +1,4 @@
-import { Skeleton, Bone, BufferAttribute, Group, Matrix4, MeshStandardMaterial, Quaternion, SkinnedMesh, Vector3 } from 'three'
+import { Skeleton, Bone, BufferAttribute, Group, Matrix4, MeshStandardMaterial, type Object3D, Quaternion, SkinnedMesh, Vector3 } from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
@@ -19,7 +19,7 @@ export async function readPerson(data: ArrayBuffer): Promise<Group> {
 const NAMES: Record<string, string> = { spine01: 'Spine1', spine02: 'Spine2', neck01: 'Neck', head: 'Head' }
 for (const s of ['L', 'R']) Object.assign(NAMES, {
   [`upperleg01.${s}`]: `${s}_Thigh`, [`lowerleg01.${s}`]: `${s}_Calf`, [`foot.${s}`]: `${s}_Foot`, [`toe1-1.${s}`]: `${s}_Toe0`,
-  [`clavicle.${s}`]: `${s}_Clavicle`, [`upperarm01.${s}`]: `${s}_UpperArm`, [`lowerarm01.${s}`]: `${s}_Forearm`, [`wrist.${s}`]: `${s}_Hand`,
+  [`eye.${s}`]: `${s}_Eye`, [`clavicle.${s}`]: `${s}_Clavicle`, [`upperarm01.${s}`]: `${s}_UpperArm`, [`lowerarm01.${s}`]: `${s}_Forearm`, [`wrist.${s}`]: `${s}_Hand`,
 })
 
 /** A warmer skin tone and darker hair, and a colour on the working leg. The man's blue top becomes plain grey, as blue is that colour. */
@@ -53,18 +53,110 @@ function dress(material: MeshStandardMaterial) {
   }
 }
 
+/**
+ * Skin that only follows bones folds and thins where the arm goes over the head. This smooths the shoulder in that pose
+ * and keeps the difference as a shape, which `lift` brings in as the arm rises.
+ */
+function shoulderShape(mesh: SkinnedMesh, joints: Record<'L' | 'R', Vector3>, pose: (s: 'L' | 'R') => void) {
+  const g = mesh.geometry, at = g.attributes.position!, normal = g.attributes.normal!, tri = g.index!, count = at.count
+  const cloth = /top/.test((mesh.material as MeshStandardMaterial).name) // stays outside the skin under it
+  const names = { ...(mesh.morphTargetDictionary ?? {}) }, held = [...(mesh.morphTargetInfluences ?? [])], from = g.morphAttributes.position?.length ?? 0
+  const spots = new Map<string, number>(), spot = new Int32Array(count) // points that share a place move together
+  for (let v = 0; v < count; v++) { const key = `${at.getX(v).toFixed(5)},${at.getY(v).toFixed(5)},${at.getZ(v).toFixed(5)}`; if (!spots.has(key)) spots.set(key, spots.size); spot[v] = spots.get(key)! }
+  const near: Set<number>[] = Array.from({ length: spots.size }, () => new Set())
+  for (let t = 0; t < tri.count; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) { const i = spot[tri.getX(t + a)]!, j = spot[tri.getX(t + b)]!; if (i !== j) { near[i]!.add(j); near[j]!.add(i) } }
+  const shapes: BufferAttribute[] = [], turns: BufferAttribute[] = []
+  for (const s of ['L', 'R'] as const) {
+    pose(s)
+    const here = Array.from({ length: spots.size }, () => new Vector3()), weight = new Float32Array(spots.size), p = new Vector3()
+    for (let v = 0; v < count; v++) mesh.localToWorld(mesh.applyBoneTransform(v, here[spot[v]!]!.fromBufferAttribute(at, v)))
+    here.forEach((q, i) => { weight[i] = ramp(0.21, 0.10, q.distanceTo(joints[s])) })
+    // Normals before and after, so that the light no longer shows the fold.
+    const lie = (points: Vector3[]) => {
+      const out = points.map(() => new Vector3()), e = new Vector3(), f = new Vector3()
+      for (let t = 0; t < tri.count; t += 3) { const [a, b, c] = [0, 1, 2].map((n) => spot[tri.getX(t + n)]!) as [number, number, number]; if (!(weight[a]! + weight[b]! + weight[c]!)) continue; e.subVectors(points[b]!, points[a]!).cross(f.subVectors(points[c]!, points[a]!)); out[a]!.add(e); out[b]!.add(e); out[c]!.add(e) }
+      return out.map((n) => n.normalize())
+    }
+    let soft = here.map((q) => q.clone())
+    // A step in, then a slightly larger step out: folds go, and the arm keeps its thickness.
+    for (let n = 0; n < 90; n++) soft = soft.map((q, i) => { if (!weight[i] || !near[i]!.size) return q; p.set(0, 0, 0); for (const j of near[i]!) p.add(soft[j]!); return q.clone().lerp(p.divideScalar(near[i]!.size), (n < 8 ? 0.5 : n % 2 ? -0.53 : 0.5) * weight[i]!) })
+    const after = lie(soft), move = new Float32Array(count * 3), tip = new Float32Array(count * 3)
+    const base = new Vector3(), col = [new Vector3(), new Vector3(), new Vector3()] as const, frame = new Matrix4(), back = new Matrix4(), n0 = new Vector3()
+    for (let v = 0; v < count; v++) {
+      const i = spot[v]!
+      if (!weight[i]) continue
+      base.fromBufferAttribute(at, v)
+      const o = mesh.localToWorld(mesh.applyBoneTransform(v, base.clone()))
+      col.forEach((c, n) => { c.copy(base).setComponent(n, base.getComponent(n) + 1); mesh.localToWorld(mesh.applyBoneTransform(v, c)).sub(o) })
+      frame.makeBasis(...col)
+      if (Math.abs(frame.determinant()) < 1e-9) continue
+      back.copy(frame).invert()
+      const d = soft[i]!.clone().addScaledVector(after[i]!, (cloth ? 0.005 : -0.004) * weight[i]!).sub(here[i]!).clampLength(0, 0.075)
+      const q = d.applyMatrix4(back); q.toArray(move, v * 3)
+      // The light follows the smoothed surface, and further out the skin's own.
+      n0.fromBufferAttribute(normal, v)
+      const turned = n0.clone().transformDirection(frame).lerp(after[i]!, Math.min(1, weight[i]! * 1.5)).transformDirection(back)
+      turned.sub(n0).toArray(tip, v * 3)
+    }
+    shapes.push(new BufferAttribute(move, 3)); turns.push(new BufferAttribute(tip, 3))
+  }
+  const still = () => new BufferAttribute(new Float32Array(count * 3), 3)
+  const old = g.morphAttributes.position ?? [], oldTurns = g.morphAttributes.normal ?? old.map(still)
+  g.morphAttributes.position = [...old, ...shapes]; g.morphAttributes.normal = [...oldTurns, ...turns]; g.morphTargetsRelative = true
+  mesh.updateMorphTargets()
+  mesh.morphTargetDictionary = { ...names, RaiseL: from, RaiseR: from + 1 }
+  mesh.morphTargetInfluences = [...held, 0, 0]
+  return { mesh, n: { L: from, R: from + 1 } }
+}
+
+/** A shirt rides up when the hips fold. Without this its hem stands out like a tube. At rest, `waist` is where it stops moving. */
+function hemShape(mesh: SkinnedMesh, waist: number) {
+  const g = mesh.geometry, at = g.attributes.position!, count = at.count, move = new Float32Array(count * 3), low = new Float32Array(count), n = g.morphAttributes.position!.length
+  const names = { ...mesh.morphTargetDictionary }, held = [...mesh.morphTargetInfluences!], p = new Vector3(), q = new Vector3(), unit = new Vector3()
+  for (let v = 0; v < count; v++) {
+    p.fromBufferAttribute(at, v)
+    mesh.localToWorld(mesh.applyBoneTransform(v, q.copy(p)))
+    const up = (waist - q.y) * 0.3
+    low[v] = waist - q.y
+    if (up <= 0) continue
+    // One step along each axis tells how the point's own space lies in the world.
+    const step = [0, 1, 2].map((a) => mesh.localToWorld(mesh.applyBoneTransform(v, unit.copy(p).setComponent(a, p.getComponent(a) + 1))).sub(q).clone()) as [Vector3, Vector3, Vector3]
+    new Vector3(0, up, 0).applyMatrix4(new Matrix4().makeBasis(...step).invert()).toArray(move, v * 3)
+  }
+  g.morphAttributes.position!.push(new BufferAttribute(move, 3)); g.morphAttributes.normal!.push(new BufferAttribute(new Float32Array(count * 3), 3))
+  mesh.updateMorphTargets()
+  mesh.morphTargetDictionary = { ...names, Hem: n }
+  mesh.morphTargetInfluences = [...held, 0]
+  g.setAttribute('low', new BufferAttribute(low, 1))
+  return { mesh, n }
+}
+
 /** Only the colour on the working part, for a person whose skin and clothes are already as they should be. */
 function light(material: MeshStandardMaterial) {
-  // Hair is thin strips, which would catch too much of the room's shine.
-  if (material.name.startsWith('father_hair')) { material.roughness = 1; material.envMapIntensity = 0.35 }
-  material.customProgramCacheKey = () => 'light'
+  const hair = material.name.startsWith('father_hair'), cloth = /top|shorts/.test(material.name)
+  if (hair) { material.roughness = 0.5; material.envMapIntensity = 0.1 }
+  if (material.map) material.map.anisotropy = 8
+  if (material.normalMap) material.normalMap.anisotropy = 8
+  material.customProgramCacheKey = () => (hair ? 'hair' : cloth ? 'cloth' : 'light')
+  const hem = (material.userData.hem = { value: 9 })
   material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 busy; varying vec2 vBusy;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBusy = busy;')
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBusy;')
+    shader.uniforms.hem = hem
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 busy; varying vec2 vBusy; attribute float low; varying float vLow;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBusy = busy; vLow = low;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBusy; varying float vLow; uniform float hem;')
       .replace('#include <map_fragment>', `#include <map_fragment>
+        ${cloth ? 'if (vLow > hem) discard;' : ''}
         float light = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.392, 1.0) * (0.35 + 1.1 * sqrt(light)), smoothstep(0.35, 0.9, vBusy.x) * 0.78);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.392, 1.0) * (0.35 + 1.1 * sqrt(light)) * ${cloth ? '0.72' : '1.0'}, smoothstep(0.35, 0.9, vBusy.x) * 0.78);`)
+    // Cotton does not shine, not even where the light only grazes it.
+    if (cloth) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        material.specularColorBlended *= 0.3;
+        material.specularF90 = 0.08;`)
+    // Dark hair shines strand by strand and in its own brown, not as one pale sheet.
+    if (hair) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+        float strand = smoothstep(0.006, 0.03, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)));
+        material.specularColorBlended *= vec3(1.0, 0.8, 0.62) * (0.04 + 0.5 * strand * strand);
+        material.specularF90 = 0.03 + 0.1 * strand;`)
   }
 }
 
@@ -208,8 +300,19 @@ export function makePerson(model: Group, working: string[]) {
     if (s) { const d = delta.clone(); put(index.get(`${s}_Shoulder`)!, moved(i, new Quaternion()).slerp(d, 0.5)) }
   }
 
+  // In the first two people the shoulders hang from the neck, so it cannot bend without them.
+  let freeNeck = true
+  for (let p: Object3D | null = bones[find('clavicle.L')]!.parent; p; p = p.parent) if (p === bones[find('neck01')]) freeNeck = false
+  const upwards = new Vector3(0, 1, 0), from2 = new Quaternion()
+
+  // The people with their own eyes also have a shape for the raised shoulder, made here from the raised pose itself.
+  const raised: { mesh: SkinnedMesh; n: Record<'L' | 'R', number> }[] = []
+  const raise = (s: 'L' | 'R', up: number) => { for (const r of raised) r.mesh.morphTargetInfluences![r.n[s]] = ramp(0.9, 2.5, up) }
+
+  const hems: { mesh: SkinnedMesh; n: number }[] = []
+
   const shoe: Vector3[] = []
-  return {
+  const made = {
     root, bones, meshes, find, between, ground: 0,
     at: (name: string) => rest[find(name)]!,
     /** Points the bone, as it lies between two joints, along (x, y, z). Set parents first.
@@ -225,7 +328,8 @@ export function makePerson(model: Group, working: string[]) {
     },
     /** Lifts the collarbone with a rising arm, as a real one does. `up` is how far the arm is from hanging. Before the arm. */
     lift(s: 'L' | 'R', up: number) {
-      put(find(`clavicle.${s}`), new Quaternion().setFromAxisAngle(new Vector3(s === 'R' ? -1 : 1, 0, 0), Math.max(0, up - 0.4) * 0.25))
+      raise(s, up)
+      put(find(`clavicle.${s}`), new Quaternion().setFromAxisAngle(new Vector3(s === 'R' ? -1 : 1, 0, 0), Math.max(0, up - 0.4) * 0.25 * Math.min(1, 0.145 / between(`clavicle.${s}`, `upperarm01.${s}`).length())))
     },
     /** Lays the hand with its fingers and its palm facing the given ways. */
     palm(s: 'L' | 'R', fingers: Vector3, facing: Vector3) {
@@ -236,6 +340,20 @@ export function makePerson(model: Group, working: string[]) {
       const f0 = between(`${s}_Hand`, `${s}_Finger2`), across = between(`${s}_Finger1`, `${s}_Finger4`)
       const p0 = s === 'R' ? f0.clone().cross(across) : across.clone().cross(f0)
       put(find(`wrist.${s}`), basis(fingers, facing).multiply(basis(f0, p0).invert()))
+    },
+    /** Lays the fingers flat, as on a floor or a wall. They rest slightly closed in the file. */
+    flat(s: 'L' | 'R') {
+      if (!freeNeck) return
+      const f0 = between(`${s}_Hand`, `${s}_Finger2`), across = between(`${s}_Finger1`, `${s}_Finger4`), p0 = f0.clone().cross(across).normalize()
+      for (const f of [1, 2, 3, 4]) for (const [joint, next] of [['', '1'], ['1', '2'], ['2', '']] as const) {
+        const i = find(`${s}_Finger${f}${joint}`)
+        if (i < 0) continue
+        // The last joint has nothing after it, so it goes with the one before.
+        const line = (joint === '2' ? between(`${s}_Finger${f}1`, `${s}_Finger${f}2`) : between(`${s}_Finger${f}${joint}`, `${s}_Finger${f}${next}`)).normalize()
+        const level = line.clone().addScaledVector(p0, -line.dot(p0)).normalize()
+        moved(find(`${s}_Finger${f}`), now) // how far the hand has turned
+        put(i, now.multiply(turn.setFromUnitVectors(line, level)))
+      }
     },
     /** Closes the fingers around something. */
     curl(s: 'L' | 'R', angle: number) {
@@ -313,19 +431,79 @@ export function makePerson(model: Group, working: string[]) {
     /** Turns the bone to a fixed angle in the side view, whatever its parents do. */
     level(name: string, angle: number) { put(find(name), turn.setFromAxisAngle(side, angle)) },
     /** Turns the bone away from its rest about any line, whatever its parents do. */
+    /** Turns the head as a real one does: the neck takes part of the turn, and the head the rest. */
+    nod(about: Vector3, angle: number) {
+      if (freeNeck) put(find('neck01'), turn.setFromAxisAngle(about, angle * 0.45))
+      put(find('head'), turn.setFromAxisAngle(about, angle))
+    },
+    /** Points the eyes, from straight ahead: `yaw` to its left, `pitch` down. The old people's eyes do not move. */
+    gaze(yaw: number, pitch: number) {
+      for (const s of ['L', 'R']) {
+        const i = find(`eye.${s}`)
+        if (i < 0) return
+        moved(i, now)
+        put(i, now.multiply(turn.setFromAxisAngle(upwards, yaw)).multiply(parent.setFromAxisAngle(side, -pitch).clone()))
+      }
+    },
+    /** The small drift of a head that is held up by muscles. */
+    sway(yaw: number, tip: number) {
+      const i = find('head')
+      moved(i, now)
+      put(i, now.multiply(turn.setFromAxisAngle(upwards, yaw)).multiply(from2.setFromAxisAngle(side, tip)))
+    },
     turn(name: string, about: Vector3, angle: number) { put(find(name), turn.setFromAxisAngle(about, angle)) },
     /** Turns the bone from its rest to `q`, whatever its parents do. */
     orient(name: string, q: Quaternion) { put(find(name), q) },
     /** Leans the bone forwards or back. The shoulders hang from the neck here, so the neck bends at the head instead. */
     bend(name: string, angle: number) {
+      if (name === 'neck01' && freeNeck) {
+        const n = find('neck01')
+        moved(n, now)
+        put(n, now.multiply(turn.setFromAxisAngle(side, angle * 0.45)))
+        angle *= 0.55
+      }
       const i = find(name === 'neck01' ? 'head' : name)
       moved(i, now)
       put(i, now.multiply(turn.setFromAxisAngle(side, angle)))
+    },
+    /** Lets the shirt ride up by as much as the hips are bent. After the pose is set. */
+    /** How much further out a resting arm hangs, in radians: the newer two are broader at the hip. */
+    room: find('eye.L') >= 0 ? 0.06 : 0,
+    tuck() {
+      if (!hems.length) return
+      root.updateMatrixWorld(true)
+      const place = (name: string) => bones[find(name)]!.getWorldPosition(new Vector3())
+      const down = place('upperleg01.L').add(place('upperleg01.R')).multiplyScalar(0.5).sub(place('spine02'))
+      const front = place('upperleg01.L').sub(place('upperleg01.R')).cross(down).normalize()
+      const lying = ramp(0.25, 0.5, -front.y)
+      const folds = (['L', 'R'] as const).map((s) => place(`lowerleg01.${s}`).sub(place(`upperleg01.${s}`)).angleTo(down))
+      const bent = folds.reduce((sum, a) => sum + ramp(0.7, 2, a) / 2, 0), deep = ramp(0.7, 1.1, Math.max(...folds)) * lying
+      for (const h of hems) {
+        h.mesh.morphTargetInfluences![h.n] = bent
+        // Knees up to the chest crush the last of the hem between the legs and the body, so it is not drawn. The shorts are under it.
+        ;((h.mesh.material as MeshStandardMaterial).userData.hem as { value: number }).value = 0.3 - 0.255 * deep
+      }
     },
     /** A face shape by the end of its name, from 0 to 1. */
     face(shape: string, amount: number) {
       for (const m of meshes) for (const [name, n] of Object.entries(m.morphTargetDictionary ?? {})) if (name.endsWith(shape)) m.morphTargetInfluences![n] = amount
     },
   }
+  if (find('eye.L') >= 0) {
+    const joints = { L: new Vector3(), R: new Vector3() }
+    const pose = (s: 'L' | 'R') => {
+      const z = s === 'L' ? -1 : 1
+      made.lift(s, 2.83)
+      made.aim(`upperarm01.${s}`, `lowerarm01.${s}`, Math.cos(1.26), Math.sin(1.26), z * 0.1)
+      model.updateMatrixWorld(true)
+      bones[find(`upperarm01.${s}`)]!.getWorldPosition(joints[s])
+    }
+    for (const mesh of meshes) if (/_(head|top)$/.test((mesh.material as MeshStandardMaterial).name)) raised.push(shoulderShape(mesh, joints, pose))
+    bones.forEach((b, i) => b.quaternion.copy(restLocal[i]!))
+    raise('L', 0); raise('R', 0)
+    model.updateMatrixWorld(true)
+    for (const { mesh } of raised) if (/_top$/.test((mesh.material as MeshStandardMaterial).name)) hems.push(hemShape(mesh, rest[find('upperleg01.R')]!.y + 0.16))
+  }
+  return made
 }
 export type Person = ReturnType<typeof makePerson>
