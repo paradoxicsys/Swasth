@@ -294,7 +294,7 @@ describe('the camera inside a session', () => {
     expect(run(s, { type: 'CAMERA_CUE', cue: 'sideways' })).toMatchObject({ phase: 'ready', line: { kind: 'cue' } })
   })
   it('reports what it counted, apart from what the user reported', () => {
-    const s = run(working(), rep, rep, heels, rep, heels, say('pain_or_problem'))
+    const s = run(working(), rep, rep, heels, rep, heels, say('pain_or_problem'), say('stop'))
     expect(summarise(s)[0]).toMatchObject({ outcome: 'stopped_pain', camera: { reps: 3, cues: [['heels', 2]] } })
     expect(summarise(s)[1]!.camera).toBeNull()
   })

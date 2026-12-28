@@ -5,8 +5,9 @@ import { cameraMove, FormTracker, spineFor, ViewCheck, viewOf, type FormCue, typ
 import { contextOf, NO_PROFILE, TURNS, type Profile, type Turn } from '../shared/context.ts'
 import { byTouch, cuePrompts, placePrompts, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter, type Routed } from '../shared/router.ts'
+import { minutesIn, type AskReply } from '../shared/asks.ts'
 import { phraseFor, type PainReply } from '../shared/safety.ts'
-import { choose, clearlyTheirs, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
+import { breakFor, choose, clearlyTheirs, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, MIC_SOUND, Speaker, type MicStatus } from './audio.ts'
 import { Camera, type CameraStatus } from './camera.ts'
@@ -103,6 +104,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     const { seq, line } = next
     talking.current = !!line
     if (!line) return speaker.current?.stop()
+    speaker.current?.pace(next.pace)
     lately.current = [...lately.current, aloud(render(line, current(next), tongue.current, next.teach))].slice(-4)
     if (TOLD.has(line.kind)) remember('app', render(line, current(next), tongue.current, next.teach))
     void speaker.current?.say(aloud(render(line, current(next), tongue.current, next.teach))).then((finished) => {
@@ -141,7 +143,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     if (m.type === 'speech_start') utteranceFrom.current = performance.now()
     const sp = speaker.current
     // People answer "are you in pain?" at once, in the question's own words. Only what is sounding now can be its echo.
-    const asking = live.current.asking_pain
+    const asking = live.current.asking_pain || !!live.current.ask
     const out = router.current.route(m, (asking ? sp?.text : sp?.echo) ?? null, live.current, bargeIn.current.someone, asking ? null : sp?.before)
     // A halting word pauses at once, but the sentence was said in the middle of whatever went on before it.
     if ('utterance' in m && spokenIn.current?.utterance !== m.utterance) spokenIn.current = { utterance: m.utterance, ...spokenAt(live.current) }
@@ -180,6 +182,26 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       void post<{ answer: PainReply }>('/api/pain-reply', { text: out.pain }).then((r) => r.answer, () => byWords).then(answered)
       return
     }
+    if ('reply' in out) {
+      turn.current++
+      const mine = ++painReplies.current, { to } = out
+      const answered = (answer: AskReply, minutes: number | null = null) => {
+        note(`${to}: ${answer}${minutes ? `, ${minutes} min` : ''}`)
+        // Pain counts however late it is known. Anything else only while this is still the question, and nothing was said after it.
+        if (answer === 'severe') return command('severe_symptom', 'model')
+        if (live.current.ask !== to) return answer === 'pain' ? command('pain_or_problem', 'model') : undefined
+        if (answer !== 'pain' && mine !== painReplies.current) return
+        // "I do not mind how long" gets five minutes.
+        if ((answer === 'stay' || answer === null) && (minutes || (answer && to === 'later'))) return dispatch({ type: 'BREAK', minutes: minutes ?? 5, via: 'voice' })
+        if (answer === null) return talking.current ? undefined : command('repeat', 'model')
+        dispatch({ type: 'ANSWER', to, answer, via: 'voice' })
+      }
+      const alone = () => answered(out.answer, to === 'later' ? minutesIn(out.reply) : null)
+      if (!sarvam || out.plain) return alone()
+      setThinking(true)
+      void post<{ answer: AskReply; minutes: number | null }>('/api/ask-reply', { text: out.reply, ask: to }).then((r) => answered(r.answer, r.minutes), alone).finally(() => { if (mine === painReplies.current) setThinking(false) })
+      return
+    }
     // It has halted already. Now find out if the sentence said more, such as where it hurts.
     const heardAll: Extract<Routed, { classify: string }> = 'event' in out ? { classify: out.ask!, word: out.word, halted: true, ...(out.safetyOnly && { safetyOnly: true as const }), ...(out.by && { by: out.by }) } : out
     if (!sarvam) {
@@ -199,6 +221,9 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       const c = await meaningOf(heardAll.classify, now, tongue.current, moment).catch(() => null)
       note(c ? `Prism: ${c.intent} ${JSON.stringify(c.probabilities)}` : 'Prism unavailable')
       const what = choose(c, talkRef.current.on && TALKS.includes(tongue.current), !!heardAll.safetyOnly, heardAll.word, theirs, paused)
+      // "I will carry on in half an hour": the app keeps the time.
+      const rest = moment === 'paused' && live.current.phase === 'paused' && !heardAll.safetyOnly ? breakFor(what && 'intent' in what ? what.intent : null, c?.minutes) : null
+      if (rest) { if (late()) return; acted.current++; return dispatch({ type: 'BREAK', minutes: rest, via: 'voice' }) }
       if (!what) return note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
       // A slow answer to anything but pain is out of date once the user or the session has moved on.
       const pain = 'intent' in what && (what.intent === 'severe_symptom' || what.intent === 'pain_or_problem' || what.intent === 'possible_pain')

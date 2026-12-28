@@ -929,7 +929,6 @@ dialog.ask:not([open]) { display: none; }
   .call.call.call .more button { background: #33142612; font-weight: 600; color: var(--ink); min-height: 2.75rem; border-radius: 1rem; }
   .call.call.call .more button:hover { background: #3314261f; }
 }
-.asked { margin: 0; text-align: center; font-size: 1.15rem; font-weight: 600; }
 .stage .counter .big { white-space: nowrap; }
 .bar { flex-wrap: wrap; }
 .call:not(.duo) .scene.scene .upnext { background: #ffffffe6; border-radius: 1.1rem; padding: .4rem; z-index: 2; }
@@ -1073,3 +1072,7 @@ html:is(:lang(ta), :lang(ml)):not(:lang(en), :lang(hi)) .halt .phase { font-size
 @media (max-width: 21rem) { .bar:has(.me) .brand.brand { font-size: 0; } }
 html:lang(ml) .bar .me { max-width: none; flex: none; } @media (max-width: 27rem) { html:lang(ml) .bar.bar:has(.me) .brand { font-size: 0; } } @media (max-width: 27rem) { html:lang(ml) .bar.bar:has(.me) { gap: .3rem; } html:lang(ml) .bar.bar:has(.me) :is(.lang, .me) { font-size: min(.85rem, 3.6vw); padding-inline: .6rem; } }
 @media (max-height: 760px) and (max-aspect-ratio: 1/1) and (min-width: 20.01rem) { .bar + .setup > .hero .figure { transform: translateY(1.1rem) scale(.9); transform-origin: 50% 100%; } }
+
+/* In a pause there are more choices than fit in one row, and none may be hidden. */
+.stage.call.call.call.call .pad .more.all { flex-wrap: wrap; }
+html .stage.call.call.call.call.call .pad .more.all button { flex: 1 1 28%; white-space: normal; }

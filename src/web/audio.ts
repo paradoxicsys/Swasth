@@ -16,6 +16,7 @@ export class Speaker {
   private id = 0
   private sounding = false
   private slow = false
+  private rate = 1
   private words: string | null = null
   private last: { words: string; at: number } | null = null
   /** The words being spoken right now. */
@@ -33,6 +34,9 @@ export class Speaker {
 
   /** `lang` changes when the user changes language. */
   constructor(public lang: Lang, private useSarvam: boolean) {}
+
+  /** 1 is the usual speed. `pace` 1.5, 2 and 2.5 are clearly slower, and still sound like speech. */
+  pace(pace: number) { this.rate = 1 / (1 + (pace - 1) * 0.25) }
 
   unlock() {
     this.el.src = SILENCE
@@ -103,6 +107,8 @@ export class Speaker {
       this.el.onended = () => res()
       this.el.onerror = () => rej(new Error('playback'))
       this.el.src = url
+      // A new clip starts at the default speed, so both are set.
+      this.el.defaultPlaybackRate = this.el.playbackRate = this.rate
       this.text = text
       this.play().catch(rej)
     })
@@ -123,7 +129,7 @@ export class Speaker {
       if (!('speechSynthesis' in window)) return
       const u = new SpeechSynthesisUtterance(text)
       u.lang = this.lang
-      u.rate = 0.9
+      u.rate = 0.9 * this.rate
       const voice = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-') === this.lang)
       if (voice) u.voice = voice
       u.onstart = () => { this.text = text }

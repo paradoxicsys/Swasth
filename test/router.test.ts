@@ -31,21 +31,21 @@ it('moves on once per command', () => {
   expect(s.index).toBe(1)
 })
 it('escalates from pause to pain within one sentence', () => {
-  expect(hear(session(), ['ruko', 'ruko dard', 'ruko dard ho raha hai']).s.phase).toBe('pain_stopped')
+  expect(hear(session(), ['ruko', 'ruko dard', 'ruko dard ho raha hai']).s.ask).toBe('feel')
 })
 it('halts on "dard" at once, then lets "nahi hai" settle it', () => {
   const { s } = hear(session(), ['dard', 'dard nahi hai'])
   expect(s).toMatchObject({ phase: 'paused', asking_pain: false })
 })
-it('stops on a one-word pain report', () => {
-  expect(hear(session(), ['dard']).s.phase).toBe('pain_stopped')
+it('halts and asks on a one-word pain report', () => {
+  expect(hear(session(), ['dard']).s.ask).toBe('feel')
 })
 it('does not answer its own pain question', () => {
   const asking = reduce(session(), { type: 'INTENT', intent: 'possible_pain', via: 'voice' }, 0)
   const { s, events } = hear(asking, ['Are you in', 'Are you in pain'], 'I have paused. Are you in pain? Yes or no?')
   expect(events).toEqual([])
   expect(s.asking_pain).toBe(true)
-  expect(hear(asking, ['haan']).s.phase).toBe('pain_stopped')
+  expect(hear(asking, ['haan']).s.ask).toBe('feel')
 })
 it('sends only unknown finished speech to the model', () => {
   expect(hear(session(), ['kuch ajeeb', 'kuch ajeeb sa lag raha']).events).toEqual(['classify'])
@@ -63,9 +63,9 @@ function overTheApp(texts: string[], someone = false, s = reduce(createSession(c
   }
   return { s, r }
 }
-it('pain said over the app stops the session, however the words are split', () => {
+it('pain said over the app halts it and asks, however the words are split', () => {
   for (const texts of [['दर्द', 'दर्द हो रहा', 'दर्द हो रहा है।'], ['दर्द', 'दर्द हो रहा है।'], ['दर्द', 'दर्द हो', 'दर्द हो रहा है'], ['मुझे दर्द', 'मुझे दर्द हो रहा है']]) {
-    expect(overTheApp(texts).s.phase, texts.join(' / ')).toBe('pain_stopped')
+    expect(overTheApp(texts).s.ask, texts.join(' / ')).toBe('feel')
   }
 })
 it('"no pain" said over the app still does not stop the session', () => {
@@ -74,12 +74,12 @@ it('"no pain" said over the app still does not stop the session', () => {
 it('repeating it over the question counts, but the question alone does not', () => {
   const s = reduce(reduce(createSession(confirmPlan(samplePlan(), 1)), { type: 'START' }, 0), { type: 'INTENT', intent: 'possible_pain', via: 'voice' }, 0)
   expect(s.asking_pain).toBe(true)
-  expect(overTheApp(['दर्द हो रहा है'], true, s).s.phase).toBe('pain_stopped')
+  expect(overTheApp(['दर्द हो रहा है'], true, s).s.ask).toBe('feel')
   expect(overTheApp(['क्या आपको', 'क्या आपको दर्द हो रहा है'], false, s).s.phase).toBe('paused')
 })
 it('our own instruction that mentions pain does not stop the session', () => {
   const plan = samplePlan()
   plan.exercises[0]!.spoken['hi-IN'] = 'दर्द शुरू होने तक घुटना मोड़िए।'
   const s = reduce(createSession(confirmPlan(plan, 1)), { type: 'START' }, 0)
-  expect(overTheApp(['दर्द', 'दर्द शुरू होने तक', 'दर्द शुरू होने तक घुटना मोड़िए'], false, s).s.phase).not.toBe('pain_stopped')
+  expect(overTheApp(['दर्द', 'दर्द शुरू होने तक', 'दर्द शुरू होने तक घुटना मोड़िए'], false, s).s.ask).not.toBe('feel')
 })
