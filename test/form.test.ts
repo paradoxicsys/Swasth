@@ -59,7 +59,7 @@ describe('which exercises the camera is offered for', () => {
   it('does not judge by our drawing when the user said it is not their exercise', () => {
     expect(samplePlan().exercises.map((e) => cameraMove(e, false, false))).toEqual([null, null, null])
   })
-  it.each([['Quad set', 'right'], ['Cat camel', 'both']] as const)('%s hardly shows in the picture, so the camera is only a mirror', (name, side) => {
+  it.each([['Quad set', 'right'], ['Cat camel', 'both'], ['Pelvic tilt', 'both']] as const)('%s hardly shows, or not reliably, so the camera is only a mirror', (name, side) => {
     const e = { ...samplePlan().exercises[0]!, name, side, instruction_text: null, precautions_text: null, source_text: null }
     expect(moveFor(e)).not.toBeNull()
     expect(cameraMove(e)).toBeNull()

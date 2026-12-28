@@ -72,7 +72,7 @@ describe.each([4, 6, 8, 13])('%i pictures a second', (fps) => {
 describe.each([0, 0.7, 0.9])('shaking of half a percent of the picture, carried over by %s', (from) => {
   const runs = [1, 2, 3].flatMap((seed) => names.map((n) => set(n, { size: 0.005, from, seed })))
   it('small foot movements are counted: at least 5 of 6', () => { for (const r of runs) if (/heel_raise|calf_raise|ankle_pump/.test(r.name)) expect(r.count, r.name).toBeGreaterThanOrEqual(5) })
-  // 120 sets. Too many counts as a failure, like too few. Measured: 0 to 7 with a cue, and 21 to 30 before smoothing.
+  // 114 sets. Too many counts as a failure, like too few. Measured: 0 to 7 with a cue, and 21 to 30 before smoothing.
   it('hardly any set has a repetition too many, or a cue nobody needed', () => {
     expect(runs.filter((r) => r.count > 6).length).toBeLessThanOrEqual(5)
     expect(runs.filter((r) => r.cues.length).length).toBeLessThanOrEqual(10)

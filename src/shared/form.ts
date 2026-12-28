@@ -74,7 +74,6 @@ const trunk = (b: Body) => swung(b.shoulder, b.hip)
 const headTurn = ({ l, r, nose }: Both) => Math.abs(deg(Math.atan2(nose.x - (l.ear.x + r.ear.x) / 2, 0.665 * Math.abs(l.ear.x - r.ear.x) || 1e-6)))
 const slope = (a: Point, b: Point) => deg(Math.atan2(a.y - b.y, Math.abs(a.x - b.x) || 1e-6))
 /** Hips above (minus) or below (plus) the line from shoulder to knee. */
-const hipBend = (b: Body) => angle(b.shoulder, b.hip, b.knee)
 const sag = (b: Body) => {
   const span = b.knee.x - b.shoulder.x
   const line = b.shoulder.y + (span ? ((b.hip.x - b.shoulder.x) / span) * (b.knee.y - b.shoulder.y) : 0)
@@ -96,8 +95,6 @@ interface Rule {
   /** `floor` is lying down or on hands and knees, seen from the side. */
   view: View
   needs: Joint[]
-  /** Small movements are measured from where this person rests. `rest` and `work` are then differences. */
-  relative?: true
   /** Leaning over is part of the movement. */
   bent?: true
   faults?: [FormCue, (b: Body, both: Both, rest: Rest) => boolean][]
@@ -139,7 +136,6 @@ const RULES: Partial<Record<Move, Rule>> = {
   ankle_pump: { read: (b) => angle(b.knee, b.ankle, b.toe), rest: 117, work: 109, range: 29, quickest: 0.8, view: 'floor', needs: FOOT },
   leg_raise: { read: leg, rest: 93, work: 99, range: 22, quickest: 1, view: 'floor', needs: LEG, faults: [['knee_bent', (b) => knee(b) < 110]] },
   bridge: { read: (b) => angle(b.shoulder, b.hip, b.knee), rest: 138, work: 150, range: 48, quickest: 0.8, view: 'floor', needs: ['shoulder', 'hip', 'knee'] },
-  pelvic_tilt: { read: (_, { l, r }) => (hipBend(l) + hipBend(r)) / 2, rest: 4, work: 7, range: 12, quickest: 0.8, view: 'floor', needs: ['shoulder', 'hip', 'knee'], relative: true },
   // The hands hide the knee, so this follows the hands from beside the hips up to the shin.
   // They start later than the knee and move faster.
   knee_to_chest: { read: (b, { l, r }) => (100 * dist(middle(l.wrist, r.wrist), b.hip)) / (dist(b.shoulder, b.hip) || 1), rest: 27, work: 37, range: 38, quickest: 0.5, view: 'floor', needs: ['shoulder', 'hip'] },
@@ -160,7 +156,6 @@ const SIDE_ON = 0.4 // turned further than this, repetitions are counted but for
 const FRONT_ON = 0.62 // and further than this, not even counted
 const FACING = 0.4 // for movements seen from the front
 const HEAD_ON = 0.8 // shoulder width against the height from shoulders to ears: about 1.7 from the front
-const REST_MS = 40_000 // how far back to look for where this person rests
 const GAP_MS = 600 // unseen for longer than this, a repetition is not judged
 const VIEW_AFTER_MS = 4000
 const VIEW_EVERY_MS = 20_000
@@ -168,8 +163,6 @@ const VIEW_TIMES = 2
 const ARRIVE_MS = 1500
 /** Nothing counts until somebody has been at rest this long, so walking into place or sitting down is not a repetition. */
 const SETTLE_MS = 500
-/** Small movements are measured from where somebody rests, so it takes longer to be sure where that is. */
-const SETTLE_SMALL_MS = 1500
 /** A movement has to stand out from how much the reading shakes from one picture to the next. */
 const SHAKE = 2.5
 /** Out and back in less than this, or than this share of the quickest good movement, is a jump in the reading. */
@@ -209,7 +202,6 @@ export class FormTracker {
   private raw: number[] = []
   private value: number | null = null
   private path: { t: number; v: number }[] = []
-  private lately: { t: number; v: number }[] = []
   private left = 0
   private crossed: number | null = null
   private restedFrom: number | null = null
@@ -240,7 +232,7 @@ export class FormTracker {
     if (!rule) throw new Error(`The camera cannot follow ${move}.`)
     this.rule = rule
     if (before?.move === move && before.at === 'top') {
-      this.at = 'top'; this.smoother = before.smoother; this.rest = before.rest; this.lately = before.lately; this.readings = before.readings; this.resting = before.resting; this.value = before.value; this.raw = before.raw; this.turned = before.turned; this.lastGood = before.lastGood
+      this.at = 'top'; this.smoother = before.smoother; this.rest = before.rest; this.readings = before.readings; this.resting = before.resting; this.value = before.value; this.raw = before.raw; this.turned = before.turned; this.lastGood = before.lastGood
     }
   }
 
@@ -265,7 +257,7 @@ export class FormTracker {
     // show them later. How much the reading shakes is measured there too.
     const plain = this.sides(points, aspect)!
     this.readings = [...this.readings.slice(-39), rule.read(this.pick(plain), plain)]
-    this.raw = [...this.raw.slice(-2), this.fromRest(read, t)]
+    this.raw = [...this.raw.slice(-2), read]
     this.value = median(this.raw)
     this.path = [...this.path.filter((p) => t - p.t <= SPEED_MS), { t, v: this.value }]
     const way = rule.work > rule.rest ? 1 : -1
@@ -283,7 +275,7 @@ export class FormTracker {
         if (done && judge && t - this.left + (step > COARSE_MS ? step : 0) < 1200 * rule.quickest) raised.push('fast')
       }
       this.restedFrom ??= t
-      if (this.at !== 'wait' || t - this.restedFrom >= (rule.relative ? SETTLE_SMALL_MS : SETTLE_MS)) this.at = 'top'
+      if (this.at !== 'wait' || t - this.restedFrom >= SETTLE_MS) this.at = 'top'
       this.resting = [...this.resting.slice(-59), this.value]
       this.learn(b, both!)
       this.watch(this.pick(plain), plain, t)
@@ -319,14 +311,6 @@ export class FormTracker {
     else if (this.shown && t > this.shown.until) this.shown = null
     const out = { rep: !!done, reached, view, live: this.shown?.cue ?? null, angle: this.value }
     return { ...out, cue: turn ?? this.choose(raised, done, t, mayCue), ...(done && { faults: FORM_CUES.filter((f) => this.noticed.has(f)) }) }
-  }
-
-  /** Small movements start somewhere else for everyone. Rest is the low end of what was seen lately. */
-  private fromRest(v: number, t: number): number {
-    if (!this.rule.relative) return v
-    this.lately = [...this.lately.filter((p) => t - p.t <= REST_MS), { t, v }]
-    const low = this.lately.map((p) => p.v).sort((a, b) => a - b)
-    return v - low[Math.floor(low.length / 10)]!
   }
 
   /** How much the reading jumps from one picture to the next. */

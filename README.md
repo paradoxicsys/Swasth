@@ -71,9 +71,9 @@ The model never changes the session. It cannot speak during the pain question or
 
 The phone's camera follows the body all through a session. It counts repetitions, shows one short word the moment something needs attention, and says it gently ("Gently. Try taking a little more time."). MediaPipe Pose Landmarker Lite (`@mediapipe/tasks-vision`, Apache-2.0) finds body points on the phone. Plain rules in `form.ts` do the rest, and no AI model writes the advice.
 
-- Follows 20 of the 50 drawn exercises. For the others it is only a mirror and says so: a shoulder blade squeeze, a quad set and a cat camel hardly show from any side, and the 27 newest have not been tested with the camera. Lunges and push-ups appear only with `/app?debug=1`.
+- Follows 19 of the 50 drawn exercises. For the others it is only a mirror and says so: a shoulder blade squeeze, a quad set and a cat camel hardly show from any side, a pelvic tilt is too small to count reliably, and the 27 newest have not been tested with the camera. Lunges and push-ups appear only with `/app?debug=1`.
 - On a real sheet it teaches and judges only after the user says that our figure is what their physio showed them.
-- A pelvic tilt is a small movement, so it is measured from where each person rests. Knee to chest follows the hands, because they hide the knee: it cannot tell if the knee comes along.
+- Knee to chest follows the hands, because they hide the knee: it cannot tell if the knee comes along.
 - Most movements are done side-on. Neck rotation and hip abduction face the camera. It asks the user to turn or move if it cannot see enough.
 - Body points shake, so `smooth.ts` smooths them first (a One Euro filter, after dropping single wild pictures). Whether a repetition was too fast is judged from its whole length, when it is over. These settings are provisional: they were set on our figures with made-up shaking.
 - A problem has to last about a third of a second. The voice then waits at least 4.5 seconds between cues, and repeats the same one at most three times in a set. The screen always shows it.
