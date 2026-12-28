@@ -55,6 +55,8 @@ function dress(material: MeshStandardMaterial) {
 
 /** Only the colour on the working part, for a person whose skin and clothes are already as they should be. */
 function light(material: MeshStandardMaterial) {
+  // Hair is thin strips, which would catch too much of the room's shine.
+  if (material.name.startsWith('father_hair')) { material.roughness = 1; material.envMapIntensity = 0.35 }
   material.customProgramCacheKey = () => 'light'
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 busy; varying vec2 vBusy;')
