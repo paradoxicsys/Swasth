@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createSession, reduce, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
 import { cameraMove, FormTracker, moveOf, ViewCheck, type Cue, type Move, type Point } from '../src/shared/form.ts'
+import { LIBRARY } from '../src/shared/library.ts'
 import { moveFor } from '../src/shared/moves.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { samplePlan, workoutPlan } from '../src/shared/sample.ts'
@@ -52,7 +53,7 @@ describe('which exercises the camera is offered for', () => {
   it.each([['Squats', 'squat'], ['Bodyweight squat', 'squat'], ['स्क्वाट', 'squat'], ['स्क्वाट्स', 'squat'], ['Reverse lunges', 'lunge'], ['Push-ups', 'pushup'], ['Knee push up', 'pushup'],
     ['Wall squat', null], ['Single-leg squat', null], ['Squat jumps', null], ['Side lunges', null], ['Wall push-ups', null], ['Heel slides', null], ['', null]])('%s', (name, move) => expect(moveOf(name)).toBe(move))
   it('is offered for our own drawings, with holds too, and lunges only with ?debug=1', () => {
-    expect(samplePlan().exercises.map((e) => cameraMove(e))).toEqual(['knee_extension', 'heel_slide', 'heel_raise'])
+    expect(samplePlan().exercises.map((e) => cameraMove(e))).toEqual(['knee_extension', 'heel_slide', null])
     const [sq, lu] = workoutPlan().exercises
     expect([cameraMove(sq!), cameraMove(lu!), cameraMove(lu!, true), cameraMove({ ...sq!, hold_seconds: 5 })]).toEqual(['squat', null, 'lunge', 'squat'])
   })
@@ -63,6 +64,14 @@ describe('which exercises the camera is offered for', () => {
     const e = { ...samplePlan().exercises[0]!, name, side, instruction_text: null, precautions_text: null, source_text: null }
     expect(moveFor(e)).not.toBeNull()
     expect(cameraMove(e)).toBeNull()
+  })
+  it.each([['Seated heel raises', 'both', 'heel_raise'], ['Standing calf raises', 'both', 'calf_raise'], ['Ankle pumps', 'both', 'ankle_pump'], ['Neck rotation', null, 'neck_turn']] as const)('%s drifts too much in the picture: a mirror, and followed only with ?debug=1', (name, side, move) => {
+    const e = { ...samplePlan().exercises[0]!, name, side, instruction_text: null, precautions_text: null, source_text: null }
+    expect([cameraMove(e), cameraMove(e, true)]).toEqual([null, move])
+  })
+  it('follows 15 of the drawn exercises', () => {
+    const all = LIBRARY.filter((m) => cameraMove({ ...samplePlan().exercises[0]!, name: m.name, side: m.side, instruction_text: null, precautions_text: null, source_text: null }))
+    expect(all).toHaveLength(15)
   })
   it('is not offered where body points show too little: shoulder blade squeeze', () => {
     const name = 'Shoulder blade squeeze'

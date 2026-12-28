@@ -26,7 +26,8 @@ function live(name: keyof typeof drawn.moves, out: (t: number, s: Session) => nu
   let said = 0, counted = 0, held = 0, most = 0
   const lines: string[] = []
   go({ type: 'START' }); go({ type: 'CAMERA_FOLLOWS', on: true }); go({ type: 'INTENT', intent: 'resume', via: 'touch' })
-  expect(cameraMove(current(s))).toBe(move)
+  // A foot or a head is followed only with ?debug=1.
+  expect(cameraMove(current(s), DRIFTS.test(name))).toBe(move)
   for (; t < until && s.phase !== 'summary'; t += STEP) {
     const at = t < 2500 ? 0 : t < 4000 ? (t - 2500) / 1500 : out(t - 4000, s)
     const u = (at ?? 0) * top, i = Math.floor(u), a = F[i]!, b = F[Math.min(F.length - 1, i + 1)]!

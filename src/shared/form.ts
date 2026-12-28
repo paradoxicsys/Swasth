@@ -35,11 +35,12 @@ export function moveOf(name: string | null): 'squat' | 'lunge' | 'pushup' | null
 /**
  * What the camera can follow in this exercise. `drawn` is false when the user said that our figure is not
  * what they were shown: then our idea of the movement may not be theirs. Lunges and push-ups have no
- * figure and are offered only with ?debug=1, until they pass the test on real phones.
+ * figure and are offered only with ?debug=1, until they pass the test on real phones. The same goes for movements
+ * measured on a foot or a head: they drift so much in the picture that somebody sitting still is counted.
  */
 export function cameraMove(e: Exercise, all = false, drawn = true): Move | null {
   const id = drawn ? moveFor(e)?.id : null
-  if (id) return id in RULES ? id : null
+  if (id) return id in RULES && (all || !RULES[id]!.drifts) ? id : null
   const move = e.hold_seconds || e.duration_seconds ? null : moveOf(e.name)
   return move && (all || move === 'squat') ? move : null
 }
