@@ -95,6 +95,8 @@ interface Rule {
   /** `floor` is lying down or on hands and knees, seen from the side. */
   view: View
   needs: Joint[]
+  /** Measured on a foot or a head, which is so small in the picture that drifting looks like a small movement. */
+  drifts?: true
   /** Leaning over is part of the movement. */
   bent?: true
   faults?: [FormCue, (b: Body, both: Both, rest: Rest) => boolean][]
@@ -113,8 +115,8 @@ const RULES: Partial<Record<Move, Rule>> = {
   },
   sit_to_stand: { read: knee, rest: 105, work: 145, range: 90, quickest: 0.8, view: 'side', needs: LEG, bent: true },
   knee_extension: { read: knee, rest: 108, work: 122, range: 78, quickest: 0.9, view: 'side', needs: LEG, faults: [upright(25)] },
-  heel_raise: { read: foot, rest: 9, work: 14, range: 20, quickest: 0.9, view: 'side', needs: FOOT },
-  calf_raise: { read: foot, rest: 5, work: 11, range: 22, quickest: 0.9, view: 'side', needs: ['shoulder', ...FOOT], faults: [upright(18)] },
+  heel_raise: { read: foot, rest: 9, work: 14, range: 20, quickest: 0.9, view: 'side', needs: FOOT, drifts: true },
+  calf_raise: { read: foot, rest: 5, work: 11, range: 22, quickest: 0.9, view: 'side', needs: ['shoulder', ...FOOT], drifts: true, faults: [upright(18)] },
   hamstring_curl: { read: knee, rest: 158, work: 140, range: 84, quickest: 0.9, view: 'side', needs: LEG, faults: [upright(18), ['knees_close', (b) => swung(b.hip, b.knee) > 25]] },
   knee_raise: { read: (b) => swung(b.hip, b.knee), rest: 16, work: 32, range: 80, quickest: 0.9, view: 'side', needs: LEG, faults: [['high', (b) => swung(b.hip, b.knee) > 105], upright(18)] },
   hip_extension: { read: leg, rest: 7, work: 11, range: 21, quickest: 0.9, view: 'side', needs: LEG, faults: [upright(18), ['knee_bent', (b) => knee(b) < 145]] },
@@ -126,14 +128,14 @@ const RULES: Partial<Record<Move, Rule>> = {
   wall_walk: { read: arm, rest: 82, work: 100, range: 70, quickest: 0.9, view: 'side', needs: ARM },
   pendulum: { read: arm, rest: 52, work: 62, range: 45, quickest: 0.8, view: 'side', needs: ARM, bent: true },
   neck_turn: {
-    read: (_, both) => headTurn(both), rest: 14, work: 22, range: 42, quickest: 1.05, view: 'head', needs: ['shoulder'],
+    read: (_, both) => headTurn(both), rest: 14, work: 22, range: 42, quickest: 1.05, view: 'head', needs: ['shoulder'], drifts: true,
     faults: [
       ['shoulders', (_, { l, r }, rest) => rest.wide !== null && Math.abs(l.shoulder.x - r.shoulder.x) < 0.8 * rest.wide],
       ['level', (_, { l, r }) => Math.abs(slope(l.ear, r.ear) - slope(l.shoulder, r.shoulder)) > 25 && Math.abs(l.ear.x - r.ear.x) > 0.25 * Math.abs(l.shoulder.x - r.shoulder.x)],
     ],
   },
   heel_slide: { read: knee, rest: 150, work: 132, range: 108, quickest: 0.9, view: 'floor', needs: LEG },
-  ankle_pump: { read: (b) => angle(b.knee, b.ankle, b.toe), rest: 117, work: 109, range: 29, quickest: 0.8, view: 'floor', needs: FOOT },
+  ankle_pump: { read: (b) => angle(b.knee, b.ankle, b.toe), rest: 117, work: 109, range: 29, quickest: 0.8, view: 'floor', needs: FOOT, drifts: true },
   leg_raise: { read: leg, rest: 93, work: 99, range: 22, quickest: 1, view: 'floor', needs: LEG, faults: [['knee_bent', (b) => knee(b) < 110]] },
   bridge: { read: (b) => angle(b.shoulder, b.hip, b.knee), rest: 138, work: 150, range: 48, quickest: 0.8, view: 'floor', needs: ['shoulder', 'hip', 'knee'] },
   // The hands hide the knee, so this follows the hands from beside the hips up to the shin.
@@ -172,6 +174,17 @@ const SHORTEST_SHARE = 0.45
 const COARSE_MS = 200
 /** Smoothing shows the start of a movement about this much late. A mistake that began in that time is not made to wait. */
 const LATE_MS = 160
+/** A small attempt: at least this share of our figure's movement, and this many times what the person drifts at rest. */
+const SMALL_SHARE = 0.2
+const CLEAR = 5
+const CLEAR_OF_DRIFT = 6
+/** It goes that far for this long, and is back within this time. Anything longer is another way of sitting or standing. */
+const SMALL_MS = 600
+const SMALL_LONGEST_MS = 12_000
+/** How far back to look for where this person rests, and the least that has to be known about it. */
+const REST_MS = 12_000
+const REST_KNOWN_MS = 1500
+const REST_KNOWN = 8
 const FAULT_MS = 350 // long enough not to be one bad picture, short enough to be said while it is happening
 const SPEED_MS = 300
 const SHOW_MS = 1600 // a word on the screen has to stay long enough to be read
@@ -182,6 +195,8 @@ const SHALLOWER = 0.25 // of the whole movement, short of the user's own first r
 
 export interface Seen {
   rep: boolean
+  /** A movement too small to count has just ended. Never the same movement as a `rep`. `unsure`: it may be drift, so it is not spoken about. */
+  small: 'clear' | 'unsure' | null
   /** The user has just arrived at the position to hold. */
   reached: boolean
   /** To be spoken now. */
@@ -212,6 +227,9 @@ export class FormTracker {
   private steps = 0
   private rest: Rest = { flat: null, wide: null }
   private far = 0
+  /** Where this person rests, to tell a small movement from drifting. */
+  private quiet: { t: number; v: number }[] = []
+  private small: { from: number; ms: number; rep: boolean } | null = null
   private noticed = new Set<FormCue>()
   private since = new Map<FormCue, number>()
   private shown: { cue: FormCue; until: number } | null = null
@@ -232,7 +250,7 @@ export class FormTracker {
     if (!rule) throw new Error(`The camera cannot follow ${move}.`)
     this.rule = rule
     if (before?.move === move && before.at === 'top') {
-      this.at = 'top'; this.smoother = before.smoother; this.rest = before.rest; this.readings = before.readings; this.resting = before.resting; this.value = before.value; this.raw = before.raw; this.turned = before.turned; this.lastGood = before.lastGood
+      this.at = 'top'; this.smoother = before.smoother; this.rest = before.rest; this.readings = before.readings; this.resting = before.resting; this.quiet = before.quiet; this.value = before.value; this.raw = before.raw; this.turned = before.turned; this.lastGood = before.lastGood
     }
   }
 
@@ -242,7 +260,7 @@ export class FormTracker {
     const view = both ? this.judgeView(both) : 'not_seen'
     const { rule } = this
     if (view !== 'ok' && !(view === 'sideways' && this.turned! <= FRONT_ON)) {
-      return { rep: false, reached: false, cue: this.askView(both ? view : this.missing(), t, mayCue), view: both ? view : this.missing(), live: null, angle: null }
+      return { rep: false, small: null, reached: false, cue: this.askView(both ? view : this.missing(), t, mayCue), view: both ? view : this.missing(), live: null, angle: null }
     }
     if (view === 'ok') this.badSince = null
     const turn = view === 'sideways' && this.at !== 'moving' ? this.askView(view, t, mayCue) : null
@@ -309,8 +327,32 @@ export class FormTracker {
     const worst = FORM_CUES.find((f) => raised.includes(f)) ?? null
     if (worst) this.shown = { cue: worst, until: t + SHOW_MS }
     else if (this.shown && t > this.shown.until) this.shown = null
-    const out = { rep: !!done, reached, view, live: this.shown?.cue ?? null, angle: this.value }
+    const out = { rep: !!done, small: this.attempt(way, t, t - before, !!done), reached, view, live: this.shown?.cue ?? null, angle: this.value }
     return { ...out, cue: turn ?? this.choose(raised, done, t, mayCue), ...(done && { faults: FORM_CUES.filter((f) => this.noticed.has(f)) }) }
+  }
+
+  /**
+   * Out from where this person rests and back, clearly further than they drift, without being a repetition.
+   * It is measured from their own rest, because a small movement may never leave the resting limit of the rule.
+   */
+  private attempt(way: number, t: number, step: number, rep: boolean): Seen['small'] {
+    const { rule, quiet } = this, v = this.value!
+    if (this.small && rep) this.small.rep = true
+    const known = quiet.length >= REST_KNOWN && quiet.at(-1)!.t - quiet[0]!.t >= REST_KNOWN_MS
+    if (!known) { if (this.at === 'top') quiet.push({ t, v }); return null }
+    const middle = median(quiet.map((p) => p.v)), drift = 1.48 * median(quiet.map((p) => Math.abs(p.v - middle)))
+    const out = way * (v - middle), need = Math.max(SMALL_SHARE * rule.range, (rule.drifts ? CLEAR_OF_DRIFT : CLEAR) * drift)
+    if (!this.small) {
+      if (out > need / 2 && this.at !== 'wait') this.small = { from: t, ms: 0, rep }
+      else this.quiet = [...quiet.filter((p) => t - p.t <= REST_MS), { t, v }]
+      return null
+    }
+    if (out > need) this.small.ms += step
+    if (t - this.small.from > SMALL_LONGEST_MS) { this.small = null; this.quiet = []; return null }
+    if (out > need / 2) return null
+    const { ms, rep: counted } = this.small
+    this.small = null
+    return counted || this.at === 'moving' || ms < SMALL_MS ? null : rule.drifts ? 'unsure' : 'clear'
   }
 
   /** How much the reading jumps from one picture to the next. */
@@ -420,7 +462,7 @@ export class FormTracker {
     this.viewsSaid++
     return view
   }
-  private restart() { this.at = 'wait'; this.restedFrom = null; this.value = null; this.raw = []; this.path = []; this.since.clear(); this.shown = null }
+  private restart() { this.at = 'wait'; this.quiet = []; this.small = null; this.restedFrom = null; this.value = null; this.raw = []; this.path = []; this.since.clear(); this.shown = null }
 }
 
 const STEADY_MS = 400

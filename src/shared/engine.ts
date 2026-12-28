@@ -19,6 +19,8 @@ export type Line = { praise?: true } & (
   | { kind: 'instruction'; more?: true; full?: true }
   /** Where to put the phone, before an exercise that the camera follows. */
   | { kind: 'place'; view: View }
+  /** Movements too small to count. `n`: how the answer changes, from encouraging to offering a rest. */
+  | { kind: 'small'; n: 0 | 1 | 2 }
   /** The camera is on, and nobody is moving yet. */
   | { kind: 'waiting' }
   /** Nobody can be seen, so the app keeps the time and says so. */
@@ -81,7 +83,7 @@ export interface Progress {
 
 export interface LogEntry {
   at: number
-  type: 'start' | 'exercise' | 'set_done' | 'pause' | 'resume' | 'skip' | 'asked_pain' | 'pain' | 'severe' | 'stop' | 'done' | 'unanswered' | 'camera_rep' | 'cue'
+  type: 'start' | 'exercise' | 'set_done' | 'pause' | 'resume' | 'skip' | 'asked_pain' | 'pain' | 'severe' | 'stop' | 'done' | 'unanswered' | 'camera_rep' | 'camera_small' | 'cue'
   exercise_id: string | null
   set: number
   rep: number
@@ -119,6 +121,10 @@ export interface Session {
   watching: boolean
   /** The camera is on, but only as a mirror: it cannot check this exercise. */
   mirror: boolean
+  /** Small attempts in a row, since the last repetition. */
+  small: number
+  /** How many of the answers to them have been spoken in this set. Each is said once. */
+  small_said: number
   /** How long nothing has been seen to happen in a set that the camera follows. */
   idle_ms: number
   /** The user has already come back from this hold. */
@@ -140,6 +146,8 @@ export type SessionEvent =
   /** `refer`: only the physio can answer, so it goes in the summary. */
   | { type: 'REPLY'; text: string; refer: boolean }
   | { type: 'CAMERA_REP' }
+  /** `aloud`: it was clear enough to speak about, and nobody is speaking. */
+  | { type: 'CAMERA_SMALL'; aloud: boolean }
   /** The user has reached the position to hold. */
   | { type: 'CAMERA_REACHED' }
   | { type: 'CAMERA_FOLLOWS'; on: boolean }
@@ -155,6 +163,12 @@ export const MOVE_MS = 3000
 /** When somebody whom the camera follows does not move: say that there is no hurry, twice, and then pause. */
 export const NUDGES_MS = [8000, 25_000]
 export const GIVE_UP_MS = 60_000
+/**
+ * Small attempts in a row before each answer: a little more, smaller is fine, a rest. A single one is only shown,
+ * because somebody sitting still can drift that far now and then. In a row means within this time of each other.
+ */
+export const SMALL_AT = [2, 4, 6]
+export const SMALL_ROW_MS = 20_000
 /** If the voice never finishes a sentence, the exercise must still go on. */
 const VOICE_MS = 9000
 
@@ -174,7 +188,7 @@ export function createSession(plan: Plan, teach: string[] = []): Session {
   if (!exercises.length || exercises.some((e) => e.needs_confirmation)) throw new Error('The plan still has details to check.')
   return {
     phase: 'ready', exercises, index: 0, set: 1, rep: 1, cue: 'move', remaining_ms: null, resume_to: null,
-    asking_pain: false, paused_for: null, warned: [], teach, pace: 1, seen: 0, watching: false, mirror: false, idle_ms: 0, returned: false, progress: Object.fromEntries(exercises.map((e) => [e.id, freshProgress()])),
+    asking_pain: false, paused_for: null, warned: [], teach, pace: 1, seen: 0, watching: false, mirror: false, small: 0, small_said: 0, idle_ms: 0, returned: false, progress: Object.fromEntries(exercises.map((e) => [e.id, freshProgress()])),
     log: [], seq: 0, line: null,
   }
 }
@@ -244,7 +258,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
 
   const beginSet = (x: Session): Session => {
     const e = current(x)
-    const base: Session = { ...x, phase: 'exercising', rep: 1, seen: 0, idle_ms: 0, returned: false, cue: 'move', remaining_ms: null, resume_to: null }
+    const base: Session = { ...x, phase: 'exercising', rep: 1, seen: 0, small: 0, small_said: 0, idle_ms: 0, returned: false, cue: 'move', remaining_ms: null, resume_to: null }
     if (e.duration_seconds) return say({ ...base, remaining_ms: e.duration_seconds * 1000 }, { kind: 'timed_start' })
     // Said once for each exercise, and before anything is timed.
     if (e.repetitions && e.hold_seconds) return x.watching || x.set > 1 ? beginRep(base, 1) : say(base, guided(x))
@@ -365,7 +379,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       if (s.phase === 'completed') return { ...s, phase: 'summary' }
       // A correction that has been said in full makes room for the next number.
       if (s.phase === 'exercising' && s.line?.kind === 'guided') return beginRep(s, s.rep)
-      return s.line?.kind === 'cue' || s.line?.kind === 'waiting' ? { ...s, line: null } : s
+      return s.line?.kind === 'cue' || s.line?.kind === 'waiting' || s.line?.kind === 'small' ? { ...s, line: null } : s
 
     // The camera may count and comment while the user is exercising, and nothing else.
     // It cannot speak over a pause, the pain question or a pain stop.
@@ -375,15 +389,24 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
         // Back before the time was up. The hold is not made longer, and the next one starts as usual.
         if (s.phase === 'holding') return { ...s, returned: true }
         if (s.phase !== 'exercising' || s.cue !== 'return' || s.returned) return s
-        return repDone(log({ ...s, seen: s.seen + 1 }, 'camera_rep', 'app'))
+        return repDone(log({ ...s, seen: s.seen + 1, small: 0 }, 'camera_rep', 'app'))
       }
       if (s.phase !== 'exercising') return s
-      const n = log({ ...s, seen: s.seen + 1, idle_ms: 0 }, 'camera_rep', 'app')
+      const n = log({ ...s, seen: s.seen + 1, small: 0, idle_ms: 0 }, 'camera_rep', 'app')
       if (e.duration_seconds) return n
       if (!e.repetitions) return s.line?.kind === 'cue' ? n : say(n, { kind: 'tally', n: n.seen })
       const x = patch(n, { partial_reps: n.seen })
       if (n.seen >= e.repetitions) return endSet(x, false)
       return s.line?.kind === 'cue' ? x : say(x, { kind: 'tally', n: n.seen })
+    }
+
+    // Only on the way out. It is never a repetition, whatever the sheet says.
+    case 'CAMERA_SMALL': {
+      if (s.phase !== 'exercising' || !s.watching || (paced(s) && s.cue !== 'move')) return s
+      const n = log({ ...s, small: s.idle_ms > SMALL_ROW_MS ? 1 : s.small + 1, idle_ms: 0 }, 'camera_small', 'app')
+      const due = s.small_said as 0 | 1 | 2
+      if (!ev.aloud || s.small_said >= SMALL_AT.length || n.small < SMALL_AT[due]!) return n
+      return say({ ...n, small_said: due + 1 }, { kind: 'small', n: due })
     }
 
     case 'CAMERA_REACHED':

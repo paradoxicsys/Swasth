@@ -182,3 +182,37 @@ it('moves to another language without losing the sentence being spoken', async (
   expect(heard).toEqual(['ready', 'speech_start', 'dard ho raha hai', 'ready', 'रुको'])
   mic.stop()
 })
+
+it('the soft sound is known to be ours, has no words, and is never taken for a person', async () => {
+  const { sp } = setup()
+  FakeAudio.delay = 0
+  void sp.soft()
+  await nap()
+  expect(sp).toMatchObject({ tone: true, text: null, echo: null })
+  expect(sp.playing).not.toBeNull()
+  // Loud in the microphone, and two more frames while it dies away.
+  const b = new BargeIn()
+  for (let i = 0; i < 2; i++) expect(b.frame(3000, sp.playing, !sp.tone)).toBeNull()
+  FakeAudio.last.onended?.()
+  expect(sp).toMatchObject({ tone: false, playing: null })
+  for (let i = 0; i < 2; i++) b.frame(1500, sp.playing)
+  expect(b.someone).toBe(false)
+  // A real voice after it is still heard.
+  for (let i = 0; i < 4; i++) b.frame(3000, null)
+  expect(b.someone).toBe(true)
+})
+it('the soft sound never cuts a sentence short, and a sentence at once takes its place', async () => {
+  const { sp } = setup()
+  const first = sp.say('एक')
+  await nap()
+  void sp.soft()
+  await nap()
+  expect(sp).toMatchObject({ tone: false, text: 'एक' })
+  FakeAudio.last.onended?.()
+  expect(await first).toBe(true)
+  void sp.soft()
+  await nap()
+  void sp.say('दर्द')
+  await nap()
+  expect(sp).toMatchObject({ tone: false, text: 'दर्द' })
+})

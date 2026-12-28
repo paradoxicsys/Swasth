@@ -19,6 +19,8 @@ const URGENT = new Set(['pain', 'severe'])
 const SEES = new Set<Session['phase']>(['ready', 'exercising', 'holding'])
 /** The view has to stay good this long before the exercise is explained. */
 const GOOD_MS = 1500
+/** How long the word about a small movement stays, to be read. */
+const NEAR_MS = 2000
 /** Longest wait for the answer about the microphone. The buttons work meanwhile. */
 const MIC_MS = 10_000
 const TIMED = new Set<Session['phase']>(['exercising', 'holding', 'resting'])
@@ -82,6 +84,9 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const tracker = useRef<{ key: string; form: FormTracker } | null>(null)
   const checker = useRef<{ index: number; check: ViewCheck } | null>(null)
   const [seeing, setSeeing] = useState<Seen['view'] | null>(null)
+  /** A movement was just too small to count. */
+  const [near, setNear] = useState(false)
+  const nearly = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [noticing, setNoticing] = useState<{ view: Seen['view']; live: FormCue | null } | null>(null)
   const talking = useRef(false)
   const points = useRef<unknown[]>([])
@@ -217,7 +222,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     loud.current = now
     const sp = speaker.current
     if (bargeIn.current.someone) voiceAt.current = performance.now()
-    const act = bargeIn.current.frame(now, sp?.playing ?? null, !URGENT.has(live.current.line?.kind ?? ''))
+    const act = bargeIn.current.frame(now, sp?.playing ?? null, !URGENT.has(live.current.line?.kind ?? '') && !sp?.tone)
     if (act === 'hold') sp?.hold()
     if (act === 'release') sp?.release()
   }, [])
@@ -251,6 +256,17 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     note(out.view, s.phase === 'ready' ? null : out.live)
     if (out.reached) dispatch({ type: 'CAMERA_REACHED' })
     if (out.rep) dispatch({ type: 'CAMERA_REP' })
+    if (out.small) {
+      const before = live.current
+      dispatch({ type: 'CAMERA_SMALL', aloud: out.small === 'clear' && !talking.current && !bargeIn.current.someone })
+      // The engine decides whether it was the time for one. Lying down nobody sees the screen, so there is a soft sound too.
+      if (live.current !== before) {
+        clearTimeout(nearly.current)
+        setNear(true)
+        nearly.current = setTimeout(() => setNear(false), NEAR_MS)
+        if (viewOf(move) === 'floor' && !talking.current && !bargeIn.current.someone) void speaker.current?.soft()
+      }
+    }
     if (out.cue) dispatch({ type: 'CAMERA_CUE', cue: out.cue })
     if (!DEBUG) return
     setReading(`${move} ${out.view} ${out.angle === null ? '-' : Math.round(out.angle)}° ${Math.round(took)} ms`)
@@ -381,5 +397,5 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   }, [command])
 
   const showing = cameraStatus === 'on' || cameraStatus === 'starting'
-  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, noticing: wanted && cameraStatus === 'on' ? noticing : null, open: openCamera, place: () => toPlace(true), close: closeCamera, reading, points }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, heard, pulse, begin, thinking }
+  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, noticing: wanted && cameraStatus === 'on' ? noticing : null, near, open: openCamera, place: () => toPlace(true), close: closeCamera, reading, points }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, heard, pulse, begin, thinking }
 }

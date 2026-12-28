@@ -8,6 +8,16 @@ const ECHO_MS = 500
 const BEFORE_MS = 2500
 
 /** Plays one prompt at a time through a single element, which iOS unlocks on the first tap. */
+/** A soft, short tone (0.16 s at 520 Hz), made here so that nothing has to be fetched. */
+const TONE = (() => {
+  const rate = 8000, n = Math.round(rate * 0.16), bytes = new Uint8Array(44 + n), v = new DataView(bytes.buffer)
+  const put = (at: number, s: string) => [...s].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)))
+  put(0, 'RIFF'); v.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+  v.setUint32(24, rate, true); v.setUint32(28, rate, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); put(36, 'data'); v.setUint32(40, n, true)
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, Math.round(128 + 22 * Math.sin((Math.PI * i) / n) * Math.sin((2 * Math.PI * 520 * i) / rate)))
+  return `data:audio/wav;base64,${btoa(String.fromCharCode(...bytes))}`
+})()
+
 export class Speaker {
   private el = new Audio()
   private clips = new Map<string, Promise<string>>()
@@ -16,6 +26,8 @@ export class Speaker {
   private id = 0
   private sounding = false
   private slow = false
+  /** The soft tone is playing. It has no words, so nothing can be its echo. */
+  private toning = false
   private words: string | null = null
   private last: { words: string; at: number } | null = null
   /** The words being spoken right now. */
@@ -133,7 +145,9 @@ export class Speaker {
   }
 
   /** A number for the clip that is sounding now. The phone's own backup voice cannot be paused reliably, so it does not count. */
-  get playing(): number | null { return this.text !== null && this.sounding ? this.id : null }
+  get playing(): number | null { return (this.text !== null || this.toning) && this.sounding ? this.id : null }
+  /** The tone is too short to go quiet for. */
+  get tone() { return this.toning }
   /** False while it is holding its breath for someone else. */
   get speaking() { return this.text !== null && !(this.sounding && this.el.paused) }
   /** Go quiet for a moment, then carry on from just before that point. */
@@ -149,7 +163,20 @@ export class Speaker {
     void this.play().catch(() => { if (id === this.id) this.el.onerror?.(new Event('error')) })
   }
 
+  /** For somebody who cannot see the screen. Never over a sentence, and through the same player, so the microphone knows it is ours. */
+  async soft() {
+    if (this.text !== null || this.cut || this.toning) return
+    this.stop()
+    const id = this.id
+    this.toning = true
+    const over = () => { if (id === this.id) { this.toning = this.sounding = false } }
+    this.el.onended = this.el.onerror = over
+    this.el.src = TONE
+    await this.play().catch(over)
+  }
+
   stop() {
+    this.toning = false
     this.cut?.()
     this.cut = null
     this.text = null

@@ -190,7 +190,8 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
     : !working ? null
     : !seen ? null
     : seen.view !== 'ok' ? { tone: seen.view, text: info.check[seen.view] }
-    : seen.live ? { tone: 'fix', text: info.live[seen.live] } : { tone: 'ok calm', text: info.following }
+    : seen.live ? { tone: 'fix', text: info.live[seen.live] }
+    : camera.near && s.phase === 'exercising' ? { tone: 'near', text: info.near } : { tone: 'ok calm', text: info.following }
   const reopen = (closed || broken) && !camera.view && !asking && !s.asking_pain && !waiting
   // A correction takes the place of the main word, so there is one thing to read and one place to look.
   const wrong = chip && !chip.tone.startsWith('ok') && chip.tone !== 'mirror' ? chip.text : null
@@ -245,7 +246,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
   }
 
   return (
-    <main ref={stage} className={`stage ${s.phase} call ${duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''} ${fix ? 'fixing' : ''} ${s.asking_pain ? 'asks' : ''}`} onClick={touch} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
+    <main ref={stage} className={`stage ${s.phase} call ${duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''} ${fix && chip?.tone !== 'near' ? 'fixing' : ''} ${s.asking_pain ? 'asks' : ''}`} onClick={touch} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
       <div className="top">
         <p className={`mic ${mic} ${camera.status === 'denied' || camera.status === 'lost' ? 'trouble' : ''}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>
         <p className="count" lang={infoLang} aria-label={info.of(s.index + 1, s.exercises.length)}>{s.index + 1} / {s.exercises.length}</p>
