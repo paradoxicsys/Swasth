@@ -47,7 +47,7 @@ export function MineCard({ mine, unsaved, ready, sarvam, lang, who, onStart, onC
           <div className="yesno"><button onClick={() => setSure(false)}>{w('Keep them')}</button><button className="danger" onClick={onRemove}>{w('Yes, remove')}</button></div>
         </div>
       ) : (
-        <div className="row"><button className="link" onClick={onChange}>{w('Change')}</button><button className="link" onClick={() => setSure(true)}>{w('Remove')}</button></div>
+        <div className="row"><button className="link" onClick={onChange}>{w('Change')}</button><button className="link remove" onClick={() => setSure(true)}>{w('Remove')}</button></div>
       )}
     </section>
   )

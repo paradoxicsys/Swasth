@@ -14,7 +14,7 @@ import { Figure } from './Figure.tsx'
 import { loadHistory } from './history.ts'
 import { Add } from './Add.tsx'
 import { AccountPage } from './Account.tsx'
-import { claimTab, finishLeaving, hasAccount, sync, tabIsStale, type Synced } from './account.ts'
+import { claimTab, finishLeaving, hasAccount, noteRemoved, sync, tabIsStale, type Synced } from './account.ts'
 import { MineCard } from './Mine.tsx'
 import { keepMine, keepPrefs, loadMine, loadPrefs, removeMine } from './saved.ts'
 import { Recent } from './Recent.tsx'
@@ -77,7 +77,7 @@ export function App() {
   const stays = page.at === 'summary' && kept
   // The exercises kept on the phone are not touched here, so the words must not suggest it.
   const over = page.at === 'summary'
-  const leave = stays ? w('Home') : over ? w('Delete this record') : w('Cancel')
+  const leave = stays ? w('Home') : over ? w('Delete record') : w('Cancel')
 
   useEffect(() => {
     const limit = setTimeout(() => setChecked(true), HEALTH_WAIT_MS)
@@ -97,9 +97,11 @@ export function App() {
     return true
   }
   const check = useRef(changeHands)
+  const awake = useRef(() => {})
   check.current = changeHands
   useEffect(() => {
-    const look = () => { check.current() }
+    // Another phone may have changed the exercises while this one was asleep.
+    const look = (ev: Event) => { if (!check.current() && ev.type === 'focus') awake.current() }
     const on = [[window, 'storage'], [window, 'focus'], [window, 'pageshow'], [document, 'visibilitychange']] as const
     for (const [at, what] of on) at.addEventListener(what, look)
     void finishLeaving()
@@ -110,8 +112,9 @@ export function App() {
     setSynced('waiting')
     void sync().then((r) => { setSynced(r.state); if (r.changed) readPhone() })
   }, [readPhone])
+  awake.current = () => { if (accounts && page.at === 'setup') saveUp() }
   // At the start, and each time the user returns to a page where nothing is being timed.
-  useEffect(() => { if (accounts && (page.at === 'setup' || page.at === 'summary')) saveUp() }, [accounts, page.at, saveUp])
+  useEffect(() => { if (accounts && ['setup', 'summary', 'account'].includes(page.at)) saveUp() }, [accounts, page.at, saveUp])
   useEffect(() => { document.documentElement.lang = ui }, [ui])
   useLayoutEffect(() => {
     window.scrollTo(0, page.y)
@@ -122,6 +125,8 @@ export function App() {
   useEffect(() => {
     // A reload stops the reading, and a session that had already ended goes to its summary.
     if (page.at === 'reading' && !reading.current) { setError('The page was reloaded before the sheet was read.'); back() }
+    // Back from a paused session goes past the pages that led to it. The first page offers to continue.
+    if ((page.at === 'amounts' || page.at === 'ready' || page.at === 'confirm') && underWay(now.current.session)) return home()
     if (page.at === 'session' && !live && !underWay(now.current.session)) { if (ended(now.current.session)) swap('summary'); else back() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page.key])
@@ -130,6 +135,15 @@ export function App() {
     if (old?.startsWith('blob:')) URL.revokeObjectURL(old)
     return url
   })
+  const ending = () => losing?.what === 'session'
+  /** Asks before anything the user typed, or a session in the middle, is thrown away. */
+  const [losing, setLosing] = useState<{ what: 'plan' | 'session'; then: () => void } | null>(null)
+  const careful = (then: () => void) => {
+    const { plan, session } = now.current
+    if (underWay(session)) return setLosing({ what: 'session', then })
+    if (['confirm', 'amounts', 'ready'].includes(page.at) && plan && plan.source !== 'sample' && plan.exercises.some((e) => e.name) && JSON.stringify(plan.exercises) !== JSON.stringify(mine?.plan.exercises)) return setLosing({ what: 'plan', then })
+    then()
+  }
   const reset = () => {
     reading.current?.abort()
     showImage(null)
@@ -217,7 +231,14 @@ export function App() {
   }
   /** All picked by their picture, so the amounts fit on one page. */
   const picks = (plan: Plan) => plan.source === 'manual' && plan.exercises.every((e) => !e.excluded && !e.instruction_text && LIBRARY.some((m) => m.name === e.name))
-  const change = (plan: Plan) => { showImage(null); open(picks(plan) ? 'amounts' : 'confirm', { ...plan, confirmed_at: null }) }
+  const change = (plan: Plan) => { showImage(null); open(picks(plan) ? 'amounts' : 'confirm', { ...plan, confirmed_at: null }, mine?.camera) }
+  /** Keeps the exercises without starting them. */
+  const store = (plan: Plan, figures = drawn(plan), camera = false) => {
+    if (changeHands()) return
+    const now = { plan, figures, mic: mine?.mic ?? sarvam, camera, at: Date.now() }
+    setUnsaved(!keepMine(now)); setMine(now)
+    reset()
+  }
   /** Picking more adds to the exercises already kept. It never replaces them. */
   const pick = (names: string[]) => {
     // Coming back to pick one more must not lose the amounts already copied.
@@ -255,7 +276,7 @@ export function App() {
           </select></span>
         )}
         {accounts && page.at === 'setup' && <button className="me" onClick={() => go('account')}><Icon name="person" /><span>{name ? name.split(' ')[0] : w('Log in')}</span></button>}
-        {!['setup', 'session', 'account', 'add', 'pick'].includes(page.at) && <button className="link" onClick={reset}>{leave}</button>}
+        {!['setup', 'session', 'account', 'add', 'pick'].includes(page.at) && !(over && !stays) && <button className="link" onClick={() => (over ? reset() : careful(reset))}>{leave}</button>}
         {STEPS[page.at] && <span className="steps" role="img" aria-label={w('Step {n} of 3', { n: STEPS[page.at]! })}>{[1, 2, 3].map((n) => <i key={n} className={n <= STEPS[page.at]! ? 'done' : ''} />)}</span>}
       </header>
 
@@ -272,22 +293,22 @@ export function App() {
               <button onClick={() => go('session')}>{w('Continue')}</button>
             </section>
           )}
-          {mine ? <MineCard mine={mine} unsaved={unsaved} ready={checked} sarvam={sarvam} lang={lang} who={who} onStart={startMine} onChange={() => change(mine.plan)} onRemove={() => { if (removeMine()) { setMine(null); setUnsaved(false); saveUp() } }} /> : <>
+          {mine ? <MineCard mine={mine} unsaved={unsaved} ready={checked} sarvam={sarvam} lang={lang} who={who} onStart={() => careful(startMine)} onChange={() => careful(() => change(mine.plan))} onRemove={() => { if (removeMine()) { noteRemoved(); setMine(null); setUnsaved(false); saveUp() } }} /> : <>
           <h1>{w('Your physio’s sheet, shown and spoken.')}</h1>
           <p className="lead">{w('Prop up your phone and follow along. It counts with you and stops when you say so.')}</p>
           </>}
           {error && <p className="notice bad" role="alert">{w(error)}</p>}
 
           <div className="stack">
-            {mine ? <button onClick={() => go('add')}><Icon name="plus" />{w('Add exercises')}</button> : <button className="primary" disabled={!checked} onClick={tryNow}>{w('Try the demo')}</button>}
-            {mine ? <button disabled={!checked} onClick={tryNow}>{w('Try the demo')}</button> : <button onClick={() => go('add')}><Icon name="plus" />{w('Add my exercises')}</button>}
-            {'mediaDevices' in navigator && <button disabled={!checked} onClick={tryCamera}><Icon name="camera" />{w('Squats, counted by camera')}</button>}
+            {mine ? <button onClick={() => go('add')}><Icon name="plus" />{w('Add exercises')}</button> : <button className="primary" disabled={!checked} onClick={() => careful(tryNow)}>{w('Try the demo')}</button>}
+            {mine ? <button disabled={!checked} onClick={() => careful(tryNow)}>{w('Try the demo')}</button> : <button onClick={() => go('add')}><Icon name="plus" />{w('Add my exercises')}</button>}
+            {'mediaDevices' in navigator && <button disabled={!checked} onClick={() => careful(tryCamera)}><Icon name="camera" />{w('Squats, counted by camera')}</button>}
           </div>
           <p className="small">{w('The demo and the squats are made-up samples, not a treatment plan.')} {sarvam && w('Your phone may ask for the microphone. If you say no, use the buttons.')} {w('Camera counting downloads about 10 MB the first time, and it can be wrong.')}</p>
 
           <Peek who={who} w={w} onOpen={() => go('pick')} />
 
-          <Recent key={`${synced}${name}`} lang={lang} onDelete={saveUp} />
+          <Recent key={`${synced}${name}`} lang={lang} onDelete={() => { setKept(false); saveUp() }} />
 
           <section className="terms">
             <p><Icon name="shield" /><span>{w('This app repeats a sheet you already have. It does not give medical advice.')}</span></p>
@@ -299,9 +320,15 @@ export function App() {
       )}
 
       {page.at === 'add' && <Add lang={lang} sarvam={sarvam} checked={checked} replaces={!!mine} error={error} onPhoto={(f) => void read(f)} onPick={() => go('pick')}
-        onType={() => { showImage(null); open('confirm', { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] }) }}
+        onType={() => careful(() => {
+          showImage(null)
+          // What was already typed is still there.
+          const typed = now.current.plan
+          if (typed?.source === 'manual' && !typed.confirmed_at && typed.exercises.some((e) => e.name)) return go('confirm')
+          open('confirm', { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] })
+        })}
         onSample={() => { if (sarvam) return void readSample(); showImage(SAMPLE_IMAGE); open('confirm', samplePlan()) }} />}
-      {page.at === 'pick' && <main className="picking"><Library who={who} setWho={setWho} w={w} adding={!!mine} picked={picked} setPicked={setPicked} onUse={pick} /></main>}
+      {page.at === 'pick' && <main className="picking"><Library who={who} setWho={setWho} w={w} have={mine ? mine.plan.exercises.filter((e) => !e.excluded).map((e) => e.name!) : []} picked={picked} setPicked={setPicked} onUse={(names) => careful(() => pick(names))} /></main>}
 
       {page.at === 'reading' && (
         <main className="reading" aria-live="polite">
@@ -314,18 +341,30 @@ export function App() {
 
       {page.at === 'confirm' && now.current.plan!.source === 'manual' && <Typed key={page.key} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} onConfirm={(plan) => { keep({ plan }); go('ready') }} />}
       {page.at === 'confirm' && now.current.plan!.source !== 'manual' && <Confirm key={page.key} index={page.index} onAt={(n) => go('confirm', n)} onDraft={draft} lang={lang} who={who} initial={now.current.plan!} image={now.current.plan!.source === 'sample' ? SAMPLE_IMAGE : image} onConfirm={(plan) => { keep({ plan }); go('ready') }} />}
-      {page.at === 'amounts' && <Amounts key={page.key} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} sarvam={sarvam} onStart={(plan, mic, camera) => launch(plan, mic, undefined, camera)} onMore={(plan) => { keep({ plan }); go('confirm') }} />}
+      {page.at === 'amounts' && <Amounts key={page.key} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} sarvam={sarvam} withCamera={!!now.current.camera} onSave={(plan, camera) => store(plan, undefined, camera)} onStart={(plan, mic, camera) => launch(plan, mic, undefined, camera)} onMore={(plan) => { keep({ plan }); go('confirm') }} />}
       {page.at === 'ready' && (
         <Ready key={page.key} plan={now.current.plan!} shown={[...stillShown(mine, now.current.plan!.exercises), ...stillShown(now.current.approved ?? null, now.current.plan!.exercises)]} onDraft={approve} withCamera={!!now.current.camera} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
           onBack={(plan) => { keep({ plan: { ...plan, confirmed_at: null } }); go('confirm') }}
-          onStart={launch} />
+          {...(now.current.plan!.source !== 'sample' && { onSave: store })} onStart={launch} />
       )}
       {page.at === 'session' && now.current.start && (live ? (
         <SessionScreen key={page.key} plan={now.current.plan!} lang={lang} setLang={hearLang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} figures={now.current.start.figures} who={who}
           {...(underWay(now.current.session) && { earlier: now.current.session! })} onChange={follow} onDone={(session) => { keep({ session }); swap('summary') }} />
       ) : underWay(now.current.session) && <Resume session={now.current.session!} lang={lang} onContinue={takeUp} onEnd={endEarly} onLeave={reset} />)}
-      {page.at === 'account' && <AccountPage lang={lang} name={synced === 'expired' ? null : name} synced={synced} onRetry={saveUp} onChange={(n, cleared) => { setName(n); setSynced(n ? 'ok' : 'waiting'); readPhone(); if (cleared) reset(); else home() }} />}
+      {page.at === 'account' && <AccountPage lang={lang} name={synced === 'expired' ? null : name} synced={synced} onRetry={saveUp} onChange={(n, cleared) => { setName(n); setSynced(n ? 'ok' : 'waiting'); readPhone(); if (cleared) reset(); else if (n && ended(now.current.session)) back(); else home() }} />}
       {page.at === 'summary' && <Summary onAccount={accounts && !name && !sample ? () => go('account') : null} key={page.key} draft={now.current.notes ?? ''} onDraft={note} session={now.current.session!} sample={sample} kept={kept} setKept={setKept} saved={!sample && !!mine && !unsaved} lang={lang} who={who} sarvam={sarvam} onReset={reset} />}
+      <dialog className="show ask" ref={(d) => { if (d && losing && !d.open) d.showModal(); if (d?.open && !losing) d.close() }} aria-labelledby="losing" onClose={() => setLosing(null)}>
+        {losing && (
+          <div>
+            <h2 id="losing">{w(ending() ? 'End the paused session?' : 'Leave without saving?')}</h2>
+            <p>{w(ending() ? 'You have not finished it. It will not be kept.' : 'What you entered here will be lost.')}</p>
+            <div className="yesno">
+              <button autoFocus onClick={() => setLosing(null)}>{w('Go back')}</button>
+              <button className="danger" onClick={() => { const { then } = losing; setLosing(null); keep({ session: undefined }); then() }}>{w(ending() ? 'Yes, end it' : 'Yes, leave')}</button>
+            </div>
+          </div>
+        )}
+      </dialog>
     </>
   )
 }

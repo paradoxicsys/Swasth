@@ -9,6 +9,7 @@ import { inHindi, words } from './words.ts'
 export function Recent({ lang, onDelete }: { lang: Lang; onDelete: () => void }) {
   const [past, setPast] = useState(() => loadHistory().past)
   const w = words(lang)
+  const [sure, setSure] = useState(false)
   if (!past.length) return null
   return (
     <section className="recent" aria-labelledby="recent">
@@ -27,7 +28,12 @@ export function Recent({ lang, onDelete }: { lang: Lang; onDelete: () => void })
           </li>
         ))}
       </ul>
-      <button onClick={() => { const all = past.map((p) => p.at); if (deleteHistory()) { keepGone([...loadGone(), ...all]); setPast([]); onDelete() } }}>{w('Delete all')}</button>
+      {sure ? (
+        <div className="sure">
+          <p role="alert">{w('Delete all recent sessions?')}</p>
+          <div className="yesno"><button onClick={() => setSure(false)}>{w('Keep them')}</button><button className="danger" onClick={() => { const all = past.map((p) => p.at); if (deleteHistory()) { keepGone([...loadGone(), ...all]); setPast([]); onDelete() } }}>{w('Yes, delete')}</button></div>
+        </div>
+      ) : <button className="remove" onClick={() => setSure(true)}>{w('Delete all')}</button>}
     </section>
   )
 }

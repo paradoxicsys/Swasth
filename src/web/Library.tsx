@@ -129,33 +129,41 @@ export function Peek({ who, w, onOpen }: { who: Who; w: Words; onOpen: () => voi
 }
 
 /** For looking, and for picking the ones already on the user's sheet. It never suggests an exercise. */
-export function Library({ who, setWho, w, adding, picked, setPicked, onUse }: { who: Who; setWho: (who: Who) => void; w: Words; adding: boolean; picked: string[]; setPicked: (p: string[]) => void; onUse: (names: string[]) => void }) {
+export function Library({ who, setWho, w, have, picked, setPicked, onUse }: { who: Who; setWho: (who: Who) => void; w: Words; /** Already among the user's exercises. */ have: string[]; picked: string[]; setPicked: (p: string[]) => void; onUse: (names: string[]) => void }) {
   const [open, setOpen] = useState<(typeof LIBRARY)[number] | null>(null)
   const [part, setPart] = useState<Part | 'All'>('All')
+  const [find, setFind] = useState('')
   const box = useRef<HTMLDialogElement>(null)
-  const show = (m: (typeof LIBRARY)[number]) => { setOpen(m); box.current?.showModal() }
+  const show = (m: (typeof LIBRARY)[number]) => { setOpen(m); box.current?.showModal(); history.pushState(history.state, '') }
+  // The phone's own Back closes the picture and nothing else.
+  useEffect(() => { const shut = () => box.current?.close(); addEventListener('popstate', shut); return () => removeEventListener('popstate', shut) }, [])
+  const close = () => history.back()
+  const wanted = find.trim().toLowerCase()
+  const found = LIBRARY.filter((m) => (wanted ? m.name.toLowerCase().includes(wanted) || w(m.name).toLowerCase().includes(wanted) : part === 'All' || partOf(m) === part))
   const toggle = (name: string) => setPicked(picked.includes(name) ? picked.filter((x) => x !== name) : [...picked, name])
   return (
     <section className="library all" aria-labelledby="library">
       <h1 id="library">{w('Pick from pictures')}</h1>
       <p className="lead">{matchMedia('(hover: hover)').matches ? w('Point at a picture to see it move. Press + for the ones your physio gave you.') : w('Hold a picture to see it move. Tap + for the ones your physio gave you.')}</p>
+      <label className="find"><span className="hidden">{w('Find an exercise')}</span><input type="search" placeholder={w('Find an exercise')} value={find} onChange={(e) => setFind(e.target.value)} /></label>
       <div className="parts" role="group" aria-label={w('Body part')}>
-        {(['All', ...PARTS] as const).map((x) => <button key={x} aria-pressed={part === x} onClick={() => setPart(x)}>{w(x)}</button>)}
+        {(['All', ...PARTS] as const).map((x) => <button key={x} aria-pressed={!wanted && part === x} onClick={() => { setPart(x); setFind('') }}>{w(x)}</button>)}
       </div>
       <ul>
-        {LIBRARY.filter((m) => part === 'All' || partOf(m) === part).map((m) => (
+        {found.map((m) => (
           <li key={m.id} className={picked.includes(m.name) ? 'picked' : ''}>
             <Card m={m} who={who} label={w(m.name)} onOpen={() => show(m)} />
-            <button className="plus" aria-pressed={picked.includes(m.name)} aria-label={`${w('It is on my sheet')}: ${w(m.name)}`} onClick={() => toggle(m.name)}><Icon name={picked.includes(m.name) ? 'check' : 'plus'} /></button>
+            {have.includes(m.name) ? <span className="plus have"><Icon name="check" />{w('Added')}</span> : <button className="plus" aria-pressed={picked.includes(m.name)} aria-label={`${w('It is on my sheet')}: ${w(m.name)}`} onClick={() => toggle(m.name)}><Icon name={picked.includes(m.name) ? 'check' : 'plus'} /></button>}
           </li>
         ))}
       </ul>
-      {picked.length > 0 && <button className="primary use" onClick={() => onUse(LIBRARY.filter((m) => picked.includes(m.name)).map((m) => m.name))}>{w(adding ? 'Add {n} to my exercises' : 'Continue with {n}', { n: picked.length })}</button>}
+      {!found.length && <p className="notice" role="status">{w('No picture with that name. You can type the exercise in instead.')}</p>}
+      {picked.length > 0 && <button className="primary use" onClick={() => onUse(LIBRARY.filter((m) => picked.includes(m.name)).map((m) => m.name))}>{w(have.length ? 'Add {n} to my exercises' : 'Continue with {n}', { n: picked.length })}</button>}
 
-      <dialog ref={box} className="show" aria-label={open ? w(open.name) : undefined} onClose={() => setOpen(null)} onClick={(e) => { if (e.target === box.current) box.current?.close() }}>
+      <dialog ref={box} className="show" aria-label={open ? w(open.name) : undefined} onClose={() => setOpen(null)} onClick={(e) => { if (e.target === box.current) close() }} onCancel={(e) => { e.preventDefault(); close() }}>
         {open && (
           <div>
-            <div className="hero"><Figure key={open.id + who} move={open} who={who} at="demo" label={w(open.name)} onFail={() => box.current?.close()} /></div>
+            <div className="hero"><Figure key={open.id + who} move={open} who={who} at="demo" label={w(open.name)} onFail={close} /></div>
             <h2>{w(open.name)}</h2>
             <div className="yesno who" role="group" aria-label={w('Who should show you the exercises?')}>
               <button aria-pressed={who === 'man'} onClick={() => setWho('man')}>{w('Man')}</button>
@@ -163,8 +171,8 @@ export function Library({ who, setWho, w, adding, picked, setPicked, onUse }: { 
             </div>
             <p className="small">{w('This only shows the movement. Do what your physio told you, in the amount they wrote.')}</p>
             <div className="yesno">
-              <button onClick={() => box.current?.close()}>{w('Close')}</button>
-              <button className="primary" onClick={() => { toggle(open.name); box.current?.close() }}>{w(picked.includes(open.name) ? 'Take it out' : 'It is on my sheet')}</button>
+              <button onClick={close}>{w('Close')}</button>
+              <button className="primary" disabled={have.includes(open.name)} onClick={() => { toggle(open.name); close() }}>{w(have.includes(open.name) ? 'Added' : picked.includes(open.name) ? 'Take it out' : 'It is on my sheet')}</button>
             </div>
           </div>
         )}

@@ -81,7 +81,7 @@ export function Typed({ initial, onDraft, lang, who, onConfirm }: { initial: Pla
                 {nameless && <p className="notice bad" role="alert">{w('Write the name of the exercise first.')}</p>}
                 {rest.length > 0 && !extra.length && <button className="add" onClick={() => setExtra(NEXT)}><Icon name="plus" />{w('Add hold, rest, warnings or notes')}</button>}
                 {rest.length > 0 && extra.length > 0 && <div className="missing"><p>{w('Add if your sheet says it:')}</p>{rest.map((f) => <button key={f} className="chip" onClick={() => setExtra((x) => [...x, f])}>{w(LABEL[f].replace(' (seconds)', ''))}</button>)}</div>}
-                {(list.length > 1 || !blank(e)) && <div className="yesno"><button onClick={() => remove(e)}>{w('Remove')}</button><button className="ok" onClick={done}>{w('Done')}</button></div>}
+                {(list.length > 1 || !blank(e)) && <div className="yesno"><button className="remove" onClick={() => remove(e)}>{w('Remove')}</button><button className="ok" onClick={done}>{w('Done')}</button></div>}
               </section>
             </li>
           )

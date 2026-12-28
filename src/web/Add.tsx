@@ -9,7 +9,7 @@ export function Add({ lang, sarvam, checked, replaces, error, onPhoto, onPick, o
     <main className="adding">
       <h1>{w('Add exercises')}</h1>
       <p className="lead">{w('Only the ones your physio gave you.')}</p>
-      {error && <p className="notice bad" role="alert">{w(error)} {w('Try again with a clear, well-lit photo, or type the exercises in.')}</p>}
+      {error && <p className="notice bad" role="alert">{w(error)}{!/not set up/.test(error) && ` ${w('Try again with a clear, well-lit photo, or type the exercises in.')}`}</p>}
       <div className="ways">
         <label className={`button ${sarvam ? '' : 'off'}`}>
           <Icon name="camera" /><span><b>{w('Photo of my sheet')}</b><small>{w(checked && !sarvam ? 'Photo reading is not connected on this server yet.' : 'The app reads it, and you check every line.')}</small></span>
