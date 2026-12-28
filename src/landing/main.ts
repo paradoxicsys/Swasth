@@ -113,6 +113,18 @@ cards.forEach((c, i) => {
   c.addEventListener('pointermove', (e) => { const spot = `${e.clientX},${e.clientY}`; if (e.pointerType === 'mouse' && spot !== rested) over_ = i; rested = spot })
   c.addEventListener('pointerleave', () => { if (over_ === i) over_ = -1 })
 })
+/** Where every card of one ring sits, in turns, when each takes room by its size. The grown card stays put and the others slide aside, less and less with distance. */
+const slid = LIST.map(() => 0)
+const slide = (from: number, to: number) => {
+  let all = 0, so = 0, pull = 0, weight = 1e-6
+  for (let i = from; i < to; i++) all += sizes[i]!
+  for (let i = from; i < to; i++) {
+    const off = (so + (sizes[i]! - sizes[from]!) / 2) / all - (i - from) / (to - from), w = Math.max(0, sizes[i]! - 1) ** 2
+    slid[i] = off; pull += off * w; weight += w; so += sizes[i]!
+  }
+  for (let i = from; i < to; i++) slid[i]! -= pull / weight
+}
+let dealt = false
 let spin = 0, spinTo = 0, drag: number | null = null, dragged = 0, chosen = 0, chosenAt = 0, busy = 0
 /** Outer cards sit on a ring of 28, inner ones on a ring of 22 that turns the other way. The chosen one is the outer or inner card nearest the top. */
 const turnOf = (i: number, s: number) => (i < OUT ? i / OUT + s : (i - OUT) / (LIST.length - OUT) - s * (OUT / (LIST.length - OUT)))
@@ -331,6 +343,8 @@ function frame(now: number) {
     $$('ol li', s).forEach((l, i) => l.classList.toggle('on', Math.round(at) === i))
     
   }
+  // The fifty pictures come two scenes early, so that nobody meets empty circles.
+  if (!dealt && P.sheet! > 0) { dealt = true; for (const c of cards) c.querySelector('img')!.loading = 'eager' }
   if (!fetched && P.how! > -0.2) fetchMap()
   if (P.ruko! > -0.05 && P.ruko! < 1.4) {
     const p = P.ruko!, into = step(p, 0.13, 0.22), s = $('#ruko')
@@ -349,16 +363,22 @@ function frame(now: number) {
     spin += (spinTo - spin) * (1 - Math.exp(-dt * 7))
     const mid = innerHeight * (m ? 0.575 : 0.54), title = m ? (innerHeight < 700 ? 158 : 175) : 78
     // The wheel stays below the title, or below the menu bar on a wide screen, however short the screen is.
-    const R = Math.min(m ? innerWidth * 0.84 : Infinity, innerHeight * (m ? (innerWidth > 760 ? 0.3 : 0.335) : 0.385), (mid - title) / 1.13), R2 = R * (m ? 0.74 : 0.765)
+    const R = Math.min(m ? innerWidth * 0.84 : Infinity, innerHeight * (m ? (innerWidth > 760 ? 0.3 : 0.335) : 0.385), (mid - title) / (m ? 1.13 : 1.2)), R2 = R * (m ? 0.74 : 0.765)
     let near_ = 9, best = 0
     const spread = mix(0.3, 1, into)
     s.style.setProperty('--card-size', `${(R * 0.213 * BIG).toFixed(1)}px`)
+    // While one card is large, the others give way: along its own ring, away from it on the other ring, and by getting a little smaller.
+    const near1 = drag === null ? cards.findIndex((c, i) => i === over_ || (i !== chosen && c === document.activeElement && c.matches(':focus-visible'))) : -1
+    slide(0, OUT); slide(OUT, LIST.length)
+    const grown = sizes.map((z, j) => ({ j, g: (z - 1) / (BIG - 1), v: turnOf(j, spin + (1 - into) * 0.3) + slid[j]! })).filter((x) => x.g > 0.01)
     cards.forEach((c, i) => {
-      const v = turnOf(i, spin + (1 - into) * 0.3), a = v * 2 * Math.PI - Math.PI / 2, r = (i < OUT ? R : R2) * spread
+      const v = turnOf(i, spin + (1 - into) * 0.3)
+      let push = 0
+      for (const x of grown) push += x.j === i ? 0.025 * x.g : (x.j < OUT) !== (i < OUT) ? 0.06 * x.g * Math.exp(-(((top(v + slid[i]! - x.v) * 2 * Math.PI) / 0.3) ** 2)) : 0
+      const a = (v + slid[i]!) * 2 * Math.PI - Math.PI / 2, r = ((i < OUT ? R : R2) + (i < OUT ? push : -push) * R) * spread
       if (i < OUT) { const d = top(v); if (d < near_) { near_ = d; best = i } }
-      const look = drag === null && (i === over_ || (i !== chosen && c === document.activeElement && c.matches(':focus-visible')))
-      const to = look ? BIG : i === chosen ? 1.22 : 1
-      sizes[i]! += (to - sizes[i]!) * (still ? 1 : 1 - Math.exp(-dt * 14))
+      const look = i === near1, to = look ? BIG : (i === chosen ? 1.22 : 1) * (near1 < 0 ? 1 : 0.93)
+      sizes[i]! += (to - sizes[i]!) * (still ? 1 : 1 - Math.exp(-dt * 10))
       c.style.zIndex = look ? '4' : ''
       c.style.transform = `translate3d(${(Math.cos(a) * r).toFixed(1)}px,${(Math.sin(a) * r).toFixed(1)}px,0) scale(${(sizes[i]! / BIG).toFixed(4)})`
     })
@@ -405,7 +425,7 @@ function frame(now: number) {
       states.forEach((e, i) => {
         const to = i === n && on ? 1 : 0
         ups[i]! += (to - ups[i]!) * (still ? 1 : 1 - Math.exp(-dt * (to > ups[i]! ? 9 : 7)))
-        if (e) { raiseState(e, ups[i]!, up, i < n); e.style.zIndex = i === n ? '2' : '1' }
+        if (e) { raiseState(e, ups[i]!, up); e.style.zIndex = i === n ? '2' : '1' }
         if (owns[i]) owns[i]!.style.opacity = (i === n ? 1 - clamp(ups[i]! * 2) : 1).toFixed(2)
       })
       tell(n)

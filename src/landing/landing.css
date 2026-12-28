@@ -273,7 +273,6 @@ a { color: inherit; }
 .state { position: absolute; padding: 0; border: 0; background: none; visibility: hidden; pointer-events: none; will-change: transform; } .state.up { visibility: visible; } .state img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pin { position: absolute; width: 44px; height: 44px; margin: -22px; padding: 0; border: 0; border-radius: 50%; background: none; }
 .map > .own { position: absolute; z-index: 3; width: 20%; height: auto; translate: -50% -50%; pointer-events: none; }
-.state { visibility: hidden; } .state.been { visibility: visible; } .state.been:not(.up) img:not(:last-child) { display: none; }
 .foam { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } .foam path { fill: #cdeaf6; } .foam path + path { fill: #fff; }
 .lead { position: absolute; right: max(32px, calc(50vw - 600px)); top: calc(17vh + clamp(5rem, 8.2vw, 7.5rem)); width: min(430px, 35vw); margin: 0; font-size: 1.1rem; line-height: 1.4; text-wrap: balance; }
 /* What the app says there, in a speech bubble that points at him. */
