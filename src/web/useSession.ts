@@ -4,8 +4,9 @@ import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, FormTracker, ViewCheck, viewOf, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
 import { contextOf, NO_PROFILE, TURNS, type Profile, type Turn } from '../shared/context.ts'
 import { byTouch, cuePrompts, placePrompts, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
-import { VoiceRouter } from '../shared/router.ts'
-import { choose, clearlyTheirs, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
+import { VoiceRouter, type Routed } from '../shared/router.ts'
+import { phraseFor, type PainReply } from '../shared/safety.ts'
+import { choose, clearlyTheirs, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, MIC_SOUND, Speaker, type MicStatus } from './audio.ts'
 import { Camera, type CameraStatus } from './camera.ts'
@@ -27,8 +28,8 @@ const KEEP = 1500
 const post = <T,>(path: string, body: unknown): Promise<T> =>
   fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) })
     .then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error())))
-const meaningOf = (text: string, s?: Session, lang: Lang = 'en-IN') => post<Classification>('/api/classify', {
-  text, ...(s && { exercises: s.exercises.slice(0, 40).map((e, i) => { const own = agreedName(e, lang, s.teach); return { name: [e.name, own !== e.name && own].filter(Boolean).join(', ').slice(0, 200), state: stateOf(s, i) } }) }),
+const meaningOf = (text: string, s: Session, lang: Lang, moment: string) => post<Classification>('/api/classify', {
+  text, moment, exercises: s.exercises.slice(0, 40).map((e, i) => { const own = agreedName(e, lang, s.teach); return { name: [e.name, own !== e.name && own].filter(Boolean).join(', ').slice(0, 200), state: stateOf(s, i) } }),
 })
 /** Answers worth remembering in a conversation. Counts and cues are not. */
 const TOLD = new Set(['reply', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'upcoming', 'why'])
@@ -54,6 +55,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const loud = useRef(0)
   /** Everything the user has said or tapped, counted, so that a slow answer can be told from a wanted one. */
   const turn = useRef(0)
+  /** Only what was obeyed or tapped. Words that turn out to mean nothing are not in it. */
+  const acted = useRef(0)
   /** The last few things said by either side. Kept only here, and gone with the page. */
   const turns = useRef<Turn[]>([])
   const remember = (who: Turn['who'], text: string) => { turns.current = [...turns.current, { who, text: text.slice(0, 700) }].slice(-TURNS) }
@@ -124,13 +127,18 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     toPlace()
   }, [dispatch])
 
+  const painReplies = useRef(0)
+  const spokenIn = useRef<({ utterance: number } & ReturnType<typeof spokenAt>) | null>(null)
   /** `typed`: from the debug box, so there was no voice to hear. */
   const hear = useCallback((m: SttMessage, typed = false) => {
+    if (m.type === 'ready') spokenIn.current = null
     if (m.type === 'speech_start') utteranceFrom.current = performance.now()
     const sp = speaker.current
     // People answer "are you in pain?" at once, in the question's own words. Only what is sounding now can be its echo.
     const asking = live.current.asking_pain
     const out = router.current.route(m, (asking ? sp?.text : sp?.echo) ?? null, live.current, bargeIn.current.someone, asking ? null : sp?.before)
+    // A halting word pauses at once, but the sentence was said in the middle of whatever went on before it.
+    if ('utterance' in m && spokenIn.current?.utterance !== m.utterance) spokenIn.current = { utterance: m.utterance, ...spokenAt(live.current) }
     const note = (result: string) => {
       if (!DEBUG || !('text' in m)) return
       const ms = utteranceFrom.current === null ? null : Math.round(performance.now() - utteranceFrom.current)
@@ -140,39 +148,67 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     if ('handled' in out) return m.type === 'final' ? note('already handled') : undefined
     if ('event' in out) {
       turn.current++
+      acted.current++
       setThinking(false)
       dispatch(out.event)
       if (out.event.type === 'INTENT' && 'text' in m) setHeard(m.text)
-      return note(out.event.type === 'INTENT' ? out.event.intent : out.event.type)
+      note(out.event.type === 'INTENT' ? out.event.intent : out.event.type)
+      if (out.ask === undefined) return
     }
+    if ('pain' in out) {
+      turn.current++
+      const mine = ++painReplies.current
+      const answered = (answer: PainReply) => {
+        note(`pain: ${answer}`)
+        // "It is my chest" matters even if a button was pressed meanwhile.
+        if (answer === 'severe') return command('severe_symptom', 'model')
+        // "No, I'm fine. Actually, it does hurt" can arrive as two replies. Pain always counts, a "no" only if nothing was said after it.
+        if (answer === true && !live.current.asking_pain) return command('pain_or_problem', 'model')
+        if (!live.current.asking_pain || (answer !== true && mine !== painReplies.current)) return
+        if (answer === 'stop') return command('stop', 'model')
+        if (answer === null) return talking.current ? undefined : command('repeat', 'model')
+        dispatch({ type: 'PAIN_ANSWER', pain: answer, via: 'voice' })
+      }
+      const byWords: PainReply = out.answer === 'yes' ? true : out.answer === 'no' ? false : out.answer
+      if (!sarvam) return answered(byWords)
+      void post<{ answer: PainReply }>('/api/pain-reply', { text: out.pain }).then((r) => r.answer, () => byWords).then(answered)
+      return
+    }
+    // It has halted already. Now find out if the sentence said more, such as where it hurts.
+    const heardAll: Extract<Routed, { classify: string }> = 'event' in out ? { classify: out.ask!, word: out.word, halted: true, ...(out.safetyOnly && { safetyOnly: true as const }), ...(out.by && { by: out.by }) } : out
     if (!sarvam) {
-      if (out.word) command(out.word, 'voice')
-      return note(out.word ?? 'no keyword')
+      if (heardAll.word) command(heardAll.word, 'voice')
+      return note(heardAll.word ?? 'no keyword')
     }
     const now = live.current
-    const then: Moment = { turn: ++turn.current, index: now.index, set: now.set }
-    const asked = performance.now()
+    const then: Moment = { turn: ++turn.current, index: now.index, set: now.set }, did = acted.current
+    const asked = performance.now(), { moment, paused } = spokenIn.current ?? { ...spokenAt(now), paused: false }
     // Our own count can sound just as they finish, which hides that they spoke. So look at the whole sentence.
-    const theirs = (typed || voiceAt.current >= (utteranceFrom.current ?? Infinity)) && clearlyTheirs(out.classify, lately.current)
+    const theirs = (typed || voiceAt.current >= (utteranceFrom.current ?? Infinity)) && clearlyTheirs(heardAll.classify, lately.current)
     // What came before this sentence. It becomes part of the conversation only if it was meant for us.
     const before = turns.current
     setThinking(true)
     const late = () => { const is = !stillWanted(then, turn.current, live.current); if (is) note('too late'); return is }
     void (async () => {
-      const c = await meaningOf(out.classify, now, tongue.current).catch(() => null)
+      const c = await meaningOf(heardAll.classify, now, tongue.current, moment).catch(() => null)
       note(c ? `Prism: ${c.intent} ${JSON.stringify(c.probabilities)}` : 'Prism unavailable')
-      const what = choose(c, talkRef.current.on && TALKS.includes(tongue.current), !!out.safetyOnly, out.word, theirs)
-      if (!what) return note(out.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
+      const what = choose(c, talkRef.current.on && TALKS.includes(tongue.current), !!heardAll.safetyOnly, heardAll.word, theirs, paused)
+      if (!what) return note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
       // A slow answer to anything but pain is out of date once the user or the session has moved on.
       const pain = 'intent' in what && (what.intent === 'severe_symptom' || what.intent === 'pain_or_problem' || what.intent === 'possible_pain')
-      if (!pain && late()) return
+      // After a pain stop nothing goes on, but they can still ask for the report.
+      const ends = 'intent' in what && what.intent === 'stop' && now.phase === 'pain_stopped' && live.current.phase === 'pain_stopped' && then.turn === turn.current
+      // Somebody talking in the room must not make a "stop" too late. Only a newer command or tap does.
+      const halts = 'intent' in what && (what.intent === 'stop' || what.intent === 'pause') && stillHalts(did, acted.current, live.current)
+      if (!pain && !ends && !halts && late()) return
+      if ('intent' in what) acted.current++
       if ('intent' in what && what.intent === 'go_to' && c?.target != null) return dispatch({ type: 'GO_TO', index: c.target, via: 'model' })
-      if ('intent' in what) return command(what.intent, 'model')
-      remember('user', out.classify)
-      const { reply: text, refer } = await post<{ reply: string | null; refer: boolean }>('/api/chat', { text: out.classify, lang: tongue.current, context: contextOf(now, tongue.current), profile: talkRef.current.profile, turns: before, refer: what.refer }).catch(() => ({ reply: null, refer: false }))
+      if ('intent' in what) return command(what.intent, 'model', what.intent === 'question' && c?.topic ? phraseFor(c.topic) : undefined)
+      remember('user', heardAll.classify)
+      const { reply: text, refer } = await post<{ reply: string | null; refer: boolean }>('/api/chat', { text: heardAll.classify, lang: tongue.current, context: contextOf(now, tongue.current), profile: talkRef.current.profile, turns: before, refer: what.refer }).catch(() => ({ reply: null, refer: false }))
       if (late()) return
       if (text) dispatch({ type: 'REPLY', text, refer })
-      else if (what.otherwise) command(what.otherwise, 'model')
+      else if (what.otherwise) command(what.otherwise, 'model', what.otherwise === 'question' && c?.topic ? phraseFor(c.topic) : undefined)
       note(text ? `answered in ${Math.round(performance.now() - asked)} ms` : 'no reply could be spoken')
     })().finally(() => { if (turn.current === then.turn) setThinking(false) })
   }, [begin, command, dispatch, sarvam])
@@ -338,6 +374,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   /** A tap is the one moment a phone will let a stopped microphone start again. */
   const tap = useCallback((intent: Intent) => {
     turn.current++
+    acted.current++
     setThinking(false)
     void micRef.current?.wake()
     command(intent)

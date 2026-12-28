@@ -10,7 +10,7 @@
     "dev:server": "tsx watch --env-file-if-exists=.env src/server/index.ts",
     "dev:web": "npm run pose && vite",
     "pose": "node scripts/copy-pose.mjs",
-    "build": "npm run pose && vite build && vite build -c vite.welcome.ts",
+    "build": "npm run pose && vite build && vite build -c vite.landing.ts",
     "start": "tsx --env-file-if-exists=.env src/server/index.ts",
     "check": "tsc --noEmit",
     "test": "vitest run",
@@ -18,6 +18,7 @@
     "compare": "tsx --env-file-if-exists=.env scripts/compare-extraction.ts",
     "tongues": "tsx scripts/translation-items.ts",
     "converse": "tsx --env-file-if-exists=.env scripts/converse.ts",
+    "openended": "tsx --env-file-if-exists=.env scripts/open-ended.ts",
     "handsfree": "tsx --env-file-if-exists=.env scripts/hands-free.ts",
     "heldout": "tsx scripts/check-heldout.ts"
   },

@@ -8,12 +8,14 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * The moving figure. `at` is where the movement should be, from 0 to 1;
- * 'demo' loops a slow example and 'freeze' stays put.
+ * 'demo' loops a slow example and 'freeze' stays put. `filled` is how much of the mat's pattern is drawn, 0 to 1. `mat` puts the round mat there.
  */
-export function Figure({ move, who, at, label, onFail, onShown }: { move: Move; who: Who; at: number | 'demo' | 'freeze'; label: string; onFail?: () => void; onShown?: () => void }) {
+export function Figure({ move, who, at, filled = 1, mat = true, label, onFail, onShown }: { move: Move; who: Who; at: number | 'demo' | 'freeze'; filled?: number; mat?: boolean; label: string; onFail?: () => void; onShown?: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const want = useRef(at)
   want.current = at
+  const pattern = useRef(filled)
+  pattern.current = filled
   const fail = useRef(onFail)
   fail.current = onFail
   const shown = useRef(onShown)
@@ -24,7 +26,7 @@ export function Figure({ move, who, at, label, onFail, onShown }: { move: Move; 
     let gone = false
     let frame = 0
     let undo = () => {}
-    load().then(({ mountFigure }) => (gone ? null : mountFigure(c, move, who))).then((fig) => {
+    load().then(({ mountFigure }) => (gone ? null : mountFigure(c, move, who, mat))).then((fig) => {
       if (!fig) return
       if (gone) return fig.dispose()
       const fit = () => fig.size(c.clientWidth, c.clientHeight)
@@ -34,7 +36,7 @@ export function Figure({ move, who, at, label, onFail, onShown }: { move: Move; 
       const lost = () => fail.current?.()
       c.addEventListener('webglcontextlost', lost)
       undo = () => { watch.disconnect(); c.removeEventListener('webglcontextlost', lost); fig.dispose() }
-      let k = 0, last = 0, shownFor = 0
+      let k = 0, last = 0, shownFor = 0, drawn = pattern.current
       const loop = (now: number) => {
         frame = requestAnimationFrame(loop)
         const ms = now - last
@@ -48,6 +50,8 @@ export function Figure({ move, who, at, label, onFail, onShown }: { move: Move; 
         // The session clock moves in steps, so glide between them.
         k += (goal - k) * Math.min(1, ms / 90)
         if (Math.abs(goal - k) < 0.001) k = goal
+        drawn = still() ? pattern.current : drawn + (pattern.current - drawn) * Math.min(1, ms / 260)
+        fig.fill(drawn)
         fig.draw(k, still() ? undefined : now)
         shown.current?.()
         shown.current = undefined
@@ -55,7 +59,7 @@ export function Figure({ move, who, at, label, onFail, onShown }: { move: Move; 
       frame = requestAnimationFrame(loop)
     }).catch(() => { if (!gone) fail.current?.() })
     return () => { gone = true; cancelAnimationFrame(frame); undo() }
-  }, [move.id, move.side, who])
+  }, [move.id, move.side, who, mat])
 
   return <canvas ref={canvas} className={`figure ${CLOSE_UP.has(move.id) ? 'cropped' : ''}`} role="img" aria-label={label} />
 }

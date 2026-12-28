@@ -4,11 +4,12 @@ import type { Lang } from '../shared/types.ts'
 import { deleteAccount, enter, giveUp, hasAccount, leave, Refused, settle, unclaimed, type Opened, type Synced } from './account.ts'
 import { agreedName } from '../shared/library.ts'
 import { amounts } from './Mine.tsx'
+import { Top } from './Top.tsx'
 import { words } from './words.ts'
 
-export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: Lang; name: string | null; synced: Synced; onRetry: () => void; /** `cleared`: what was on this phone belonged to someone else, or has been taken off. */ onChange: (name: string | null, cleared?: boolean) => void }) {
+export function AccountPage({ lang, fresh: start, name, synced, onRetry, onChange }: { lang: Lang; /** They asked to make an account, not to log in. */ fresh: boolean; name: string | null; synced: Synced; onRetry: () => void; /** `cleared`: what was on this phone belonged to someone else, or has been taken off. */ onChange: (name: string | null, cleared?: boolean) => void }) {
   const w = words(lang)
-  const [how, setHow] = useState<'signup' | 'login'>(hasAccount() ? 'login' : 'signup')
+  const [how, setHow] = useState<'signup' | 'login'>(start && !hasAccount() ? 'signup' : 'login')
   const [f, setF] = useState({ name: '', phone: '', password: '' })
   const [seen, setSeen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -86,7 +87,7 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
   if (name) {
     return (
       <main className="account">
-        <h1>{name}</h1>
+        <Top><h1>{name}</h1></Top>
         <section className="card">
           <p role="status">{w(saved ? 'Saved to your account.' : saving ? 'Saving' : 'Not saved to your account yet. It is safe on this phone.')}</p>
           {synced === 'failed' && <button onClick={onRetry}>{w('Try again')}</button>}
@@ -101,7 +102,7 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
           <div className="stack">
             <p className="small">{w(unsaved ? 'The latest changes could not be saved to your account. If you log out now, they are lost.' : 'Logging out takes your exercises off this phone. They stay in your account.')}</p>
             <button disabled={busy} onClick={() => void run(async () => { if (await leave(unsaved)) onChange(null, true); else setSure('unsaved') })}>{w(unsaved ? 'Log out anyway' : 'Log out')}</button>
-            <button disabled={busy} onClick={() => setSure('delete')}>{w('Delete my account')}</button>
+            <button className="link erase" disabled={busy} onClick={() => setSure('delete')}>{w('Delete my account')}</button>
           </div>
         )}
       </main>
@@ -110,8 +111,10 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
   const fresh = how === 'signup'
   return (
     <main className="account">
-      <h1>{w(fresh ? 'Make an account' : 'Log in')}</h1>
-      <p className="lead">{w('See your exercises on any phone. You can also use the app without an account.')}</p>
+      <Top>
+        <h1>{w(fresh ? 'Make an account' : 'Log in')}</h1>
+        <p className="lead">{w(fresh ? 'See your exercises on any phone. You can also use the app without an account.' : 'Log in to see your saved exercises.')}</p>
+      </Top>
       <form className="card" onSubmit={submit}>
         {fresh && <label>{w('Your name')}<input required maxLength={60} autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>}
         <label>{w('Phone number')}<input required type="tel" inputMode="tel" maxLength={20} autoComplete="username" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
@@ -125,7 +128,7 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
         {error}
         <button className="primary" disabled={busy}>{w(busy ? 'One moment' : fresh ? 'Make an account' : 'Log in')}</button>
       </form>
-      <button onClick={() => { setHow(fresh ? 'login' : 'signup'); setBad(null) }}>{w(fresh ? 'I already have an account' : 'I am new here')}</button>
+      <button onClick={() => { setHow(fresh ? 'login' : 'signup'); setBad(null) }}>{fresh ? w('I already have an account') : `${w('New here?')} ${w('Make an account')}`}</button>
       {!name && hasAccount() && (sure === 'here' ? (
         <section className="card sure">
           <p>{w('Changes not yet saved to your account are lost. What is in your account stays there.')}</p>

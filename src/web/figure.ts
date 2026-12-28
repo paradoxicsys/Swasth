@@ -1,9 +1,11 @@
 import {
-  ACESFilmicToneMapping, BoxGeometry, ExtrudeGeometry, Shape, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial,
-  PCFShadowMap, CapsuleGeometry, CylinderGeometry, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, Vector3, WebGLRenderer, type Material, type Object3D,
+  ACESFilmicToneMapping, BoxGeometry, CapsuleGeometry, CircleGeometry, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Group, HemisphereLight, Matrix4, type Material, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, type Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, ShadowMaterial, Shape, Vector3,
+  WebGLRenderer,
 } from 'three'
-import { ease, inTurn, ON_BACK, ON_FRONT, ON_SIDE, type Move, type MoveId } from '../shared/moves.ts'
+import { CLOSE_UP, ease, inTurn, ON_BACK, ON_FRONT, ON_SIDE, type Move, type MoveId } from '../shared/moves.ts'
 import { loadPerson, makePerson, type Who } from './person.ts'
+import { floorKolam } from '../landing/floor.ts'
 import { morePoses, onRoll, PILLOW, ROLL, wallAt } from './poses.ts'
 
 const at = <T extends Object3D>(o: T, x: number, y: number, z: number) => { o.position.set(x, y, z); return o }
@@ -90,7 +92,7 @@ export function build(model: Group, { id, side }: Move) {
     const L = 1.06, D = 0.37, R = 0.1
     const outline = new Shape().moveTo(-L + R, -D).lineTo(L - R, -D).quadraticCurveTo(L, -D, L, -D + R).lineTo(L, D - R).quadraticCurveTo(L, D, L - R, D)
       .lineTo(-L + R, D).quadraticCurveTo(-L, D, -L, D - R).lineTo(-L, -D + R).quadraticCurveTo(-L, -D, -L + R, -D)
-    const mat = at(new Mesh(new ExtrudeGeometry(outline, { depth: 0.02, bevelSize: 0.008, bevelThickness: 0.006, bevelSegments: 3 }), paint('#a9d3bb', 0.95)), kneeling ? 0.2 : 0, -0.026, 0)
+    const mat = at(new Mesh(new ExtrudeGeometry(outline, { depth: 0.02, bevelSize: 0.008, bevelThickness: 0.006, bevelSegments: 3 }), paint('#8f3817', 1)), kneeling ? 0.2 : 0, -0.026, 0)
     mat.rotation.x = -Math.PI / 2
     mat.receiveShadow = true
     scene.add(mat)
@@ -439,7 +441,7 @@ export function build(model: Group, { id, side }: Move) {
       m.castShadow = m.receiveShadow = true
       scene.add(m)
     }
-    if (wall) slab(0.05, 2.15, 0.9, wall + 0.025, 1.075, 0, '#dfe9e0')
+    if (wall) slab(0.05, 2.15, 0.9, wall + 0.025, 1.075, 0, '#f6dcc6')
     else {
       slab(0.5, 0.035, 0.46, 0.66, TABLE - 0.018, -near * 0.33, '#8a6a4f')
       for (const x of [0.44, 0.88]) for (const z of [0.13, 0.53]) slab(0.03, TABLE - 0.03, 0.03, x, (TABLE - 0.03) / 2, -near * z, '#8a6a4f')
@@ -586,14 +588,24 @@ export function build(model: Group, { id, side }: Move) {
   camera.position.set(view.look[0]! + view.eye[0]!, view.look[1]! + view.eye[1]!, view.eye[2]! * near)
   camera.lookAt(view.look[0]!, view.look[1]!, 0)
   const far0 = camera.position.clone().sub({ x: view.look[0]!, y: view.look[1]!, z: 0 })
-  const frame = (w: number, h: number) => {
+  const frame = (w: number, h: number, ring?: Vector3[]) => {
     camera.aspect = w / h
     const half = Math.tan((camera.fov * Math.PI) / 360)
     const dist = Math.max(view.h / 2 / half, view.w / 2 / half / camera.aspect)
     camera.position.copy(far0).setLength(dist).add({ x: view.look[0]!, y: view.look[1]!, z: 0 })
     camera.updateProjectionMatrix()
+    if (!ring) return
+    // Make room for the whole mat, so that the edge of the picture never cuts it.
+    camera.updateMatrixWorld()
+    const seen = ring.map((p) => p.clone().project(camera))
+    const x = view.w / 2 / (half * dist * camera.aspect), y = view.h / 2 / (half * dist)
+    const left = Math.min(-x, ...seen.map((p) => p.x)), right = Math.max(x, ...seen.map((p) => p.x))
+    const low = Math.min(-y, ...seen.map((p) => p.y)), high = Math.max(y, ...seen.map((p) => p.y))
+    const size = Math.max(right - left, high - low) / 1.84, cx = (left + right) / 2, cy = (low + high) / 2
+    camera.projectionMatrix.premultiply(new Matrix4().set(1 / size, 0, 0, -cx / size, 0, 1 / size, 0, -cy / size, 0, 0, 1, 0, 0, 0, 0, 1))
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
   }
-  return { scene, camera, pose, frame, person, body }
+  return { scene, camera, pose, frame, person, body, flat: onMat || !!wall, corners: onMat && id !== 'ankle_pump' ? [-1.08, 1.08].flatMap((x) => [-0.4, 0.4].map((z) => V(x + (kneeling ? 0.2 : 0), -0.03, z))) : undefined, middle: V(standing ? CHAIR.x / 2 : 0.14, 0, CHAIR.z / 2) }
 }
 
 function renderer(canvas: HTMLCanvasElement, keep = false) {
@@ -610,11 +622,31 @@ function discard(scene: Scene, r: WebGLRenderer) {
   r.forceContextLoss()
 }
 
+/** A round mat under whoever stands or sits. Its pattern can be drawn bit by bit, one loop for each repetition. */
+function roundMat(scene: Scene, middle: Vector3) {
+  const all = new Group(), R = 0.8
+  all.position.copy(middle)
+  scene.add(all)
+  const top = new Mesh(new CircleGeometry(R, 72), new MeshStandardMaterial({ color: '#a8431f', roughness: 1 }))
+  const rim = new Mesh(new RingGeometry(R, R + 0.025, 72), new MeshBasicMaterial({ color: '#ffc534', toneMapped: false }))
+  top.receiveShadow = true
+  for (const m of [top, rim]) { m.rotation.x = -Math.PI / 2; m.position.y = -0.004; all.add(m) }
+  const pattern = floorKolam(2)
+  pattern.group.scale.setScalar(0.68)
+  pattern.colour('#e9a988', '#ffc534', '#ffc534')
+  all.add(pattern.group)
+  const ring = Array.from({ length: 24 }, (_, i) => new Vector3(Math.cos((i * Math.PI) / 12) * (R + 0.03), 0, Math.sin((i * Math.PI) / 12) * (R + 0.03)).add(middle))
+  return { draw: pattern.draw, ring }
+}
+
 /** Throws if the phone has no WebGL. The caller then shows words instead. */
-export async function mountFigure(canvas: HTMLCanvasElement, move: Move, who: Who) {
+export async function mountFigure(canvas: HTMLCanvasElement, move: Move, who: Who, withMat = true) {
   const model = await loadPerson(who)
   const r = renderer(canvas)
-  const { scene, camera, pose, frame, person } = build(model, move)
+  const { scene, camera, pose, frame, person, flat, middle, corners } = build(model, move)
+  // Seen from behind down to the hips, there is no floor in the picture, and a wall would cut the mat in two.
+  const mat = !withMat || flat || CLOSE_UP.has(move.id) ? null : roundMat(scene, middle)
+  let filled = -1
   let shown = -1, late = 0, last = 0, turned = false
   // For exercises done on each side in turn: change sides once back at the start.
   let swap = false, reached = false
@@ -623,9 +655,11 @@ export async function mountFigure(canvas: HTMLCanvasElement, move: Move, who: Wh
       if (!w || !h) return
       r.setPixelRatio(Math.min(2, devicePixelRatio))
       r.setSize(w, h, false)
-      frame(w, h)
+      frame(w, h, mat?.ring ?? corners)
       shown = -1
     },
+    /** How much of the mat's pattern is there, 0 to 1. */
+    fill(much: number) { if (mat && Math.abs(much - filled) > 0.002) { filled = much; mat.draw([much, much]); shown = -1 } },
     /** `now` in ms keeps the person breathing. Leave it out for a still picture. */
     draw(k: number, now?: number) {
       if (k > 0.6) reached = inTurn(move)
