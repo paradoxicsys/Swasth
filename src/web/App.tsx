@@ -28,6 +28,7 @@ import { LANGS, Ready } from './Ready.tsx'
 import { SessionScreen } from './SessionScreen.tsx'
 import { Typed } from './Typed.tsx'
 import { Summary } from './Summary.tsx'
+import { Waiting } from './Waiting.tsx'
 import { inHindi, words } from './words.ts'
 
 const SAMPLE_IMAGE = '/samples/sheet-1-knee.png'
@@ -41,13 +42,16 @@ const MISSED_CHECKS = 5 // in a row, before a reading is given up
 export function App() {
   const [before] = useState(() => { startTab(); return loadNow() })
   const now = useRef<Now>(before)
-  const keep = useCallback((change: Partial<Now> | null) => { now.current = change ? { ...now.current, ...change } : {}; keepNow(change ? now.current : null) }, [])
+  const keep = useCallback((change: Partial<Now> | null) => { now.current = change ? { ...now.current, unopened: false, ...change } : {}; keepNow(change ? now.current : null) }, [])
   const reading = useRef<AbortController | null>(null)
   const { page, live, go, swap, home, back } = usePages(now, (from, playing) => {
     reading.current?.abort()
     // Back in the middle of an exercise pauses and asks. It never throws the session away.
     return playing && from.at === 'session' && underWay(now.current.session)
   })
+  /** Exercises found on a sheet that was read while the user was still setting up. */
+  const [found, setFound] = useState<number | null>(null)
+  const settingUp = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [accounts, setAccounts] = useState(false)
   const [name, setName] = useState(hasAccount)
@@ -152,6 +156,9 @@ export function App() {
   async function read(file: File) {
     showImage(file.type.startsWith('image/') ? URL.createObjectURL(file) : null)
     setError(null)
+    setFound(null)
+    settingUp.current = false
+    keep({})
     const abort = (reading.current = new AbortController())
     go('reading')
     const limit = setTimeout(() => abort.abort('timeout'), READ_LIMIT_MS)
@@ -176,7 +183,7 @@ export function App() {
           if (++missed >= MISSED_CHECKS) throw new TypeError()
           continue
         }
-        if (s.state === 'done') { keep({ plan: s.plan, approved: undefined, session: undefined, notes: '' }); swap('confirm'); break }
+        if (s.state === 'done') { keep({ plan: s.plan, approved: undefined, session: undefined, notes: '', unopened: true }); if (settingUp.current) setFound(s.plan.exercises.length); else swap('confirm'); break }
         if (s.state !== 'processing') throw new Error(s.message)
       }
     } catch (e) {
@@ -328,12 +335,9 @@ export function App() {
       {page.at === 'pick' && <main className="picking"><Library who={who} setWho={setWho} w={w} have={mine ? mine.plan.exercises.filter((e) => !e.excluded).map((e) => e.name!) : []} picked={picked} setPicked={setPicked} onUse={(names) => careful(() => pick(names))} /></main>}
 
       {page.at === 'reading' && (
-        <main className="reading" aria-live="polite">
-          {image && <img src={image} alt={w('The sheet you sent')} />}
-          <h1>{w('Reading your sheet')}</h1>
-          <p>{w('This can take up to a minute. You will check every detail before anything is spoken.')}</p>
-          <button onClick={() => { showImage(null); reading.current?.abort(); keep({ plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] }, approved: undefined, session: undefined, notes: '' }); swap('confirm') }}>{w('Type it in instead')}</button>
-        </main>
+        <Waiting found={found} image={image} lang={lang} setLang={setLang} who={who} setWho={setWho}
+          onBusy={() => { settingUp.current = true }} onCheck={() => swap('confirm')}
+          onType={() => { showImage(null); reading.current?.abort(); keep({ plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] }, approved: undefined, session: undefined, notes: '' }); swap('confirm') }} />
       )}
 
       {page.at === 'confirm' && now.current.plan!.source === 'manual' && <Typed key={page.key} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} onConfirm={(plan) => { keep({ plan }); go('ready') }} />}

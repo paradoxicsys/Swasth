@@ -114,8 +114,13 @@ textarea { resize: vertical; display: block; }
 .terms p { display: flex; gap: .7rem; }
 .terms .icon { margin-top: .05em; color: var(--brand); }
 
-.reading { text-align: center; }
-.reading img { max-height: 45vh; max-width: 100%; border: 1px solid var(--line); margin-bottom: 1.25rem; animation: breathe 1.8s ease-in-out infinite alternate; }
+.waiting .top { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: center; margin-bottom: 1.5rem; }
+.waiting .top img { width: 6.5rem; max-height: 9rem; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: .6rem; }
+.waiting .top img.busy { animation: breathe 1.8s ease-in-out infinite alternate; }
+.waiting .top h1 { margin-top: 0; } .waiting .top p { margin-bottom: 0; }
+.waiting .who { margin-block: 1.25rem; }
+.waiting .dock { background: linear-gradient(transparent, var(--ground) 1.4rem); }
+.waiting .dock button { width: 100%; }
 @keyframes breathe { from { opacity: .5; } }
 
 .sheet { margin: 0 0 1rem; }
