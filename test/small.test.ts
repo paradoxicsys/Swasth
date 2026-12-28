@@ -94,7 +94,7 @@ describe('what the session does with it', () => {
 beforeAll(learnAll)
 it.each(['en-IN', 'hi-IN', ...FAR] as Lang[])('%s: none of the new sentences can be taken for a command, whole or cut short', (lang) => {
   const s = createSession(confirmPlan(workoutPlan(), 1)), e = s.exercises[0]!
-  const all = (l: Lang) => [...([0, 1, 2] as const).map((n) => render({ kind: 'small', n }, e, l)), render({ kind: 'guided', mirror: true }, e, l)], lines = all(lang)
+  const all = (l: Lang) => [...(['hold_left', 'hold_back', 'unseen'] as const).map((kind) => render({ kind }, e, l)), ...([0, 1, 2] as const).map((n) => render({ kind: 'small', n }, e, l)), render({ kind: 'guided', mirror: true }, e, l)], lines = all(lang)
   if (lang !== 'en-IN') all('en-IN').forEach((x, i) => expect(lines[i]).not.toBe(x))
   for (const l of lines) {
     const words = l.split(' ')

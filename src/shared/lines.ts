@@ -37,6 +37,8 @@ type Copy = {
   cue: Record<Cue, string>
   /** Where to put the phone. */
   place: Record<View, string>
+  /** Around a hold: left too soon, back in it, out of the picture, and asked back into it. */
+  held: Record<'left' | 'back' | 'unseen' | 'return', string>
   waiting: string
   /** After movements too small to count. Nobody is told to push. */
   small: [string, string, string]
@@ -49,7 +51,7 @@ type Copy = {
   planNotSheet: [string, string]
 }
 
-export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'aside' | 'hands' | 'cue' | 'place' | 'small' | 'waiting' | 'guided' | 'mirror'> & { cue: Partial<Copy['cue']> } } = {
+export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'aside' | 'hands' | 'cue' | 'place' | 'held' | 'small' | 'waiting' | 'guided' | 'mirror'> & { cue: Partial<Copy['cue']> } } = {
   'en-IN': {
     side: { left: 'Left side.', right: 'Right side.', both: 'Both sides.' },
     reps: (n) => `${n} times.`, duration: (n) => `For ${n} seconds.`, hold: (n) => `Hold each one for ${n} seconds.`,
@@ -59,6 +61,7 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
       side: 'Stand your phone up, 2 to 3 metres away. Turn one side of your body towards it, so I can see all of you.', front: 'Stand your phone up, 2 to 3 metres away. Face it, so I can see all of you.',
       head: 'Stand your phone up in front of you. Sit facing it, so I can see your head and shoulders.', floor: 'Stand your phone up low down, 2 to 3 metres to your side, so I can see all of you when you are down.',
     },
+    held: { left: 'I have kept your time. Return to the hold, if it is comfortable.', back: 'Good, keep holding.', unseen: 'I can’t see you.', return: 'Come back into the picture.' },
     small: ['Nearly. A little more, if it is comfortable.', 'A smaller movement is fine too. I cannot count those, so please count them yourself.', 'You can rest for a moment if you like.'],
     waiting: 'Begin when you like. I count when I see you move.', guided: 'I cannot see you, so please follow my count.', mirror: 'The camera is only a mirror for this one, so please follow my count.',
     cheer: { half: 'Halfway there.', more: (n) => `Just ${n} more to go.`, last: 'One more, the last rep.', praise: 'Excellent! You did it.', watched: (n) => `${n} times, at your own speed. I will count for you.` },
@@ -68,7 +71,7 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
     setOf: (set, sets) => `This is set ${set} of ${sets}.`, goOn: 'Say start to go on.', planNotSheet: ['Your sheet', 'Your plan'],
     warning: 'Your sheet has a warning.', upcoming: (name) => (name ? `After this exercise comes ${name}.` : 'This is the last exercise.'),
     why: {
-      idle: 'I did not see you move for a while.', heard: 'I thought you asked for a break.', button: 'You pressed the button for a break.', phone: 'The phone was asleep, or this app was not on the screen.',
+      idle: 'I did not see you move for a while.', lost: 'I could not see you any more.', heard: 'I thought you asked for a break.', button: 'You pressed the button for a break.', phone: 'The phone was asleep, or this app was not on the screen.',
       check: 'I was checking that you are all right.', question: 'I was answering your question.', rest: 'That set is over. This is your rest.', ready: 'I am ready when you are.', going: 'The exercise was still going when you asked.',
     },
     told: { pain: 'You told me about pain or a problem.', severe: 'You told me about a serious symptom.' },
@@ -118,6 +121,7 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
       side: 'फ़ोन को 2 से 3 मीटर दूर खड़ा करके रखिए। शरीर की एक तरफ़ उसकी ओर कीजिए, ताकि मुझे आप पूरे दिखें।', front: 'फ़ोन को 2 से 3 मीटर दूर खड़ा करके रखिए। उसकी ओर मुँह कीजिए, ताकि मुझे आप पूरे दिखें।',
       head: 'फ़ोन को अपने सामने खड़ा करके रखिए। उसकी ओर मुँह करके बैठिए, ताकि मुझे सिर और कंधे दिखें।', floor: 'फ़ोन को अपनी बगल में, 2 से 3 मीटर दूर, नीचे खड़ा करके रखिए, ताकि नीचे आने पर भी मुझे आप पूरे दिखें।',
     },
+    held: { left: 'आपका समय बचा रखा है। सहज लगे तो वापस उसी स्थिति में आइए।', back: 'अच्छा, ऐसे ही रहिए।', unseen: 'आप मुझे दिख नहीं रहे।', return: 'वापस तस्वीर में आइए।' },
     small: ['सहज लगे तो थोड़ा सा और।', 'छोटी हरकत भी ठीक है। उन्हें मैं गिन नहीं पाता, इसलिए ख़ुद गिन लीजिए।', 'चाहें तो थोड़ी देर आराम कर लीजिए।'],
     waiting: 'जब चाहें तब कीजिए। आप हिलेंगे, तो मैं गिनूँगा।', guided: 'आप मुझे दिख नहीं रहे, इसलिए मेरी गिनती के साथ कीजिए।', mirror: 'इस एक्सरसाइज़ में कैमरा सिर्फ़ आईना है, इसलिए मेरी गिनती के साथ कीजिए।',
     cheer: { half: 'आधा रास्ता पार।', more: (n) => `सिर्फ़ ${n} और।`, last: 'एक और, यह आख़िरी है।', praise: 'बहुत बढ़िया! आपने कर दिखाया।', watched: (n) => `${n} बार, अपनी रफ़्तार से। गिनती मैं करूँगा।` },
@@ -127,7 +131,7 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
     setOf: (set, sets) => `यह ${sets} में से सेट ${set} है।`, goOn: 'जारी रखने के लिए बोलिए, शुरू।', planNotSheet: ['आपकी शीट पर', 'आपके प्लान में'],
     warning: 'आपकी शीट पर चेतावनी है।', upcoming: (name) => (name ? `इस एक्सरसाइज़ के बाद है, ${name}।` : 'यह आख़िरी एक्सरसाइज़ है।'),
     why: {
-      idle: 'मुझे थोड़ी देर से कोई हलचल नहीं दिखी।', heard: 'मुझे लगा आपने थोड़ा रुकने को कहा।', button: 'आपने रोकने वाला बटन दबाया था।', phone: 'फ़ोन की स्क्रीन बंद थी, या यह ऐप स्क्रीन पर नहीं था।',
+      idle: 'मुझे थोड़ी देर से कोई हलचल नहीं दिखी।', lost: 'आप मुझे दिखना बंद हो गए थे।', heard: 'मुझे लगा आपने थोड़ा रुकने को कहा।', button: 'आपने रोकने वाला बटन दबाया था।', phone: 'फ़ोन की स्क्रीन बंद थी, या यह ऐप स्क्रीन पर नहीं था।',
       check: 'मैं देख रहा था कि आप ठीक हैं या नहीं।', question: 'मैं आपके सवाल का जवाब दे रहा था।', rest: 'सेट पूरा हुआ। यह आराम का समय है।', ready: 'आप तैयार हों, तो मैं भी तैयार हूँ।', going: 'आपके पूछने तक एक्सरसाइज़ चल रही थी।',
     },
     told: { pain: 'आपने दर्द या परेशानी बताई थी।', severe: 'आपने एक गंभीर लक्षण बताया था।' },
@@ -206,10 +210,10 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
 }
 
 // Where a language has no line of its own yet, the one from tongues.ts is used, and the English one if that is missing too.
-const { upcoming, why, aside, hands, cue, place, small, waiting, guided, mirror } = ALL['en-IN']
+const { upcoming, why, aside, hands, cue, place, held, small, waiting, guided, mirror } = ALL['en-IN']
 const WRITTEN: Record<Lang, Copy> = {
-  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, aside, hands, place, small, waiting, guided, mirror, cue: { ...cue, ...ALL['kn-IN'].cue } },
-  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, hands, place, small, waiting, guided, mirror, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
+  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, aside, hands, place, held, small, waiting, guided, mirror, cue: { ...cue, ...ALL['kn-IN'].cue } },
+  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, hands, place, held, small, waiting, guided, mirror, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
 }
 
 const complete = new WeakMap<Tongue, Copy>()
@@ -221,7 +225,7 @@ function copyIn(lang: Lang): Copy {
     const mapped = <K extends string>(at: string, lines: Record<K, string>, mine: Partial<Record<K, string>> = {}) => Object.fromEntries(Object.entries<string>(lines).map(([k, en]) => [k, mine[k as K] ?? own.say[`${at}.${k}`] ?? en])) as Record<K, string>
     const next = own.say.upcoming, last = own.say.last, kind = (k: string) => own.say[`cheer.${k}`], { half, more, last: end, praise, watched } = { half: kind('half'), more: kind('more'), last: kind('last'), praise: kind('praise'), watched: kind('watched') }
     all = {
-      ...c, why: mapped('why', why), aside: mapped('aside', aside), hands: mapped('hands', hands), place: mapped('place', place), small: [0, 1, 2].map((n) => own.say[`small.${n}`] ?? small[n]) as Copy['small'], waiting: own.say.waiting ?? waiting, guided: own.say.guided ?? guided, mirror: own.say.mirror ?? mirror,
+      ...c, why: mapped('why', why), aside: mapped('aside', aside), hands: mapped('hands', hands), place: mapped('place', place), held: mapped('held', held), small: [0, 1, 2].map((n) => own.say[`small.${n}`] ?? small[n]) as Copy['small'], waiting: own.say.waiting ?? waiting, guided: own.say.guided ?? guided, mirror: own.say.mirror ?? mirror,
       ...(half && more && end && praise && watched && { cheer: { half, last: end, praise, more: (n: number) => more.replace('{n}', `${n}`), watched: (n: number) => watched.replace('{n}', `${n}`) } }), cue: mapped('cue', cue, (lang === 'kn-IN' ? ALL['kn-IN'] : TRIAL_COPY[lang]).cue),
       upcoming: next && last ? (name) => (name ? next.replace('{name}', name) : last) : upcoming,
     }
@@ -266,6 +270,9 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
     case 'place': return c.place[line.view]
     case 'waiting': return c.waiting
     case 'small': return c.small[line.n]
+    case 'hold_left': return c.held.left
+    case 'hold_back': return c.held.back
+    case 'unseen': return line.lost ? `${c.held.unseen} ${c.held.return} ${c.goOn}` : c.held.unseen
     case 'guided': return line.mirror ? c.mirror : c.guided
     case 'form': return [teaching(moveFor(e)!.id, lang)[line.n], !line.more && c.whenReady].filter(Boolean).join(' ')
     case 'warning': return [
@@ -308,7 +315,7 @@ export const byTouch = (text: string) => text
 /** Prompts that contain nothing from the user's sheet, so the server may cache them. */
 export function fixedPrompts(lang: Lang): string[] {
   const c = copyIn(lang)
-  const all = [...Object.values(c.fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...Object.values(c.place), ...c.small, c.waiting, c.guided, c.mirror, ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  const all = [...Object.values(c.fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...Object.values(c.place), ...heldPrompts(lang), ...c.small, c.waiting, c.guided, c.mirror, ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
   return [...new Set([...all, ...all.map(byTouch)])]
 }
 
@@ -344,6 +351,7 @@ const whyPrompts = (lang: Lang) => Object.values(copyIn(lang).why).map((t) => `$
 /** What the report page says. */
 export const reportLine = (lang: Lang, k: Exclude<keyof Copy['hands'], 'offer' | 'which'>) => copyIn(lang).hands[k]
 const formPrompts = (id: MoveId, lang: Lang) => { const p = teaching(id, lang), brief = `${p[1]} ${p[2]}`; return [...p, p[2], brief, `${brief} ${copyIn(lang).whenReady}`, `${p[POINTS - 1]} ${copyIn(lang).whenReady}`] }
-export const placePrompts = (lang: Lang) => { const { place, small, waiting, guided, mirror } = copyIn(lang); return [...Object.values(place), ...small, waiting, guided, mirror] }
+const heldPrompts = (lang: Lang) => { const { held: h, goOn } = copyIn(lang); return [h.left, h.back, h.unseen, `${h.unseen} ${h.return} ${goOn}`] }
+export const placePrompts = (lang: Lang) => { const { place, small, waiting, guided, mirror } = copyIn(lang); return [...Object.values(place), ...heldPrompts(lang), ...small, waiting, guided, mirror] }
 export const cuePrompts = (lang: Lang) => Object.values(copyIn(lang).cue)
 export const urgentPrompts = (lang: Lang) => Object.values(copyIn(lang).fixed)

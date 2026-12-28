@@ -67,7 +67,7 @@ export const HINDI: Record<string, string> = {
   'Getting the camera ready': 'कैमरा तैयार हो रहा है', 'Camera counting could not load. You can start without it.': 'कैमरे की गिनती चालू नहीं हो सकी। आप इसके बिना शुरू कर सकते हैं।',
   'It counts and gives simple cues. It can be wrong, it cannot tell if an exercise is safe for you, and it does not replace your physio.': 'यह गिनता है और छोटे सुझाव देता है। इससे गलती हो सकती है। यह नहीं बता सकता कि कोई एक्सरसाइज़ आपके लिए सुरक्षित है या नहीं, और यह फ़िज़ियो की जगह नहीं लेता।',
   'The picture stays on your phone. The first time, this downloads about 10 MB.': 'वीडियो फ़ोन में ही रहता है। पहली बार लगभग 10 MB डाउनलोड होगा।',
-  'Camera counted {n}': 'कैमरे ने {n} बार गिना', 'Camera cues given: {list}': 'कैमरे के सुझाव: {list}',
+  'Camera counted {n}': 'कैमरे ने {n} बार गिना', 'Camera saw {n} full holds': 'कैमरे ने {n} पूरे होल्ड देखे', '{n} shorter': '{n} छोटे', '{n} out of sight for a while': '{n} कुछ देर नहीं दिखे', 'Camera cues given: {list}': 'कैमरे के सुझाव: {list}',
   'heels lifting': 'एड़ियाँ उठना', 'lifting high': 'ज़्यादा ऊपर उठाना', 'body leaning': 'शरीर झुकना', 'shoulders turning': 'कंधे घूमना', 'head tilting': 'सिर झुकना', 'elbow bending': 'कोहनी मुड़ना', 'knee bending': 'घुटना मुड़ना', 'knee moving forward': 'घुटना सामने जाना', 'leaning forward': 'आगे झुकना', 'hips dropping': 'कमर नीचे जाना', 'hips high': 'कमर ऊपर रहना', 'going quickly': 'जल्दी करना', 'smaller movement than at the start': 'शुरुआत से कम हिलना',
   'A figure sitting on a chair, slowly straightening the right knee': 'कुर्सी पर बैठा व्यक्ति धीरे-धीरे दायाँ घुटना सीधा कर रहा है',
   'Sample home exercise sheet for a knee, with three exercises': 'घुटने की तीन एक्सरसाइज़ वाली नमूना शीट',

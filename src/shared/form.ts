@@ -174,6 +174,17 @@ const SHORTEST_SHARE = 0.45
 const COARSE_MS = 200
 /** Smoothing shows the start of a movement about this much late. A mistake that began in that time is not made to wait. */
 const LATE_MS = 160
+/** The hold is left when the person is back this far towards rest, for this long. A dip shorter than that is no matter. */
+const LEFT_SHARE = 0.5
+const LEFT_MS = 500
+/** A foot or a head drifts so much that it has to be nearly back, for longer, or a steady hold would be paused by mistake. */
+const LEFT_SHARE_DRIFT = 0.25
+const LEFT_DRIFT_MS = 2000
+/** And taken up again when they are this far out once more, for this long. */
+const BACK_SHARE = 0.65
+const BACK_MS = 300
+/** Out of the picture for this long is not one bad picture. It says nothing about whether they still hold. */
+const UNSEEN_MS = 1000
 /** A small attempt: at least this share of our figure's movement, and this many times what the person drifts at rest. */
 const SMALL_SHARE = 0.2
 const CLEAR = 5
@@ -193,12 +204,15 @@ const SAME_CUE_MS = 9000
 const SAME_CUE_TIMES = 3 // in one set. After that only the screen shows it
 const SHALLOWER = 0.25 // of the whole movement, short of the user's own first repetitions
 
+export interface Hold { state: 'in' | 'left' | 'unseen'; ago: number }
 export interface Seen {
   rep: boolean
   /** A movement too small to count has just ended. Never the same movement as a `rep`. `unsure`: it may be drift, so it is not spoken about. */
   small: 'clear' | 'unsure' | null
   /** The user has just arrived at the position to hold. */
   reached: boolean
+  /** While holding. `ago` is how long that has been so, because it takes a moment to be sure. */
+  hold: Hold | null
   /** To be spoken now. */
   cue: Cue | null
   view: 'ok' | ViewCue
@@ -229,6 +243,7 @@ export class FormTracker {
   private far = 0
   /** Where this person rests, to tell a small movement from drifting. */
   private quiet: { t: number; v: number }[] = []
+  private held: { best: number; last: { t: number; v: number }[]; state: 'in' | 'left'; since: number | null; ok: number } | null = null
   private small: { from: number; ms: number; rep: boolean } | null = null
   private noticed = new Set<FormCue>()
   private since = new Map<FormCue, number>()
@@ -254,13 +269,17 @@ export class FormTracker {
     }
   }
 
-  /** `aspect` is width over height. `mayCue` is false while anyone is speaking: the screen still shows it. */
-  frame(points: Point[] | null, aspect: number, t: number, mayCue = true): Seen {
+  /**
+   * `aspect` is width over height. `mayCue` is false while anyone is speaking: the screen still shows it.
+   * `holding`: the session is in a hold, or waiting for the way back from one.
+   */
+  frame(points: Point[] | null, aspect: number, t: number, mayCue = true, holding = false): Seen {
+    if (!holding) this.held = null
     const both = this.sides(points && this.smoother.points(points, t), aspect)
     const view = both ? this.judgeView(both) : 'not_seen'
     const { rule } = this
     if (view !== 'ok' && !(view === 'sideways' && this.turned! <= FRONT_ON)) {
-      return { rep: false, small: null, reached: false, cue: this.askView(both ? view : this.missing(), t, mayCue), view: both ? view : this.missing(), live: null, angle: null }
+      return { rep: false, small: null, reached: false, hold: this.holdUnseen(holding, t), cue: this.askView(both ? view : this.missing(), t, mayCue), view: both ? view : this.missing(), live: null, angle: null }
     }
     if (view === 'ok') this.badSince = null
     const turn = view === 'sideways' && this.at !== 'moving' ? this.askView(view, t, mayCue) : null
@@ -312,6 +331,8 @@ export class FormTracker {
       if (this.at === 'moving') {
         this.steps++
         if (way * (this.value - rule.work) >= 0) this.worked++
+        // Going out again from below the least that counts is arriving again.
+        else this.crossed = null
         this.far = way > 0 ? Math.max(this.far, this.value) : Math.min(this.far, this.value)
         if (judge) raised = this.watch(this.pick(plain), plain, t)
         // There once they slow down, or soon after passing the least that counts.
@@ -327,7 +348,8 @@ export class FormTracker {
     const worst = FORM_CUES.find((f) => raised.includes(f)) ?? null
     if (worst) this.shown = { cue: worst, until: t + SHOW_MS }
     else if (this.shown && t > this.shown.until) this.shown = null
-    const out = { rep: !!done, small: this.attempt(way, t, t - before, !!done), reached, view, live: this.shown?.cue ?? null, angle: this.value }
+    const hold = holding ? this.hold(way, t) : null
+    const out = { rep: !!done, small: this.attempt(way, t, t - before, !!done), reached, hold, view, live: this.shown?.cue ?? null, angle: this.value }
     return { ...out, cue: turn ?? this.choose(raised, done, t, mayCue), ...(done && { faults: FORM_CUES.filter((f) => this.noticed.has(f)) }) }
   }
 
@@ -353,6 +375,35 @@ export class FormTracker {
     const { ms, rep: counted } = this.small
     this.small = null
     return counted || this.at === 'moving' || ms < SMALL_MS ? null : rule.drifts ? 'unsure' : 'clear'
+  }
+
+  /**
+   * Whether somebody who reached the position is still there. It is measured between where this person rests and how
+   * far out they were at their steadiest, so a smaller hold is as good as a large one.
+   */
+  private hold(way: number, t: number): Hold {
+    const { rule } = this, v = this.value!
+    const h = (this.held ??= { best: v, last: [], state: 'in', since: null, ok: t })
+    h.last = [...h.last.filter((p) => t - p.t <= 800), { t, v }]
+    const usual = median(h.last.map((p) => p.v))
+    if (h.state === 'in' && way * (usual - h.best) > 0) h.best = usual
+    h.ok = t
+    const from = this.quiet.length >= REST_KNOWN ? median(this.quiet.map((p) => p.v)) : rule.rest, out = (v - from) / (h.best - from || 1e-6)
+    const other = h.state === 'in' ? out < (rule.drifts ? LEFT_SHARE_DRIFT : LEFT_SHARE) : out > BACK_SHARE
+    if (!other) { h.since = null; return { state: h.state, ago: 0 } }
+    h.since ??= t
+    const ago = t - h.since
+    if (ago < (h.state !== 'in' ? BACK_MS : rule.drifts ? LEFT_DRIFT_MS : LEFT_MS)) return { state: h.state, ago: 0 }
+    h.state = h.state === 'in' ? 'left' : 'in'
+    h.since = null
+    // When it may have been drift, no time is given back, or somebody who never left would hold too long.
+    return { state: h.state, ago: rule.drifts ? 0 : ago }
+  }
+  private holdUnseen(holding: boolean, t: number): Hold | null {
+    if (!holding) return null
+    this.held ??= { best: this.value ?? this.rule.work, last: [], state: 'in', since: null, ok: t }
+    this.held.since = null
+    return t - this.held.ok >= UNSEEN_MS ? { state: 'unseen', ago: t - this.held.ok } : { state: this.held.state, ago: 0 }
   }
 
   /** How much the reading jumps from one picture to the next. */

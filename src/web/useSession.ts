@@ -252,9 +252,12 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     // Moving and holding are one set, so nothing is forgotten between them.
     const key = `${s.index}:${s.set}:${s.phase === 'ready'}`
     if (tracker.current?.key !== key) tracker.current = { key, form: new FormTracker(move, side, tracker.current?.form) }
-    const out = tracker.current.form.frame(p, aspect, at, !talking.current && !bargeIn.current.someone)
+    // In a hold, and until they are back from it, what matters is whether they are still in the position.
+    const holding = s.watching && (s.phase === 'holding' || (s.phase === 'exercising' && s.cue === 'return'))
+    const out = tracker.current.form.frame(p, aspect, at, !talking.current && !bargeIn.current.someone, holding)
     note(out.view, s.phase === 'ready' ? null : out.live)
     if (out.reached) dispatch({ type: 'CAMERA_REACHED' })
+    if (out.hold) dispatch({ type: 'CAMERA_HOLD', ...out.hold })
     if (out.rep) dispatch({ type: 'CAMERA_REP' })
     if (out.small) {
       const before = live.current

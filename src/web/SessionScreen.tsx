@@ -120,7 +120,8 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
   const caption = s.line && (counting ? !isPlainCount(render(s.line, e, lang)) : !SHOWN.has(s.line.kind))
   const pacing = counted && s.phase === 'exercising'
   const [out, back] = (move && moveWords(move.id, lang)) ?? []
-  const word = (pacing && (s.cue === 'move' ? out : back)) || t[PHASE[s.phase] ?? 'ready']
+  // Out of a hold too soon: its time stands still until they are back.
+  const word = (s.phase === 'holding' && s.hold === 'left' && t.paused) || (pacing && (s.cue === 'move' ? out : back)) || t[PHASE[s.phase] ?? 'ready']
 
   // Where the figure should be. It follows the session clock, so it can never run ahead of the voice.
   // While the camera waits for the user there is no clock, so the figure shows the movement over and over.

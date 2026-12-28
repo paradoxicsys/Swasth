@@ -10,6 +10,7 @@ import type { Lang } from '../src/shared/types.ts'
 const run = (s: Session, ...evs: SessionEvent[]) => evs.reduce((x, e) => reduce(x, e, 0), s)
 const go: SessionEvent = { type: 'INTENT', intent: 'resume', via: 'touch' }, rep: SessionEvent = { type: 'CAMERA_REP' }
 const sees = (on = true): SessionEvent => ({ type: 'CAMERA_FOLLOWS', on }), tick = (ms: number): SessionEvent => ({ type: 'TICK', ms })
+const left = (ago = 0): SessionEvent => ({ type: 'CAMERA_HOLD', state: 'left', ago })
 const reached: SessionEvent = { type: 'CAMERA_REACHED' }, done: SessionEvent = { type: 'INTENT', intent: 'completed', via: 'voice' }
 const spoken = (s: Session) => run(s, { type: 'SPEECH_DONE', seq: s.seq })
 const says = (s: Session, lang: Lang = 'en-IN') => (s.line ? render(s.line, current(s), lang) : '')
@@ -87,10 +88,13 @@ describe('around a hold, the camera leads', () => {
     expect(run(s, tick(7000)).rep).toBe(1)
     expect(run(s, rep)).toMatchObject({ rep: 2, cue: 'move', line: { kind: 'count', n: 2 } })
   })
-  it('coming back early does not count twice or make anyone wait', () => {
-    const s = run(knee(), reached, tick(2000), rep, tick(3000))
-    expect(s).toMatchObject({ rep: 1, cue: 'return', remaining_ms: MOVE_MS })
-    expect(run(s, tick(MOVE_MS))).toMatchObject({ rep: 2, remaining_ms: null })
+  // Before, the clock ran on and this was counted as a whole hold.
+  it('coming back early is not a whole hold: the time stands still, and it uses up one repetition', () => {
+    const s = run(knee(), reached, tick(2000), left(500), rep, tick(3000))
+    expect(s).toMatchObject({ phase: 'holding', rep: 1, seen: 0, remaining_ms: 3500, line: { kind: 'hold_left' } })
+    const next = run(s, tick(600))
+    expect(next).toMatchObject({ phase: 'exercising', rep: 2, cue: 'move', seen: 0, remaining_ms: null, line: { kind: 'count', n: 2 } })
+    expect(summarise(next)[0]!.camera).toEqual({ reps: 0, cues: [], holds: { full: 0, short: 1, unseen: 0 } })
   })
   it('a movement without the hold is not a repetition', () => { const s = knee(); expect(run(s, rep)).toBe(s) })
   it('a hold without repetitions also waits for the user', () => {
