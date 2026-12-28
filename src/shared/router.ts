@@ -76,7 +76,8 @@ export class VoiceRouter {
     // "Do you want to do the one you left out?" may be answered with a plain yes or no, also while it is still being asked.
     if (!hit && final && theirs && s.offer != null && heardWords(text).length < 4) {
       const answer = painAnswer(text)
-      if (answer) return { event: { type: 'INTENT', intent: answer === 'yes' ? 'resume' : 'next', via: 'voice' }, ...by }
+      // "Why not" and "no problem" hold a "no" and mean yes, so only a bare one counts. The model reads the rest.
+      if (answer === 'yes' || (answer && heardWords(text).length === 1)) return { event: { type: 'INTENT', intent: answer === 'yes' ? 'resume' : 'next', via: 'voice' }, ...by }
     }
     if (!hit) return final ? { classify: text.trim().slice(0, 300), ...(doubtful ? { safetyOnly: true as const } : by) } : null
 

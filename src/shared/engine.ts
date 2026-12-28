@@ -187,7 +187,7 @@ export const isActive = (s: Session) => ACTIVE.has(s.phase)
 const doneWith = (s: Session, i: number): Outcome => furthest(s.progress[s.exercises[i]!.id]!).outcome
 /** What comes after this one. What is already finished is not done again. null: this is the last. */
 export function nextUp(s: Session): number | null {
-  const i = s.exercises.findIndex((_, n) => n > s.index && doneWith(s, n) !== 'completed')
+  const i = s.exercises.findIndex((_, n) => n > s.index && doneWith(s, n) !== 'completed' && doneWith(s, n) !== 'skipped')
   return i < 0 ? null : i
 }
 export type State = 'now' | 'done' | 'left_out' | 'later'
@@ -223,7 +223,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   }
 
   const finish = (x: Session, kind: 'finished' | 'ended', praise = false): Session =>
-    say(log({ ...x, phase: 'completed', remaining_ms: null, offer: null }, 'done', 'app'), { kind, ...(praise && { praise }) })
+    say(log({ ...x, phase: 'completed', remaining_ms: null, asking_pain: false, offer: null }, 'done', 'app'), { kind, ...(praise && { praise }) })
 
   /** Asks once about each exercise left out before the one just now. When there is none, it is over. */
   const offerOr = (x: Session, end: 'finished' | 'ended', praise = false): Session => {
@@ -456,6 +456,8 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
         if (intent === 'next' || intent === 'skip') return offerOr(s, 'ended')
         if (intent === 'stop' || intent === 'completed' || intent === 'report') return finish(s, 'ended')
       }
+      // Nothing was being done during the offer, so ending it there must not mark the last exercise as stopped.
+      if (intent === 'stop' && s.offer != null) return finish(s, 'ended')
       if (intent === 'stop') {
         const n = log(patch(s, { outcome: 'stopped_user' }), 'stop', via, phrase)
         return say({ ...n, phase: 'completed', remaining_ms: null, asking_pain: false, offer: null }, { kind: 'ended' })

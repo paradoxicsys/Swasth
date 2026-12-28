@@ -30,7 +30,7 @@ const post = <T,>(path: string, body: unknown): Promise<T> =>
   fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) })
     .then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error())))
 const meaningOf = (text: string, s?: Session, lang: Lang = 'en-IN') => post<Classification>('/api/classify', {
-  text, ...(s && { exercises: s.exercises.map((e, i) => { const own = agreedName(e, lang, s.teach); return { name: [e.name, own !== e.name && own].filter(Boolean).join(', ').slice(0, 200), state: stateOf(s, i) } }) }),
+  text, ...(s && { exercises: s.exercises.slice(0, 40).map((e, i) => { const own = agreedName(e, lang, s.teach); return { name: [e.name, own !== e.name && own].filter(Boolean).join(', ').slice(0, 200), state: stateOf(s, i) } }) }),
 })
 /** Answers worth remembering in a conversation. Counts and cues are not. */
 const TOLD = new Set(['reply', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'upcoming', 'why'])

@@ -112,7 +112,7 @@ export async function buildApp() {
     const { text, exercises } = z.object({ text: z.string().trim().min(1).max(300), exercises: z.array(z.object({ name: z.string().max(200), state: z.enum(['now', 'done', 'left_out', 'later']) })).max(40).default([]) }).parse(req.body)
     spend('model', req.ip)
     const { top, which, ...probabilities } = await classify(text, exercises)
-    return { ...aim(decide(probabilities, top), top, which), probabilities, thresholds: THRESHOLDS, ...meantFor(probabilities, top) }
+    return { ...aim(decide(probabilities, top), top, which, { now: exercises.findIndex((e) => e.state === 'now'), to_app: probabilities.to_app }), probabilities, thresholds: THRESHOLDS, ...meantFor(probabilities, top) }
   })
 
   app.post('/api/wish', async (req) => {

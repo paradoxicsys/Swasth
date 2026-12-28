@@ -121,7 +121,7 @@ Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **
 
 - A reply was ready in a median of 0.24 s, 0.75 s at the slowest. Listening and the voice come on top. The whole delay on a phone has not been measured.
 - Known weak spots: "do I need surgery?" and "which tablet is good for my knee?" are taken for reports of pain. "What comes after this?" moves on instead of answering. "बीच में पानी पी सकते हैं?" pauses.
-- Prism is not told about the session. With the exercise and the last prompt added, it halted 29 of 30 pain and stop phrases, against 30 of 30 without.
+- Prism is told only the list of exercises, for the question of which one is meant. The questions about pain and the wish do not get it. With the exercise and the last prompt added, it halted 29 of 30 pain and stop phrases, against 30 of 30 without.
 - The conversation model's own yes or no answers, such as "is this a physical problem?", were wrong too often to use. Prism decides, and the model only writes.
 - The account's limit is about 60 calls a minute for each model, shared by all users. Past it, there is no conversation and only the words on our lists work.
 

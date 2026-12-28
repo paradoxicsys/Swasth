@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { contextOf } from '../src/shared/context.ts'
 import { createSession, nextUp, reduce, stateOf, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
 import { render } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
@@ -126,4 +127,28 @@ it('takes "no" to be about one exercise only, and offers the next one that was l
   // Each is asked about once, and then it is over.
   expect(run(second, no, no)).toMatchObject({ phase: 'completed', line: { kind: 'ended' } })
   for (const intent of ['stop', 'completed', 'report'] as const) expect(run(first, say(intent)), intent).toMatchObject({ phase: 'completed' })
+})
+
+it('never starts an exercise that was skipped without asking first', () => {
+  const offered = run(four(), START, say('skip'), say('skip'), say('skip'), say('skip'))
+  expect(run(offered, say('resume'), ...DO)).toMatchObject({ phase: 'paused', offer: 1, line: { kind: 'offer' } })
+})
+it('goes on from the same repetition when they say to carry on with this exercise', () => {
+  expect(aim('resume', 'resume', { index: 2, p: 0.9 }, { now: 2 })).toEqual({ intent: 'resume', target: null })
+  expect(aim('resume', 'resume', { index: 1, p: 0.9 }, { now: 2 })).toEqual({ intent: 'go_to', target: 1 })
+})
+it('leaves the exercise alone when a weak guess was not said to the app', () => {
+  expect(aim('other', 'go_to', { index: 2, p: 0.55 }, { to_app: 0.05 }).intent).toBe('other')
+  expect(aim('other', 'go_to', { index: 2, p: 0.55 }, { to_app: 0.9 })).toEqual({ intent: 'go_to', target: 2 })
+})
+it('does not take "why not" as a no, and ending during the offer marks nothing as stopped', () => {
+  const offered = run(four(), START, ...DO, say('skip'), ...DO, ...DO)
+  const hear = (text: string) => new VoiceRouter().route({ type: 'final', text, utterance: 1 }, null, offered, true)
+  for (const text of ['why not', 'no problem', 'हाँ क्यों नहीं']) expect(hear(text), text).toHaveProperty('classify')
+  expect(hear('no')).toMatchObject({ event: { intent: 'next' } })
+  expect(hear('yes')).toMatchObject({ event: { intent: 'resume' } })
+  expect(outcomes(run(offered, say('possible_pain'), say('stop')))).toEqual(['completed', 'skipped', 'completed', 'completed'])
+})
+it('tells the conversation the exercise that really comes next', () => {
+  expect(contextOf(run(four(), START, say('skip'), ...DO, goTo(0)), 'en-IN').next).toBe('Move 3')
 })

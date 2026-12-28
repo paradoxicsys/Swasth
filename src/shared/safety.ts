@@ -240,7 +240,7 @@ export function settle(meaning: Intent, maybeOurs: boolean, word?: Intent): Inte
   return maybeOurs ? null : meaning
 }
 
-export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, faint_pain: 0.15, intent: 0.6, halt: 0.35 }
+export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, faint_pain: 0.15, intent: 0.6, to_app: 0.3, halt: 0.35 }
 
 /**
  * Pain outranks whatever else the classifier thinks was said.
@@ -262,8 +262,12 @@ export function decide(p: { pain: number; severe: number; unclear: number; inten
 /** What the model may turn into "that exercise". Halting, pain, skipping and finishing are never overruled. */
 const MOVES = new Set<Intent>(['go_to', 'next', 'previous', 'resume'])
 /** Measured on 28 Dec 2026 with samples/hands-free.tsv. `which`: the exercise it thinks was meant, or null for none in particular. */
-export function aim(intent: Intent, top: Intent, which: { index: number | null; p: number } | null): { intent: Intent; target: number | null } {
+export function aim(intent: Intent, top: Intent, which: { index: number | null; p: number } | null, at: { now?: number; to_app?: number } = {}): { intent: Intent; target: number | null } {
   if (isSafetyIntent(intent) || !MOVES.has(top) || !which || which.index === null || which.p < 0.5) return { intent, target: null }
+  // A weak guess counts only if they were talking to the app, and not to a child in the room.
+  if (intent === 'other' && (at.to_app ?? 1) < THRESHOLDS.to_app) return { intent, target: null }
+  // "Let's carry on with this one" goes on from where it was. Going to it would begin it again.
+  if (top === 'resume' && which.index === at.now) return { intent, target: null }
   return { intent: 'go_to', target: which.index }
 }
 
