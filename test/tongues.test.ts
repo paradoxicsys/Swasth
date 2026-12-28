@@ -38,7 +38,7 @@ describe.each(FAR)('%s', (lang) => {
   // ask_pain, pain, severe and paused have to use these words, as in the other languages.
   it('never says a stop or pain word by itself, or the app would halt itself', () => {
     const allowed = new Set((['ask_pain', 'pain', 'severe', 'paused'] as const).map((kind) => render({ kind }, e, lang)).flatMap((t) => [t, byTouch(t)]))
-    const said = [...fixedPrompts(lang), ...promptsFor({ ...e, precautions_text: null }, lang, true), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => moveWords(id, lang)!), render({ kind: 'upcoming', next: samplePlan().exercises[1]! }, e, lang, samplePlan().exercises.map((x) => x.id)), render({ kind: 'upcoming', next: null }, e, lang)]
+    const said = [...fixedPrompts(lang), ...promptsFor({ ...e, precautions_text: null }, lang, { teach: true }), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => moveWords(id, lang)!), render({ kind: 'upcoming', next: samplePlan().exercises[1]! }, e, lang, samplePlan().exercises.map((x) => x.id)), render({ kind: 'upcoming', next: null }, e, lang)]
     expect(said.filter((t) => !allowed.has(t)).flatMap((t) => { const hit = matchKeyword(t); return hit && isSafetyIntent(hit.intent) ? [`${t} -> ${hit.phrase}`] : [] })).toEqual([])
   })
   it('says the name of an exercise in its own language, before the exercise and when asked what comes next', () => {

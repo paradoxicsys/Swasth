@@ -3,6 +3,20 @@
 Each figure follows a published patient guide. `test/figure.test.ts` and `test/poses.test.ts` measure both people against these amounts.
 **No physiotherapist has reviewed the figures yet.** The user's own sheet always comes first.
 
+## Holds
+
+`HOLDS` in `src/shared/moves.ts` says whether a guide holds the end position. It only decides if the box for a hold is shown and which hint stands beside it. The user's own sheet always comes first, and no number is ever filled in. Read on 28 December 2026.
+
+| Guide | Holds, in seconds | No hold in that guide |
+|---|---|---|
+| NHS sitting, flexibility, balance and strength exercises | Neck rotation 5, neck side bend 5, upper body twist 5, side bends 2, one leg stand 5 to 10 | Seated marching, ankle stretch, wall push ups, mini squats, sit to stand, calf raises |
+| AAOS knee, hip, spine and shoulder programs | Squat 5, straight leg raise 5, seated knee extension 5, hamstring curl 5, prone leg raise 5, calf stretch 30, lying hamstring stretch 30 to 60, side lying leg raise 5, clamshell 5, bridge 15, bird dog 15, knee to chest 5, kneeling back stretch 5, elbow bend 2, crossover arm stretch 30 | Pendulum, prone hip extension |
+| AAOS knee and hip replacement guides | Quad set 5 to 10, standing knee raise and hip extension 2 or 3 counts | Ankle pumps, standing hip abduction, lying hip abduction |
+| Cambridge University Hospitals | Shoulder blade squeeze 10 | Heel slides, short arc quads, wall walk, forward arm raise, shoulder extension, assisted shoulder flexion, pelvic tilt |
+| King's College Hospital | Cat camel 3 to 5, knee rolls 3 to 5, double knee to chest 5 to 10 | Pelvic tilt |
+
+Guides differ: the NHS says up to 5 seconds for the seated knee extension and Cambridge gives none, and the NHS gives none for the calf stretch. No number was found for the seated heel raise, neck flexion, side arm raise, shoulder external rotation or prone press up.
+
 | Movement | What the guide says | What we draw |
 |---|---|---|
 | Squat | Feet shoulder distance apart, hands may reach in front, chest lifted, hips down about 10 inches, weight in the heels ([AAOS knee program](https://orthoinfo.aaos.org/en/recovery/knee-conditioning-program/)). Partial squat: no lower than 90° ([AAOS arthroscopy guide](https://orthoinfo.aaos.org/en/recovery/knee-arthroscopy-exercise-guide)) | Hips down 23 to 28 cm, knees no lower than 90°, back leaning under 35°, feet flat |

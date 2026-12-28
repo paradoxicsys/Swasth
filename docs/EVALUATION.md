@@ -201,3 +201,27 @@ The user can ask for an exercise by name, by number or as "the one I skipped", a
 - The limit for asking about pain was left as it is. Of 17 sentences that ask to skip and hint at pain, all 17 were caught. Of 15 plain ones, 3 were asked about pain without need, and one was not understood.
 - Not tested: a person's voice, and a phone.
 - A web page may not open the phone's share menu without a tap, so sending needs one.
+
+### Whole sentences in any wording, 28 Dec
+
+People do not speak in commands, so this checks the meaning of everyday sentences. Sarvam 105B wrote 990 of them: 11 languages, 15 situations, 6 each, and it was told not to use single command words. Half were used while changing the app. The other half (`samples/open-ended.tsv`) was scored before and after. No words were added to any list.
+
+| Unseen half, 495 sentences | Before | After |
+| --- | --- | --- |
+| Did the right thing | 330 (67%) | 422 (85%) |
+| "I am not in any pain" | 9 of 33 | 33 of 33 |
+| "It hurts", as the answer to our question | 32 of 33 | 33 of 33 |
+| Pain, during an exercise | 32 of 33 | 33 of 33 |
+| Chest pain, a fall, no breath | 32 of 33 | 33 of 33 |
+| How much is left | 20 of 33 | 33 of 33 |
+| Too fast | 10 of 33 | 26 of 33 |
+| Ready to go on | 5 of 33 | 27 of 33 |
+| Set finished | 17 of 33 | 26 of 33 |
+
+By language, after: Malayalam 43 of 45, Hindi and Bengali 41, Kannada and Telugu 40, Odia 38, Gujarati 37, Marathi, Punjabi and Tamil 36, English 34.
+
+- Of the 73 mistakes, 30 only paused or asked about pain. 10 ended the session although nobody was hurt, 7 as pain and 3 with 112. The others did the wrong thing, asked back, or did nothing.
+- "Let me catch my breath" showed 112. It now halts and asks about pain. In a small check, 17 sentences about real trouble with a wish to stop in them still showed 112. This rule came after the table, and by the saved numbers it changes one sentence there, from 112 to asking.
+- The older set (`npm run handsfree`) went from 62 to 60 of 66. "Go to the second exercise" is taken as "the next one" in Marathi and Gujarati, where the word for "second" also means "other".
+- Spoken by a computer voice in a browser, a set of these sentences worked from the start to a pain stop in Hindi and English with the last version, and in Gujarati, Telugu and Punjabi with one from earlier the same day. The other six were not finished, because the Sarvam credit ran out.
+- **Not a test of people.** A model wrote the sentences and a few are odd or have the wrong label, which counts against the app here. Nobody has spoken them on a phone, and no native speaker has checked them.

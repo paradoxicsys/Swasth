@@ -9,7 +9,8 @@ const run = (s: Session, ...evs: SessionEvent[]) => evs.reduce((x, e) => reduce(
 const intent = (i: Intent): SessionEvent => ({ type: 'INTENT', intent: i, via: 'voice' })
 const tick = (ms: number): SessionEvent => ({ type: 'TICK', ms })
 const spoken = (s: Session) => run(s, { type: 'SPEECH_DONE', seq: s.seq })
-const working = () => run(spoken(start()), intent('resume'))
+// Without a camera the app says first that they should follow its count.
+const working = () => spoken(run(spoken(start()), intent('resume')))
 const oneRep = (s: Session) => run(s, tick(MOVE_MS), tick(5000), tick(MOVE_MS))
 
 describe('session engine', () => {

@@ -1,20 +1,20 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { correctionLeads, isSecondTap } from '../shared/screen.ts'
 import { current, nextUp, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
-import { cameraMove, spineFor, viewOf, type FormCue, type Seen } from '../shared/form.ts'
-import { byTouch, PRACTICE_WORD, render as line } from '../shared/lines.ts'
+import { cameraMove, spineFor, viewOf } from '../shared/form.ts'
+import { byTouch, isPlainCount, PRACTICE_WORD, render as line } from '../shared/lines.ts'
 import { ease, moveFor, moveWords } from '../shared/moves.ts'
 import { normalise } from '../shared/plan.ts'
 import { isFar } from '../shared/tongues.ts'
 import { sheetParts } from '../shared/sheet.ts'
 import { POINTS, teaching } from '../shared/teach.ts'
 import type { Lang, Plan } from '../shared/types.ts'
-import type { MicStatus } from './audio.ts'
 import { Figure } from './Figure.tsx'
 import { Icon } from './Icon.tsx'
 import { agreedName } from '../shared/library.ts'
 import { MovePicture } from './Library.tsx'
-import { AskCamera, type MirrorWords } from './Mirror.tsx'
+import { AskCamera } from './Mirror.tsx'
+import { Place } from './Place.tsx'
 import { Orb } from './Orb.tsx'
 import type { Who } from './person.ts'
 import { stageIn, T, type Label } from './stage.ts'
@@ -23,7 +23,7 @@ import { Watch } from './Watch.tsx'
 import { DEBUG, useSession, type Talk } from './useSession.ts'
 
 const PHASE: Partial<Record<Phase, Label>> = {
-  instructing: 'instructing', ready: 'ready', exercising: 'exercising', holding: 'holding', resting: 'resting', paused: 'paused', pain_stopped: 'stopped', completed: 'summary',
+  placing: 'ready', instructing: 'instructing', ready: 'ready', exercising: 'exercising', holding: 'holding', resting: 'resting', paused: 'paused', pain_stopped: 'stopped', completed: 'summary',
 }
 
 /** Questions the app answers from the sheet and its own count. Kannada waits for a native speaker. */
@@ -45,10 +45,10 @@ function useWide() {
 }
 
 /** Lines the figure, the number or the big word already shows. */
-const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start'])
+const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start', 'place'])
 
 export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, withCamera, figures, who, earlier, onChange, onDone }: { talk: Talk; earlier?: Session; onChange: (s: Session) => void; plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; withMic: boolean; withCamera: boolean; figures: string[]; who: Who; onDone: (s: Session) => void }) {
-  const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, heard, pulse, practice, begin, thinking } = useSession(plan, lang, setLang, sarvam, figures, earlier, talk)
+  const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, heard, pulse, begin, thinking } = useSession(plan, lang, setLang, sarvam, figures, earlier, talk)
   // The tap that opened this screen is still under way, and that is what lets the phone play sound and open the microphone.
   useLayoutEffect(() => { start(withMic, withCamera) }, [])
   const [noFigure, setNoFigure] = useState(false)
@@ -63,7 +63,6 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
   useEffect(() => { if (!broken) setTold(false) }, [broken])
   const duo = useWide()
   // A laptop has room for both side by side, so there is nothing to swap.
-  const large = swapped && !duo
   const { t, info, own: ownWords } = stageIn(lang)
   const infoLang = ownWords ? pageLang(lang) : 'en'
   const e = current(s)
@@ -78,7 +77,11 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
 
   // Kept as it goes, so a reload can carry on from here.
   useEffect(() => { onChange(s) }, [s.seq, s.phase, s.seen, onChange])
+  /** Until the microphone has been answered. */
   const waiting = s.seq === 0
+  const placing = s.phase === 'placing' && !!camera.view
+  // While the phone is being placed the user has to see themselves.
+  const large = (swapped || placing) && !duo
   // Without a microphone the words name a button, never something to say.
   const render = (...a: Parameters<typeof line>) => (mic === 'listening' || mic === 'starting' ? line(...a) : byTouch(line(...a)))
   const secs = s.remaining_ms === null ? null : Math.ceil(s.remaining_ms / 1000)
@@ -95,7 +98,7 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
   /** No native speaker has checked these languages yet, so the pain question is shown in English too. */
   const english = s.asking_pain && isFar(lang)
   // What the large button does. When that changes, a quick second tap was meant for the old one.
-  const main = practice !== 'off' ? 'try' : own ? 'done' : working ? 'pause' : 'start'
+  const main = waiting ? 'open' : placing ? 'place' : own ? 'done' : working ? 'pause' : 'start'
   const button = useRef<{ does: string; at: number | null }>({ does: main, at: null })
   useLayoutEffect(() => { if (button.current.does !== main) button.current = { does: main, at: performance.now() } }, [main])
   const press = (intent: 'completed' | 'resume') => { if (!isSecondTap(button.current.at, performance.now())) command(intent) }
@@ -107,14 +110,17 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
   const hindi = agreedName(e, lang, figures)
   const plain = parts.filter((p) => !p.warning && normalise(p.text) !== normalise(e.name ?? ''))
   const warning = parts.filter((p) => p.warning).map((p) => p.text.trim()).join(' ') || e.precautions_text
-  const caption = s.line && !SHOWN.has(s.line.kind)
+  // A bare number is on the screen already. Encouragement along with it is not.
+  const counting = s.line?.kind === 'count' || s.line?.kind === 'tally'
+  const caption = s.line && (counting ? !isPlainCount(render(s.line, e, lang)) : !SHOWN.has(s.line.kind))
   const pacing = counted && s.phase === 'exercising'
   const [out, back] = (move && moveWords(move.id, lang)) ?? []
   const word = (pacing && (s.cue === 'move' ? out : back)) || t[PHASE[s.phase] ?? 'ready']
 
   // Where the figure should be. It follows the session clock, so it can never run ahead of the voice.
-  const through = pacing && s.remaining_ms !== null ? ease(1 - s.remaining_ms / (MOVE_MS * s.pace)) : 0
-  const at = s.phase === 'paused' ? 'freeze' : s.phase === 'holding' ? 1 : pacing ? (s.cue === 'move' ? through : 1 - through) : s.phase === 'resting' || s.phase === 'completed' ? 0 : 'demo'
+  // While the camera waits for the user there is no clock, so the figure shows the movement over and over.
+  const through = pacing && s.remaining_ms !== null ? ease(1 - s.remaining_ms / (MOVE_MS * s.pace)) : null
+  const at = s.phase === 'paused' ? 'freeze' : s.phase === 'holding' ? 1 : through !== null ? (s.cue === 'move' ? through : 1 - through) : pacing && s.cue === 'return' ? 0 : s.phase === 'resting' || s.phase === 'completed' ? 0 : 'demo'
   const left = s.phase === 'holding' && s.remaining_ms !== null && e.hold_seconds ? s.remaining_ms / (e.hold_seconds * 1000) : 0
 
   // The next exercise is shown when there is a moment to look. The very last set is always marked.
@@ -128,7 +134,7 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
   // Ending cannot be undone, so it is asked once.
   const [ending, setEnding] = useState(false)
   const opened = useRef<number | null>(null)
-  const fixed = duo || practice !== 'off' || !!s.asking_pain
+  const fixed = duo || waiting || placing || !!s.asking_pain
   useEffect(() => { setExtras(false) }, [working, s.phase, s.index])
   useEffect(() => { if (s.phase !== 'paused') setEnding(false) }, [s.phase])
   useEffect(() => {
@@ -145,7 +151,7 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
   const show = () => { if (!fixed) { setExtras(true); setTaps((n) => n + 1) } }
 
   // Nothing about the camera may stand next to the question about pain.
-  const asking = !s.asking_pain && s.phase !== 'completed' && 'mediaDevices' in navigator && (broken ? !told : !answered && !working && (duo || practice === 'off'))
+  const asking = !s.asking_pain && s.phase !== 'completed' && 'mediaDevices' in navigator && (broken ? !told : !answered && !working && !waiting)
 
   // The panels change height with their words, so the picture is told how much room they leave.
   useLayoutEffect(() => {
@@ -166,7 +172,7 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
     for (const x of [el, part('top'), part('strip'), part('foot'), part('pad'), el.querySelector('.ask')]) if (x) watch.observe(x)
     fit()
     return () => watch.disconnect()
-  }, [stopped, s.phase, practice === 'off', duo, asking, broken])
+  }, [stopped, s.phase, waiting, duo, asking, broken])
 
   const swap = !duo ? () => setSwapped((l) => !l) : undefined
   const drawn = cameraMove(e, DEBUG, figures.includes(e.id)), spot = camera.spineLost && spineFor(drawn) ? null : drawn
@@ -178,16 +184,17 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
     : !seen ? null
     : seen.view !== 'ok' ? { tone: seen.view, text: info.check[seen.view] }
     : seen.live ? { tone: 'fix', text: info.live[seen.live] } : { tone: 'ok calm', text: info.following }
-  const reopen = (closed || broken) && !camera.view && !asking && !s.asking_pain && practice === 'off'
+  const reopen = (closed || broken) && !camera.view && !asking && !s.asking_pain && !waiting
   // A correction takes the place of the main word, so there is one thing to read and one place to look.
   const wrong = chip && !chip.tone.startsWith('ok') && chip.tone !== 'mirror' ? chip.text : null
   const fix = correctionLeads(s.phase, !!s.asking_pain) ? wrong : null
   // Before moving it is only a note under the word. While paused the words there matter more.
   const note = working || s.phase === 'paused' ? null : wrong
   const lesson = s.line?.kind === 'form' ? s.line.n : null
+  const brief = s.line?.kind === 'brief'
   const tip = move && working && !caption ? teaching(move.id, lang)[POINTS - 1] : null
 
-  const upNext = !waiting && practice === 'off' && ((after && calm) || lastSet) && (
+  const upNext = !waiting && ((after && calm) || lastSet) && (
   <div className="upnext" lang={infoLang}>
     {lastSet ? <b>{info.last}</b> : <><MovePicture e={after!} who={who} /><p><small>{info.next}</small><b lang={afterName ? lang : 'und'}>{afterName ?? after!.name}</b></p></>}
   </div>
@@ -245,7 +252,7 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
             <p lang="und">{plain.map((p, i) => <Fragment key={i}>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.text.trimEnd()}{' '}</Fragment>)}</p>
           </div>
         )}
-        {big !== null && practice === 'off' && (
+        {big !== null && (
           <div className={`counter ${timed ? 'clock' : ''}`}>
             <p className="big"><b key={big}>{big}</b>{timed ? <small>{lang === 'hi-IN' ? 'से' : 's'}</small> : (pacing || watched || kept) && e.repetitions && <small>/{e.repetitions}</small>}</p>
             {e.sets && <p className="where">{t.set} {s.set}/{e.sets}</p>}
@@ -269,25 +276,21 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
 
       <div className="foot" lang={lang}>
         <div className="now">
-          {practice !== 'off' ? (
-            <div className="try" aria-live="polite" lang={infoLang}>
-              <p className="where">{practice === 'heard' ? info.gotIt : mic === 'listening' ? info.trying : info.mic[mic]}</p>
-              <p className={`word ${practice === 'heard' ? 'got' : ''}`} lang={lang}>{practice === 'heard' ? <Icon name="check" /> : null}{PRACTICE_WORD[lang]}</p>
-              <p className="caption">{withCamera && spot ? info.watch[viewOf(spot)] : info.anyTime}</p>
-            </div>
-          ) : (
+          {waiting ? <p className="phase" role="status" lang={infoLang}>{info.mic[mic]}</p> : placing && spot ? <Place view={viewOf(spot)} check={camera.check} info={info} lang={lang} wordsLang={infoLang} /> : (
             <>
               <div>
               {s.asking_pain ? <>
               <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{render({ kind: 'ask_pain' }, e, lang)}</p>
               {english && <p className="small" lang="en">{render({ kind: 'ask_pain' }, e, 'en-IN')}</p>}
               </> : <>
-              <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{fix ?? (lesson === null ? word : `${info.learn} · ${lesson + 1}/${POINTS}`)}</p>
-              {chip?.tone === 'mirror' && <p className="caption only" lang={infoLang}>{chip.text}</p>}
-              {note && <p className="caption note" lang={infoLang}>{note}</p>}
-              {tip && <p className="caption" lang={infoLang}>{tip}</p>}
+              <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{fix ?? (brief ? info.learn : lesson === null ? word : `${info.learn} · ${lesson + 1}/${POINTS}`)}</p>
+              {chip?.tone === 'mirror' && <p className="caption only" lang={lang}>{chip.text}</p>}
+              {note && <p className="caption note" lang={lang}>{note}</p>}
+              {brief && move && <p className="caption" lang={lang}>{teaching(move.id, lang)[0]}</p>}
+              {tip && <p className="caption" lang={lang}>{tip}</p>}
               {camera.check && camera.check !== 'ok' && s.phase === 'ready' && spot && <p className="caption" lang={infoLang}>{info.watch[viewOf(spot)]}</p>}
               {caption && !(ending && s.phase === 'paused') && <p className="caption">{render(s.line!, e, lang, figures)}</p>}
+              {mic === 'listening' && s.phase === 'instructing' && s.index === 0 && s.set === 1 && <p className="caption hintword" lang={infoLang}><b lang={lang}>“{PRACTICE_WORD[lang]}”</b> {info.anyTime}</p>}
               <p className="where">
                 {counted && !pacing && !kept && <span>{t.rep} {s.rep}/{e.repetitions}</span>}
                 {!counted && !watched && !kept && e.repetitions && <span>{e.repetitions} {t.rep === 'Rep' ? (e.repetitions === 1 ? 'time' : 'times') : t.rep}</span>}
@@ -298,11 +301,16 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
             </>
           )}
         </div>
-        {mic === 'listening' && (!waiting || practice !== 'off') && <Orb listening={mic === 'listening'} thinking={thinking} pulse={pulse} />}
+        {mic === 'listening' && !waiting && <Orb listening={mic === 'listening'} thinking={thinking} pulse={pulse} />}
       </div>
 
-      {practice !== 'off' ? (
-        <div className="pad"><button className="wide" lang={infoLang} onClick={begin}>{info.skipTry}</button></div>
+      {waiting ? (
+        <div className="pad" lang={lang}><button className="primary wide" onClick={begin}>{t.startNow}</button></div>
+      ) : placing && !s.asking_pain ? (
+        <div className="pad" lang={lang}>
+          <button className="wide" lang={infoLang} onClick={() => command('resume')}>{info.place.skip}</button>
+          <button className="danger wide" onClick={() => command('pain_or_problem')}>{t.pain}</button>
+        </div>
       ) : s.asking_pain ? (
         <div className="pad" lang={lang}>
           <button className="danger wide" onClick={() => dispatch({ type: 'PAIN_ANSWER', pain: true, via: 'touch' })}>{t.yes}{english && <small lang="en">{T['en-IN'].yes}</small>}</button>
@@ -326,6 +334,7 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
             <button onClick={() => command('repeat')}>{t.repeat}</button>
             <button onClick={() => command('skip')}>{t.skip}</button>
             <button onClick={() => { if (s.phase !== 'paused') command('pause'); setEnding(true) }}>{t.end}</button>
+            {s.phase === 'paused' && camera.view && spot && <button lang={infoLang} onClick={camera.place}>{info.place.again}</button>}
             {s.phase === 'paused' && 'mediaDevices' in navigator && !camera.view && !asking && !reopen && <button lang={infoLang} onClick={camera.open}>{info.cam}</button>}
             </>}
           </div>

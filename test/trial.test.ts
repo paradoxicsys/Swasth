@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { createSession, reduce, type Session } from '../src/shared/engine.ts'
-import { byTouch, fixedPrompts, PRACTICE_WORD, practicePrompt, promptsFor, render } from '../src/shared/lines.ts'
+import { byTouch, fixedPrompts, PRACTICE_WORD, promptsFor, render } from '../src/shared/lines.ts'
 import { confirmPlan, normalise } from '../src/shared/plan.ts'
-import { practised } from '../src/shared/practice.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
 import { isSafetyIntent, matchKeyword, painAnswer, saysMore } from '../src/shared/safety.ts'
 import { samplePlan } from '../src/shared/sample.ts'
@@ -64,9 +63,8 @@ describe.each(TRIAL)('%s', (lang) => {
       expect(saysMore(word, DOES[does]!), `${word} needs no model`).toBe(false)
     }
   })
-  test('the practice word is heard, and our own prompt does not say it', () => {
-    expect(practised(PRACTICE_WORD[lang])).toBe('heard')
-    expect(practised(practicePrompt(lang))).toBeNull()
+  test('the word shown at the start pauses, and the app never says it itself', () => {
+    expect(matchKeyword(PRACTICE_WORD[lang])?.intent).toBe('pause')
   })
 
   test('answers the pain question', () => {

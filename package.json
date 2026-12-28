@@ -18,6 +18,7 @@
     "compare": "tsx --env-file-if-exists=.env scripts/compare-extraction.ts",
     "tongues": "tsx scripts/translation-items.ts",
     "converse": "tsx --env-file-if-exists=.env scripts/converse.ts",
+    "openended": "tsx --env-file-if-exists=.env scripts/open-ended.ts",
     "handsfree": "tsx --env-file-if-exists=.env scripts/hands-free.ts",
     "heldout": "tsx scripts/check-heldout.ts"
   },
