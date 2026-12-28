@@ -1,5 +1,6 @@
 import type { NormalizedLandmark, PoseLandmarker } from '@mediapipe/tasks-vision'
 import type { Point } from '../shared/form.ts'
+import type { World } from '../shared/turn.ts'
 
 // Pictures are read on this phone and thrown away. Nothing here sends or saves one.
 
@@ -40,7 +41,7 @@ export class Camera {
   private lastTime = -1
   /** Something needs attention now, so the lines over the body change colour. */
   fault = false
-  constructor(private onPoints: (p: Point[] | null, aspect: number, at: number, took: number) => void, private onStatus: (s: CameraStatus) => void) {}
+  constructor(private onPoints: (p: Point[] | null, aspect: number, at: number, took: number, world: World[] | null) => void, private onStatus: (s: CameraStatus) => void) {}
 
   /** One request for both: on some phones a second one silences the first. */
   static ask(audio: MediaTrackConstraints | false): Promise<MediaStream> {
@@ -82,10 +83,10 @@ export class Camera {
     if (this.looking && video.readyState >= 2 && video.videoWidth && video.currentTime !== this.lastTime) {
       this.lastTime = video.currentTime
       try {
-        const points = pose.detectForVideo(video, from).landmarks[0] ?? null
+        const found = pose.detectForVideo(video, from), points = found.landmarks[0] ?? null
         this.failures = 0
         this.draw(points)
-        this.onPoints(points, video.videoWidth / video.videoHeight, from, performance.now() - from)
+        this.onPoints(points, video.videoWidth / video.videoHeight, from, performance.now() - from, found.worldLandmarks[0] ?? null)
       } catch {
         if (++this.failures > 10) { this.stop(); return this.onStatus('lost') }
       }

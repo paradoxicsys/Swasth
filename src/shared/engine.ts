@@ -1,3 +1,4 @@
+import type { Step } from './coach.ts'
 import { isFormCue, type Cue, type FormCue, type Hold, type View } from './form.ts'
 import { topicOf, type Question, type Topic } from './safety.ts'
 import { POINTS } from './teach.ts'
@@ -61,7 +62,8 @@ export type Line = { praise?: true } & (
   /** Short answers to "slower" and "louder". */
   | { kind: 'slower' | 'own_pace' | 'volume'; go?: true }
   /** What the camera seems to see. */
-  | { kind: 'cue'; cue: Cue }
+  /** `step`: the few words said while moving, see coach.ts. Without it, the whole sentence. */
+  | { kind: 'cue'; cue: Cue; step?: Step }
   /** `why`: the user asked why we stopped. */
   | { kind: 'pain' | 'severe'; why?: true }
   /** Which exercise do you mean? */

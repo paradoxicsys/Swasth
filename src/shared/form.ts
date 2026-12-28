@@ -47,11 +47,11 @@ export function cameraMove(e: Exercise, all = false, drawn = true): Move | null 
 
 export interface Point { x: number; y: number; visibility: number }
 const LEFT = { ear: 7, shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27, heel: 29, toe: 31 }
-type Joint = keyof typeof LEFT
-type Body = Record<Joint, Point>
-interface Both { l: Body; r: Body; nose: Point }
+export type Joint = keyof typeof LEFT
+export type Body = Record<Joint, Point>
+export interface Both { l: Body; r: Body; nose: Point }
 /** What this person looks like between repetitions. */
-interface Rest { flat: number | null; wide: number | null }
+export interface Rest { flat: number | null; wide: number | null }
 
 const deg = (r: number) => (r * 180) / Math.PI
 const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
