@@ -135,8 +135,8 @@ textarea { resize: vertical; display: block; }
 .which i { width: .55rem; height: .55rem; border-radius: 50%; background: #f0cdb4; }
 .which .done { background: var(--brand); }
 .add { width: 100%; background: none; border: 1.5px dashed var(--edge); }
-.pair { display: flex; gap: .55rem; }
-.pair .primary { flex: 1; }
+.pair { display: flex; flex-wrap: wrap; gap: .55rem; }
+.pair .primary { flex: 1; max-width: 100%; }
 .pair button { min-height: 4rem; }
 .confirm h1:focus { outline: none; }
 .card { background: var(--paper); border-radius: 1.8rem; box-shadow: 0 18px 40px -32px #33142680; padding: 1.15rem; margin: 0 0 1.25rem; display: flex; flex-wrap: wrap; gap: .7rem .9rem; }
@@ -150,7 +150,11 @@ blockquote span { display: block; font-weight: 600; font-size: .85rem; color: va
 .field .state { margin: .2rem 0 0; }
 .field.uncertain { background: var(--check); border-radius: .9rem; padding: .7rem; }
 .field.uncertain .state { color: var(--ink); font-weight: 600; }
-.accept { min-height: 2.75rem; margin-top: .5rem; padding: .3rem .9rem; }
+/* The one thing to press first, so it is the only strong button until it has been pressed. */
+.accept { min-height: 3.25rem; margin-top: .7rem; padding: .4rem 1.5rem .4rem 1.2rem; font-size: 1.05rem; }
+.accept .icon { margin-right: .45em; }
+.field .state.confirmed { display: flex; align-items: center; gap: .35rem; color: var(--good); font-weight: 600; }
+@media (max-width: 40rem) { .accept { width: 100%; } }
 .card > p { margin: 0; }
 .title { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
 .title > div { flex: 1; min-width: 0; }
@@ -1077,3 +1081,7 @@ html:lang(ml) .bar .me { max-width: none; flex: none; } @media (max-width: 27rem
 /* All of an ordinary instruction shows on a tall phone. Where some is left, its last line fades. */
 .words-on-sheet[data-more] { -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5em), #0003); mask-image: linear-gradient(#000 calc(100% - 1.5em), #0003); }
 @media (min-width: 380px) and (min-height: 800px) and (max-aspect-ratio: 1/1) { .call .words-on-sheet { max-height: 7.6em; } }
+/* Long words, as in Tamil and Malayalam, get a row of their own instead of leaving the button. */
+.howmany .yesno { display: flex; flex-wrap: wrap; }
+.howmany .yesno button { flex: 1 1 0; min-width: min-content; max-width: 100%; }
+@media (max-width: 22rem) { .dock .primary { font-size: 1.02rem; padding-inline: .6rem; } }
