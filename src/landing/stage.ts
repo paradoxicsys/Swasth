@@ -1,0 +1,104 @@
+import { ACESFilmicToneMapping, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Vector3, WebGLRenderer } from 'three'
+import { build } from '../web/figure.ts'
+import { loadPerson, type Who } from '../web/person.ts'
+import type { MoveId } from '../shared/moves.ts'
+import { floorKolam } from './floor.ts'
+
+// One person and one camera for the whole page. The camera goes round the person instead of the page cutting to a new picture.
+
+type Side = 'left' | 'right' | 'both'
+type Act = ReturnType<typeof build>
+export interface Shot {
+  act: MoveId; side: Side; who?: Who
+  /** How far into the movement, 0 to 1. */
+  k: number
+  /** Camera: degrees round from the front, degrees up, metres of room seen from top to bottom, and where the feet are on the screen (0 to 1 from the left and from the top). */
+  az?: number; el?: number; tall?: number; x?: number; feet?: number
+  /** Draw only inside this part of the page, framed the way the app frames it. */
+  box?: { x: number; y: number; w: number; h: number }
+  kolam?: number[]; floor?: string | null; fade?: number
+}
+const RAD = Math.PI / 180
+
+export async function makeStage(canvas: HTMLCanvasElement) {
+  const r = new WebGLRenderer({ canvas, alpha: true, antialias: true })
+  r.shadowMap.enabled = true
+  r.shadowMap.type = PCFShadowMap
+  r.toneMapping = ACESFilmicToneMapping
+  r.toneMappingExposure = 1.15
+  const acts = new Map<string, Act>(), asked = new Set<string>(), used: string[] = []
+  const key = (id: string, side: string, who: string) => `${who} ${id} ${side}`
+  const need = async (act: MoveId, side: Side, who: Who) => {
+    const name = key(act, side, who)
+    if (asked.has(name)) return
+    asked.add(name)
+    try { acts.set(name, build(await loadPerson(who), { id: act, side })) } catch (e) { asked.delete(name); throw e }
+  }
+  const cam = new PerspectiveCamera(24, 1, 0.1, 80)
+  const floor = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ toneMapped: false }))
+  floor.rotation.order = 'YXZ'
+  const kolam = floorKolam()
+  let w = 1, h = 1
+  const spot = new Vector3()
+  let last: Act | undefined
+
+  return {
+    need, kolam,
+    ready: (act: MoveId, side: Side, who: Who) => acts.has(key(act, side, who)),
+    size() { w = innerWidth; h = innerHeight; r.setPixelRatio(Math.min(w < 760 ? 2 : 1.75, devicePixelRatio)); r.setSize(w, h, false) },
+    draw(s: Shot, now: number, still: boolean) {
+      const who = s.who ?? 'man', name = key(s.act, s.side, who), a = acts.get(name)
+      if (!a) { void need(s.act, s.side, who).catch(() => {}); return false }
+      // Only the few most recent people are kept, because a phone has little memory for them.
+      if (used[0] !== name) {
+        const i = used.indexOf(name); if (i >= 0) used.splice(i, 1); used.unshift(name)
+        for (const old of used.splice(6)) { acts.get(old)?.scene.traverse((o) => { if (o instanceof Mesh) o.geometry.dispose() }); acts.delete(old); asked.delete(old) }
+      }
+      last = a
+      a.pose(s.k, s.k, still ? 0 : Math.sin((now * 2 * Math.PI) / 4200), false)
+      const blink = still ? 0 : Math.max(0, 1 - Math.abs((now % 3700) - 90) / 90)
+      for (const side of ['Left', 'Right']) a.person.face(`EyeBlink${side}`, blink)
+      canvas.style.opacity = String(s.fade ?? 1)
+      r.setScissorTest(false)
+      r.clear()
+      if (s.box) {
+        const { x, y, w: bw, h: bh } = s.box
+        r.setViewport(x, h - y - bh, bw, bh); r.setScissor(x, h - y - bh, bw, bh); r.setScissorTest(true)
+        a.scene.remove(floor, kolam.group)
+        a.frame(bw, bh)
+        r.render(a.scene, a.camera)
+        return true
+      }
+      r.setViewport(0, 0, w, h)
+      const az = (s.az ?? 0) * RAD, el = (s.el ?? 12) * RAD, tall = s.tall ?? 2.9, dist = tall / 2 / Math.tan(12 * RAD)
+      cam.aspect = w / h
+      cam.position.set(dist * Math.cos(el) * Math.cos(az), dist * Math.sin(el), dist * Math.cos(el) * Math.sin(az))
+      cam.up.set(0, 1, 0)
+      cam.lookAt(0, 0, 0)
+      // Slide the picture so that the feet land where they were asked to, without tilting the person.
+      cam.setViewOffset(w, h, (0.5 - (s.x ?? 0.5)) * w, (0.5 - (s.feet ?? 0.84)) * h, w, h)
+      cam.updateProjectionMatrix()
+      if (s.floor) {
+        const back = 2.3 + 60 * Math.max(0, (el / RAD - 16) / 40) ** 2
+        ;(floor.material as MeshBasicMaterial).color.set(s.floor)
+        floor.scale.set(90, back + 30, 1)
+        floor.rotation.set(-Math.PI / 2, Math.PI / 2 - az, 0)
+        const mid = (30 - back) / 2
+        floor.position.set(Math.cos(az) * mid, -0.004, Math.sin(az) * mid)
+        a.scene.add(floor)
+      } else a.scene.remove(floor)
+      if (s.kolam) { kolam.draw(s.kolam); a.scene.add(kolam.group) } else a.scene.remove(kolam.group)
+      r.render(a.scene, cam)
+      return true
+    },
+    /** Where a joint is on the page. */
+    where(joint: string) {
+      const i = last?.person.find(joint) ?? -1
+      if (i < 0) return null
+      last!.person.bones[i]!.getWorldPosition(spot).project(cam)
+      return { x: ((spot.x + 1) / 2) * w, y: ((1 - spot.y) / 2) * h }
+    },
+    clear() { canvas.style.opacity = '0' },
+  }
+}
+export type Stage = Awaited<ReturnType<typeof makeStage>>

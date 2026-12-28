@@ -1,0 +1,313 @@
+import '@fontsource/instrument-serif/400.css'
+import '@fontsource/instrument-serif/400-italic.css'
+import '@fontsource/tiro-devanagari-hindi/400.css'
+import './landing.css'
+import { TRIAL_COPY } from '../shared/trial.ts'
+import { ease, type MoveId } from '../shared/moves.ts'
+import type { Who } from '../web/person.ts'
+import { LIST } from './list.ts'
+import { flatKolam } from './kolam.ts'
+import { auto, far, front, mid, near } from './street.ts'
+import type { Shot, Stage } from './stage.ts'
+
+const $ = <T extends Element = HTMLElement>(q: string, from: ParentNode = document) => from.querySelector<T & HTMLElement>(q)!
+const $$ = (q: string, from: ParentNode = document) => [...from.querySelectorAll<HTMLElement>(q)]
+const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+/** 0 before `a`, 1 after `b`, smooth in between. */
+const step = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)))
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+const narrow = () => innerWidth < 760
+/** One raise and lower, 0 to 1 to 0, with a rest at each end. */
+const raise = (t: number) => { const u = ((t % 1) + 1) % 1; return u < 0.38 ? ease(u / 0.38) : u < 0.5 ? 1 : u < 0.88 ? 1 - ease((u - 0.5) / 0.38) : 0 }
+
+// ---------- the scenes sit on top of each other; the scrollbar says where in the story we are ----------
+const scenes = $$('#scenes > section')
+const world = $('#world')
+const backs = scenes.map((s) => { const b = document.createElement('div'); b.className = `back ${s.id}`; world.append(b); return b })
+backs[0]!.innerHTML = '<div class="sun"></div><div class="pane-light"></div>'
+backs[4]!.innerHTML = `<div class="spin">${flatKolam()}</div>`
+$('#far').innerHTML = far(); $('#mid').innerHTML = mid(); $('#near').innerHTML = near(); $('#front').innerHTML = front(); $('#auto').innerHTML = auto()
+let starts: number[] = [], total = 0
+const measure = () => {
+  let y = 0
+  starts = scenes.map((s) => { const at = y; y += Number(s.dataset.len) * innerHeight; return at })
+  total = y
+  $('#length').style.height = `${y + innerHeight * 0.02}px`
+}
+const length = (i: number) => (starts[i + 1] ?? total) - starts[i]!
+const goTo = (id: string, smooth = true) => {
+  const i = scenes.findIndex((s) => s.id === id)
+  if (i >= 0) scrollTo({ top: starts[i]! + Math.min(length(i) * REST[id]!, total - innerHeight - 2), behavior: smooth && !still ? 'smooth' : 'instant' })
+}
+/** Where in each scene its words are settled. */
+const REST: Record<string, number> = { hero: 0, trip: 0.1, sheet: 0.26, how: 0.2, ruko: 0.35, wheel: 0.4, langs: 0.4, honest: 0.5, end: 1 }
+addEventListener('click', (e) => { const a = (e.target as Element).closest?.('a[href^="#"]'); if (a) { e.preventDefault(); goTo(a.getAttribute('href')!.slice(1)) } })
+
+// ---------- opening: pull his hand up; each repetition draws one loop ----------
+let arm = 0, want = 0, reps = 0, up = false, mine = 0, drawn = 0, held = false
+const hand = $<HTMLButtonElement>('.hand')
+let shoulder: { x: number; y: number } | null = null
+const follow = (e: PointerEvent) => {
+  if (!held || !shoulder) return
+  // The arm points at the finger. Straight down is 0, straight out to the side is 1.
+  const a = Math.atan2(shoulder.x - e.clientX, e.clientY - shoulder.y)
+  want = clamp((a - 0.12) / 1.45)
+  mine = performance.now()
+}
+hand.addEventListener('pointerdown', (e) => { held = true; hand.setPointerCapture(e.pointerId); mine = performance.now() })
+hand.addEventListener('pointermove', follow)
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) hand.addEventListener(t, () => { if (held) { held = false; want = 0 } })
+hand.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { want = clamp(want + 0.25); mine = performance.now(); e.preventDefault() } if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { want = clamp(want - 0.25); mine = performance.now(); e.preventDefault() } })
+hand.addEventListener('click', (e) => { if (e.detail === 0) { want = want > 0.5 ? 0 : 1; mine = performance.now() } })
+
+// ---------- stop ----------
+let stopped = false, ran = 0, said = -1
+const CUES = ['Sit back, <em>slowly.</em>', '<span lang="hi">धीरे से पीछे बैठिए।</span>', 'And stand <em>up again.</em>', '<span lang="hi">अब खड़े हो जाइए।</span>']
+const stop = $('.stop')
+stop.addEventListener('click', () => {
+  stopped = !stopped
+  document.documentElement.classList.toggle('stopped', stopped)
+  stop.innerHTML = stopped ? '<b lang="hi">चलो</b><small>Carry on</small>' : '<b lang="hi">रुको</b><small>Press to stop</small>'
+  $('#ruko .line').innerHTML = stopped ? 'One word, <em>and everything waits.</em>' : CUES[Math.max(0, said) % 4]!
+})
+
+// ---------- the wheel of fifty ----------
+const ring = $('.ring')
+const cards = LIST.map((m, i) => {
+  const b = document.createElement('button')
+  b.type = 'button'; b.className = 'card'; b.setAttribute('aria-label', m.name)
+  b.innerHTML = `<img src="/moves/${m.who}-${m.id}.webp" alt="" loading="lazy" draggable="false">`
+  b.addEventListener('click', () => { if (dragged < 8) pick(i) })
+  ring.append(b)
+  return b
+})
+const OUT = 28
+let spin = 0, spinTo = 0, drag: number | null = null, dragged = 0, chosen = 0, chosenAt = 0
+/** Outer cards sit on a ring of 28, inner ones on a ring of 22 that turns the other way. The chosen one is the outer or inner card nearest the top. */
+const turnOf = (i: number, s: number) => (i < OUT ? i / OUT + s : (i - OUT) / (LIST.length - OUT) - s * (OUT / (LIST.length - OUT)))
+const top = (v: number) => Math.abs(((((v + 0.5) % 1) + 1) % 1) - 0.5)
+let picked: number | null = null
+const pick = (i: number) => {
+  picked = i
+  const now = turnOf(i, spinTo), off = ((((now + 0.5) % 1) + 1) % 1) - 0.5
+  spinTo -= i < OUT ? off : -off * ((LIST.length - OUT) / OUT)
+}
+const wheel = $('#wheel')
+wheel.addEventListener('pointerdown', (e) => { drag = e.clientX; dragged = 0 })
+addEventListener('pointermove', (e) => { if (drag === null) return; const d = e.clientX - drag; dragged += Math.abs(d); if (dragged > 8) { picked = null; spinTo += (d / innerWidth) * (narrow() ? 0.55 : 0.35) } drag = e.clientX })
+addEventListener('pointerup', () => { drag = null }); addEventListener('pointercancel', () => { drag = null })
+
+// ---------- languages: the app's own spoken lines ----------
+const TONGUES: [string, string, string, string][] = [
+  ['en', 'English', 'Right side.', '10 times.'], ['hi', 'Hindi', 'दाईं तरफ़।', '10 बार।'], ['kn', 'Kannada', 'ಬಲಭಾಗ.', '10 ಬಾರಿ.'],
+  ...(([['ta', 'Tamil'], ['te', 'Telugu'], ['bn', 'Bengali'], ['mr', 'Marathi'], ['gu', 'Gujarati'], ['ml', 'Malayalam'], ['pa', 'Punjabi'], ['od', 'Odia']] as const)
+    .map(([c, n]): [string, string, string, string] => { const t = TRIAL_COPY[`${c}-IN`]; return [c === 'od' ? 'or' : c, n, t.side.right, t.reps(10)] })),
+]
+$('.strip').innerHTML = TONGUES.map(([c, n], i) => `<button type="button" data-i="${i}">${n}</button>`).join('')
+let tongue = -1, tongueHeld = 0
+$('.strip').addEventListener('click', (e) => { const b = (e.target as Element).closest('button'); if (b) { speakIn(Number(b.dataset.i)); tongueHeld = performance.now() } })
+function speakIn(i: number) {
+  if (i === tongue) return
+  tongue = i
+  const [code, name, ...lines] = TONGUES[i]!, b = $('.tongue b')
+  b.lang = code; b.innerHTML = lines.map((w, n) => `<i style="animation-delay:${n * 90}ms">${w}</i>`).join('')
+  $('.tongue span').textContent = i > 2 ? `${name}, on trial` : name
+  $$('.strip button').forEach((x, n) => { x.classList.toggle('on', n === i); if (n === i) { const s = $('.strip'); s.scrollTo({ left: x.offsetLeft - s.clientWidth / 2 + x.clientWidth / 2, behavior: still ? 'instant' : 'smooth' }) } })
+}
+
+// ---------- draw ----------
+let stage: Stage | null = null
+import('./stage.ts').then((m) => m.makeStage($<HTMLCanvasElement>('#stage') as unknown as HTMLCanvasElement)).then(async (s) => {
+  s.size(); await s.need('side_arm_raise', 'right', FATHER); stage = s; paint(); document.documentElement.classList.add('ready')
+  void s.need('squat', 'both', FATHER)
+}).catch((e) => { console.warn('no 3D person', e); document.documentElement.classList.add('flat') })
+const FATHER: Who = 'man'
+let css: Record<string, string> = {}
+const paint = () => {
+  const c = getComputedStyle(document.documentElement)
+  css = Object.fromEntries(['--floor', '--chalk', '--gold', '--pink'].map((k) => [k, c.getPropertyValue(k).trim()]))
+  stage?.kolam.colour(css['--chalk']!, css['--gold']!, css['--pink']!)
+}
+const show = (el: HTMLElement, on: number, more = '') => { el.style.opacity = on.toFixed(3); el.style.visibility = on < 0.01 ? 'hidden' : 'visible'; if (more || el.style.transform) el.style.transform = more }
+const circle = (r: number, x = 50, y = 50) => `circle(${(r * 125).toFixed(2)}vmax at ${x}% ${y}%)`
+
+let y = scrollY, before = performance.now(), sway = 0, swaySpeed = 0
+const local = (id: string) => { const i = scenes.findIndex((s) => s.id === id); return (y - starts[i]!) / (i === scenes.length - 1 ? length(i) - innerHeight : length(i)) }
+
+function frame(now: number) {
+  const dt = Math.min(50, now - before) / 1000, was = y
+  before = now
+  y += (scrollY - y) * (still ? 1 : 1 - Math.exp(-dt * 11))
+  if (Math.abs(scrollY - y) < 0.3) y = scrollY
+  const m = narrow(), T = now / 1000, speed = (y - was) / innerHeight
+  const P = Object.fromEntries(scenes.map((s) => [s.id, local(s.id)])) as Record<string, number>
+  // A scene is there from just before its start until the next one has covered it.
+  scenes.forEach((s, i) => {
+    const p = P[s.id]!, next = scenes[i + 1], on = (p > -0.001 || i === 0) && (!next || P[next.id]! < 0.2)
+    s.classList.toggle('on', on); backs[i]!.classList.toggle('on', on)
+    s.inert = !(p >= -0.001 && (!next || P[next.id]! < 0.02))
+  })
+  let shot: Shot | null = null
+
+  if (P.hero! < 1.2) {
+    const p = P.hero!, out = step(p, 0.45, 0.95), auto_ = now - mine > 5000
+    if (auto_ && !held) want = still ? 0.55 : raise(T / 4.4)
+    arm += (want - arm) * (1 - Math.exp(-dt * (held ? 14 : 8)))
+    if (arm > 0.82 && !up) { up = true; reps = reps >= 10 ? 1 : reps + 1 }
+    if (arm < 0.2) up = false
+    const full = still ? 1 : reps / 10
+    drawn = full < drawn - 0.5 ? 0 : drawn + (full - drawn) * (1 - Math.exp(-dt * 5))
+    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: arm, az: mix(0, -16, out), el: mix(m ? 14 : 12, 9, out), tall: (m ? 3.75 : 2.95) * mix(1, 0.8, out), feet: m ? 0.82 : 0.86, kolam: [drawn, reps >= 10 && drawn > 0.97 ? 1 : 0, 0, 0, 0], floor: css['--floor'] }
+    const [a, b] = [$('#hero h1 span'), $('#hero h1 em')]
+    show(a, 1 - out, `translateX(${-out * 40}vw)`); show(b, 1 - out, `translateX(${out * 40}vw)`)
+    show($('.count'), 1 - step(p, 0.3, 0.6)); show(hand, stage && p < 0.3 ? 1 : 0)
+    $('.count b').textContent = String(reps)
+    $('.count small').textContent = reps >= 10 ? 'One set, one kolam' : mine ? 'Each raise draws a loop' : 'Pull his hand up'
+  }
+  if (P.trip! > -0.001 && P.trip! < 1.2) {
+    const p = P.trip!, s = $('#trip')
+    s.style.clipPath = p < 0.09 ? circle(step(p, 0, 0.09), 50, m ? 40 : 34) : 'none'
+    const go = 0.46 * step(p, 0.12, 0.44) + 0.54 * step(p, 0.5, 0.86), vw = 320 * go
+    $$('.lay', s).forEach((l) => { l.style.transform = `translate3d(${-vw * Number(l.dataset.speed)}vw,0,0)` })
+    $('.road', s).style.backgroundPositionX = `${-vw}vw`
+    const rides = step(p, 0.02, 0.13), leaves = step(p, 0.86, 0.95)
+    const bump = still ? 0 : Math.sin(vw * 1.9) * 1.4 + Math.sin(vw * 0.7)
+    $('#auto').style.transform = `translate3d(${mix(-70, 0, rides) + leaves * 85}vw,${bump}px,0) rotate(${bump * 0.12}deg)`
+    $$('.tyre').forEach((w) => { w.style.transform = `rotate(${(vw + rides * 70 + leaves * 85) * 8}deg)` })
+    s.style.setProperty('--dusk', step(p, 0.3, 0.8).toFixed(3))
+    // Each title travels with the street, so the words go past like everything else.
+    const pass = (el: HTMLElement, a: number, b: number, c: number, d: number) => { const i = step(p, a, b), o = step(p, c, d); show(el, i * (1 - o), `translateX(${(1 - i) * 30 - o * 45}vw)`) }
+    pass($('.t1', s), 0.05, 0.12, 0.17, 0.28); pass($('.t2', s), 0.32, 0.42, 0.52, 0.63); pass($('.t3', s), 0.68, 0.8, 0.88, 0.95)
+    // In through the front door.
+    const z = step(p, 0.93, 1.06)
+    s.style.transformOrigin = m ? '50% 74%' : '50% 72%'
+    s.style.transform = z ? `scale(${1 + z * 13})` : ''
+    s.style.opacity = String(1 - step(p, 1.0, 1.09))
+  }
+  if (P.sheet! > -0.05 && P.sheet! < 1.2) {
+    const p = P.sheet!, s = $('#sheet'), a = step(p, 0.03, 0.2), b = step(p, 0.1, 0.27), out = step(p, 0.94, 1.08)
+    const folds = $$('.fold', s)
+    folds[0]!.style.transform = `rotateX(${-177 * (1 - a)}deg)`; folds[2]!.style.transform = `rotateX(${177 * (1 - b)}deg)`
+    folds[0]!.classList.toggle('shut', a < 0.5); folds[2]!.classList.toggle('shut', b < 0.5)
+    folds[0]!.style.setProperty('--shade', String(0.32 * (1 - a))); folds[2]!.style.setProperty('--shade', String(0.32 * (1 - b)))
+    const read = step(p, 0.44, 0.56)
+    $('.paper', s).style.transform = `translate(${out * -70}vw,0) rotateY(${mix(26, m ? 0 : 9, b)}deg) rotateZ(${mix(-9, -2.5, b)}deg) scale(${mix(0.8, 1, a)})`
+    $('.lit', s).style.backgroundSize = `${read * 100}% 100%`
+    $$('.ask li', s).forEach((q, i) => { const on = step(p, 0.24 + i * 0.045, 0.3 + i * 0.045), off = step(p, 0.42 + i * 0.02, 0.5 + i * 0.02); show(q, on * (1 - off), `translate(${off * (i - 1) * 60}px,${-off * 30}px) rotate(${[-7, 5, -3][i]! + (1 - on) * 14}deg) scale(${mix(0.6, 1, on)})`) })
+    const [t1, t2] = $$('h2 > span', s), sw = step(p, 0.46, 0.56)
+    show(t1!, (1 - sw) * step(p, 0.02, 0.08), `rotateX(${sw * 90}deg)`); show(t2!, sw * (1 - out), `rotateX(${(1 - sw) * -90}deg)`)
+    // The line becomes a voice, and the voice becomes the movement.
+    const t = clamp((p - 0.6) / 0.33), n = t * 2, k = p < 0.58 ? 0 : raise(n * 0.999)
+    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k, az: mix(-24, 14, step(p, 0.1, 0.95)), el: 7, tall: m ? 4.9 : 2.75, x: m ? 0.5 : 0.7, feet: m ? 0.95 : 0.88, fade: step(p, 0, 0.05) * (1 - out), floor: null }
+    const say = p < 0.58 || out > 0.5 ? '' : n % 1 < 0.45 ? 'Raise' : 'Lower'
+    const sp = $('.spoken', s); if (sp.textContent !== say) { sp.textContent = say; sp.classList.remove('pop'); void sp.offsetWidth; if (say) sp.classList.add('pop') }
+    const wave = step(p, 0.52, 0.62) * (1 - out)
+    voice(wave, T, m)
+  }
+  if (P.how! > -0.05 && P.how! < 1.2) {
+    const p = P.how!, s = $('#how'), into = step(p, -0.02, 0.1), out = step(p, 0.93, 1.05)
+    const at = step(p, 0.3, 0.42) + step(p, 0.6, 0.72)
+    $('.reel', s).style.transform = `translateX(${(-at * 100) / 3}%)`
+    const tilt = Math.sin(at * Math.PI) ** 2 * (at % 1 < 0.5 ? 1 : 1)
+    $('.phone', s).style.transform = `translateX(${(1 - into) * 80}vw) rotateY(${still ? 0 : mix(-16, 16, at / 2) + tilt * 14}deg) rotateZ(${mix(3, -3, at / 2)}deg) scale(${1 + out * 0.5})`
+    $$('ol li', s).forEach((l, i) => l.classList.toggle('on', Math.round(at) === i))
+    show($('h2', s), into * (1 - out)); s.style.opacity = String(into && 1 - out)
+    backs[3]!.style.opacity = String(step(p, -0.02, 0.06))
+  }
+  if (P.ruko! > -0.05 && P.ruko! < 1.2) {
+    const p = P.ruko!, into = step(p, 0, 0.16), s = $('#ruko')
+    backs[4]!.style.clipPath = p < 0.16 ? circle(into, m ? 50 : 50, 60) : 'none'
+    if (!stopped) {
+      ran += still ? 0 : dt
+      $('.spin').style.transform = `rotate(${ran * 7}deg)`
+      const n = Math.floor(ran / 2.4)
+      if (n !== said) { said = n; const l = $('.line', s); l.innerHTML = CUES[n % 4]!; l.classList.remove('flip'); void l.offsetWidth; l.classList.add('flip') }
+    }
+    const out = step(p, 0.92, 1.06)
+    shot = { act: 'squat', side: 'both', who: FATHER, k: raise(ran / 9.6 + 0.0) , az: mix(52, 90, into), el: 5, tall: m ? 3.9 : 2.6, feet: m ? 0.715 : 0.9, fade: into * (1 - out), floor: null }
+    s.style.opacity = String(into * (1 - out))
+  } else if (stopped && (P.ruko! < -0.2 || P.ruko! > 1.4)) stop.click()
+  if (P.wheel! > -0.05 && P.wheel! < 1.2) {
+    const p = P.wheel!, into = step(p, 0, 0.22), out = step(p, 0.92, 1.05), s = $('#wheel')
+    if (!still && drag === null && picked === null) spinTo -= speed * 0.16
+    if (Math.abs(speed) > 0.004) picked = null
+    spin += (spinTo - spin) * (1 - Math.exp(-dt * 7))
+    const R = m ? Math.min(innerWidth * 0.84, innerHeight * 0.335) : innerHeight * 0.385, R2 = R * (m ? 0.74 : 0.765)
+    let near_ = 9, best = 0
+    const open = mix(0.15, 1, into) + out * 1.4
+    cards.forEach((c, i) => {
+      const v = turnOf(i, spin + (1 - into) * 0.3), a = v * 2 * Math.PI - Math.PI / 2, r = (i < OUT ? R : R2) * open
+      if (i < OUT) { const d = top(v); if (d < near_) { near_ = d; best = i } }
+      c.style.transform = `translate3d(${(Math.cos(a) * r).toFixed(1)}px,${(Math.sin(a) * r).toFixed(1)}px,0) scale(${i === chosen ? 1.22 : 1})`
+    })
+    if (picked !== null) best = picked
+    if (best !== chosen) { cards[chosen]!.classList.remove('on'); chosen = best; chosenAt = now; cards[best]!.classList.add('on') }
+    cards[chosen]!.classList.add('on')
+    const c = LIST[chosen]!, D = R2 * 1.36, cx = m ? innerWidth / 2 : innerWidth / 2, cy = innerHeight * (m ? 0.575 : 0.54)
+    backs[5]!.style.setProperty('--d', `${D}px`)
+    if (now - chosenAt > 180) $('.which b', s).textContent = c.name
+    // The still picture of the newly chosen one is on its card already, so the big one can wait until the wheel rests.
+    if (into > 0.5) shot = { act: c.id as MoveId, side: c.side, who: c.who, k: still ? 1 : raise((now - chosenAt) / 4200), box: { x: cx - D / 2, y: cy - D / 2, w: D, h: D }, fade: (1 - out) * step((now - chosenAt) / 1000, 0.18, 0.5) }
+    s.style.opacity = String(step(p, 0, 0.08) * (1 - out)); backs[5]!.style.clipPath = p < 0.2 ? circle(into, 50, 54) : 'none'
+  }
+  if (P.langs! > -0.05 && P.langs! < 1.2) {
+    const p = P.langs!, into = step(p, -0.02, 0.12), out = step(p, 0.92, 1.05), s = $('#langs')
+    if (now - tongueHeld > 6000) speakIn(clamp(Math.floor(((p - 0.08) / 0.82) * TONGUES.length), 0, TONGUES.length - 1))
+    backs[6]!.style.clipPath = p < 0.12 ? `inset(0 0 0 ${(1 - into) * 100}%)` : 'none'
+    shot = p < 0.02 ? shot : { act: 'side_arm_raise', side: 'right', who: FATHER, k: still ? 1 : raise(T / 4.6), az: mix(-10, 10, p), el: 6, tall: m ? 4.3 : 3.15, feet: m ? 0.8 : 0.83, x: 0.5, fade: into * (1 - out) }
+    s.style.opacity = String(into * (1 - out)); s.style.transform = `translateX(${(1 - into) * 40}vw)`
+  }
+  if (P.honest! > -0.05 && P.honest! < 1.2) {
+    const p = P.honest!, into = step(p, -0.02, 0.14), out = step(p, 0.9, 1.04), s = $('#honest')
+    backs[7]!.style.opacity = String(step(p, -0.02, 0.08))
+    // Three notes on a string. They swing with the scroll and settle by themselves.
+    swaySpeed += (-sway * 34 - swaySpeed * 3.2 + clamp(speed * 60, -3, 3) * 26) * dt; sway += swaySpeed * dt
+    $$('li', s).forEach((l, i) => { const on = step(p, i * 0.05, 0.14 + i * 0.05); l.style.transform = `translateX(${(1 - on) * (70 + i * 20) - out * (40 + i * 25)}vw) rotate(${still ? 0 : clamp(sway * (1 - i * 0.14), -9, 9) + [-1.6, 0.8, -0.7][i]!}deg)` })
+    s.style.opacity = String(into * (1 - out))
+  }
+  if (P.end! > -0.05) {
+    const p = clamp(P.end!), into = step(p, 0, 0.12), rise = step(p, 0.08, 0.86), s = $('#end')
+    backs[8]!.style.opacity = String(into)
+    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: 0, az: mix(0, 34, rise), el: mix(8, 56, rise), tall: mix(m ? 3.9 : 2.8, m ? 8.8 : 7.3, rise), feet: mix(0.86, m ? 0.53 : 0.555, rise), x: mix(0.5, m ? 0.5 : 0.5, rise), kolam: [1, step(p, 0.12, 0.36), step(p, 0.22, 0.58), step(p, 0.4, 0.76), step(p, 0.56, 0.95)], floor: css['--floor'], fade: into }
+    show($('h2', s), step(p, 0.55, 0.78)); show($('p', s), step(p, 0.66, 0.86)); show($('footer', s), step(p, 0.75, 0.95))
+  }
+
+  if (stage) {
+    if (!shot) stage.clear()
+    else if (stage.draw(shot, stopped ? 0 : now, still || stopped) && P.hero! < 0.3) {
+      shoulder = stage.where('upperarm01.R')
+      const h = stage.where('wrist.R')
+      if (h) hand.style.transform = `translate(${h.x}px,${h.y}px)`
+    }
+  }
+  const dark = P.ruko! > 0.1 && P.wheel! < 0.1
+  document.documentElement.classList.toggle('dark', dark)
+  requestAnimationFrame(frame)
+}
+
+/** The line of sound from the sheet to the person. */
+function voice(on: number, T: number, m: boolean) {
+  const svg = $<SVGSVGElement>('.wave') as unknown as SVGSVGElement, path = svg.firstElementChild as SVGPathElement
+  svg.style.opacity = String(on)
+  if (on < 0.01) return
+  const lit = $('.lit').getBoundingClientRect(), x0 = m ? innerWidth * 0.1 : lit.right - 6, y0 = m ? $('.paper').getBoundingClientRect().bottom + 4 : lit.top + lit.height / 2
+  const x1 = innerWidth * (m ? 0.43 : 0.655), y1 = innerHeight * (m ? 0.625 : 0.27)
+  let d = ''
+  for (let i = 0; i <= 90; i++) {
+    const t = i / 90, swell = Math.sin(Math.PI * t) ** 1.5 * (0.55 + 0.45 * Math.sin(T * 2.3 + t * 5)), w = Math.sin(t * 46 - T * 9) * (m ? 13 : 26) * swell
+    const px = mix(x0, x1, t), py = mix(y0, y1, ease(t)) + w
+    d += `${i ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`
+  }
+  path.setAttribute('d', d); path.style.strokeDashoffset = String(1 - on)
+}
+
+const resize = () => { measure(); stage?.size() }
+measure()
+let w0 = innerWidth, h0 = innerHeight
+// A phone's address bar changes the height while scrolling. That must not make the page jump.
+addEventListener('resize', () => { if (innerWidth === w0 && Math.abs(innerHeight - h0) < 130 && narrow()) { stage?.size(); return } w0 = innerWidth; h0 = innerHeight; resize() })
+if (location.hash) requestAnimationFrame(() => goTo(location.hash.slice(1), false))
+requestAnimationFrame(frame)
+// For checking the page in tests.
+Object.assign(window, { swasth: { at: (id: string, p: number) => { const i = scenes.findIndex((s) => s.id === id); scrollTo({ top: starts[i]! + p * (i === scenes.length - 1 ? length(i) - innerHeight : length(i)), behavior: 'instant' }) }, settled: () => Math.abs(y - scrollY) < 1 } })
