@@ -5,7 +5,7 @@ import { FormTracker, type Move, type Point } from '../src/shared/form.ts'
 import { render } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
-import { matchKeyword } from '../src/shared/safety.ts'
+import { matchKeyword, painAnswer } from '../src/shared/safety.ts'
 import { samplePlan, workoutPlan } from '../src/shared/sample.ts'
 import { FAR } from '../src/shared/tongues.ts'
 import type { Lang } from '../src/shared/types.ts'
@@ -94,11 +94,13 @@ describe('what the session does with it', () => {
 beforeAll(learnAll)
 it.each(['en-IN', 'hi-IN', ...FAR] as Lang[])('%s: none of the new sentences can be taken for a command, whole or cut short', (lang) => {
   const s = createSession(confirmPlan(workoutPlan(), 1)), e = s.exercises[0]!
-  const all = (l: Lang) => [...(['hold_left', 'hold_back', 'unseen'] as const).map((kind) => render({ kind }, e, l)), ...([0, 1, 2] as const).map((n) => render({ kind: 'small', n }, e, l)), render({ kind: 'guided', mirror: true }, e, l)], lines = all(lang)
+  const all = (l: Lang) => [...(['hold_left', 'hold_back', 'unseen'] as const).map((kind) => render({ kind }, e, l)), ...([0, 1, 2] as const).map((n) => render({ kind: 'small', n }, e, l)), render({ kind: 'guided', mirror: true }, e, l), render({ kind: 'guided' }, e, l), render({ kind: 'waiting' }, e, l)], lines = all(lang)
   if (lang !== 'en-IN') all('en-IN').forEach((x, i) => expect(lines[i]).not.toBe(x))
   for (const l of lines) {
     const words = l.split(' ')
     for (let n = 1; n <= words.length; n++) for (const piece of [words.slice(0, n), words.slice(-n)].map((x) => x.join(' '))) {
+      // The pain question can follow at once, while the end of our own sentence is still in the room.
+      expect(painAnswer(piece) && `${piece} -> answers the pain question`).toBeNull()
       expect(matchKeyword(piece) && `${piece} -> ${matchKeyword(piece)!.intent}`).toBeNull()
       const out = new VoiceRouter().route({ type: 'final', text: piece, utterance: 1 }, l, { ...s, seq: 1, phase: 'exercising' }, false)
       expect(out && 'event' in out ? `${piece} -> ${JSON.stringify(out)}` : null).toBeNull()

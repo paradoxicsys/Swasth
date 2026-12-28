@@ -24,6 +24,10 @@ const URGENT = new Set(['pain', 'severe'])
 const SEES = new Set<Session['phase']>(['ready', 'exercising', 'holding'])
 /** The view has to stay good this long before the exercise is explained. */
 const GOOD_MS = 1500
+/** A cue older than this is about something that has passed. */
+const WAITS_MS = 3500
+/** No answer from the camera for this long is like not being in the picture. */
+const BLIND_MS = 1500
 /** How long the word about a small movement stays, to be read. */
 const NEAR_MS = 2000
 /** Longest wait for the answer about the microphone. The buttons work meanwhile. */
@@ -92,6 +96,10 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const coach = useRef<{ key: string; coach: Coach } | null>(null)
   /** Only with ?debug=1: how far this person goes in slow repetitions before they press Start. None of it comes off the sheet. */
   const warm = useRef<{ index: number; up: WarmUp; limits: Limits | null } | null>(null)
+  /** A cue for right after what is being said. */
+  const waiting = useRef<{ ev: SessionEvent; at: number } | null>(null)
+  /** When the camera last gave an answer, in the clock of the page. */
+  const answered = useRef(0)
   const tracker = useRef<{ key: string; form: FormTracker } | null>(null)
   const checker = useRef<{ index: number; check: ViewCheck } | null>(null)
   const [seeing, setSeeing] = useState<Seen['view'] | null>(null)
@@ -119,8 +127,13 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       if (live.current.seq === seq && finished) talking.current = false
       if (finished) dispatch({ type: 'SPEECH_DONE', seq })
       // Once the rest has been announced, the one thing that was never put right.
-      const { phase, seq: now } = live.current, late = finished && now === seq && phase === 'resting' ? coach.current?.coach.between() : null
+      // It is about the set that has just ended, and never about another exercise.
+      const { phase, seq: now, index, set } = live.current, late = finished && now === seq && phase === 'resting' && coach.current?.key === `${index}:${set - 1}` ? coach.current.coach.between() : null
       if (late) dispatch({ type: 'CAMERA_CUE', cue: late, between: true })
+      // A cue that came together with a number or with "hold" has waited for it.
+      const next = waiting.current
+      waiting.current = null
+      if (next && finished && now === seq && performance.now() - next.at < WAITS_MS && mayAdvise(live.current)) dispatch(next.ev)
     })
     if (next.index !== before.index || before.seq === 0) {
       const upcoming = [current(next), next.exercises[nextUp(next) ?? -1]].filter((e) => !!e).flatMap((e) => promptsFor(e, tongue.current, { teach: next.teach.includes(e.id), watched: !!camera.current, first: e === next.exercises[0] })).map(aloud)
@@ -251,6 +264,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
 
   /** The camera only reports. The engine decides whether anything may be counted or said. */
   const watch = useCallback((p: Point[] | null, aspect: number, at: number, took: number, world: World[] | null) => {
+    answered.current = performance.now()
     const turn = turned(world)
     const s = live.current
     const move = follows(s), { side } = current(s)
@@ -279,12 +293,16 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       const w = warm.current
       if (!w.limits) { w.up.add(at, out.angle); const range = w.up.result(); if (range) w.limits = limitsFor(range, today) }
     }
+    const { seq } = live.current
     if (out.reached) dispatch({ type: 'CAMERA_REACHED', ago: out.arrived })
     if (out.hold) dispatch({ type: 'CAMERA_HOLD', ...out.hold })
     if (out.rep) dispatch({ type: 'CAMERA_REP' })
     if (out.small) {
       const before = live.current
-      dispatch({ type: 'CAMERA_SMALL', aloud: out.small === 'clear' && !talking.current && !bargeIn.current.someone, fine: coach.current.coach.smallerIsFine })
+      dispatch({ type: 'CAMERA_SMALL', aloud: out.small === 'clear' && !talking.current && !bargeIn.current.someone, fine: coach.current.coach.smallerIsFine, rested: coach.current.coach.offeredRest })
+      // The coach has to know, or it offers the same rest again.
+      const { line } = live.current
+      if (live.current.seq !== before.seq && line?.kind === 'small' && line.n > 0) coach.current.coach.heard(line.n === 2 ? 'rest' : 'smaller')
       // The engine decides whether it was the time for one. Lying down nobody sees the screen, so there is a soft sound too.
       if (live.current !== before) {
         clearTimeout(nearly.current)
@@ -294,14 +312,19 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       }
     }
     // A few words while they move. Before the start there is time for the whole sentence about where to stand.
-    if (out.cue) dispatch({ type: 'CAMERA_CUE', cue: out.cue, ...((out.step || s.phase !== 'ready') && { step: out.step ?? 'short' }) })
+    if (out.cue) {
+      const ev: SessionEvent = { type: 'CAMERA_CUE', cue: out.cue, ...((out.step || s.phase !== 'ready') && { step: out.step ?? 'short' }) }
+      // "Too fast" and "better" come with the number of a repetition. The number is said first.
+      if (live.current.seq !== seq && live.current.line) waiting.current = { ev, at: performance.now() }
+      else dispatch(ev)
+    }
     if (!DEBUG) return
     setReading(`${move} ${out.view} ${out.angle === null ? '-' : Math.round(out.angle)}° ${Math.round(took)} ms${warm.current?.limits ? ` counts from ${Math.round(warm.current.limits.work)}°` : ''}${out.proposed?.length ? ` proposed: ${out.proposed.join(', ')}` : ''}`)
     if (out.rep) setDebug((d) => [{ heard: `camera: rep ${live.current.seen}`, result: out.faults?.join(', ') || 'nothing noticed', ms: null }, ...d].slice(0, 30))
     points.current.push(frameOf({ t: at, aspect, move, side, phase: s.phase, set: key, holding, turn, limits: warm.current?.index === s.index ? warm.current.limits : null }, p))
     if (points.current.length > KEEP) points.current.shift()
   }, [dispatch, follows])
-  const closeCamera = useCallback(() => { camera.current?.stop(); camera.current = null; setCameraStatus('off'); setNoticing(null); setSeeing(null); dispatch({ type: 'CAMERA_FOLLOWS', on: false }) }, [dispatch])
+  const closeCamera = useCallback(() => { coach.current = null; camera.current?.stop(); camera.current = null; setCameraStatus('off'); setNoticing(null); setSeeing(null); dispatch({ type: 'CAMERA_FOLLOWS', on: false }) }, [dispatch])
   /** Must run inside a tap. Turning the camera on can take the microphone away on some phones. */
   const openCamera = useCallback(() => {
     camera.current?.stop()
@@ -353,6 +376,9 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       // While it is still explaining nothing is being timed, and loading the figure or camera may freeze a slow phone.
       if (ms <= 2000) dispatch({ type: 'TICK', ms })
       else if (TIMED.has(live.current.phase)) command('pause', 'app')
+      // When the camera stops answering in a hold, nobody knows whether it is still held.
+      const { watching, phase } = live.current, blind = now - answered.current
+      if (watching && phase === 'holding' && ms <= 2000 && blind > BLIND_MS) dispatch({ type: 'CAMERA_HOLD', state: 'unseen', ago: blind })
     }, 100)
     return () => clearInterval(id)
   }, [command, dispatch])

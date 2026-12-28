@@ -57,6 +57,9 @@ export class Coach {
 
   /** We have said that a smaller movement is fine, so nobody should be asked for a larger one. */
   get smallerIsFine() { return this.smaller }
+  get offeredRest() { return this.rested }
+  /** The session has said one of these itself, about movements too small to count. */
+  heard(what: 'smaller' | 'rest') { if (what === 'rest') this.rested = true; else this.smaller = true }
 
   /** For the rest after the set: the one mistake that was never put right, if there was one. */
   between(): FormCue | null {

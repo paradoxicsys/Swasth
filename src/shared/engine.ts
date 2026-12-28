@@ -142,6 +142,8 @@ export interface Session {
   lost: boolean
   /** Part of this hold was not seen. */
   unseen: boolean
+  /** What has been said about this hold. The screen goes on showing it, but nobody is told the same thing over and over. */
+  hold_said: string[]
   progress: Record<string, Progress>
   log: LogEntry[]
   /** seq changes whenever there is something new to say; line null means silence. */
@@ -160,7 +162,7 @@ export type SessionEvent =
   | { type: 'REPLY'; text: string; refer: boolean }
   | { type: 'CAMERA_REP' }
   /** `aloud`: it was clear enough to speak about, and nobody is speaking. */
-  | { type: 'CAMERA_SMALL'; aloud: boolean; /** The coach has said that smaller is fine, so nobody is asked for more. */ fine?: boolean }
+  | { type: 'CAMERA_SMALL'; aloud: boolean; /** The coach has said that smaller is fine, so nobody is asked for more. */ fine?: boolean; /** It has offered a rest already. */ rested?: boolean }
   /** The user has reached the position to hold. */
   /** `ago`: how long they had been there by then. */
   | { type: 'CAMERA_REACHED'; ago?: number }
@@ -197,7 +199,7 @@ export const BETWEEN_MS = 8000
 const VOICE_MS = 9000
 
 /** The start of every hold. */
-const HELD = { hold: 'in' as const, left_ms: 0, lost: false, unseen: false }
+const HELD = { hold: 'in' as const, left_ms: 0, lost: false, unseen: false, hold_said: [] as string[] }
 const freshProgress = (): Progress => ({ outcome: 'not_started', sets_done: 0, partial_reps: 0, self_reported: false })
 
 /** Going back to hear an exercise again must not erase what was already done. */
@@ -220,7 +222,11 @@ export function createSession(plan: Plan, teach: string[] = []): Session {
 }
 
 /** A session that was cut off, by a reload for example, is taken up again as a pause. */
-export const suspend = (s: Session): Session => (ACTIVE.has(s.phase) ? { ...({ ...HELD, small: 0, small_said: 0 } satisfies Partial<Session>), ...s, phase: 'paused', resume_to: s.phase, paused_for: 'button', line: null } : s)
+export const suspend = (s: Session): Session => {
+  // One that was kept by an older version of the app may lack what has come since.
+  const whole: Session = { ...({ ...HELD, small: 0, small_said: 0, watching: false, mirror: false, idle_ms: 0 } satisfies Partial<Session>), ...s }
+  return ACTIVE.has(s.phase) ? { ...whole, phase: 'paused', resume_to: s.phase, paused_for: 'button', line: null } : whole
+}
 
 export const current = (s: Session): Exercise => s.exercises[s.index]!
 const ACTIVE = new Set<Phase>(['placing', 'instructing', 'ready', 'exercising', 'holding', 'resting'])
@@ -316,7 +322,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     if (x.phase === 'resting') return beginSet(x)
     if (x.phase === 'holding') {
       if (x.unseen) x = note(x, 'hold_unseen', e.hold_seconds! * 1000)
-      if (!e.repetitions) return endSet(x, false)
+      if (!e.repetitions) return endSet(x.watching && !x.unseen ? log({ ...x, seen: x.seen + 1 }, 'camera_rep', 'app') : x, false)
       return say({ ...x, phase: 'exercising', cue: 'return', idle_ms: 0, remaining_ms: x.watching && !x.lost ? null : MOVE_MS * x.pace }, { kind: 'release' })
     }
     if (e.duration_seconds) return endSet(x, false)
@@ -330,11 +336,14 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     // Nobody is taken through repetitions that cannot be seen.
     return x.watching && x.lost ? askBack({ ...n, rep: x.rep + 1 }) : beginRep(n, x.rep + 1)
   }
+  /** Without the camera the clock leads. */
+  const onClock = (x: Session): Session => (current(x).repetitions ? beginRep(x, x.rep) : holdNow(x))
   const askBack = (x: Session): Session => pause({ ...x, phase: 'exercising', cue: 'move', remaining_ms: null, ...HELD }, { kind: 'unseen', lost: true }, 'lost')
   /** Back after the whole time. One that was not seen all through is not claimed to be. */
   const holdDone = (x: Session): Session => repDone(x.unseen ? { ...x, small: 0 } : log({ ...x, seen: x.seen + 1, small: 0 }, 'camera_rep', 'app'))
   const heldFor = (x: Session) => current(x).hold_seconds! * 1000 - (x.remaining_ms ?? 0)
   const note = (x: Session, type: 'hold_short' | 'hold_unseen', held_ms: number): Session => ({ ...x, log: [...x.log, { ...log(x, type, 'app').log.at(-1)!, held_ms: Math.round(held_ms) }] })
+  const once = (x: Session, kind: 'unseen' | 'hold_left' | 'hold_back'): Session => (x.hold_said.includes(kind) ? x : say({ ...x, hold_said: [...x.hold_said, kind] }, { kind }))
   const holdOver = (x: Session): Session => {
     const n = note(x, 'hold_short', heldFor(x))
     return current(x).repetitions ? repDone(n, true) : endSet(n, false, true)
@@ -400,7 +409,8 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
         return n.left_ms < BACK_MS ? n : holdDone(n)
       }
       if (s.phase === 'exercising' && s.remaining_ms === null) {
-        if (s.line?.kind === 'guided') return s.idle_ms + ev.ms >= VOICE_MS ? beginRep(s, s.rep) : { ...s, idle_ms: s.idle_ms + ev.ms }
+        // On the clock, but not begun yet: that waits for what is being said, and never for ever.
+        if (!s.watching && holds(s)) return s.idle_ms + ev.ms >= VOICE_MS ? onClock(s) : { ...s, idle_ms: s.idle_ms + ev.ms }
         if (!s.watching) return s
         // Time alone never counts anything here.
         const idle = s.idle_ms + ev.ms, n = { ...s, idle_ms: idle }
@@ -430,17 +440,16 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       }
       if (s.phase === 'completed') return { ...s, phase: 'summary' }
       // A correction that has been said in full makes room for the next number.
-      if (s.phase === 'exercising' && s.line?.kind === 'guided') return beginRep(s, s.rep)
+      if (s.phase === 'exercising' && s.remaining_ms === null && !s.watching && holds(s)) return onClock(s)
       return s.line && ['cue', 'waiting', 'small', 'hold_left', 'hold_back', 'unseen'].includes(s.line.kind) && s.phase !== 'paused' && s.phase !== 'resting' ? { ...s, line: null } : s
 
     // The camera may count and comment while the user is exercising, and nothing else.
     // It cannot speak over a pause, the pain question or a pain stop.
     case 'CAMERA_REP': {
       const e = current(s)
-      if (paced(s)) {
-        // Only the way back after the whole time is a repetition. Leaving a hold early is CAMERA_HOLD's business.
-        return s.phase === 'exercising' && s.cue === 'return' ? holdDone(s) : s
-      }
+      // Only the way back after the whole time is a repetition. Leaving a hold early is CAMERA_HOLD's business,
+      // and without the hold it was none, also when the sheet gives no number of them.
+      if (holds(s)) return paced(s) && s.phase === 'exercising' && s.cue === 'return' ? holdDone(s) : s
       if (s.phase !== 'exercising') return s
       const n = log({ ...s, seen: s.seen + 1, small: 0, idle_ms: 0 }, 'camera_rep', 'app')
       if (e.duration_seconds) return n
@@ -454,8 +463,9 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     case 'CAMERA_SMALL': {
       if (s.phase !== 'exercising' || !s.watching || (paced(s) && s.cue !== 'move')) return s
       const n = log({ ...s, small: s.idle_ms > SMALL_ROW_MS ? 1 : s.small + 1, idle_ms: 0 }, 'camera_small', 'app')
-      const due = Math.max(s.small_said, ev.fine ? 1 : 0) as 0 | 1 | 2
-      if (!ev.aloud || due >= SMALL_AT.length || n.small < SMALL_AT[due]!) return n
+      // Nobody who was offered a rest is asked for more, and a rest is offered once.
+      const due = Math.max(s.small_said, ev.fine || ev.rested ? 1 : 0) as 0 | 1 | 2
+      if (!ev.aloud || current(s).duration_seconds || (due === 2 && ev.rested) || due >= SMALL_AT.length || n.small < SMALL_AT[due]!) return n
       return say({ ...n, small_said: due + 1 }, { kind: 'small', n: due })
     }
 
@@ -471,14 +481,14 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
         return s.lost || s.hold !== state ? { ...s, lost: false, remaining_ms: null, hold: state, left_ms: 0 } : s
       }
       if (s.phase !== 'holding') return s
-      if (state === 'unseen') return s.lost ? s : say({ ...s, lost: true, unseen: s.unseen || s.hold === 'in' }, { kind: 'unseen' })
+      if (state === 'unseen') return s.lost ? s : once({ ...s, lost: true, unseen: s.unseen || s.hold === 'in' }, 'unseen')
       const x = s.lost ? { ...s, lost: false } : s
       if (state === x.hold) return x
       // What was counted before it was sure belongs to the other side. So the time held is neither more nor less than it was.
       const left = Math.max(0, Math.min(current(s).hold_seconds! * 1000, x.remaining_ms! + (state === 'left' ? ago : -ago)))
-      if (state === 'left') return say({ ...x, hold: 'left', left_ms: ago, remaining_ms: left }, { kind: 'hold_left' })
+      if (state === 'left') return once({ ...x, hold: 'left', left_ms: ago, remaining_ms: left }, 'hold_left')
       const n: Session = { ...x, hold: 'in', left_ms: 0, remaining_ms: left }
-      return left ? say(n, { kind: 'hold_back' }) : timeUp(n)
+      return left ? once(n, 'hold_back') : timeUp(n)
     }
 
     case 'CAMERA_FOLLOWS': {
@@ -486,7 +496,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       const n = { ...s, watching: ev.on, idle_ms: 0, lost: false }
       // Without the camera a hold runs on the clock. One that had been left starts again.
       if (s.phase === 'holding' && !ev.on && s.hold === 'left') return paced(s) ? say({ ...n, ...HELD, phase: 'exercising', remaining_ms: null, cue: 'move' }, guided(s)) : { ...n, ...HELD }
-      if (s.phase !== 'exercising' || !paced(s)) return n
+      if (s.phase !== 'exercising' || !holds(s)) return n
       // From the camera to the clock, or back, in the middle of a repetition: that one starts again, and the change is said.
       return ev.on ? { ...n, remaining_ms: null, cue: 'move', ...HELD } : say({ ...n, remaining_ms: null, cue: 'move', ...HELD }, guided(s))
     }
@@ -495,7 +505,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       return s.mirror === ev.on ? s : { ...s, mirror: ev.on }
 
     case 'PLACE': {
-      if (s.seq === 0 || s.asking_pain || !['instructing', 'ready', 'placing', 'paused'].includes(s.phase)) return s
+      if (s.seq === 0 || s.asking_pain || s.offer != null || !['instructing', 'ready', 'placing', 'paused'].includes(s.phase)) return s
       // Praise for the exercise before must not be lost.
       const praise = s.line?.praise
       return say({ ...s, phase: 'placing', remaining_ms: null, resume_to: null, paused_for: null }, { kind: 'place', view: ev.view, ...(praise && { praise }) })
