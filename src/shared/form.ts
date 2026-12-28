@@ -166,7 +166,8 @@ const ARRIVE_MS = 1500
 /** Nothing counts until somebody has been at rest this long, so walking into place or sitting down is not a repetition. */
 const SETTLE_MS = 500
 /** A movement has to stand out from how much the reading shakes from one picture to the next. */
-const SHAKE = 2.5
+const SHAKE = 1.5
+const SHAKE_DRIFT = 2.5
 /** Out and back in less than this, or than this share of the quickest good movement, is a jump in the reading. */
 const SHORTEST_MS = 350
 const SHORTEST_SHARE = 0.45
@@ -479,7 +480,7 @@ export class FormTracker {
   private finish(judge: boolean, t: number): FormCue[] | null {
     const { rule } = this, way = rule.work > rule.rest ? 1 : -1
     if (way * (this.far - rule.work) < 0 || this.steps < 2 || this.worked < 2 || t - this.left < Math.max(SHORTEST_MS, 1000 * SHORTEST_SHARE * rule.quickest)) return null
-    if (Math.abs(this.far - median(this.resting)) < SHAKE * this.shake()) return null
+    if (Math.abs(this.far - median(this.resting)) < (rule.drifts ? SHAKE_DRIFT : SHAKE) * this.shake()) return null
     if (!judge) return []
     const less = this.peaks.length >= 3 && way * (median(this.peaks.slice(0, 3)) - this.far) > SHALLOWER * rule.range
     this.short = less ? this.short + 1 : 0
