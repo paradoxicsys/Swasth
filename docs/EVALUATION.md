@@ -6,7 +6,7 @@ Measured results only. An empty cell means it has not been tested.
 | --- | --- | --- | --- |
 | Extraction, exact fields | `npm run compare` on the live site, Extract path only | 148, 151 and 148 of 180 in three runs. [Details](#sheet-reading) | 27 Dec, laptop, Ratnesh |
 | Wrong fields left unflagged | same runs | 4, 1 and 4, all names with the side added. Two whole exercises were also missing, with no warning | 27 Dec, laptop, Ratnesh |
-| Pain and stop recall, spoken aloud | 2+ people, `?debug=1` | | |
+| Pain and stop recall, spoken aloud | 2+ people, `/app?debug=1` | | |
 | Command to response, median and p95 | video of the phone, 20+ commands | | |
 | First-time user starts and pauses without help | 3+ people, [USER_TRIALS.md](USER_TRIALS.md) | | |
 | Golden path in a row without failure | 10 runs on the demo phone | | |
@@ -102,7 +102,7 @@ Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **
 
 1. Ask people who have not seen the phrase set how they would tell the app to stop, or that something hurts. Write down their words. Do not show them ours. Keep them in `private/heldout.tsv`, which git ignores, with a header row and four tab-separated columns: phrase, language, meaning (`pain`, `stop` or `severe`), person (P1, P2, not names).
 2. Run `npm run heldout` and remove anything it says is already in `voice-commands.tsv`. Aim for at least 50 pain, stop and severe phrases.
-3. Speak them on a phone with `?debug=1`, some while the app is talking.
+3. Speak them on a phone with `/app?debug=1`, some while the app is talking.
 4. Record the result **before** anyone changes `safety.ts`. Every miss blocks the release.
 5. Once a phrase is used for tuning, move it to the regression set and collect new ones for the next measurement.
 

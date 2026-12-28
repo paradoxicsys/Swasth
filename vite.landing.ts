@@ -11,6 +11,5 @@ const smaller = { name: 'smaller', closeBundle() {
 export default defineConfig({
   publicDir: false,
   plugins: [smaller],
-  // Not `welcome`: a folder of that name would stop the server from opening welcome.html at /welcome.
-  build: { emptyOutDir: false, assetsDir: 'welcome-assets', rolldownOptions: { input: 'welcome.html' } },
+  build: { emptyOutDir: false, assetsDir: 'landing-assets', rolldownOptions: { input: 'index.html' } },
 })
