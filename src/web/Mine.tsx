@@ -25,6 +25,9 @@ export const schedule = (e: Exercise, w: Words) => [
 ].filter(Boolean).join(' · ')
 export const lasting = (days: number, w: Words) => (days === 7 ? w('For 1 week') : days % 7 ? w('For {n} days', { n: days }) : w('For {n} weeks', { n: days / 7 }))
 
+/** The short version and the sheet's own words, because the words can say more than the numbers. */
+export const Schedule = ({ e, w }: { e: Exercise; w: Words }) => <>{schedule(e, w) && <small>{schedule(e, w)}</small>}{e.frequency_text && <small lang="und">{e.frequency_text}</small>}</>
+
 /** The exercises from last time, ready to start with one tap. */
 export function MineCard({ mine, unsaved, ready, sarvam, lang, who, onStart, onChange, onRemove }: { mine: Mine; unsaved: boolean; ready: boolean; sarvam: boolean; lang: Lang; who: Who; onStart: () => void; onChange: () => void; onRemove: () => void }) {
   const [sure, setSure] = useState(false)
@@ -41,7 +44,7 @@ export function MineCard({ mine, unsaved, ready, sarvam, lang, who, onStart, onC
           return (
             <li key={e.id}>
               {move && <img className={`movepic ${move.side === 'left' ? 'flip' : ''}`} src={`/moves/${who}-${move.id}.webp`} alt="" width="480" height="400" />}
-              <span><b>{agreedName(e, lang, mine.figures) ?? e.name}</b><small>{amounts(e, w, lang)}</small>{schedule(e, w) && <small>{schedule(e, w)}</small>}</span>
+              <span><b>{agreedName(e, lang, mine.figures) ?? e.name}</b><small>{amounts(e, w, lang)}</small><Schedule e={e} w={w} /></span>
             </li>
           )
         })}

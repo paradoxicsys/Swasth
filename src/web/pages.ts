@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '../shared/engine.ts'
-import type { Plan } from '../shared/types.ts'
+import { withAllFields } from '../shared/saved.ts'
+import type { Exercise, Plan } from '../shared/types.ts'
 
 export type At = 'setup' | 'reading' | 'confirm' | 'amounts' | 'ready' | 'session' | 'summary' | 'account' | 'add' | 'pick'
 /** One step in the browser's own history, so its Back button and a reload work. It holds no health details. */
@@ -25,7 +26,11 @@ const store = (): Store | null => { try { return sessionStorage } catch { return
 const read = <T,>(key: string, from: Store | null): T | null => { try { return JSON.parse(from?.getItem(key) ?? 'null') as T | null } catch { return null } }
 const write = (key: string, v: unknown, to: Store | null) => { try { if (v === null) to?.removeItem(key); else to?.setItem(key, JSON.stringify(v)) } catch { /* a full or private tab only loses the reload */ } }
 
-export const loadNow = (from = store()): Now => read<Now>(KEY, from) ?? {}
+const filled = <T extends { exercises: Exercise[] }>(x?: T): T | undefined => (Array.isArray(x?.exercises) ? { ...x, exercises: x.exercises.map(withAllFields) } : x)
+export function loadNow(from = store()): Now {
+  const n = read<Now>(KEY, from) ?? {}
+  return { ...n, ...(n.plan && { plan: filled(n.plan) }), ...(n.approved && { approved: { ...n.approved, plan: filled(n.approved.plan)! } }), ...(n.session && { session: filled(n.session) }) }
+}
 export const keepNow = (n: Now | null, to = store()) => write(KEY, n, to)
 export const loadPicks = (from = store()): string[] => { const p = read<unknown>(PICKS, from); return Array.isArray(p) ? p.filter((x) => typeof x === 'string') : [] }
 export const keepPicks = (p: string[], to = store()) => write(PICKS, p.length ? p : null, to)

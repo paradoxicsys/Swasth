@@ -113,7 +113,7 @@ function Card({ e, n, manual, live, lang, who, w, change }: { e: Exercise; n: nu
           {said && <p lang={lang}>{said}</p>}
           {has('instruction_text') && <p className={said ? 'small' : ''} lang="und">{e.instruction_text}</p>}
           {counts.length > 0 && <dl className="counts">{counts.map(([f, unit]) => <div key={f}><dt>{w(unit)}</dt><dd>{e[f]}</dd></div>)}</dl>}
-          {often && <p className="often"><span>{w('How often')}</span><b>{often}</b></p>}
+          {often && <p className="often"><span>{w('How often')}</span><b>{often}</b>{has('frequency_text') && <small lang="und">{e.frequency_text}</small>}</p>}
           {has('frequency_text') && !often && <p className="small">{w('How often')}: {e.frequency_text}</p>}
           {has('precautions_text') && <p className="warn">{e.precautions_text}</p>}
         </>

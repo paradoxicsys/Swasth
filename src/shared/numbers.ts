@@ -162,11 +162,8 @@ const PARTS = [/^(morning|subah|सुबह|am)$/, /^(afternoon|noon|dopahar|�
 const PER: Record<string, number> = { 52: 7, 7: 1, 12: 30 }
 const SHORT: Record<string, number> = { od: 1, bd: 2, bid: 2, tds: 3, tid: 3, qds: 4, qid: 4 }
 
-/** Every number the words give for how often and for how long. */
-export function scheduleOnSheet(source: string): Record<ScheduleField, Set<number>> {
-  const found: Record<ScheduleField, Set<number>> = { times_per_day: new Set(), days_per_week: new Set(), for_days: new Set() }
-  // A number belongs to the words of its own sentence: "10 baar. Din mein 2 baar" is not ten times a day.
-  const parts = foldScript(source).toLowerCase()
+/** The words of each sentence apart, with numbers as digits. A number belongs to its own sentence: "10 baar. Din mein 2 baar" is not ten times a day. */
+const scheduleParts = (source: string) => foldScript(source).toLowerCase()
     .replace(/(\d+)\s*\/\s*(52|7|12)(?!\d)/g, (_, n: string, d: string) => ` lasting ${Number(n) * PER[d]!} `)
     .replace(/\d+(?:\s*(?:-|–|—|\bto\b|\bor\b|\bse\b|से|या)\s*\d+|\.\d+)+/gu, ' unclear ')
     .replace(/(?<=\d|x)\s*\/\s*(?=day|week|wk)/g, ' per ')
@@ -174,6 +171,11 @@ export function scheduleOnSheet(source: string): Record<ScheduleField, Set<numbe
     .map((c) => ` ${c.replace(/(\d)\s*[x×]/g, '$1 x').replace(/(?<=\d)(?=\p{L})/gu, ' ').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `
       .replace(/ (once|twice|thrice) /g, (_, w: string) => ` ${N_TIMES[w]} times `)
       .replace(/ (\S+)(?= )/g, (all, w: string) => (Object.hasOwn(WORDS, w) ? ` ${WORDS[w]}` : all)))
+
+/** Every number the words give for how often and for how long. */
+export function scheduleOnSheet(source: string): Record<ScheduleField, Set<number>> {
+  const found: Record<ScheduleField, Set<number>> = { times_per_day: new Set(), days_per_week: new Set(), for_days: new Set() }
+  const parts = scheduleParts(source)
   for (const s of parts) readTimes(s, found)
   const s = parts.join('')
   const said = s.split(' ')
@@ -199,6 +201,18 @@ function readTimes(s: string, found: Record<ScheduleField, Set<number>>) {
   each('(\\d+) (?:weeks?|wks?|hafte|hafton|हफ्ते|हफ्तों|सप्ताह)', (n, at) => lasts(n * 7, at))
   each('(\\d+) (?:months?|mahine|महीने|महीना)', (n, at) => lasts(n * 30, at))
   each('(\\d+) (?:days?|din|दिन)', (n, at) => { if (!new RegExp(`^\\d+ \\S+ ${JOIN}${WEEK} `, 'u').test(s.slice(at)) && !new RegExp(` ${WEEK} ${JOIN}$`, 'u').test(s.slice(0, at))) lasts(n, at) })
+}
+
+const PLAIN = new RegExp(`^(?:\\d+|${DAY}|${WEEK}|${TIMES}|a|an|per|each|every|in|the|mein|me|में|har|हर|days|weeks|wks|hafton|हफ्तों|months?|mahine|महीने|महीना|lasting|for|and|aur|और|tak|तक|ke|के|liye|लिए|all|exercises?|these|this|repeat|karo|karein|करें|करो)$`, 'u')
+/**
+ * Do these numbers say everything the words say? Any word that is not plainly part of them, such as "alternate", "not", "Sunday" or "then", means no.
+ * So a wording nobody thought of is shown to the user and never dropped.
+ */
+export function scheduleIsWhole(words: string, values: Record<ScheduleField, number | null>): boolean {
+  const said = scheduleParts(words).join('').split(' ').filter(Boolean)
+  if (said.some((w, i) => !(PLAIN.test(w) || Object.hasOwn(SHORT, w) || PARTS.some((re) => re.test(w))) || (/^(every|each|har|हर)$/u.test(w) && /^\d+$/.test(said[i + 1] ?? '')))) return false
+  const found = scheduleOnSheet(words)
+  return SCHEDULE_FIELDS.every((f) => values[f] !== null || !found[f].size || (f === 'days_per_week' && found[f].has(7)))
 }
 
 const isSchedule = (f: NumberField): f is ScheduleField => (SCHEDULE_FIELDS as readonly string[]).includes(f)

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { foldScript, numberIsTraceable } from './numbers.ts'
+import { foldScript, numberIsTraceable, scheduleIsWhole } from './numbers.ts'
 import { FIELDS, NUMBER_FIELDS, SCHEDULE_FIELDS, type Exercise, type ExerciseValues, type FieldMeta, type FieldName, type NumberField, type Plan, type Side } from './types.ts'
 
 export { numberIsTraceable }
@@ -124,6 +124,8 @@ export function buildExercise(raw: unknown, id: string, confidences: Confidences
       if (!sideIsTraceable(value as Side, source)) reason = 'The side was not found in the sheet’s words'
     } else if (!textIsTraceable(value, source)) reason = 'This wording differs from the sheet'
     if (!reason && r.crossed_out_text && usesCrossedOut(f, value, r.crossed_out_text)) reason = 'This may be crossed out on the sheet'
+    // Beside "2 times a day", nobody would notice that the sheet also says "not on Sunday".
+    if (!reason && f === 'frequency_text' && SCHEDULE_FIELDS.some((k) => values[k] !== null) && !scheduleIsWhole(String(value), values)) reason = 'Please check'
     if (!reason && confidence === null) reason = 'The reader gave no confidence for this'
     if (!reason && confidence !== null && confidence < CONFIDENCE_FLOOR) reason = 'Hard to read on the sheet'
     fields[f] = { status: reason ? 'uncertain' : 'read', confidence, source_text: source, ...(reason && { reason }) }

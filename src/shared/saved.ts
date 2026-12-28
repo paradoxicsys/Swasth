@@ -21,6 +21,12 @@ const mine = z.object({
   figures: z.array(z.string()).max(40), mic: z.boolean(), camera: z.boolean(), at: z.number(),
 })
 
+/** Work kept in the browser before an update may lack details that were added since. They count as not on the sheet. */
+export const withAllFields = (e: Exercise): Exercise => ({
+  ...Object.fromEntries(FIELDS.map((f) => [f, null])), ...e,
+  fields: { ...Object.fromEntries(FIELDS.map((f) => [f, { status: 'missing', confidence: null, source_text: null }])), ...e.fields },
+} as Exercise)
+
 /** What was kept is checked again before it is offered. Anything damaged or not fully confirmed counts as nothing. */
 export function readMine(raw: unknown): Mine | null {
   const r = mine.safeParse(raw)

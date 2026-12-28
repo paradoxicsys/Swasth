@@ -20,6 +20,16 @@ it('returns to the same page after a reload, with the work that was in the tab',
   keepNow(null, t)
   expect(t.m.size).toBe(0)
 })
+it('fills in details that were added in an update while the page was open', () => {
+  const t = tab(), old = JSON.parse(JSON.stringify({ plan, start, session: moving, approved: { plan, figures: [] } }))
+  for (const x of [...old.plan.exercises, ...old.session.exercises, ...old.approved.plan.exercises]) for (const f of ['times_per_day', 'days_per_week', 'for_days']) { delete x[f]; delete x.fields[f] }
+  keepNow(old, t)
+  const now = loadNow(t)
+  for (const e of [...now.plan!.exercises, ...now.session!.exercises, ...now.approved!.plan.exercises]) {
+    expect(e).toMatchObject({ times_per_day: null, for_days: null, fields: { times_per_day: { status: 'missing' }, days_per_week: { status: 'missing' } } })
+    expect([e.name, e.fields.name.status]).not.toContain(undefined)
+  }
+})
 it('goes home when the work is gone or the entry is not ours', () => {
   for (const at of ['confirm', 'amounts', 'ready', 'session', 'summary']) expect(readPage(page(at), {})).toMatchObject({ at: 'setup', depth: 2 })
   for (const at of ['add', 'pick']) expect(readPage(page(at), {}).at).toBe(at) // a reload stays there

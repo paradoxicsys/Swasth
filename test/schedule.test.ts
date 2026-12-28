@@ -5,7 +5,9 @@ import { buildExercise } from '../src/shared/plan.ts'
 import { readMine } from '../src/shared/saved.ts'
 import { samplePlan } from '../src/shared/sample.ts'
 import { FIELDS, SCHEDULE_FIELDS } from '../src/shared/types.ts'
-import { schedule } from '../src/web/Mine.tsx'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { schedule, Schedule } from '../src/web/Mine.tsx'
 import { words } from '../src/web/words.ts'
 
 const read = (s: string) => { const f = scheduleOnSheet(s); return SCHEDULE_FIELDS.map((k) => [...f[k]].join('|') || '-').join(' ') }
@@ -58,4 +60,24 @@ it('gives a schedule written once for the whole sheet to every exercise without 
   expect([e.fields.times_per_day.status, e.fields.for_days.status]).toEqual(['read', 'read'])
   // The words being clear does not help if the words themselves were hard to read.
   expect(buildExercise(out.exercises[0], 'a', { ...sure, frequency_text: 0.4 }).fields.for_days.status).toBe('uncertain')
+})
+
+describe('words that say more than the numbers', () => {
+  const status = (frequency_text: string, v: object) => buildExercise({ name: 'Bridge', frequency_text, source_text: `Bridge. ${frequency_text}`, ...v }, 'a', sure).fields.frequency_text.status
+  it.each([
+    ['Twice a day, alternate days', { times_per_day: 2 }], ['Twice a day, not on Sunday', { times_per_day: 2 }], ['Twice a day for 6 weeks', { for_days: 42 }],
+    ['Twice a day, Mon Wed Fri', { times_per_day: 2 }], ['Once a day, skip weekends', { times_per_day: 1 }], ['2 times a day every 3 days', { times_per_day: 2 }],
+    ['Twice a day if there is no swelling', { times_per_day: 2 }], ['Din mein 2 baar, Itwar ko nahi', { times_per_day: 2 }], ['दिन में 2 बार, एक दिन छोड़कर', { times_per_day: 2 }],
+    ['ದಿನಕ್ಕೆ 2 ಬಾರಿ, ಭಾನುವಾರ ಬೇಡ', { times_per_day: 2 }], ['Twice a day, build up to 4', { times_per_day: 2 }], ['BD until review', { times_per_day: 2 }],
+  ])('%s: asks the user', (words, v) => expect(status(words, v)).toBe('uncertain'))
+  it.each([
+    ['Twice a day for 6 weeks', { times_per_day: 2, for_days: 42 }], ['BD x 2/52', { times_per_day: 2, for_days: 14 }], ['Roz subah aur shaam', { times_per_day: 2 }], ['morning/evening', { times_per_day: 2 }],
+    ['Do all exercises twice a day, 5 days a week, for 4 weeks', { times_per_day: 2, days_per_week: 5, for_days: 28 }], ['दिन में दो बार, 2 हफ्ते तक', { times_per_day: 2, for_days: 14 }], ['3x/day', { times_per_day: 3 }],
+    // Without numbers the words are shown alone, so nothing can be missed.
+    ['Alternate days', {}],
+  ])('%s: needs no check', (words, v) => expect(status(words, v)).toBe('read'))
+  it('shows the words under the short version, also for the exercises on the home page', () => {
+    const e = { ...samplePlan().exercises[0]!, times_per_day: 2, days_per_week: null, for_days: null, frequency_text: 'Twice a day, not on Sunday' }
+    expect(renderToStaticMarkup(createElement(Schedule, { e, w: words('en-IN') }))).toBe('<small>2 times a day</small><small lang="und">Twice a day, not on Sunday</small>')
+  })
 })
