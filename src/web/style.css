@@ -19,7 +19,12 @@ section { margin-top: 2rem; }
 .small, .state { font-size: .875rem; color: var(--quiet); }
 .bar { position: relative; gap: .9rem; display: flex; justify-content: flex-end; align-items: center; min-height: 3.25rem; padding: env(safe-area-inset-top) 1.125rem 0; }
 .brand { font-weight: 700; font-size: 1.2rem; letter-spacing: -.03em; margin-right: auto; }
-.tongue { width: auto; max-width: 11rem; min-height: 2.75rem; padding: .2rem .95rem; border: 0; border-radius: 2rem; font: inherit; font-weight: 600; font-size: 1rem; color: var(--ink); background: var(--paper); cursor: pointer; }
+/* The pill shows only the language in use. The phone's own menu lies over it, unseen. */
+.lang { position: relative; flex: none; display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: 0 .7rem 0 .8rem; border-radius: 2rem; font-weight: 600; font-size: 1rem; line-height: 1; white-space: nowrap; color: var(--ink); background: var(--paper); }
+.lang .icon { flex: none; width: 1.2rem; height: 1.2rem; }
+.lang .icon:last-of-type { width: 1.05rem; height: 1.05rem; opacity: .65; }
+.lang .tongue { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; font-size: 1rem; opacity: 0; cursor: pointer; }
+.lang:focus-within:has(:focus-visible) { outline: 3px solid var(--accent, #14553f); outline-offset: 2px; }
 .bar .link { font-size: .9rem; }
 .steps { position: absolute; inset: auto 1.125rem -.35rem; display: flex; gap: .35rem; }
 .steps i { flex: 1; height: .25rem; border-radius: 1rem; background: #d9d1c2; }
@@ -30,7 +35,8 @@ section { margin-top: 2rem; }
 
 button, .button { font: inherit; font-weight: 600; color: var(--ink); background: var(--paper); border: 0; border-radius: 1.4rem; min-height: 3.5rem; padding: .6rem 1.1rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; touch-action: manipulation; transition: transform .12s, background-color .15s; }
 button:active:not(:disabled), .button:active { transform: scale(.975); }
-button:disabled, .button.off { opacity: .5; cursor: not-allowed; }
+button:disabled, .button.off { cursor: not-allowed; }
+button:disabled { color: #4d5a52; background: #dfe4dc; box-shadow: none; }
 .primary { background: linear-gradient(180deg, #17765a, var(--brand) 55%, #0c4d38); color: #fff; box-shadow: inset 0 1px 0 #ffffff40, 0 14px 26px -16px #0f5a41b0; }
 .danger { background: linear-gradient(180deg, #cc3a45, var(--stop) 55%, #a01c28); color: #fff; box-shadow: inset 0 1px 0 #ffffff40, 0 14px 26px -16px #b8232fb0; }
 .link { background: none; border: 0; padding: .5rem 0; min-height: 2.75rem; min-width: 2.75rem; text-decoration: underline; text-underline-offset: .2em; font-weight: 500; font-size: .95rem; }
@@ -53,7 +59,7 @@ textarea { resize: vertical; display: block; }
 .hero { position: relative; isolation: isolate; overflow: hidden; height: min(46dvh, 27rem); margin: 0 -1.125rem .3rem; background: var(--air); }
 .hero .figure { position: absolute; inset: 3.2rem 0 2rem; height: calc(100% - 5.2rem); }
 .setup .stack > :not(.primary):not(p):not(.two) { background: var(--ground); }
-.hero img { position: absolute; left: 1.2rem; bottom: 3.1rem; width: 5rem; border-radius: .4rem; border: 4px solid #fff; box-shadow: 0 18px 34px -16px #18271f66; transform: rotate(-4deg); }
+.hero img { position: absolute; left: 1.2rem; bottom: 3.1rem; width: min(5rem, 22%); border-radius: .4rem; border: 4px solid #fff; box-shadow: 0 18px 34px -16px #18271f66; transform: rotate(-4deg); }
 .hero img.alone { left: 50%; bottom: auto; top: 3.6rem; width: auto; height: calc(100% - 7rem); transform: translateX(-50%) rotate(-3deg); }
 .figure { display: block; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(90deg, #0000, #000 7% 93%, #0000); mask-image: linear-gradient(90deg, #0000, #000 7% 93%, #0000); }
 /* Seen from behind down to the hips, so the lower edge fades instead of cutting the legs. */
@@ -177,7 +183,7 @@ blockquote span { display: block; font-weight: 600; font-size: .85rem; color: va
 .look p { margin-bottom: .5rem; }
 .yesno { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .yesno button { padding-inline: .5rem; }
-.yesno button:not(.primary, [aria-pressed='true']) { background: var(--ground); }
+.yesno button:not(.primary, .danger, .ok, [aria-pressed='true']) { background: var(--ground); }
 /* The day as a line to follow from top to bottom. */
 .plan { list-style: none; margin: 0 0 1rem; padding: 0; counter-reset: n; }
 .plan li { counter-increment: n; position: relative; padding: 0 0 1.6rem 3rem; }
@@ -495,7 +501,7 @@ h1:focus, .phase:focus { outline: none; }
 .stage { overflow-x: clip; }
 
 /* On a small phone the close button must leave the middle of the picture free, as a tap there swaps the two. */
-@media (max-height: 740px) { .scene:not(.wordy) .mirror:not(.large) .shut { width: 2.2rem; height: 2.2rem; } }
+@media (max-height: 740px) { .scene:not(.wordy) .mirror:not(.large) .shut { width: 2.75rem; height: 2.75rem; } }
 
 .top .count { margin-left: auto; white-space: nowrap; }
 
@@ -529,12 +535,11 @@ h1:focus, .phase:focus { outline: none; }
 
   /* The rest comes with a tap. It lies over the feet of the picture, so nothing jumps. */
   .call > .top { position: absolute; left: 1rem; right: 1rem; top: auto; bottom: calc(var(--base) + 4.1rem); min-height: 0; justify-content: center; gap: .8rem; font-size: .85rem; pointer-events: none; }
-  .call > .top .mic, .call > .top .count, .call .more button, .morehint { border-radius: 1.2rem; background: #ffffffd9; -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+  .call > .top .mic, .call > .top .count, .call .more button { border-radius: 1.2rem; background: #ffffffd9; -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
   .call > .top .mic, .call > .top .count { padding: .3rem .9rem; }
   .call > .top .mic:has(.heard) { padding: 0; font-size: 1rem; }
   .call > .top .count { display: none; }
   .call .strip .nth { display: inline; margin-left: .5rem; font-size: 1rem; font-weight: 600; color: var(--quiet); }
-  .call.quiet:not(.paused) .more { display: none; }
   .call.quiet:not(.paused) > .top, .call:has(.try) > .top { bottom: calc(var(--base) + .7rem); }
   /* Once under way, ordinary status is only read out by a screen reader. Trouble, and what was heard, is still shown. */
   .call > .top .mic:not(.lost, .denied, .trouble):not(:has(.heard)) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
@@ -560,13 +565,11 @@ h1:focus, .phase:focus { outline: none; }
   .call:has(.mirror.large) > .strip, .call:has(.mirror.large) > .foot { background: #ffffffd9; border-radius: 1.2rem; padding: .5rem .9rem; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   .call:has(.mirror.large) > .foot { align-self: center; }
 
-  .morehint { position: absolute; z-index: 3; left: 50%; bottom: calc(var(--base) + .6rem); transform: translateX(-50%); white-space: nowrap; padding: .3rem 1rem; font-size: .9rem; font-weight: 600; pointer-events: none; animation: appear .4s ease-out; }
   .call .scene.scene .upnext { position: absolute; left: 1rem; right: auto; top: calc(var(--head) + .8rem); width: 6.4rem; background: none; box-shadow: none; padding: 0; }
   .call .scene.scene .side:not(:has(.large)) .upnext { position: static; width: auto; }
   /* Only a problem with the camera is worth a message. */
   .call .check.ok { opacity: 0; }
   .call .scene.scene .check.check { left: 50%; right: auto; top: auto; bottom: calc(var(--base) + .6rem); transform: translateX(-50%); white-space: nowrap; }
-  .scene:has(.check:not(.ready)) .morehint { display: none; }
 }
 /* A laptop: the two pictures side by side, and one bar under them. Without the camera the guide has it all. */
 .duo.duo { display: grid; grid-template: "scene scene scene" minmax(0, 1fr) "strip foot pad" auto / minmax(0, 1.15fr) minmax(0, .8fr) minmax(0, 1.05fr); gap: 1rem 2rem; padding: 1.2rem 2rem 1.6rem; }
@@ -607,7 +610,7 @@ h1:focus, .phase:focus { outline: none; }
   .call .words-on-sheet { max-height: 4.35em; }
   .call .scene.scene .upnext { display: none; }
 }
-@media (prefers-reduced-transparency: reduce) { .call > .top .mic, .call > .top .count, .call .more button, .morehint, .call:has(.mirror.large) > .strip, .call:has(.mirror.large) > .foot { background: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
+@media (prefers-reduced-transparency: reduce) { .call > .top .mic, .call > .top .count, .call .more button, .call:has(.mirror.large) > .strip, .call:has(.mirror.large) > .foot { background: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
 
 /* The count is the largest thing on the screen, to be read from across the room. */
 .counter { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 0 .8rem; margin: .2rem 0 .1rem; }
@@ -662,7 +665,7 @@ h1:focus, .phase:focus { outline: none; }
   .call > .pad > button.danger { background: linear-gradient(180deg, #d5404b, #b8232f); box-shadow: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff1f; }
   .call > .pad { padding: 0 .3rem .1rem; }
   .call .more { bottom: calc(var(--base) + 1.2rem); }
-  .call.quiet:not(.paused) > .top, .call:has(.try) > .top, .morehint { bottom: calc(var(--base) + 1.2rem); }
+  .call.quiet:not(.paused) > .top, .call:has(.try) > .top { bottom: calc(var(--base) + 1.2rem); }
 
   /* On a phone the question lies above the glass, and the guide makes room for it. */
   .call .scene.scene .mirror.invite.invite { position: absolute; z-index: 2; inset: auto .5rem calc(var(--base) + 1.1rem); margin: 0; }
@@ -736,7 +739,6 @@ h1:focus, .phase:focus { outline: none; }
   .call.call .more { position: static; order: 3; display: flex; justify-content: space-between; gap: 0; width: 100%; max-width: none; margin: -.2rem 0 -.5rem; }
   .call.call .more button { flex: 1 1 auto; min-height: 2.75rem; padding: 0 .3rem; border-radius: .8rem; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 1rem; font-weight: 500; color: #3d4742; }
   .call.call .more button:hover { background: #18271f0d; }
-  .call.call .morehint { position: static; order: 3; transform: none; margin: -.2rem 0 -.3rem; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; text-align: center; font-size: .92rem; font-weight: 400; color: var(--quiet); }
 
   /* One dot for the microphone, without rings. */
   .call.call .foot { gap: .6rem; }
@@ -808,8 +810,6 @@ h1:focus, .phase:focus { outline: none; }
 }
 /* With no microphone, saying stop does nothing, so at the user's own speed Pause is never hidden behind a tap. */
 @media (min-width: 18.01em) {
-  .call.call.quiet.unheard:not(.paused) .more { display: flex; justify-content: center; }
-  .call.call.quiet.unheard .more button:not(:first-child) { display: none; }
 }
 .call .foot .caption.note { display: block; color: #b4480a; font-weight: 600; }
 /* When the camera fails its message lifts the picture's layer, so the status line is lifted above the guide too. */
@@ -849,5 +849,94 @@ h1:focus, .phase:focus { outline: none; }
 @media (max-width: 20rem) { .bar { flex-wrap: wrap; } .bar .me { max-width: 100%; } .account .yesno { grid-template-columns: 1fr; } }
 @media (max-width: 20rem) { .setup .two { grid-template-columns: minmax(0, 1fr); } .setup .two > * { min-width: 0; overflow-wrap: anywhere; } }
 .bar .me { flex: 0 1 auto; min-width: 0; } .bar .me span { overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 27rem) { .bar:has(.me) { gap: .4rem; } .bar:has(.me) select { width: auto; max-width: 7rem; padding-inline: .8rem 1.4rem; } .bar .me { max-width: 7rem; padding-inline: .7rem; } }
+@media (max-width: 27rem) { .bar:has(.me) { gap: .4rem; } .bar .me { max-width: 7rem; padding-inline: .7rem; } }
 @media (max-width: 20rem) { .bar:has(+ .setup) { position: relative; } }
+
+/* Everything that can be tapped looks like a button. The exercise screen keeps its own. */
+main:not(.stage) .link, .bar .link:not(.back) { background: var(--paper); text-decoration: none; font-weight: 600; font-size: 1rem; padding: .4rem 1.1rem; border-radius: 2rem; box-shadow: inset 0 0 0 1.5px var(--line); }
+.bar .link:not(.back) { font-size: .95rem; padding: .3rem .95rem; box-shadow: none; }
+main:not(.stage) .row { gap: .6rem; }
+.adding, .picking { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; } .adding > *, .picking > * { margin: 0; }
+.ways { display: grid; gap: .8rem; }
+.ways > .button, .ways > button { justify-content: flex-start; gap: 1.1rem; min-height: 6.6rem; padding: .9rem 1.2rem; border-radius: 1.8rem; text-align: left; box-shadow: 0 18px 40px -32px #18271f80; }
+.ways .icon { width: 3.6rem; height: 3.6rem; margin: 0; padding: .95rem; border-radius: 1.2rem; background: #e6f0e6; color: var(--brand); }
+.ways img { width: 3.6rem; height: 3.6rem; object-fit: cover; border-radius: 1.2rem; background: #e6f0e6; flex: none; }
+.ways b { display: block; font-size: 1.2rem; } .ways small { display: block; margin-top: .15rem; font-size: .95rem; font-weight: 500; color: var(--quiet); }
+.library .every { width: 100%; margin-top: .4rem; background: var(--ground); }
+.library.all { margin: 0; min-width: 0; } .library.all ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.4rem), 1fr)); margin: 1rem 0 0; padding: 0; overflow: visible; }
+.parts { display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1.125rem; padding: .3rem 1.125rem; } .parts button { flex: none; min-height: 2.75rem; padding: .3rem 1.1rem; border-radius: 2rem; }
+.parts [aria-pressed='true'] { background: var(--brand); color: #fff; }
+.voice { display: grid; gap: .35rem; margin: 1rem 0; } .voice select { min-height: 3.5rem; font-size: 1.15rem; font-weight: 600; border-radius: 1.2rem; padding-inline: 1rem; }
+.add .icon { margin-right: .45em; }
+@media (min-width: 60rem) { .picking { max-width: 72rem; } .setup .library .every { width: auto; background: var(--paper); } }
+.setup .stack .icon { margin-right: .5em; } .setup .stack + .small { margin-top: 1rem; }
+.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 18em) { .three, .amounts .pick { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; } .amounts .link { white-space: normal; } .amounts h2, .amounts button { overflow-wrap: anywhere; min-width: 0; } }
+.bar .link { white-space: nowrap; flex: none; }
+@media (max-width: 18em) {
+  .ways > .button, .ways > button { flex-direction: column; align-items: flex-start; gap: .6rem; } .ways span { min-width: 0; overflow-wrap: anywhere; }
+  .amounts .title { flex-direction: column; align-items: flex-start; } .amounts .title .movepic { max-width: 100%; }
+}
+/* Typing in a sheet: one list, one exercise open at a time. */
+.typed ol { list-style: none; margin: 0 0 .9rem; padding: 0; display: grid; gap: .8rem; } .typed .card { margin: 0; }
+.typed .line { display: flex; flex-wrap: nowrap; align-items: stretch; gap: 0; padding: .35rem; } .typed .line > * { flex: 0 0 auto; }
+.typed .line .see { flex: 1; min-width: 0; justify-content: flex-start; gap: .9rem; padding: .5rem .7rem; text-align: left; background: none; }
+.typed .line span { flex: 1; min-width: 0; } .typed .line b, .typed .line small { display: block; overflow-wrap: anywhere; } .typed .line small { font-weight: 500; font-size: .95rem; color: var(--quiet); }
+.typed .line .movepic { width: 4.2rem; border-radius: .8rem; flex: none; } .typed .line .icon { color: var(--quiet); }
+.typed .line .off { width: 3.2rem; padding: 0; background: none; opacity: 1; cursor: pointer; }
+.typed .title .movepic { width: 7rem; } .typed .yesno .ok { background: var(--brand); color: #fff; }
+.notice.undo { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+.which span { flex-wrap: wrap; } .which span button { min-height: 2.75rem; width: 2.75rem; padding: 0; border-radius: 50%; font-size: 1rem; background: #e6dfd2; } .which span button.done { background: #cfe5d6; } .which span button[aria-current] { background: var(--brand); color: #fff; }
+/* Everything in the top bar shares one height and one size of letter. */
+.bar { gap: .5rem; }
+.bar .link:not(.back), .bar .me { min-height: 2.75rem; padding-block: 0; font-size: 1rem; line-height: 1; }
+.bar:not(:has(+ .stage)) { padding-top: calc(env(safe-area-inset-top) + .5rem); padding-bottom: .35rem; }
+@media (max-width: 21rem) { .lang .icon:first-child { display: none; } .lang, .bar .link:not(.back), .bar .me { padding-inline: .7rem; } .bar { gap: .35rem; } }
+/* Taking something away: dark red words on white, solid red only for the last yes. */
+main .remove.remove { color: var(--stop); background: var(--paper); box-shadow: inset 0 0 0 1.5px #b8232f66; } main .remove .icon { width: 1.1rem; height: 1.1rem; margin-right: .3rem; }
+.amounts .card .remove { margin-top: .9rem; justify-self: start; }
+.dock .primary + .row { margin-top: .7rem; } .paused.notice { margin-bottom: 1.4rem; }
+.missing-side { display: block; width: 100%; min-height: 2.75rem; margin-bottom: .5rem; padding: .2rem .4rem; background: none; font-size: .95rem; text-align: left; text-decoration: underline; text-underline-offset: .2em; }
+.ways .button.off { cursor: default; } .ways .off .icon { background: #e4e2dc; color: #6b6f69; } .ways .off b { color: #4d5a52; }
+.find input { width: 100%; min-height: 3.25rem; margin: 0 0 .4rem; padding: .3rem 1.1rem; font-size: 1.05rem; border-radius: 1.2rem; }
+.library li .plus.have { width: auto; padding: 0 .6rem; border-radius: 1rem; background: #e0efe4; }
+.plus.have { display: inline-flex; align-items: center; gap: .3rem; width: auto; padding: 0 .7rem; font-size: .9rem; font-weight: 600; color: var(--brand); background: #e0efe4; } .plus.have .icon { width: 1.1rem; height: 1.1rem; padding: 0; background: none; box-shadow: none; }
+.ask h2 { font-size: 1.4rem; } .ask > div { display: grid; gap: .8rem; } .ask p { margin: 0; }
+.title { flex-wrap: wrap; } .title > div, .title > h2 { flex: 1 1 8rem; min-width: 0; } .title .movepic { width: min(8rem, 38%); } .typed .title .movepic { width: min(7rem, 35%); } .title h2 { overflow-wrap: break-word; }
+.confirm:not(.typed) > .dock { position: static; }
+@media (max-width: 26rem) { .bar:has(.link:not(.back)) .lang .icon:first-child { display: none; } .bar:has(.link:not(.back)) .lang, .bar .link:not(.back) { padding-inline: .7rem; } .bar .back { padding-inline: 0 .3rem; margin-left: 0; } }
+@media (max-width: 21rem) { .three { gap: .4rem; } .three label { font-size: .8rem; } }
+@media (max-height: 30rem) { main:not(.stage) .dock { position: static; } }
+dialog.ask:not([open]) { display: none; }
+.yesno { grid-template-columns: repeat(2, minmax(0, 1fr)); } main:not(.stage) .yesno button:not(.primary, .danger, .ok, .remove, [aria-pressed='true']), dialog.ask .yesno button:not(.danger), .recent > button { box-shadow: inset 0 0 0 1.5px #8b877899; }
+@media (max-width: 18em) { .yesno { grid-template-columns: minmax(0, 1fr); } .mine li { flex-direction: column; align-items: flex-start; } .setup .stack button { overflow-wrap: anywhere; } }
+/* The system's high-contrast colours drop fills and shadows, so buttons get an edge. */
+@media (forced-colors: active) { button, .button, select, input { border: 2px solid ButtonText; } [aria-pressed='true'], .primary { background: Highlight; color: HighlightText; forced-color-adjust: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+
+/* The smaller choices look like buttons, the same in every state. More is always there while moving. */
+@media (min-width: 18.01em) {
+  .call.call.call .more { gap: .5rem; margin: 0; }
+  .call.call.call .more button { background: #18271f12; font-weight: 600; color: var(--ink); min-height: 2.75rem; border-radius: 1rem; }
+  .call.call.call .more button:hover { background: #18271f1f; }
+}
+.asked { margin: 0; text-align: center; font-size: 1.15rem; font-weight: 600; }
+.stage .counter .big { white-space: nowrap; }
+.bar { flex-wrap: wrap; }
+.call:not(.duo) .scene.scene .upnext { background: #ffffffe6; border-radius: 1.1rem; padding: .4rem; z-index: 2; }
+@media (max-width: 18em) {
+  .stage.stage .foot .orb { display: none; }
+  .stage.call > .top .mic:not(.lost, .denied, .trouble):not(:has(.heard)) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .stage .now { display: block; }
+  .stage > .pad { grid-template-columns: 1fr; }
+  .stage > .pad > .more.more { flex-wrap: wrap; }
+  .stage > .pad > .more.more button { font-size: .8rem; min-height: 2.75rem; flex-basis: 40%; }
+}
+@media (max-height: 600px) and (max-aspect-ratio: 1/1) { .call:has(.invite) .foot .caption { display: none; } }
+@media (min-width: 40em) and (min-aspect-ratio: 1/1) and (max-height: 500px) { .call.call > .foot { max-width: calc(100% - 25rem); } }
+/* The camera as the main picture ends where the panel begins, and is never cut: the legs are what it is there to check. */
+.call.call:not(.duo) .scene.scene .mirror.watch.large.large { bottom: calc(var(--panel) + 1rem); }
+.call.call:not(.duo) .scene.scene .mirror.watch.watch.large.large video, .call.call:not(.duo) .scene.scene .mirror.watch.watch.large.large canvas { object-fit: contain; object-position: 50% 100%; }
+.call:not(.duo) > .foot:not(:has(.try)) { justify-content: flex-end; align-self: stretch; }
+.words .say span { font: inherit; color: inherit; }
+.stack button > svg { margin-right: .5rem; }

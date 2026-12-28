@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { fixedPrompts, promptsFor, render } from '../src/shared/lines.ts'
+import { byTouch, fixedPrompts, promptsFor, render } from '../src/shared/lines.ts'
 import { isSafetyIntent, matchKeyword } from '../src/shared/safety.ts'
 import { samplePlan } from '../src/shared/sample.ts'
 import type { Lang } from '../src/shared/types.ts'
@@ -10,7 +10,7 @@ const LANGS: Lang[] = ['hi-IN', 'en-IN', 'kn-IN']
 it('routine prompts cannot trigger the safety keywords by echo', () => {
   const e = samplePlan().exercises[0]!
   for (const lang of LANGS) {
-    const allowed = new Set((['ask_pain', 'pain', 'severe', 'paused'] as const).map((kind) => render({ kind }, e, lang)))
+    const allowed = new Set((['ask_pain', 'pain', 'severe', 'paused'] as const).map((kind) => render({ kind }, e, lang)).flatMap((t) => [t, byTouch(t)]))
     // The sheet's own warning has them too. The router takes our reading of it out: see warning.test.ts.
     for (const x of samplePlan().exercises) if (x.precautions_text) for (const go of [undefined, true] as const) allowed.add(render({ kind: 'warning', go }, x, lang))
     const routine = [...fixedPrompts(lang), ...samplePlan().exercises.flatMap((x) => promptsFor(x, lang))].filter((t) => !allowed.has(t))
