@@ -35,6 +35,8 @@ const world = $('#world'), over = $('#over')
 const backs = scenes.map((s) => { const b = document.createElement('div'); b.className = `back ${s.id}`; world.append(b); return b })
 // The picture of him is there until the moving one has loaded, and stays if this device cannot show it.
 backs[0]!.innerHTML = `<div class="sun"></div><div class="pane-light"></div><div class="ground"></div><img class="him" src="/landing/him${STRONG ? '-strong' : ''}${DRAWN ? '' : '-3d'}.webp" alt="">`
+/** Languages and limits share one painted wall and one rope: as you scroll, the language boards move on and the garland and notices follow. `?signs=plain` keeps them apart, to compare. */
+const WALL = document.documentElement.dataset.signs === 'boards'
 backs[4]!.innerHTML = `<div class="spin">${flatKolam()}</div>`
 // The voice passes behind him, so his arm is never crossed out.
 backs[2]!.append($('.wave'), $('.halo'))
@@ -101,13 +103,20 @@ const cards = LIST.map((m, i) => {
   return b
 })
 const OUT = 28
+/** The card under the pointer grows, so that it can be seen before it is chosen. Cards are drawn large and shown smaller, which keeps them sharp. */
+const BIG = 1.9, sizes = LIST.map(() => 1)
+cards.forEach((c, i) => {
+  // Only a real move counts. Cards that turn past a resting pointer stay small.
+  c.addEventListener('pointermove', (e) => { const spot = `${e.clientX},${e.clientY}`; if (e.pointerType === 'mouse' && spot !== rested) over_ = i; rested = spot })
+  c.addEventListener('pointerleave', () => { if (over_ === i) over_ = -1 })
+})
 let spin = 0, spinTo = 0, drag: number | null = null, dragged = 0, chosen = 0, chosenAt = 0, busy = 0
 /** Outer cards sit on a ring of 28, inner ones on a ring of 22 that turns the other way. The chosen one is the outer or inner card nearest the top. */
 const turnOf = (i: number, s: number) => (i < OUT ? i / OUT + s : (i - OUT) / (LIST.length - OUT) - s * (OUT / (LIST.length - OUT)))
 const top = (v: number) => Math.abs(((((v + 0.5) % 1) + 1) % 1) - 0.5)
-let picked: number | null = null
+let picked: number | null = null, over_ = -1, rested = ''
 const pick = (i: number) => {
-  picked = i
+  picked = i; over_ = -1
   const now = turnOf(i, spinTo), off = ((((now + 0.5) % 1) + 1) % 1) - 0.5
   spinTo -= i < OUT ? off : -off * ((LIST.length - OUT) / OUT)
 }
@@ -130,17 +139,28 @@ const TONGUES: [string, string, string, string][] = [
   ...(([['ta', 'Tamil'], ['te', 'Telugu'], ['bn', 'Bengali'], ['mr', 'Marathi'], ['gu', 'Gujarati'], ['ml', 'Malayalam'], ['pa', 'Punjabi'], ['od', 'Odia']] as const)
     .map(([c, n]): [string, string, string, string] => { const t = TRIAL_COPY[`${c}-IN`]; return [c === 'od' ? 'or' : c, n, t.side.right, t.reps(10)] })),
 ]
-/** Painted signs, each in its own script. `?signs=plain` shows plain buttons, to compare. */
-const SIGNS = document.documentElement.dataset.signs === 'boards'
-$('.strip').innerHTML = TONGUES.map(([c, n], i) => `<button type="button" data-i="${i}" aria-label="${n}"><b>${n}</b>${SIGNS ? `<img src="/landing/signs/lang-${c}.webp" width="240" height="140" alt="">` : ''}</button>`).join('')
+$('.strip').innerHTML = TONGUES.map(([, n], i) => `<button type="button" data-i="${i}">${n}</button>`).join('')
 let tongue = -1, tongueHeld = -Infinity
 $('.strip').addEventListener('click', (e) => { const b = (e.target as Element).closest('button'); if (b) { speakIn(Number(b.dataset.i)); tongueHeld = performance.now() } })
+// The same lines on painted boards. A board that is off to the side comes to the middle when it is clicked or reached with the Tab key.
+if (WALL) {
+  $('#langs .strip').remove(); $('#langs .tongue').hidden = true
+  backs[6]!.innerHTML = `<div class="tint"></div><div class="plaster"></div><div class="rope"></div><div class="track">${TONGUES.map(([c, n, ...lines], i) => `<button type="button" data-i="${i}" aria-label="${n}${i > 1 ? ', on trial' : ''}: ${lines.join(' ')}"><img src="/landing/signs/board-${c}.webp" width="520" height="440" alt="" draggable="false"></button>`).join('')}</div>`
+  backs[7]!.innerHTML = '<div class="plaster"></div><div class="rope"></div>'
+  $('#honest').insertAdjacentHTML('afterbegin', '<div class="props"></div>')
+}
+const boards = $$('.track button')
+/** The part of the scene in which the boards go past, from the first to the last. */
+const FIRST = 0.2, LAST = 0.9
+const bring = (i: number) => scrollTo({ top: starts[6]! + length(6) * mix(FIRST, LAST, i / (TONGUES.length - 1)), behavior: still ? 'instant' : 'smooth' })
+boards.forEach((b, i) => { b.addEventListener('click', () => bring(i)); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) bring(i) }) })
 function speakIn(i: number) {
   if (i === tongue) return
   tongue = i
   const [code, name, ...lines] = TONGUES[i]!, b = $('.tongue b')
   b.lang = code; b.innerHTML = lines.map((w, n) => `<i style="animation-delay:${n * 90}ms">${w}</i>`).join('')
   $('.tongue span').textContent = i > 1 ? `${name}, on trial` : name
+  boards.forEach((x, n) => x.setAttribute('aria-pressed', String(n === i)))
   $$('.strip button').forEach((x, n) => { x.classList.toggle('on', n === i); x.setAttribute('aria-pressed', String(n === i)); if (n === i) { const s = $('.strip'); s.scrollTo({ left: x.offsetLeft - s.clientWidth / 2 + x.clientWidth / 2, behavior: still ? 'instant' : 'smooth' }) } })
 }
 
@@ -150,6 +170,8 @@ let heardFor = 0, lift = 0
 const WAKES = 0.15, TURNS = 1.75
 
 // ---------- draw ----------
+/** The way along the wall from the languages to the limits, in screen widths. */
+const PAN = 1.15
 let stage: Stage | null = null
 import('./stage.ts').then((m) => m.makeStage($<HTMLCanvasElement>('#stage') as unknown as HTMLCanvasElement, DRAWN)).then(async (s) => {
   s.size(); await s.need('side_arm_raise', 'right', FATHER); stage = s; paint(); document.documentElement.classList.add('ready')
@@ -164,10 +186,12 @@ const paint = () => {
 }
 const show = (el: HTMLElement, on: number, more = '') => { el.style.opacity = on.toFixed(3); el.style.visibility = on < 0.01 ? 'hidden' : 'visible'; if (more || el.style.transform) el.style.transform = more }
 /** How far into a scene its opening is finished. Until then the scene before it stays where it is, underneath. */
-const OPENS: Record<string, number> = { trip: 0.15, how: 0.13, ruko: 0.15, wheel: 0.17, langs: 0.17, honest: 0.15, end: 0.13 }
+const OPENS: Record<string, number> = { trip: 0.15, how: 0.13, ruko: 0.15, wheel: 0.17, langs: 0.17, honest: WALL ? (still ? 0.05 : 0.36) : 0.15, end: 0.13 }
 /** Opens a scene in its own way, or simply fades it in for people who asked for less motion. */
 const open = (id: string, i: number, t: number) => {
   const back = backs[i]!, home = t < 1 ? over : world
+  // The limits have no opening of their own: the wall under them is already there, and everything on it moves along the rope.
+  if (WALL && id === 'honest') { back.style.visibility = t < 1 ? 'hidden' : ''; scenes[i]!.style.opacity = still && t < 1 ? '0' : ''; return }
   if (back.parentElement !== home) home.append(back)
   scenes[i]!.style.zIndex = t < 1 || id === 'trip' ? '5' : ''
   for (const el of [back, scenes[i]!]) if (still) el.style.opacity = String(t); else WAYS[id]?.(el, t)
@@ -189,6 +213,7 @@ function frame(now: number) {
     if (OPENS[s.id] && on) open(s.id, i, step(p, -0.02, OPENS[s.id]!))
     s.classList.toggle('on', on); backs[i]!.classList.toggle('on', on)
     s.inert = !(p >= -0.001 && (!next || P[next.id]! < 0.02))
+    if (s.id === 'langs') backs[i]!.inert = s.inert
   })
   // Scrolling back up, the street comes in very close, and the browser would paint all of it at that size. So it is painted at its
   // normal size first, unseen, while the sheet is on screen.
@@ -300,11 +325,15 @@ function frame(now: number) {
     const R = Math.min(m ? innerWidth * 0.84 : Infinity, innerHeight * (m ? (innerWidth > 760 ? 0.3 : 0.335) : 0.385), (mid - title) / 1.13), R2 = R * (m ? 0.74 : 0.765)
     let near_ = 9, best = 0
     const spread = mix(0.3, 1, into)
-    s.style.setProperty('--card-size', `${(R * 0.213).toFixed(1)}px`)
+    s.style.setProperty('--card-size', `${(R * 0.213 * BIG).toFixed(1)}px`)
     cards.forEach((c, i) => {
       const v = turnOf(i, spin + (1 - into) * 0.3), a = v * 2 * Math.PI - Math.PI / 2, r = (i < OUT ? R : R2) * spread
       if (i < OUT) { const d = top(v); if (d < near_) { near_ = d; best = i } }
-      c.style.transform = `translate3d(${(Math.cos(a) * r).toFixed(1)}px,${(Math.sin(a) * r).toFixed(1)}px,0) scale(${i === chosen ? 1.22 : 1})`
+      const look = drag === null && (i === over_ || (i !== chosen && c === document.activeElement && c.matches(':focus-visible')))
+      const to = look ? BIG : i === chosen ? 1.22 : 1
+      sizes[i]! += (to - sizes[i]!) * (still ? 1 : 1 - Math.exp(-dt * 14))
+      c.style.zIndex = look ? '4' : ''
+      c.style.transform = `translate3d(${(Math.cos(a) * r).toFixed(1)}px,${(Math.sin(a) * r).toFixed(1)}px,0) scale(${(sizes[i]! / BIG).toFixed(4)})`
     })
     if (picked !== null) best = picked
     if (best !== chosen) { const old = cards[chosen]!, c = cards[best]!; old.classList.remove('on'); old.tabIndex = -1; old.setAttribute('aria-pressed', 'false'); chosen = best; chosenAt = now; c.classList.add('on'); c.tabIndex = 0; c.setAttribute('aria-pressed', 'true') }
@@ -316,18 +345,34 @@ function frame(now: number) {
     backs[5]!.style.setProperty('--d', `${D}px`)
     if (now - chosenAt > 180) $('.which b', s).textContent = c.name
     // The still picture of the newly chosen one is on its card already, so the big one can wait until the wheel rests.
+    // The man from the scene before is gone, also while the wheel is still waiting for its own person.
+    if (p > 0.17) shot = null
     if (p > 0.17 && !waiting) shot = { act: c.id as MoveId, side: c.side, who: c.who, k: still ? 1 : raise((now - chosenAt) / 4200), box: { x: cx - D / 2, y: cy - D / 2, w: D, h: D }, fade: step(p, 0.17, 0.22) * step((now - chosenAt) / 1000, 0.18, 0.5) }
   }
+  // One sway for everything that hangs: it moves with the scroll and settles by itself.
+  if (P.langs! > -0.05 && P.honest! < 1.4) { swaySpeed += (-sway * 34 - swaySpeed * 3.2 + clamp(speed * 60, -3, 3) * 26) * dt; sway += swaySpeed * dt }
+  /** How far along the wall we have moved, from the languages at 0 to the limits at 1. */
+  const pan = still ? (P.honest! < OPENS.honest! ? 0 : 1) : step(P.honest!, -0.02, OPENS.honest!)
   if (P.langs! > -0.05 && P.langs! < 1.4) {
     const p = P.langs!, into = step(p, 0.16, 0.24)
-    if (now - tongueHeld > 6000) speakIn(clamp(Math.floor(((p - 0.08) / 0.82) * TONGUES.length), 0, TONGUES.length - 1))
-    if (p > 0.17) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: still ? 1 : raise(T / 4.6), az: mix(-10, 10, p), el: 6, tall: m ? 4.3 : innerHeight < 480 ? 3.5 : 3.15, feet: m ? 0.8 : innerHeight < 480 ? 0.76 : 0.83, x: 0.5, fade: into }
+    if (!WALL && now - tongueHeld > 6000) speakIn(clamp(Math.floor(((p - 0.08) / 0.82) * TONGUES.length), 0, TONGUES.length - 1))
+    const low = innerHeight < 480
+    if (WALL) {
+      // The boards stop for a moment, one after the other, and pass behind him.
+      const f = clamp((p - FIRST) / (LAST - FIRST)) * (TONGUES.length - 1), n = Math.round(f), at = n + 4 * (f - n) ** 3
+      const W = m ? Math.min(innerWidth * 0.74, innerHeight * 0.345) : Math.min(innerWidth * 0.34, innerHeight * 0.6, 520), gap = m ? W * 1.14 : Math.max(W * 1.14, innerWidth * 0.56), b = backs[6]!
+      speakIn(n)
+      b.style.setProperty('--w', `${W.toFixed(1)}px`); b.style.setProperty('--pan', pan.toFixed(4))
+      $('.track', b).style.transform = `translate3d(${(innerWidth * ((m ? 0.5 : 0.66) - pan * PAN) - at * gap).toFixed(1)}px,0,0)`
+      boards.forEach((x, i) => { x.style.transform = `translateX(${(i * gap).toFixed(1)}px) rotate(${still ? 0 : (clamp(sway * (1 - (i % 3) * 0.2), -8, 8) + [-0.8, 0.6, -0.3][i % 3]!).toFixed(2)}deg) scale(${(1 - 0.16 * clamp(Math.abs(i - at))).toFixed(3)})` })
+      $('#langs h2').style.transform = pan ? `translateX(${-pan * PAN * 100}vw)` : ''
+    }
+    if (p > 0.17) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: still ? 1 : raise(T / 4.6), az: mix(-10, 10, clamp(p)), el: WALL ? 4 : 6, tall: WALL ? (m ? 4.5 : low ? 3.3 : 2.95) : m ? 4.3 : low ? 3.5 : 3.15, feet: WALL ? 0.95 : m ? 0.8 : low ? 0.76 : 0.83, x: WALL ? (m ? 0.5 : 0.27) - pan * PAN : 0.5, fade: into }
   }
   if (P.honest! > -0.05 && P.honest! < 1.4) {
     const p = P.honest!, s = $('#honest')
-    // Three notes on a string. They swing with the scroll and settle by themselves.
-    swaySpeed += (-sway * 34 - swaySpeed * 3.2 + clamp(speed * 60, -3, 3) * 26) * dt; sway += swaySpeed * dt
-    $$('li', s).forEach((l, i) => { const on = step(p, 0.04 + i * 0.05, 0.2 + i * 0.05); l.style.transform = `translateX(${(1 - on) * (70 + i * 20)}vw) rotate(${still ? 0 : clamp(sway * (1 - i * 0.14), -9, 9) + [-1.6, 0.8, -0.7][i]!}deg)` })
+    if (WALL) { const far = (1 - pan) * PAN * 100; for (const e of [$('h2', s), $('ul', s), $('.props', s)]) e.style.transform = far && !still ? `translateX(${far}vw)` : '' }
+    $$('li', s).forEach((l, i) => { const on = WALL ? 1 : step(p, 0.04 + i * 0.05, 0.2 + i * 0.05); l.style.transform = `translateX(${(1 - on) * (70 + i * 20)}vw) rotate(${still ? 0 : clamp(sway * (1 - i * 0.14), -9, 9) + [-1.6, 0.8, -0.7][i]!}deg)` })
   }
   if (P.end! > -0.05) {
     const p = clamp(P.end!), into = step(p, 0.12, 0.2), rise = still ? 1 : step(p, 0.16, 0.88), s = $('#end')
