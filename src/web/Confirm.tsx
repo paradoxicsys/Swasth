@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { acceptField, confirmPlan, editField, emptyExercise, isNumberField, maxFor, planProblems } from '../shared/plan.ts'
 import { FIELDS, type Exercise, type FieldName, type Lang, type Plan } from '../shared/types.ts'
 import { Icon } from './Icon.tsx'
-import { hindiName, MovePicture } from './Library.tsx'
+import { ownName, MovePicture } from './Library.tsx'
 import type { Who } from './person.ts'
 import { words, type Words } from './words.ts'
 
@@ -92,7 +92,7 @@ function Card({ e, n, manual, live, lang, who, w, change }: { e: Exercise; n: nu
   const has = (f: FieldName) => e[f] !== null && !doubtful.includes(f)
   const counts = COUNTS.filter(([f]) => has(f))
   const title = w('Exercise {n}', { n })
-  const hindi = has('name') ? hindiName(e, lang) : null
+  const hindi = has('name') ? ownName(e, lang) : null
   const said = has('instruction_text') && e.spoken[lang] && e.spoken[lang] !== e.instruction_text ? e.spoken[lang] : null
   if (e.excluded) {
     return (

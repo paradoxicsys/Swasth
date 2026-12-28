@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { cardPicture } from './card.ts'
 import { keepGone, keepSession, loadGone, stopKeeping } from './history.ts'
 import { Icon, type IconName } from './Icon.tsx'
-import { hindiName, MovePicture } from './Library.tsx'
+import { ownName, MovePicture } from './Library.tsx'
 import type { Who } from './person.ts'
 import type { FormCue } from '../shared/form.ts'
 import type { Lang } from '../shared/types.ts'
 import { matchKeyword } from '../shared/safety.ts'
 import { SpokenNote } from './SpokenNote.tsx'
-import { inHindi, words, type Words } from './words.ts'
+import { dateIn, words, type Words } from './words.ts'
 import { highlight, summarise, type Session, type SummaryRow } from '../shared/engine.ts'
 
 export const OUTCOME: Record<SummaryRow['outcome'], string> = {
@@ -46,12 +46,12 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
   useEffect(() => { onDraft(notes) }, [notes, onDraft])
   const [sendFailed, setSendFailed] = useState(false)
   // The physio knows an exercise by the name on the sheet, so a Hindi name never replaces it.
-  const inWords = (i: number) => hindiName(session.exercises[i]!, lang)
+  const inWords = (i: number) => ownName(session.exercises[i]!, lang)
   const rows = summarise(session).map((r, i) => ({ ...r, name: inWords(i) ? `${inWords(i)} (${r.name})` : r.name }))
   const [sure, setSure] = useState(false)
   const began = new Date(session.log[0]?.at ?? Date.now())
   const minutes = Math.max(1, Math.round(((session.log.at(-1)?.at ?? began.getTime()) - began.getTime()) / 60_000))
-  const when = began.toLocaleString(inHindi(lang) ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+  const when = dateIn(began, lang, 'moment')
   const length = w('{when}, about {n} min', { when, n: minutes })
   const pain = rows.some((r) => r.pain_at)
   const best = highlight(rows)

@@ -9,11 +9,11 @@ import type { Lang, Plan } from '../shared/types.ts'
 import { sidesFor } from './Amounts.tsx'
 import { loadPose } from './camera.ts'
 import { Stills } from './Figure.tsx'
-import { hindiName } from './Library.tsx'
+import { ownName } from './Library.tsx'
 import { Icon } from './Icon.tsx'
 import type { Who } from './person.ts'
 import { DEBUG } from './useSession.ts'
-import { inHindi, words } from './words.ts'
+import { inOwnWords, words } from './words.ts'
 
 // A language stays marked as a trial until docs/EVALUATION.md records a full spoken test.
 export const LANGS: { id: Lang; name: string; note?: string }[] = [
@@ -113,7 +113,7 @@ export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLa
           {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
         </select>
       </label>
-      {sarvam && <p className="small">{w(isTrial(lang) ? 'This language is new here and has not been checked by a native speaker. The screen stays in English.' : 'Speak Hindi, English or Kannada. It answers in the language you use.')}</p>}
+      {sarvam && <p className="small">{w(isTrial(lang) ? 'This language is new here and has not been checked by a native speaker.' : 'Speak Hindi, English or Kannada. It answers in the language you use.')}</p>}
 
       <section>
         {active.some((e) => moveFor(e)) && (
@@ -145,7 +145,7 @@ export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLa
             )
             return (
               <li key={e.id}>
-                <h2>{hindiName(e, lang) ?? e.name}{hindiName(e, lang) && <small lang="und">{e.name}</small>}</h2>
+                <h2>{ownName(e, lang) ?? e.name}{ownName(e, lang) && <small lang="und">{e.name}</small>}</h2>
                 <p className="amount" lang={lang}>{tapped(render({ kind: 'instruction' }, { ...e, name: null, instruction_text: null, spoken: {} }, lang))}</p>
                 {move && <Stills move={move} who={who} label={w('{name}: start and end position', { name: e.name! })} />}
                 {!move && !e.side && sidesFor(e).length > 1 && <p className="small">{w('To see a figure, tap “Change the plan” and choose the side.')}</p>}
@@ -155,7 +155,7 @@ export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLa
                 {spoken && open && (
                   <textarea lang={lang} rows={2} maxLength={600} aria-label={w('Spoken wording for {name}', { name: e.name! })} value={spoken} onChange={(ev) => { setEditing((x) => (x.includes(e.id) ? x : [...x, e.id])); changed.current.add(e.id); setSpoken(e.id, ev.target.value) }} />
                 )}
-                {sarvam && other && e.spoken[other] && e.spoken[other] !== e.instruction_text && <p className="small">{inHindi(other) ? w('If you speak Hindi:') : w('If you speak English:')} <span lang={other}>{e.spoken[other]}</span></p>}
+                {sarvam && other && e.spoken[other] && e.spoken[other] !== e.instruction_text && <p className="small">{other === 'hi-IN' ? w('If you speak Hindi:') : w('If you speak English:')} <span lang={other}>{e.spoken[other]}</span></p>}
                 {wrong && <p className="bad">{w('The numbers here differ from your sheet.')}</p>}
                 {spoken !== e.instruction_text && <p className="small">{w('Your sheet:')} {e.instruction_text}</p>}
                 {e.precautions_text && <p className="warn"><span className="hidden">{w('Warning on your sheet:')} </span>{e.precautions_text}</p>}
@@ -170,7 +170,7 @@ export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLa
       {watched.length > 0 && (
         <section className="who">
           <h2 id="count">{w('Should the camera follow your form?')}</h2>
-          <p className="small">{w('For: {list}', { list: watched.map((e) => hindiName(e, lang) ?? e.name).join(', ') })}</p>
+          <p className="small">{w('For: {list}', { list: watched.map((e) => ownName(e, lang) ?? e.name).join(', ') })}</p>
           <div className="yesno" role="group" aria-labelledby="count">
             <button aria-pressed={camera === 'on' || camera === 'loading'} onClick={() => useCamera(true)}>{w('Yes, use camera')}</button>
             <button aria-pressed={camera === 'off' || camera === 'failed'} onClick={() => useCamera(false)}>{w('No camera')}</button>
@@ -183,7 +183,7 @@ export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLa
 
       <details className="words-of-sheet">
         <summary>{w('What you can say')}</summary>
-        <ul className="words" lang={lang}>{WORDS[lang].map(([w, m]) => <li key={w} className={m === 'stop for pain' ? 'hurts' : ''}><b>{w}</b>{m && lang !== 'hi-IN' && <span lang="en">{m}</span>}</li>)}</ul>
+        <ul className="words" lang={lang}>{WORDS[lang].map(([w, m]) => <li key={w} className={m === 'stop for pain' ? 'hurts' : ''}><b>{w}</b>{m && !inOwnWords(lang) && <span lang="en">{m}</span>}</li>)}</ul>
         <p className="small">{w('Keep the phone close, with the volume up. Large buttons do the same things.')}</p>
       </details>
 

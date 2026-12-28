@@ -3,7 +3,7 @@ import type { Lang } from '../shared/types.ts'
 import { deleteHistory, keepGone, loadGone, loadHistory } from './history.ts'
 import { hasAccount } from './account.ts'
 import { OUTCOME } from './Summary.tsx'
-import { inHindi, words } from './words.ts'
+import { dateIn, words } from './words.ts'
 
 /** Past sessions on this phone. Only there if the user chose to keep them. */
 export function Recent({ lang, onDelete }: { lang: Lang; onDelete: () => void }) {
@@ -20,7 +20,7 @@ export function Recent({ lang, onDelete }: { lang: Lang; onDelete: () => void })
           <li key={p.at}>
             <details>
               <summary>
-                <span><b>{new Date(p.at).toLocaleString(inHindi(lang) ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</b>{p.sample && <span className="pill">{w('Sample')}</span>}</span>
+                <span><b>{dateIn(p.at, lang, 'moment')}</b>{p.sample && <span className="pill">{w('Sample')}</span>}</span>
                 <span className={p.rows.some((r) => r.outcome === 'stopped_pain') ? 'hurt' : ''}>{p.rows.some((r) => r.outcome === 'stopped_pain') ? w('Stopped because of pain or a problem') : w('{n} of {m} completed', { n: p.rows.filter((r) => r.outcome === 'completed').length, m: p.rows.length })}</span>
               </summary>
               <ol>{p.rows.map((r, i) => <li key={i}>{r.name}: {w(OUTCOME[r.outcome])}</li>)}</ol>

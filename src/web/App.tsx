@@ -27,8 +27,9 @@ import { LANGS, Ready } from './Ready.tsx'
 import { SessionScreen } from './SessionScreen.tsx'
 import { Typed } from './Typed.tsx'
 import { Summary } from './Summary.tsx'
+import { loadTongue } from './tongues.ts'
 import { Waiting } from './Waiting.tsx'
-import { inHindi, words } from './words.ts'
+import { pageLang, words } from './words.ts'
 
 const SAMPLE_IMAGE = '/samples/sheet-1-knee.png'
 const HERO: Move = { id: 'knee_extension', side: 'right' }
@@ -58,7 +59,10 @@ export function App() {
   const [synced, setSynced] = useState<Synced>('waiting')
   const [picked, choosePicked] = useState(loadPicks)
   const setPicked = (p: string[]) => { choosePicked(p); keepPicks(p) }
-  const [lang, hearLang] = useState<Lang>(() => LANGS.find((l) => l.id === loadPrefs().lang)?.id ?? 'en-IN')
+  const [lang, showLang] = useState<Lang>(() => LANGS.find((l) => l.id === loadPrefs().lang)?.id ?? 'en-IN')
+  const wanted = useRef(lang)
+  /** The page changes once the words are here, so it never goes through English on the way. */
+  const hearLang = useCallback((l: Lang) => { wanted.current = l; void loadTongue(l).then(() => { if (wanted.current === l) showLang(l) }) }, [])
   /** Chosen by hand, so it is remembered. A language only heard during a session is not. */
   const setLang = (l: Lang) => { hearLang(l); keepPrefs({ lang: l }) }
   const [sarvam, setSarvam] = useState(false)
@@ -72,7 +76,7 @@ export function App() {
   const [noFigure, setNoFigure] = useState(false)
   const [kept, setKept] = useState(() => loadHistory().on)
   const w = words(lang)
-  const ui = inHindi(lang) ? 'hi' : 'en'
+  const ui = pageLang(lang).slice(0, 2)
   const stays = page.at === 'summary' && kept
   // The exercises kept on the phone are not touched here, so the words must not suggest it.
   const over = page.at === 'summary'
@@ -87,7 +91,7 @@ export function App() {
   const readPhone = useCallback(() => {
     const p = loadPrefs()
     setMine(loadMine()); setUnsaved(false); setKept(loadHistory().on)
-    hearLang((l) => LANGS.find((x) => x.id === p.lang)?.id ?? l); chooseWho((x) => (p.who === 'woman' || p.who === 'man' ? p.who : x))
+    const l = LANGS.find((x) => x.id === p.lang)?.id; if (l) hearLang(l); chooseWho((x) => (p.who === 'woman' || p.who === 'man' ? p.who : x))
   }, [])
   const awake = useRef(() => {})
   useEffect(() => {

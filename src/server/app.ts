@@ -7,6 +7,7 @@ import websocket from '@fastify/websocket'
 import Fastify from 'fastify'
 import { z } from 'zod'
 import { fixedPrompts } from '../shared/lines.ts'
+import { learnAll } from './tongues.ts'
 import { decide, THRESHOLDS } from '../shared/safety.ts'
 import type { Classification, ExtractStatus, Lang } from '../shared/types.ts'
 import { accountRoutes, accounts } from './account.ts'
@@ -86,6 +87,7 @@ export async function buildApp() {
     return reply.code(204).send()
   })
 
+  learnAll()
   const fixed = new Map(LANGS.map((l) => [l, new Set(fixedPrompts(l))]))
   const audio = new Map<string, Promise<Buffer>>()
   app.post('/api/tts', async (req, reply) => {

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { MIN_PASSWORD, mustChoose, phoneNumber, type Kept } from '../shared/account.ts'
 import type { Lang } from '../shared/types.ts'
 import { deleteAccount, enter, giveUp, hasAccount, leave, Refused, settle, unclaimed, type Opened, type Synced } from './account.ts'
-import { hindiName } from './Library.tsx'
+import { ownName } from './Library.tsx'
 import { amounts } from './Mine.tsx'
-import { inHindi, words } from './words.ts'
+import { words } from './words.ts'
 
 export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: Lang; name: string | null; synced: Synced; onRetry: () => void; /** `cleared`: what was on this phone belonged to someone else, or has been taken off. */ onChange: (name: string | null, cleared?: boolean) => void }) {
   const w = words(lang)
@@ -39,7 +39,7 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
     })
   }
   const saved = synced === 'ok', saving = synced === 'waiting', unsaved = sure === 'unsaved'
-  const list = (k: Kept) => <ul>{k.mine!.plan.exercises.filter((e) => !e.excluded).map((e) => <li key={e.id}><span><b>{hindiName(e, lang) ?? e.name}</b><small>{amounts(e, w, inHindi(lang) ? 'से' : 's')}</small></span></li>)}</ul>
+  const list = (k: Kept) => <ul>{k.mine!.plan.exercises.filter((e) => !e.excluded).map((e) => <li key={e.id}><span><b>{ownName(e, lang) ?? e.name}</b><small>{amounts(e, w, lang)}</small></span></li>)}</ul>
   const error = bad && <p className="notice bad" role="alert">{w(bad)}</p>
 
   if (opened?.others) {

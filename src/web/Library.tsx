@@ -4,7 +4,7 @@ import type { Exercise, Lang } from '../shared/types.ts'
 import { Figure } from './Figure.tsx'
 import { Icon } from './Icon.tsx'
 import type { Who } from './person.ts'
-import { inHindi, words, type Words } from './words.ts'
+import { inOwnWords, words, type Words } from './words.ts'
 
 /** Every movement we have drawn. The names are the ones moveFor() recognises. */
 type Part = 'Knee and leg' | 'Hip' | 'Back and spine' | 'Shoulder' | 'Neck'
@@ -63,9 +63,9 @@ export const LIBRARY: { name: string; id: MoveId; side: Move['side']; part?: Par
 
 const PARTS: Part[] = ['Knee and leg', 'Hip', 'Back and spine', 'Shoulder', 'Neck']
 
-/** The Hindi name of a movement we recognise, or null. Always shown with the sheet's own name, never instead of it. */
-export function hindiName(e: Exercise, lang: Lang): string | null {
-  const id = inHindi(lang) ? moveFor(e)?.id : undefined
+/** The name of a movement we recognise in the user's own language, or null. Always shown with the sheet's own name, never instead of it. */
+export function ownName(e: Exercise, lang: Lang): string | null {
+  const id = inOwnWords(lang) ? moveFor(e)?.id : undefined
   const known = LIBRARY.find((m) => m.id === id)
   return known ? words(lang)(known.name) : null
 }

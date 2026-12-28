@@ -1,6 +1,6 @@
 import { current, type Session } from '../shared/engine.ts'
 import type { Lang } from '../shared/types.ts'
-import { hindiName } from './Library.tsx'
+import { ownName } from './Library.tsx'
 import { words } from './words.ts'
 
 /** After a reload, or Back during a session. Nothing is lost, and nothing plays until it is tapped. */
@@ -11,7 +11,7 @@ export function Resume({ session, lang, onContinue, onEnd, onLeave }: { session:
     <main className="resume">
       <h1>{w('Your session is paused')}</h1>
       <section className="card">
-        <h2>{hindiName(e, lang) ?? e.name}</h2>
+        <h2>{ownName(e, lang) ?? e.name}</h2>
         <p>{w('Exercise {n} of {m}', { n: session.index + 1, m: session.exercises.length })}{e.sets ? `, ${w('set {n} of {m}', { n: session.set, m: e.sets })}` : ''}</p>
       </section>
       <div className="stack">

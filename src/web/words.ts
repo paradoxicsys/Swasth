@@ -1,7 +1,8 @@
+import { tongueOf } from '../shared/tongues.ts'
 import type { Lang } from '../shared/types.ts'
 
 // The English text is the key, so the screens stay readable in the code and anything
-// without a translation is still shown. Kannada uses English here until a native speaker helps.
+// without a translation is still shown. The other languages are in src/shared/tongues.
 export const HINDI: Record<string, string> = {
   // Every screen
   'Step {n} of 3': '3 में से कदम {n}', 'Delete and start over': 'मिटाएँ, नई शुरुआत करें', Back: 'पीछे',
@@ -127,7 +128,7 @@ export const HINDI: Record<string, string> = {
   // Set up
   'Your plan for today': 'आज की एक्सरसाइज़', 'Speak Hindi, English or Kannada. It answers in the language you use.': 'हिंदी, अंग्रेज़ी या कन्नड़ में बोलिए। जवाब उसी भाषा में मिलेगा।',
   'If you speak Hindi:': 'अगर आप हिंदी में बोलें:', 'If you speak English:': 'अगर आप अंग्रेज़ी में बोलें:',
-  Language: 'भाषा', 'Voice language': 'आवाज़ की भाषा', trial: 'परीक्षण', 'Who should show you the exercises?': 'एक्सरसाइज़ कौन करके दिखाए?', Man: 'पुरुष', Woman: 'महिला',
+  Language: 'भाषा', 'Voice language': 'आवाज़ की भाषा', 'This language is new here and has not been checked by a native speaker.': 'यह भाषा यहाँ नई है। इसे अभी किसी मातृभाषी ने नहीं जाँचा है।', trial: 'परीक्षण', 'Who should show you the exercises?': 'एक्सरसाइज़ कौन करके दिखाए?', Man: 'पुरुष', Woman: 'महिला',
   'Writing this in your language': 'आपकी भाषा में लिखा जा रहा है', 'Some instructions could not be put into this language. They stay in the sheet’s own words.': 'कुछ निर्देश इस भाषा में नहीं लिखे जा सके। वे शीट के अपने शब्दों में ही रहेंगे।',
   'Check that each picture and instruction means the same as your sheet.': 'देख लीजिए कि हर तस्वीर और निर्देश का मतलब आपकी शीट जैसा ही है।',
   '{name}: start and end position': '{name}: शुरू और आख़िर की स्थिति', 'Is this what your physio showed you?': 'क्या फ़िज़ियो ने यही दिखाया था?', 'Yes, show it': 'हाँ, यही', 'No, use words': 'नहीं, सिर्फ़ शब्द',
@@ -173,24 +174,39 @@ export const HINDI: Record<string, string> = {
 }
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (all, k: string) => String(v[k] ?? all))
+type Pattern = { test: RegExp; keys: string[]; own: string }
 /** Messages that arrive already filled in, such as "Heel slides needs a name." */
-const PATTERNS = Object.entries(HINDI).filter(([en]) => en.startsWith('{x}') || en.startsWith('Read as')).map(([en, hi]) => {
+const patternsIn = (lines: Record<string, string>): Pattern[] => Object.entries(lines).filter(([en]) => en.startsWith('{x}') || en.startsWith('Read as')).map(([en, own]) => {
   const keys = [...en.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!)
-  return { test: new RegExp(`^${en.replace(/[.?()]/g, '\\$&').replace(/\{\w+\}/g, '(.+)')}$`), keys, hi }
+  return { test: new RegExp(`^${en.replace(/[.?()]/g, '\\$&').replace(/\{\w+\}/g, '(.+)')}$`), keys, own }
 })
+const patterns = new WeakMap<Record<string, string>, Pattern[]>()
 
 export type Words = (text: string, values?: Record<string, string | number>) => string
-export const inHindi = (lang: Lang) => lang === 'hi-IN'
+const linesOf = (lang: Lang) => (lang === 'hi-IN' ? HINDI : tongueOf(lang)?.screen)
+/** The screens are in this language, and not in English for want of a translation. */
+export const inOwnWords = (lang: Lang) => !!linesOf(lang)
+/** For the `lang` attribute. */
+export const pageLang = (lang: Lang) => (inOwnWords(lang) ? lang.replace('od-', 'or-') : 'en-IN')
+/** Numbers stay 1, 2, 3, as on the sheet. */
+export function dateIn(at: Date | number, lang: Lang, how: 'day' | 'moment'): string {
+  const page = pageLang(lang), known = Intl.DateTimeFormat.supportedLocalesOf(page).length > 0
+  // Few browsers know the months in Odia. Numbers are better than English there.
+  if (!known) return new Date(at).toLocaleString('en-IN', { day: '2-digit', month: '2-digit', ...(how === 'moment' && { year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) })
+  return new Date(at).toLocaleString(`${page}-u-nu-latn`, how === 'day' ? { day: 'numeric', month: 'long' } : { dateStyle: 'medium', timeStyle: 'short' })
+}
 export function words(lang: Lang): Words {
-  if (!inHindi(lang)) return (text, v = {}) => fill(text, v)
+  const lines = linesOf(lang)
+  if (!lines) return (text, v = {}) => fill(text, v)
+  if (!patterns.has(lines)) patterns.set(lines, patternsIn(lines))
   const say: Words = (text, v = {}) => {
-    if (HINDI[text]) return fill(HINDI[text], v)
-    for (const p of PATTERNS) {
+    if (lines[text]) return fill(lines[text], v)
+    for (const p of patterns.get(lines)!) {
       const m = text.match(p.test)
-      if (m) return fill(p.hi, Object.fromEntries(p.keys.map((k, i) => [k, m[i + 1]!])))
+      if (m) return fill(p.own, Object.fromEntries(p.keys.map((k, i) => [k, m[i + 1]!])))
     }
     const n = text.match(/^Exercise (\d+)$/)
-    return n ? `एक्सरसाइज़ ${n[1]}` : fill(text, v)
+    return n && lines['Exercise {n}'] ? fill(lines['Exercise {n}'], { n: n[1]! }) : fill(text, v)
   }
   return say
 }

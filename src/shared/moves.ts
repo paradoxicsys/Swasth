@@ -1,3 +1,4 @@
+import { tongueOf } from './tongues.ts'
 import { normalise } from './plan.ts'
 import type { Exercise, Lang } from './types.ts'
 
@@ -236,4 +237,10 @@ export { ease }
 export function demo(ms: number): number {
   const t = (ms % 8000) / 1000
   return t < 3 ? ease(t / 3) : t < 4 ? 1 : t < 7 ? 1 - ease((t - 4) / 3) : 0
+}
+
+/** The two words that pace this movement, or undefined where the language has none. */
+export function moveWords(id: MoveId, lang: Lang): [out: string, back: string] | undefined {
+  const own = tongueOf(lang)?.move, out = own?.[`${id}.0`], back = own?.[`${id}.1`]
+  return MOVE_WORDS[id][lang] ?? (out && back ? [out, back] : undefined)
 }

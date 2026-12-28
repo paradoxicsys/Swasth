@@ -1,7 +1,7 @@
 import type { Lang } from '../shared/types.ts'
 import type { Who } from './person.ts'
 import { LANGS, WORDS } from './Ready.tsx'
-import { words } from './words.ts'
+import { inOwnWords, words } from './words.ts'
 
 /** The sheet is read in the background, so the user can set up meanwhile. Nothing here depends on the reading. */
 export function Waiting({ found, image, lang, setLang, who, setWho, onBusy, onCheck, onType }: {
@@ -40,7 +40,7 @@ export function Waiting({ found, image, lang, setLang, who, setWho, onBusy, onCh
       </div>
 
       <h2>{w('What you can say')}</h2>
-      <ul className="words" lang={lang}>{WORDS[lang].map(([say, m]) => <li key={say} className={m === 'stop for pain' ? 'hurts' : ''}><b>{say}</b>{m && lang !== 'hi-IN' && <span lang="en">{m}</span>}</li>)}</ul>
+      <ul className="words" lang={lang}>{WORDS[lang].map(([say, m]) => <li key={say} className={m === 'stop for pain' ? 'hurts' : ''}><b>{say}</b>{m && !inOwnWords(lang) && <span lang="en">{m}</span>}</li>)}</ul>
 
       <div className="dock">
         <p role="status">{ready ? w(found === 1 ? 'Found 1 exercise. Check it against your sheet.' : 'Found {n} exercises. Check them against your sheet.', { n: found }) : w('Still reading your sheet')}</p>

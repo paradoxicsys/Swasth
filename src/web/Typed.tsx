@@ -3,10 +3,10 @@ import { confirmPlan, emptyExercise, planProblems } from '../shared/plan.ts'
 import { FIELDS, type Exercise, type FieldName, type Lang, type Plan } from '../shared/types.ts'
 import { Field, LABEL } from './Confirm.tsx'
 import { Icon } from './Icon.tsx'
-import { hindiName, LIBRARY, MovePicture } from './Library.tsx'
+import { ownName, LIBRARY, MovePicture } from './Library.tsx'
 import { amounts } from './Mine.tsx'
 import type { Who } from './person.ts'
-import { inHindi, words } from './words.ts'
+import { words } from './words.ts'
 
 const FIRST: FieldName[] = ['name', 'side', 'repetitions', 'sets'], NEXT: FieldName[] = ['hold_seconds', 'rest_seconds', 'instruction_text']
 const blank = (e: Exercise) => FIELDS.every((f) => e[f] === null)
@@ -53,7 +53,7 @@ export function Typed({ initial, onDraft, lang, who, onConfirm }: { initial: Pla
   const undo = () => { if (removed) { const l = list.filter((x) => !blank(x)); l.splice(removed.at, 0, removed.e); setList(l); setRemoved(null); setOpen((o) => (l.some((x) => x.id === o) ? o : null)) } }
   useEffect(() => { if (open && list.length > 1) { box.current?.scrollIntoView({ block: 'nearest' }); focusName() } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const nameOf = (e: Exercise, i: number) => hindiName(e, lang) ?? e.name ?? w('Exercise {n}', { n: i + 1 })
+  const nameOf = (e: Exercise, i: number) => ownName(e, lang) ?? e.name ?? w('Exercise {n}', { n: i + 1 })
   return (
     <main className="confirm typed">
       <h1>{w('Type in your sheet')}</h1>
@@ -65,7 +65,7 @@ export function Typed({ initial, onDraft, lang, who, onConfirm }: { initial: Pla
             return (
               <li key={e.id} className="card line">
                 <button className="see" onClick={() => show(e.id)} aria-label={`${w('Change this')}: ${nameOf(e, i)}`}>
-                  <MovePicture e={e} who={who} /><span><b>{nameOf(e, i)}</b><small>{amounts(e, w, inHindi(lang) ? 'से' : 's')}</small></span><Icon name="pen" />
+                  <MovePicture e={e} who={who} /><span><b>{nameOf(e, i)}</b><small>{amounts(e, w, lang)}</small></span><Icon name="pen" />
                 </button>
                 <button className="off" aria-label={`${w('Remove')}: ${nameOf(e, i)}`} onClick={() => remove(e)}><Icon name="close" /></button>
               </li>
@@ -87,7 +87,7 @@ export function Typed({ initial, onDraft, lang, who, onConfirm }: { initial: Pla
           )
         })}
       </ol>
-      {removed && <p className="notice undo" role="status">{w('Removed: {x}', { x: hindiName(removed.e, lang) ?? removed.e.name ?? '' })}<button className="link" onClick={undo}>{w('Undo')}</button></p>}
+      {removed && <p className="notice undo" role="status">{w('Removed: {x}', { x: ownName(removed.e, lang) ?? removed.e.name ?? '' })}<button className="link" onClick={undo}>{w('Undo')}</button></p>}
       {real.length > 0 && <button className="add" onClick={add}><Icon name="plus" />{w('Add another exercise')}</button>}
       <div className="dock">
         {problems.length > 0 && <p role="status">{w(problems[0]!)}</p>}
