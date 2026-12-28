@@ -22,20 +22,27 @@ const glass: Way = (el, t) => {
 /** Sweeps round like a wheel, in five blades. */
 const blades: Way = (el, t) => {
   if (t >= 1) { el.style.maskImage = 'none'; return }
-  const each = 72, on = each * t
+  const each = 72, on = Math.min(each, each * t * 1.08)
+  if (on >= each) { el.style.maskImage = 'none'; return }
   el.style.maskImage = `repeating-conic-gradient(from ${(t * 95 - 60).toFixed(1)}deg at 50% 54%, #000 0deg ${on.toFixed(2)}deg, transparent ${(on + 0.15).toFixed(2)}deg ${each}deg)`
 }
 
-/** The tide comes in: the sea washes up over the page, with foam along its edge and a pale wave running ahead of it. */
-const tide: Way = (el, t) => {
-  const foam = document.querySelectorAll('.foam path')
-  if (t >= 1) return clip(el, 'none')
-  // The height of the water at `x`, 0 to 1 across the page, in percent from the top. A wave ahead of the sea is `ahead` higher.
-  const edge = (x: number, ahead: number, turn: number) => 116 - t * 138 - ahead + (5 * Math.sin(x * 5.2 + t * 7 + turn) + 2.2 * Math.sin(x * 12 - t * 9 + turn * 2)) * (0.45 + 0.55 * Math.sin(Math.PI * t)) - 9 * (1 - x) * Math.sin(Math.PI * t)
-  const line = (ahead: number, turn: number) => Array.from({ length: 41 }, (_, i) => [i * 2.5, edge(i / 40, ahead, turn)] as const)
-  clip(el, `polygon(${line(0, 0).map(([x, y]) => `${pc(x)} ${pc(y)}`).join(',')}, 100% 101%, 0% 101%)`)
-  ;[[7, 1.1], [1.3, 0.12]].forEach(([ahead, turn], i) => foam[i]!.setAttribute('d', `M${line(ahead!, turn!).map(([x, y]) => `${x} ${y.toFixed(2)}`).join('L')}L100 101L0 101z`))
+/**
+ * The edge of the sea. `at` is its height in percent from the top, and `big` says how much it moves, 0 to 1. Everything in `wet` is
+ * only seen below that edge. Foam runs along it, with a pale wave ahead.
+ */
+const water = (wet: HTMLElement[], at: number, big: number, turn: number) => {
+  const edge = (x: number, ahead: number, late: number) => at - ahead + (5 * Math.sin(x * 5.2 + turn * 7 + late) + 2.2 * Math.sin(x * 12 - turn * 9 + late * 2)) * (0.45 + 0.55 * big) - 9 * (1 - x) * big
+  const line = (ahead: number, late: number) => Array.from({ length: 41 }, (_, i) => [i * 2.5, edge(i / 40, ahead, late)] as const)
+  const shore = line(0, 0), shape = `polygon(${shore.map(([x, y]) => `${pc(x)} ${pc(y)}`).join(',')}, 100% 101%, 0% 101%)`
+  for (const el of wet) clip(el, shape)
+  const back = [...shore].reverse().map(([x, y]) => `${x} ${(y + 0.3).toFixed(2)}`).join('L')
+  document.querySelectorAll('.foam path').forEach((f, i) => f.setAttribute('d', `M${line(i ? 1.3 : 7, i ? 0.12 : 1.1).map(([x, y]) => `${x} ${y.toFixed(2)}`).join('L')}L${back}z`))
 }
+/** The tide comes in: the sea washes up over the page. */
+const tide: Way = (el, t) => { if (t >= 1) clip(el, 'none'); else water([el], 116 - t * 138, Math.sin(Math.PI * t), t) }
+/** The tide goes out again, and takes everything on the water with it. */
+export const ebb = (wet: HTMLElement[], t: number) => water(wet, -22 + t * 138, Math.sin(Math.PI * t), 1 - t)
 
 /** A cloth drawn across, with a loose edge. */
 const cloth: Way = (el, t) => {
@@ -48,13 +55,10 @@ const cloth: Way = (el, t) => {
   clip(el, `polygon(0% 0%, ${pts.join(',')}, 0% 100%)`)
 }
 
-/** Mist that clears: the last scene comes through it soft at first, and then sharp. */
-const haze: Way = (el, t) => {
-  el.style.opacity = t >= 1 ? '' : Math.min(1, t * 1.35).toFixed(3)
-  el.style.filter = t >= 1 ? '' : `blur(${(18 * (1 - t)).toFixed(1)}px)`
-}
+/** His room again: the light of its wall comes up once the notices have been pulled away. */
+const dawn: Way = (el, t) => { el.style.opacity = t >= 1 ? '' : Math.min(1, Math.max(0, (t - 0.35) / 0.5)).toFixed(3) }
 
 export const WAYS: Record<string, Way> = {
   how: (el, t) => { turnPage(el, t); if (t >= 1) clip(el, 'none') },
-  ruko: glass, wheel: blades, langs: tide, honest: cloth, end: haze,
+  ruko: glass, wheel: blades, langs: tide, honest: cloth, end: dawn,
 }
