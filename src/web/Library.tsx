@@ -46,7 +46,7 @@ function Card({ m, who, label, onOpen }: { m: (typeof LIBRARY)[number]; who: Who
     >
       <span className="pic">
         <img src={`/moves/${who}-${m.id}.webp`} className={CLOSE_UP.has(m.id) ? 'cropped' : ''} alt="" draggable={false} loading="lazy" width="480" height="400" />
-        {on && <Figure move={m} who={who} at="demo" label="" onShown={() => setMoving(true)} onFail={stop} />}
+        {on && <Figure move={m} who={who} at="demo" mat={false} label="" onShown={() => setMoving(true)} onFail={stop} />}
       </span>
       <b>{label}</b>
     </button>

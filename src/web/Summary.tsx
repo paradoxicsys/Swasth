@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
+import { flatKolam, RINGS } from '../landing/kolam.ts'
 import { cardPicture } from './card.ts'
 import { keepGone, keepSession, loadGone, stopKeeping } from './history.ts'
 import { Icon, type IconName } from './Icon.tsx'
@@ -17,6 +18,9 @@ export const OUTCOME: Record<SummaryRow['outcome'], string> = {
 }
 
 const MARK: Record<SummaryRow['outcome'], IconName> = { completed: 'check', skipped: 'skip', stopped_pain: 'stop', stopped_user: 'pause', not_started: 'wait', started: 'pause' }
+
+/** The mat's pattern, as large as the session was complete. It is left out after a pain report. */
+const PATTERN = { __html: flatKolam(RINGS.slice(0, 4)).replaceAll('<path ', '<path pathLength="1" ') }
 
 const ASKED = { side: 'which side to use', left: 'how many to do' }
 
@@ -123,11 +127,14 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
   return (
     <main className="summary">
       <p className="printonly">{w('Swasth: home exercise session')}</p>
+      <header className={pain ? '' : 'finish'} style={{ '--done': rows.filter((r) => r.outcome === 'completed').length / Math.max(1, rows.length) } as CSSProperties}>
+      {!pain && <div className="pattern noprint" aria-hidden="true" dangerouslySetInnerHTML={PATTERN} />}
       <h1>{w('Show this to your physio')}</h1>
       <p className="lead">{length}</p>
       {pain && <p className="notice bad">{w('You reported pain or a problem. Speak to your physio before you exercise again.')}</p>}
       <p className="tally"><b>{rows.filter((r) => r.outcome === 'completed').length}</b> {w('of {n} exercises completed', { n: rows.length })}</p>
       {best && <p className="lead">{best.kind === 'all' ? w('You finished every exercise in your plan.') : best.kind === 'sets' ? w('You finished all {n} sets of {name}.', { n: best.n, name: best.name }) : w('You finished {name}.', { name: best.name })}</p>}
+      </header>
       <ol>
         {rows.map((r, i) => (
           <li key={i} className={r.outcome}>
