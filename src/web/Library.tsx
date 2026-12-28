@@ -124,7 +124,7 @@ export function Library({ who, setWho, w, have, picked, setPicked, onUse }: { wh
         {found.map((m) => (
           <li key={m.id} className={picked.includes(m.name) ? 'picked' : ''}>
             <Card m={m} who={who} label={w(m.name)} onOpen={() => show(m)} />
-            {have.includes(m.name) ? <span className="plus have"><Icon name="check" />{w('Added')}</span> : <button className="plus" aria-pressed={picked.includes(m.name)} aria-label={`${w('It is on my sheet')}: ${w(m.name)}`} onClick={() => toggle(m.name)}><Icon name={picked.includes(m.name) ? 'check' : 'plus'} /></button>}
+            {have.includes(m.name) ? <span className="plus have"><Icon name="check" />{w('Added')}</span> : <button className={`plus ${picked.includes(m.name) ? 'out' : ''}`} aria-label={`${w(picked.includes(m.name) ? 'Take it out' : 'It is on my sheet')}: ${w(m.name)}`} onClick={() => toggle(m.name)}><Icon name={picked.includes(m.name) ? 'bin' : 'plus'} /></button>}
           </li>
         ))}
       </ul>
