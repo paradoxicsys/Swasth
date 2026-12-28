@@ -4,6 +4,7 @@ import { loadPerson, type Who } from '../web/person.ts'
 import type { MoveId } from '../shared/moves.ts'
 import { drawn } from './drawn.ts'
 import { floorKolam } from './floor.ts'
+import { stiffen } from './stiff.ts'
 
 // One person and one camera for the whole page. The camera goes round the person instead of the page cutting to a new picture.
 
@@ -13,6 +14,8 @@ export interface Shot {
   act: MoveId; side: Side; who?: Who
   /** How far into the movement, 0 to 1. */
   k: number
+  /** How sore and stiff his shoulder looks, 0 to 1. */
+  stiff?: number
   /** Camera: degrees round from the front, degrees up, metres of room seen from top to bottom, and where the feet are on the screen (0 to 1 from the left and from the top). */
   az?: number; el?: number; tall?: number; x?: number; feet?: number
   /** Draw only inside this part of the page, framed the way the app frames it. */
@@ -61,6 +64,7 @@ export async function makeStage(canvas: HTMLCanvasElement, asDrawing = false) {
       }
       last = a
       a.pose(s.k, s.k, still ? 0 : Math.sin((now * 2 * Math.PI) / 4200), false)
+      if (s.act === 'side_arm_raise' && !s.box) stiffen(a.person, a.body, s.stiff ?? 0)
       const blink = still ? 0 : Math.max(0, 1 - Math.abs((now % 3700) - 90) / 90)
       for (const side of ['Left', 'Right']) a.person.face(`EyeBlink${side}`, blink)
       canvas.style.opacity = String(s.fade ?? 1)

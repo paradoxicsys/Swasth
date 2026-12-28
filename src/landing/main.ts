@@ -7,6 +7,7 @@ import { ease, type MoveId } from '../shared/moves.ts'
 import type { Who } from '../web/person.ts'
 import { LIST } from './list.ts'
 import { flatKolam } from './kolam.ts'
+import { STIFF } from './stiff.ts'
 import { SLIDES, WAYS } from './ways.ts'
 import { auto, far, front, mid, near } from './street.ts'
 import type { Shot, Stage } from './stage.ts'
@@ -49,8 +50,10 @@ const goTo = (id: string, smooth = true) => {
 const REST: Record<string, number> = { hero: 0, trip: 0.1, sheet: 0.26, how: 0.2, ruko: 0.35, wheel: 0.4, langs: 0.4, honest: 0.5, end: 1 }
 addEventListener('click', (e) => { const a = (e.target as Element).closest?.('a[href^="#"]'); if (a) { e.preventDefault(); goTo(a.getAttribute('href')!.slice(1)) } })
 
-// ---------- opening: pull his hand up; each repetition draws one loop ----------
-let arm = 0, want = 0, reps = 0, up = false, mine = 0, drawn = 0, held = false
+// ---------- opening: pull his hand up; his shoulder is stiff, so the arm and the drawing stop part way ----------
+let arm = 0, want = 0, mine = 0, held = false
+/** However hard it is pulled, the arm slows down and stops at its limit. It is never forced. */
+const give = (pull: number) => STIFF * (1 - Math.exp(-2.2 * pull)) / (1 - Math.exp(-2.2))
 const hand = $<HTMLButtonElement>('.hand')
 let shoulder: { x: number; y: number } | null = null
 const follow = (e: PointerEvent) => {
@@ -176,18 +179,16 @@ function frame(now: number) {
 
   if (P.hero! < 1.2) {
     const p = P.hero!, out = step(p, 0.45, 0.95), auto_ = now - mine > 5000
-    if (auto_ && !held) want = still ? 0.55 : raise(T / 4.4)
-    arm += (want - arm) * (1 - Math.exp(-dt * (held ? 14 : 8)))
-    if (arm > 0.82 && !up) { up = true; reps = reps >= 10 ? 1 : reps + 1 }
-    if (arm < 0.2) up = false
-    const full = still ? 1 : reps / 10
-    drawn = full < drawn - 0.5 ? 0 : drawn + (full - drawn) * (1 - Math.exp(-dt * 5))
-    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: arm, az: mix(0, -16, out), el: mix(m ? 14 : 12, 9, out), tall: (m ? 3.75 : 2.95) * mix(1, 0.8, out), feet: m ? 0.82 : 0.86, kolam: [drawn, reps >= 10 && drawn > 0.97 ? 1 : 0, 0, 0, 0], floor: css['--floor'] }
+    if (auto_ && !held) want = still ? 1 : raise(T / 5.6)
+    arm += (give(want) - arm) * (1 - Math.exp(-dt * (held ? 14 : 8)))
+    // The line starts, and goes back when the arm sinks. It is only finished at the end of the page.
+    const drawn = 0.46 * (arm / STIFF)
+    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: arm, stiff: 1, az: mix(0, -16, out), el: mix(m ? 14 : 12, 9, out), tall: (m ? 3.75 : 2.95) * mix(1, 0.8, out), feet: m ? 0.82 : 0.86, kolam: [drawn, 0, 0, 0, 0], floor: css['--floor'] }
     const [a, b] = [$('#hero h1 span'), $('#hero h1 em')]
     show(a, 1 - out, `translateX(${-out * 40}vw)`); show(b, 1 - out, `translateX(${out * 40}vw)`)
     show($('.count'), 1 - step(p, 0.3, 0.6)); show(hand, stage && p < 0.3 ? 1 : 0)
-    $('.count b').textContent = String(reps)
-    $('.count small').textContent = reps >= 10 ? 'One set, one kolam' : mine ? 'Each raise draws a loop' : 'Pull his hand up'
+    const words = mine ? 'That is as far as it goes today' : 'Pull his hand up', small = $('.count small')
+    if (small.textContent !== words) small.textContent = words
   }
   if (P.trip! > -0.001 && P.trip! < 1.2) {
     const p = P.trip!, s = $('#trip')
@@ -221,8 +222,8 @@ function frame(now: number) {
     const [t1, t2] = $$('h2 > span', s), sw = step(p, 0.46, 0.56)
     show(t1!, (1 - sw) * step(p, 0.02, 0.08), `rotateX(${sw * 90}deg)`); show(t2!, sw * (1 - out), `rotateX(${(1 - sw) * -90}deg)`)
     // The line becomes a voice, and the voice becomes the movement.
-    const t = clamp((p - 0.6) / 0.33), n = t * 2, k = p < 0.58 ? 0 : raise(n * 0.999)
-    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k, az: mix(-24, 14, step(p, 0.1, 0.95)), el: 7, tall: m ? 4.9 : 2.75, x: m ? 0.5 : 0.7, feet: m ? 0.95 : 0.88, fade: step(p, 0, 0.05) * (1 - out), floor: null }
+    const t = clamp((p - 0.6) / 0.33), n = t * 2, k = p < 0.58 ? 0 : raise(n * 0.999) * (n < 1 ? 0.72 : 1)
+    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k, stiff: 1 - step(p, 0.46, 0.59), az: mix(-24, 14, step(p, 0.1, 0.95)), el: 7, tall: m ? 4.9 : 2.75, x: m ? 0.5 : 0.7, feet: m ? 0.95 : 0.88, fade: step(p, 0, 0.05) * (1 - out), floor: null }
     const say = p < 0.58 || out > 0.5 ? '' : n % 1 < 0.45 ? 'Raise' : 'Lower'
     const sp = $('.spoken', s); if (sp.textContent !== say) { sp.textContent = say; sp.classList.remove('pop'); void sp.offsetWidth; if (say) sp.classList.add('pop') }
     const wave = step(p, 0.52, 0.62) * (1 - out)
@@ -285,7 +286,7 @@ function frame(now: number) {
   }
   if (P.end! > -0.05) {
     const p = clamp(P.end!), into = step(p, 0.12, 0.2), rise = step(p, 0.16, 0.88), s = $('#end')
-    if (p > 0.13) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: 0, az: mix(0, 34, rise), el: mix(8, 56, rise), tall: mix(m ? 3.9 : 2.8, m ? 8.8 : 7.3, rise), feet: mix(0.86, m ? 0.53 : 0.555, rise), x: mix(0.5, m ? 0.5 : 0.5, rise), kolam: [1, step(p, 0.12, 0.36), step(p, 0.22, 0.58), step(p, 0.4, 0.76), step(p, 0.56, 0.95)], floor: css['--floor'], fade: into }
+    if (p > 0.13) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: step(p, 0.2, 0.62), az: mix(0, 34, rise), el: mix(8, 56, rise), tall: mix(m ? 3.9 : 2.8, m ? 8.8 : 7.3, rise), feet: mix(0.86, m ? 0.53 : 0.555, rise), x: mix(0.5, m ? 0.5 : 0.5, rise), kolam: [1, step(p, 0.12, 0.36), step(p, 0.22, 0.58), step(p, 0.4, 0.76), step(p, 0.56, 0.95)], floor: css['--floor'], fade: into }
     show($('h2', s), step(p, 0.55, 0.78)); show($('p', s), step(p, 0.66, 0.86)); show($('footer', s), step(p, 0.75, 0.95))
   }
 

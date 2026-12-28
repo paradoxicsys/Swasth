@@ -39,7 +39,8 @@ const strips: Way = (el, t) => {
     if (i % 2 === 0) down.push(`${pc(a)} 0%`, `${pc(a)} ${pc(d)}`, `${pc(b)} ${pc(d)}`, `${pc(b)} 0%`)
     else up.unshift(`${pc(b)} 101%`, `${pc(b)} ${pc(101 - d)}`, `${pc(a)} ${pc(101 - d)}`, `${pc(a)} 101%`)
   }
-  clip(el, `polygon(0% 0%, ${down.join(',')}, 101% 0%, 101% 101%, ${up.join(',')}, 0% 101%, 0% 0%)`)
+  // It goes back along each edge, so that only the strips themselves are inside it.
+  clip(el, `polygon(0% 0%, ${down.join(',')}, 101% 0%, 0% 0%, 0% 101%, 101% 101%, ${up.join(',')}, 0% 101%)`)
 }
 
 /** A cloth drawn across, with a loose edge. */
