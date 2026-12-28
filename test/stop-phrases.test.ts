@@ -55,7 +55,7 @@ it('pauses when the model thinks it was probably "stop"', () => {
 it('the new phrases are in nothing the app says or our sheets say', () => {
   const NEW = /done for|enough for|finish here|end here|call it a day|khatam karte|aur nah|kal karenge|baad me|rehne do|करते|और नहीं करना|करेंगे|रहने दो|ಮಾಡಲ್ಲ|madalla|spinning|ghoom|घूम|ತಿರುಗ|lag gay|लग ग|ನೋವಿದೆ|novide/
   const e = samplePlan().exercises[0]!
-  const kinds = ['hold', 'release', 'timed_start', 'open_start', 'rest_open', 'paused', 'cannot_answer', 'not_on_sheet', 'finished', 'ended', 'practice', 'instruction'] as const
+  const kinds = ['hold', 'release', 'timed_start', 'open_start', 'rest_open', 'paused', 'cannot_answer', 'not_on_sheet', 'finished', 'ended', 'waiting', 'guided', 'instruction'] as const
   const ours = (['en-IN', 'hi-IN', 'kn-IN'] as const).flatMap((l) => kinds.map((kind) => render({ kind } as Line, e, l)))
   const sheets = readdirSync('samples').filter((f) => f.endsWith('.json')).map((f) => readFileSync(`samples/${f}`, 'utf8'))
   for (const text of [...ours, ...sheets]) expect(matchKeyword(text)?.phrase ?? '').not.toMatch(NEW)

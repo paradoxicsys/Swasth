@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createSession, current, reduce, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
-import { cameraMove, FormTracker, spineFor, ViewCheck, type FormCue, type Point, type Seen } from '../shared/form.ts'
+import { cameraMove, FormTracker, spineFor, ViewCheck, viewOf, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
 import { languageOf } from '../shared/language.ts'
 import { isTrial } from '../shared/trial.ts'
 import { contextOf, NO_PROFILE, TURNS, type Profile, type Turn } from '../shared/context.ts'
-import { byTouch, cuePrompts, practicePrompt, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
-import { leftover, practiceAnswer, practised } from '../shared/practice.ts'
+import { byTouch, cuePrompts, placePrompts, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter } from '../shared/router.ts'
 import { choose, clearlyTheirs, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
@@ -17,8 +16,12 @@ export const DEBUG = new URLSearchParams(location.search).has('debug')
 /** Messages that must be heard in full, whatever noise there is. */
 const URGENT = new Set(['pain', 'severe'])
 const SEES = new Set<Session['phase']>(['ready', 'exercising', 'holding'])
+/** The view has to stay good this long before the exercise is explained. */
+const GOOD_MS = 1500
+/** Longest wait for the answer about the microphone. The buttons work meanwhile. */
+const MIC_MS = 10_000
 const TIMED = new Set<Session['phase']>(['exercising', 'holding', 'resting'])
-const CHECKS = new Set<Session['phase']>(['instructing', 'ready', 'resting', 'paused'])
+const CHECKS = new Set<Session['phase']>(['placing', 'instructing', 'ready', 'resting', 'paused'])
 /** Body points kept for tuning, with ?debug=1 only: about two minutes. Never pictures. */
 const KEEP = 1500
 const post = <T,>(path: string, body: unknown): Promise<T> =>
@@ -64,13 +67,9 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   const [thinking, setThinking] = useState(false)
   const talkRef = useRef(talk)
   talkRef.current = talk
-  const [practice, setPractice] = useState<'off' | 'trying' | 'heard'>('off')
-  const practising = useRef(false)
-  const practiceWords = useRef<number | null>(null)
-  /** The practice sentence during which our own prompt could be heard. */
-  const promptOver = useRef<number | null>(null)
-  /** Counts connections, because each one numbers its sentences from the start. */
-  const connection = useRef(0)
+  /** Which place the user was last shown for the camera. */
+  const placedFor = useRef<View | null>(null)
+  /** The voice waits for the microphone, so nobody answers the phone's question while the exercise is explained. */
   const soon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const live = useRef(session)
   const speaker = useRef<Speaker | null>(null)
@@ -108,7 +107,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     reply.current = { at: performance.now(), say }
     say()
     if (next.index !== before.index || before.seq === 0) {
-      const upcoming = next.exercises.slice(next.index, next.index + 2).flatMap((e) => promptsFor(e, tongue.current, next.teach.includes(e.id))).map(aloud)
+      const upcoming = next.exercises.slice(next.index, next.index + 2).flatMap((e) => promptsFor(e, tongue.current, { teach: next.teach.includes(e.id), watched: !!camera.current, first: e === next.exercises[0] })).map(aloud)
       void speaker.current?.prepare(upcoming)
     }
   }, [])
@@ -125,59 +124,29 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     if (!sp) return
     sp.lang = spoken
     const s = live.current
-    void sp.prepare([...urgentPrompts(spoken).map(aloud), ...(camera.current ? cuePrompts(spoken) : []), ...s.exercises.slice(s.index, s.index + 2).flatMap((e) => promptsFor(e, spoken, s.teach.includes(e.id))).map(aloud)])
+    void sp.prepare([...urgentPrompts(spoken).map(aloud), ...(camera.current ? cuePrompts(spoken) : []), ...s.exercises.slice(s.index, s.index + 2).flatMap((e) => promptsFor(e, spoken, { teach: s.teach.includes(e.id), watched: !!camera.current, first: e === s.exercises[0] })).map(aloud)])
   }, [onLang])
 
   const command = useCallback((intent: Intent, via: Via = 'touch', phrase?: string) => dispatch({ type: 'INTENT', intent, via, ...(phrase && { phrase }) }), [dispatch])
 
+  /** Before an exercise that needs the camera somewhere else, say where. Once for each place, unless the user asks. */
+  const toPlace = useCallback((again = false) => {
+    const s = live.current, move = follows(s)
+    if (!camera.current || !move || s.seq === 0) return
+    const view = viewOf(move)
+    if (!again && (placedFor.current === view || !(s.phase === 'instructing' || s.phase === 'ready'))) return
+    placedFor.current = view
+    dispatch({ type: 'PLACE', view })
+  }, [dispatch, follows])
   const begin = useCallback(() => {
     if (live.current.seq > 0) return
     clearTimeout(soon.current)
-    practising.current = false
-    setPractice('off')
     dispatch({ type: 'START' })
+    toPlace()
   }, [dispatch])
 
   /** `typed`: from the debug box, so there was no voice to hear. */
   const hear = useCallback((m: SttMessage, typed = false) => {
-    if (m.type === 'ready') { practiceWords.current = promptOver.current = null; connection.current++ }
-    if (practising.current && 'utterance' in m && speaker.current?.echo) promptOver.current = m.utterance
-    if (practising.current && (m.type === 'partial' || m.type === 'final')) {
-      const got = practised(m.text)
-      const from = connection.current
-      const passed = () => {
-        if (practiceWords.current !== null) return
-        // On a newer connection this number belongs to another sentence, which must not be dropped.
-        if (from === connection.current) practiceWords.current = m.utterance
-        speaker.current?.stop()
-        setPractice('heard')
-        clearTimeout(soon.current)
-        soon.current = setTimeout(begin, 1300)
-      }
-      if (DEBUG && m.type === 'final') setDebug((d) => [{ heard: m.text, result: `practice: ${got ?? 'not the word'}`, ms: null }, ...d].slice(0, 30))
-      // The first word tried is enough to choose the language of the whole session.
-      if (got) follow(m.text)
-      // Pain said now is a real report, so the session opens only to stop.
-      if (got === 'pain') begin()
-      else {
-        if (got === 'heard') passed()
-        // Said or spelled another way: go by what it means, as the session does.
-        else if (sarvam && m.type === 'final' && m.text.trim()) {
-          const maybeOurs = promptOver.current === m.utterance && !bargeIn.current.someone
-          void meaningOf(m.text.trim().slice(0, 300)).then((c) => {
-            const means = practiceAnswer(c.intent, !practising.current, maybeOurs)
-            if (DEBUG) setDebug((d) => [{ heard: m.text, result: `practice, Prism: ${c.intent}`, ms: null }, ...d].slice(0, 30))
-            if (!means) return
-            if (!maybeOurs) follow(m.text)
-            if (means === 'heard') return passed()
-            if (means === 'pain') begin()
-            command(c.intent, 'model')
-          }, () => {})
-        }
-        return
-      }
-    }
-    if (leftover(m, practiceWords.current)) return
     if (m.type === 'speech_start') utteranceFrom.current = performance.now()
     const sp = speaker.current
     // People answer "are you in pain?" at once, in the question's own words. Only what is sounding now can be its echo.
@@ -274,9 +243,10 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     if (!move || !SEES.has(s.phase) || s.seq === 0) { tracker.current = null; if (camera.current) camera.current.fault = false; return setNoticing(null) }
     // Moving and holding are one set, so nothing is forgotten between them.
     const key = `${s.index}:${s.set}:${s.phase === 'ready'}`
-    if (tracker.current?.key !== key) tracker.current = { key, form: new FormTracker(move, side) }
+    if (tracker.current?.key !== key) tracker.current = { key, form: new FormTracker(move, side, tracker.current?.form) }
     const out = tracker.current.form.frame(p, aspect, at, !talking.current && !bargeIn.current.someone)
     note(out.view, s.phase === 'ready' ? null : out.live)
+    if (out.reached) dispatch({ type: 'CAMERA_REACHED' })
     if (out.rep) dispatch({ type: 'CAMERA_REP' })
     if (out.cue) dispatch({ type: 'CAMERA_CUE', cue: out.cue })
     if (!DEBUG) return
@@ -285,11 +255,12 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     points.current.push({ t: Math.round(at), aspect, move, phase: s.phase, p: p?.map((x) => [x.x, x.y, x.visibility].map((v) => Math.round(v * 1000) / 1000)) ?? null })
     if (points.current.length > KEEP) points.current.shift()
   }, [dispatch, follows])
-  const closeCamera = useCallback(() => { camera.current?.stop(); camera.current = null; setCameraStatus('off'); setNoticing(null); setSeeing(null) }, [])
+  const closeCamera = useCallback(() => { camera.current?.stop(); camera.current = null; setCameraStatus('off'); setNoticing(null); setSeeing(null); dispatch({ type: 'CAMERA_FOLLOWS', on: false }) }, [dispatch])
   /** Must run inside a tap. Turning the camera on can take the microphone away on some phones. */
   const openCamera = useCallback(() => {
     camera.current?.stop()
-    void speaker.current?.prepare(cuePrompts(tongue.current))
+    const { exercises, index, teach } = live.current
+    void speaker.current?.prepare([...cuePrompts(tongue.current), ...placePrompts(tongue.current), ...exercises.slice(index, index + 2).flatMap((e) => promptsFor(e, tongue.current, { teach: teach.includes(e.id), watched: true, first: e === exercises[0] }))])
     camera.current = new Camera(watch, setCameraStatus)
     void camera.current.start(Camera.ask(false)).then(() => micRef.current?.wake())
   }, [watch])
@@ -304,28 +275,21 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     void sp.prepare(urgentPrompts(tongue.current).map(aloud)).then(() => { for (const l of ['hi-IN', 'en-IN'] as const) if (l !== tongue.current) void sp.prepare(urgentPrompts(l).map(aloud), l) })
     let request: Promise<MediaStream> | undefined
     if (withCamera) {
-      void sp.prepare(cuePrompts(tongue.current))
+      void sp.prepare([...placePrompts(tongue.current), ...cuePrompts(tongue.current)])
       request = Camera.ask(withMic && MIC_SOUND)
       camera.current = new Camera(watch, setCameraStatus)
       void camera.current.start(request)
     }
-    // Taking up an earlier session: the word was tried then, so carry straight on.
+    // Taking up an earlier session: carry straight on.
     const again = live.current.seq > 0
     if (withMic) {
-      practising.current = !again
-      if (!again) setPractice('trying')
-      let asked = false
       micRef.current = new Mic(tongue.current, hear, (status) => {
         setMic(status)
         voiced.current = status !== 'denied' && status !== 'lost'
-        if (!practising.current) return
-        if (status === 'denied') begin()
-        if (status === 'listening' && !asked) {
-          asked = true
-          void sp.say(practicePrompt(tongue.current))
-        }
+        if (!again && status !== 'starting') begin()
       }, level)
       void micRef.current.start(request)
+      if (!again) soon.current = setTimeout(begin, MIC_MS)
       if (again) dispatch({ type: 'INTENT', intent: 'resume', via: 'touch' })
       return
     }
@@ -370,6 +334,23 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   useEffect(() => () => { clearTimeout(soon.current); micRef.current?.stop(); camera.current?.stop(); speaker.current?.dispose() }, [])
 
   const wanted = !over && !!follows(session)
+  const watching = wanted && cameraStatus === 'on'
+  useEffect(() => { if (session.watching !== watching) dispatch({ type: 'CAMERA_FOLLOWS', on: watching }) }, [watching, session.watching, dispatch])
+  const { phase, index } = session
+  useEffect(() => {
+    if (cameraStatus === 'on' || cameraStatus === 'starting') return toPlace()
+    // The camera may have been asked for a moment ago, before its first status arrives.
+    if (cameraStatus === 'off' && camera.current) return
+    placedFor.current = null
+    if (phase === 'placing') dispatch({ type: 'PLACED' })
+  }, [cameraStatus, dispatch, index, phase, toPlace])
+  // It goes on by itself once the camera sees enough and the voice has finished.
+  useEffect(() => {
+    if (phase !== 'placing' || seeing !== 'ok') return
+    const from = performance.now()
+    const id = setInterval(() => { if (!talking.current && performance.now() - from >= GOOD_MS) dispatch({ type: 'PLACED' }) }, 250)
+    return () => clearInterval(id)
+  }, [dispatch, phase, seeing])
   const spined = over || cameraStatus !== 'on' ? null : spineFor(follows(session))
   useEffect(() => {
     void camera.current?.addSpine(spined).then((ok) => { if (!ok) { noSpine.current = true; setSpineLost(true) } })
@@ -391,5 +372,5 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   }, [command])
 
   const showing = cameraStatus === 'on' || cameraStatus === 'starting'
-  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, noticing: wanted && cameraStatus === 'on' ? noticing : null, open: openCamera, close: closeCamera, reading, points, spineLost }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, heard, pulse, practice, begin, thinking }
+  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, noticing: wanted && cameraStatus === 'on' ? noticing : null, open: openCamera, place: () => toPlace(true), close: closeCamera, reading, points, spineLost }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, heard, pulse, begin, thinking }
 }

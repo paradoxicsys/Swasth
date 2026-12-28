@@ -101,7 +101,7 @@ describe('squats', () => {
   })
   it('shows it on the screen even while someone is speaking', () => {
     const tr = new FormTracker('squat'), lives = new Set<unknown>()
-    for (let i = 0; i < 40; i++) lives.add(tr.frame(squat({ heel: 0.45 })(Math.max(0, Math.sin(i / 10))), 1, i * 80, false).live)
+    for (let i = 0; i < 48; i++) lives.add(tr.frame(squat({ heel: 0.45 })(i < 8 ? 0 : Math.max(0, Math.sin((i - 8) / 10))), 1, i * 80, false).live)
     expect(lives.has('heels')).toBe(true)
   })
   it('judges nothing it cannot see, and asks once to be shown more', () => {
@@ -149,7 +149,10 @@ describe.each(Object.entries(drawn.moves))('%s', (name, frames) => {
   const play = (step: number, change: Change = () => {}, cycles = 4) => {
     const tr = new FormTracker(move, side), cues: Cue[] = [], views = new Set<string>()
     let count = 0, t = 0
-    for (let c = 0; c < cycles; c++) frames.forEach((v, i) => {
+    // They stand still for a moment first, as people do.
+    const all = [...Array<(typeof frames)[number]>(Math.ceil(1700 / step)).fill(frames[0]!), ...Array.from({ length: cycles }, () => frames).flat()]
+    all.forEach((v, n) => {
+      const i = (n - (all.length - cycles * frames.length) + frames.length) % frames.length
       const ps = blank()
       drawn.joints.forEach((j, k) => { ps[j] = { x: v[k * 3]!, y: v[k * 3 + 1]!, visibility: v[k * 3 + 2]! } })
       for (let k = drawn.joints.length * 3; k < v.length; k += 3) ps.push({ x: v[k]!, y: v[k + 1]!, visibility: v[k + 2]! })
@@ -165,11 +168,11 @@ describe.each(Object.entries(drawn.moves))('%s', (name, frames) => {
   it('hurried: asked at once to take more time', () => expect(play(36, undefined, 8).cues).toContain('fast'))
   if (move === 'cat_camel' || move === 'quad_set') it('hurried on a slow phone, with only six pictures a second: still noticed', () => {
     const tr = new FormTracker(move, side), cues: Cue[] = []
-    for (let i = 0; i < 300; i += 4) {
-      const v = frames[i % frames.length]!, ps = blank()
+    for (let i = -48; i < 300; i += 4) {
+      const v = frames[Math.max(0, i) % frames.length]!, ps = blank()
       drawn.joints.forEach((j, k) => { ps[j] = { x: v[k * 3]!, y: v[k * 3 + 1]!, visibility: 1 } })
       for (let k = drawn.joints.length * 3; k < v.length; k += 3) ps.push({ x: v[k]!, y: v[k + 1]!, visibility: 1 })
-      const c = tr.frame(ps, drawn.aspect, (i / 4) * 160).cue
+      const c = tr.frame(ps, drawn.aspect, (i / 4 + 12) * 160).cue
       if (c) cues.push(c)
     }
     expect(cues).toContain('fast')
@@ -183,6 +186,36 @@ describe.each(Object.entries(drawn.moves))('%s', (name, frames) => {
       return tr.frame(ps, drawn.aspect, i * 150)
     })
     expect(out.some((s) => s.rep || s.cue)).toBe(false)
+  })
+  it('a minute of somebody sitting or standing still counts nothing, however much the reading shakes', () => {
+    // Shaking of about half a percent of the picture, slow swaying, and now and then one wild picture.
+    let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5 }
+    for (const wild of [false, true]) {
+      const tr = new FormTracker(move, side), cues = new Set<unknown>()
+      let count = 0
+      for (let n = 0; n < 750; n++) {
+        const v = frames[wild && n % 90 === 45 ? 15 : 0]!, ps = blank(), sway = 0.004 * Math.sin(n / 25)
+        const put = (x: number, y: number) => ({ x: x + sway + 0.01 * rnd(), y: y + 0.01 * rnd(), visibility: 0.95 })
+        drawn.joints.forEach((j, k) => { ps[j] = put(v[k * 3]!, v[k * 3 + 1]!) })
+        for (let k = drawn.joints.length * 3; k < v.length; k += 3) ps.push(put(v[k]!, v[k + 1]!))
+        const r = tr.frame(ps, drawn.aspect, n * 80)
+        if (r.rep) count++
+        if (r.cue) cues.add(r.cue)
+      }
+      expect([wild, count]).toEqual([wild, 0])
+    }
+  })
+  it('walking into place is not a repetition', () => {
+    const tr = new FormTracker(move, side)
+    let count = 0
+    // Comes in half way through the movement, passes rest without staying, and only then settles.
+    ;[...Array.from({ length: 6 }, () => 15), 1, 0, ...Array.from({ length: 4 }, () => 15), ...Array.from({ length: 12 }, () => 0)].forEach((f, n) => {
+      const v = frames[f]!, ps = blank()
+      drawn.joints.forEach((j, k) => { ps[j] = { x: v[k * 3]!, y: v[k * 3 + 1]!, visibility: 0.95 } })
+      for (let k = drawn.joints.length * 3; k < v.length; k += 3) ps.push({ x: v[k]!, y: v[k + 1]!, visibility: 0.95 })
+      if (tr.frame(ps, drawn.aspect, n * 90).rep) count++
+    })
+    expect(count).toBe(0)
   })
   it('standing still is not a repetition', () => expect(new Set(Array.from({ length: 50 }, (_, i) => {
     const ps = blank(); drawn.joints.forEach((j, k) => { ps[j] = { x: frames[0]![k * 3]!, y: frames[0]![k * 3 + 1]!, visibility: 1 } })
@@ -231,14 +264,13 @@ describe('the camera inside a session', () => {
   const begin = () => run(createSession(confirmPlan(workoutPlan(), 1)), { type: 'START' })
   const working = () => run(begin(), say('resume'))
 
-  it('counts and speaks while exercising, and never ends the set', () => {
-    const s = run(working(), ...Array<SessionEvent>(30).fill(rep), heels)
-    expect(s).toMatchObject({ phase: 'exercising', set: 1, seen: 30, line: { kind: 'cue', cue: 'heels' } })
-    expect(run(s, say('completed'), say('resume'))).toMatchObject({ set: 2, seen: 0 })
+  it('comments on form while exercising', () => {
+    expect(run(working(), rep, heels)).toMatchObject({ phase: 'exercising', set: 1, seen: 1, line: { kind: 'cue', cue: 'heels' } })
   })
   it('speaks during a hold only when there is time, and never makes it longer', () => {
     const plan = workoutPlan(); Object.assign(plan.exercises[0]!, { hold_seconds: 10 })
-    let s = run(createSession(confirmPlan(plan, 1)), { type: 'START' }, say('resume'), { type: 'TICK', ms: 2000 })
+    let s = run(createSession(confirmPlan(plan, 1)), { type: 'START' }, say('resume'))
+    s = run(s, { type: 'SPEECH_DONE', seq: s.seq }, { type: 'TICK', ms: 2000 })
     expect(s).toMatchObject({ phase: 'exercising', remaining_ms: 1000 })
     expect(run(s, heels)).toMatchObject({ phase: 'exercising', remaining_ms: 3000, line: { kind: 'cue', cue: 'heels' } })
     s = run(s, { type: 'TICK', ms: 1000 }, { type: 'TICK', ms: 4000 })

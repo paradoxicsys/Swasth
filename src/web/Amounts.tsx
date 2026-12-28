@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { cameraMove, spineFor } from '../shared/form.ts'
-import { moveFor, type Move } from '../shared/moves.ts'
+import { HOLDS, moveFor, type Move } from '../shared/moves.ts'
 import { confirmPlan, editField, emptyExercise, maxFor, planProblems } from '../shared/plan.ts'
 import type { Exercise, Lang, Plan } from '../shared/types.ts'
 import { Icon } from './Icon.tsx'
@@ -26,16 +26,19 @@ export function pickedPlan(names: string[]): Plan {
 }
 
 /** For exercises picked by their picture: only the amounts are left to copy, so they all fit on one page. */
-export function Amounts({ initial, withCamera, onSave, onDraft, lang, who, sarvam, onStart, onMore }: { initial: Plan; withCamera: boolean; onSave: (p: Plan, camera: boolean) => void; onDraft: (p: Plan) => void; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean, camera: boolean) => void; onMore: (p: Plan) => void }) {
+export function Amounts({ loading, initial, withCamera, onSave, onDraft, lang, who, sarvam, onStart, onMore }: { /** The words of a language just chosen have not come yet. */ loading: boolean; initial: Plan; withCamera: boolean; onSave: (p: Plan, camera: boolean) => void; onDraft: (p: Plan) => void; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean, camera: boolean) => void; onMore: (p: Plan) => void }) {
   const [plan, setPlan] = useState(initial)
   useEffect(() => { onDraft(plan) }, [plan, onDraft])
   const w = words(lang)
   const [camera, setCamera] = useState(withCamera)
+  /** Exercises whose sheet has a hold, though the guides have none. */
+  const [withHold, setWithHold] = useState<string[]>([])
   const watched = 'mediaDevices' in navigator ? plan.exercises.filter((e) => cameraMove(e)) : []
   const set = (id: string, f: Parameters<typeof editField>[1], v: Parameters<typeof editField>[2]) => setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (e.id === id ? editField(e, f, v) : e)) }))
   // Without a side there is no figure to show, and we never guess it.
   const without = plan.exercises.filter((e) => sidesFor(e).length > 1 && !e.side), sideless = without[0]
   const problem = planProblems(plan)[0]
+  const blocked = loading || !!problem || !!sideless
   const go = (mic: boolean) => onStart(confirmPlan(plan, Date.now()), mic, camera && watched.length > 0)
   return (
     <main className="amounts">
@@ -45,6 +48,7 @@ export function Amounts({ initial, withCamera, onSave, onDraft, lang, who, sarva
         const drawn = LIBRARY.find((m) => m.name === e.name)
         const name = drawn ? w(drawn.name) : e.name ?? ''
         const sides = sidesFor(e)
+        const usual = drawn ? HOLDS[drawn.id] : null, noHold = usual === 'none' && e.hold_seconds === null && !withHold.includes(e.id)
         return (
           <section key={e.id} className="card" aria-labelledby={`${e.id}-name`}>
             <div className="title"><h2 id={`${e.id}-name`}>{name}</h2>{drawn && <img className={`movepic ${e.side === 'left' ? 'flip' : ''}`} src={`/moves/${who}-${drawn.id}.webp`} alt="" width="480" height="400" />}</div>
@@ -55,10 +59,12 @@ export function Amounts({ initial, withCamera, onSave, onDraft, lang, who, sarva
             )}
             {sides.length > 1 && !e.side && <p className="small">{w('Which side did your physio say?')}</p>}
             <div className="three">
-              {AMOUNTS.map(([f, label]) => (
+              {AMOUNTS.filter(([f]) => f !== 'hold_seconds' || !noHold).map(([f, label]) => (
                 <label key={f}>{w(label)}<input type="number" inputMode="numeric" min={1} max={maxFor(f)} step={1} value={e[f] ?? ''} onChange={(ev) => set(e.id, f, ev.target.value.trim() === '' ? null : Number(ev.target.value))} /></label>
               ))}
             </div>
+            {noHold ? <button className="link" onClick={() => setWithHold((x) => [...x, e.id])}>{w('My sheet has a hold')}</button>
+            : usual && usual !== 'none' && <p className="small">{w('Often held for {n} seconds. Follow your own sheet.', { n: usual })}</p>}
             {plan.exercises.length > 1 && <button className="link remove" aria-label={`${w('Remove')}: ${name}`} onClick={() => setPlan((p) => ({ ...p, exercises: p.exercises.filter((x) => x.id !== e.id) }))}><Icon name="close" />{w('Remove')}</button>}
           </section>
         )
@@ -76,9 +82,9 @@ export function Amounts({ initial, withCamera, onSave, onDraft, lang, who, sarva
       <button className="link" onClick={() => onMore(plan)}>{w('Add rest, warnings or other details')}</button>
       <div className="dock">
         {problem ? <p role="status">{w(problem)}</p> : sideless && <button className="missing-side" onClick={() => { const b = document.getElementById(`${sideless.id}-name`)?.closest('section'); b?.scrollIntoView({ block: 'center' }); b?.querySelector<HTMLElement>('.pick button')?.focus({ preventScroll: true }) }}>{w('Choose the side for {x}.', { x: w(LIBRARY.find((m) => m.name === sideless.name)?.name ?? '') || sideless.name! })}{without.length > 1 && ` ${w('{n} more to choose.', { n: without.length - 1 })}`}</button>}
-        <button className="primary" disabled={!!problem || !!sideless} onClick={() => go(sarvam)}>{w(sarvam ? 'Turn on microphone and start' : 'Start with buttons')}</button>
+        <button className="primary" disabled={blocked} onClick={() => go(sarvam)}>{w(sarvam ? 'Turn on microphone and start' : 'Start with buttons')}</button>
         <div className="row">
-          {sarvam && <button className="link" disabled={!!problem || !!sideless} onClick={() => go(false)}>{w('Start without microphone')}</button>}
+          {sarvam && <button className="link" disabled={blocked} onClick={() => go(false)}>{w('Start without microphone')}</button>}
           <button className="link" disabled={!!problem || !!sideless} onClick={() => onSave(confirmPlan(plan, Date.now()), camera && watched.length > 0)}>{w('Save for later')}</button>
         </div>
       </div>

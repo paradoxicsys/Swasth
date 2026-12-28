@@ -18,7 +18,8 @@ const counting = () => {
   const s = started()
   const index = s.exercises.findIndex((e) => e.repetitions && e.hold_seconds && !e.duration_seconds)
   expect(index).toBeGreaterThanOrEqual(0)
-  return run({ ...s, index, phase: 'ready' }, say('resume'))
+  const told = run({ ...s, index, phase: 'ready' }, say('resume'))
+  return run(told, { type: 'SPEECH_DONE', seq: told.seq })
 }
 const read = (intent: Intent, x: { talk?: boolean; refer?: boolean } = {}) => ({ intent, talk: true, refer: false, ...x })
 
