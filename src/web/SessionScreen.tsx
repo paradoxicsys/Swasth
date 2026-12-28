@@ -297,7 +297,7 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
               {caption && !(ending && s.phase === 'paused') && <p className="caption">{render(s.line!, e, lang, figures)}</p>}
               {mic === 'listening' && s.phase === 'instructing' && s.index === 0 && s.set === 1 && <p className="caption hintword" lang={infoLang}><b lang={lang}>“{PRACTICE_WORD[lang]}”</b> {info.anyTime}</p>}
               <p className="where">
-                {counted && !pacing && !kept && <span>{t.rep} {s.rep}/{e.repetitions}</span>}
+                {counted && !pacing && !kept && s.phase !== 'resting' && <span>{t.rep} {s.rep}/{e.repetitions}</span>}
                 {!counted && !watched && !kept && e.repetitions && <span>{e.repetitions} {t.rep === 'Rep' ? (e.repetitions === 1 ? 'time' : 'times') : t.rep}</span>}
                 {e.sets && big === null && <span>{t.set} {s.set}/{e.sets}</span>}
               </p>

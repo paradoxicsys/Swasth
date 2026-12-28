@@ -846,7 +846,7 @@ h1:focus, .phase:focus { outline: none; }
 .bar .me .icon { flex: none; width: 1.3rem; height: 1.3rem; }
 .account { display: grid; gap: 1rem; align-content: start; } .account > * { margin: 0; }
 .account form { display: grid; gap: 1rem; } .account label { font-weight: 600; } .account input { margin-top: .3rem; font-size: 1.2rem; min-height: 3.2rem; }
-.secret { display: flex; gap: .5rem; align-items: end; } .secret input { flex: 1; min-width: 0; } .secret button { width: auto; min-height: 3.2rem; padding: .3rem 1rem; background: var(--ground); }
+.secret { position: relative; display: block; } .secret input { padding-right: 6.4rem; } .secret button { position: absolute; right: .3rem; bottom: .3rem; width: auto; min-height: 2.75rem; padding: .2rem 1rem; border-radius: .8rem; background: #ffe6cd; font-size: 1rem; }
 .account .sure .danger { background: var(--stop); color: #fff; }
 .account .mine > button { background: var(--ink); color: #fff; }
 .bar .me { flex: none; }
@@ -987,8 +987,8 @@ html:lang(ta) .call:not(.lesson) .foot .phase { font-size: 1.6rem; }
 .track { background: #ffe6cd; }
 
 /* The finish screen ends the way the welcome page does. */
-html:has(.summary) { overflow-x: clip; }
-.bar:has(+ .summary > .finish) { position: relative; z-index: 2; color: #fff; } .bar:has(+ .summary > .finish) .back { color: #fff; } .bar:has(+ .summary > .finish) :is(.lang, .me, .link:not(.back)) { color: var(--ink); }
+html:has(.finish) { overflow-x: clip; }
+.bar:has(+ main > .finish) { position: relative; z-index: 2; color: #fff; } .bar:has(+ main > .finish) .back { color: #fff; } .bar:has(+ main > .finish) :is(.lang, .me, .link:not(.back)) { color: var(--ink); }
 .finish { position: relative; isolation: isolate; margin: -6.5rem calc(50% - 50vw) -2.4rem; padding: 7rem max(1.125rem, calc(50vw - 18.875rem)) 4.4rem; color: #fff; }
 .finish::before { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--clay); border-radius: 0 0 50% 50% / 0 0 2.6rem 2.6rem; }
 .finish .lead { color: #fff; } .finish .tally b { color: var(--marigold); }
@@ -1026,3 +1026,40 @@ html:has(.summary) { overflow-x: clip; }
 :is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.75rem/1.1 'Instrument Serif', serif; letter-spacing: -.01em; } .ways b { font-size: 1.6rem; }
 html:lang(hi) :is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.35rem/1.35 'Tiro Devanagari Hindi', serif; letter-spacing: 0; }
 html:not(:lang(en), :lang(hi)) :is(.library:not(.all) > h2, #recent, .ways b) { font: 700 1.2rem/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+body:has(.adding, .picking, .resume, .ready, .account) { background: linear-gradient(#ffdcc0, #ffeddd 26rem, #fff6ee 60rem) no-repeat, #fff6ee; }
+.library li b { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
+.plan h2 small { display: block; margin-top: .15rem; font-size: .8em; font-weight: 500; color: var(--quiet); }
+select:not(.tongue) { appearance: none; padding-right: 2.6rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23331426' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .9rem center; background-size: 1.15rem; }
+
+/* The stop screen must show the emergency number in every language and on every phone, so the words give way to it. */
+.halt { display: flex; flex-direction: column; } .halt > * { flex: none; } .halt > .small { order: 3; }
+.halt .head { flex-wrap: nowrap; } .halt .phase { min-width: 0; overflow-wrap: anywhere; }
+html:not(:lang(en), :lang(hi)) .halt .phase { font-size: min(2.5rem, 9.4vw); } html:not(:lang(en), :lang(hi)) .halt .caption { font-size: 1.08rem; margin-bottom: .8rem; }
+html:not(:lang(en), :lang(hi)) .halt .next li { padding: .7rem .9rem; font-size: .95rem; line-height: 1.35; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .pain_stopped > * { max-width: 54rem; } .pain_stopped:not(.severe) .halt { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.4rem; align-content: start; }
+  .pain_stopped:not(.severe) .halt > :is(.head, .caption, .small) { grid-column: 1; } .pain_stopped:not(.severe) .halt > .next { grid-column: 2; grid-row: 1 / span 3; align-self: start; } .pain_stopped:not(.severe) .halt .head { margin-bottom: .4rem; }
+}
+/* Languages with long words. */
+html:not(:lang(en), :lang(hi)) .call.call.call.call .more button { flex: 1 1 0; min-width: 0; padding: .2rem .35rem; white-space: normal; overflow-wrap: anywhere; font-size: .82rem; line-height: 1.15; }
+main:not(.stage) .link { max-width: 100%; white-space: normal; }
+@media (max-height: 500px) and (orientation: landscape) { html:not(:lang(en), :lang(hi)) .call .ask.ask { gap: .2rem .6rem; font-size: .8rem; line-height: 1.25; } html:not(:lang(en), :lang(hi)) .call .ask.ask :is(b, p, small, h2) { font-size: .82rem; line-height: 1.25; } html:not(:lang(en), :lang(hi)) .call .ask.ask button.button, html:not(:lang(en), :lang(hi)) .call .ask.ask .answers button { min-height: 2.75rem; padding-block: 0; font-size: .82rem; line-height: 1.15; } }
+.stage > .pad > * { min-width: 0; } .setup .stack, .setup .stack > *, .amounts .pick > * { min-width: 0; max-width: 100%; }
+@media (max-width: 30em) and (orientation: portrait) {
+  .stage.stage:not(.pain_stopped) > .pad { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html:not(:lang(en), :lang(hi)) .stage.stage.stage > .pad > :is(.primary, .danger) { font-size: 1.05rem; padding-inline: .4rem; line-height: 1.2; overflow-wrap: anywhere; }
+  html:not(:lang(en), :lang(hi)) .amounts .pick { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); } html:not(:lang(en), :lang(hi)) .amounts .pick button { padding-inline: .3rem; overflow-wrap: anywhere; }
+  html:not(:lang(en), :lang(hi)) .setup .stack > * { padding-inline: .8rem; overflow-wrap: anywhere; }
+}
+/* On a small phone the emergency number comes before the explanation. */
+@media (max-height: 680px) and (orientation: portrait) { html:not(:lang(en), :lang(hi)) .halt > .next { order: 1; margin-bottom: .7rem; } html:not(:lang(en), :lang(hi)) .halt > .caption { order: 2; } html:not(:lang(en), :lang(hi)) .halt .head { margin-bottom: .5rem; } }
+html:is(:lang(ta), :lang(ml)):not(:lang(en), :lang(hi)) .halt .phase { font-size: min(1.95rem, 7.4vw); }
+
+/* The account pages. The same person sits on the mat above the form. */
+.account .finish { min-height: 19rem; padding-bottom: 3.6rem; } .account .finish > :is(h1, .lead) { max-width: min(24rem, 60%); } .account > .card { position: relative; z-index: 1; padding: 1.4rem 1.2rem; border-radius: 1.8rem; box-shadow: 0 24px 50px -34px #33142699; }
+.hello { position: absolute; z-index: -1; right: max(0rem, calc(50vw - 21rem)); bottom: 1.9rem; width: min(11.5rem, 40vw); height: auto; }
+.account input { border-radius: 1rem; padding-inline: 1rem; background: #fff; } .account form .primary { min-height: 3.8rem; font-size: 1.2rem; margin-top: .3rem; }
+.account > button, .account .stack > button { background: var(--paper); box-shadow: 0 12px 26px -20px #33142699; }
+@media (max-width: 22rem) { .account .finish > :is(h1, .lead) { max-width: 100%; } .account .finish:has(.lead) .hello { display: none; } }
+@media (min-width: 48rem) { .hello { width: 14rem; } .account .finish { min-height: 20.5rem; padding-top: 8.4rem; } }
+@media (max-height: 500px) and (orientation: landscape) { .account .finish { min-height: 0; padding-top: 6.6rem; } .hello { width: 8.6rem; bottom: 1.6rem; } .account .finish:not(:has(.lead)) .hello { display: none; } }

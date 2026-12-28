@@ -4,9 +4,11 @@ import type { Lang } from '../shared/types.ts'
 import { deleteAccount, enter, giveUp, hasAccount, leave, Refused, settle, unclaimed, type Opened, type Synced } from './account.ts'
 import { agreedName } from '../shared/library.ts'
 import { amounts } from './Mine.tsx'
+import type { Who } from './person.ts'
+import { Top } from './Top.tsx'
 import { words } from './words.ts'
 
-export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: Lang; name: string | null; synced: Synced; onRetry: () => void; /** `cleared`: what was on this phone belonged to someone else, or has been taken off. */ onChange: (name: string | null, cleared?: boolean) => void }) {
+export function AccountPage({ lang, who, name, synced, onRetry, onChange }: { lang: Lang; who: Who; name: string | null; synced: Synced; onRetry: () => void; /** `cleared`: what was on this phone belonged to someone else, or has been taken off. */ onChange: (name: string | null, cleared?: boolean) => void }) {
   const w = words(lang)
   const [how, setHow] = useState<'signup' | 'login'>(hasAccount() ? 'login' : 'signup')
   const [f, setF] = useState({ name: '', phone: '', password: '' })
@@ -40,6 +42,7 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
   }
   const saved = synced === 'ok', saving = synced === 'waiting', unsaved = sure === 'unsaved'
   const list = (k: Kept) => <ul>{k.mine!.plan.exercises.filter((e) => !e.excluded).map((e) => <li key={e.id}><span><b>{agreedName(e, lang, k.mine!.figures) ?? e.name}</b><small>{amounts(e, w, lang)}</small></span></li>)}</ul>
+  const hello = <img className="hello" src={`/sitting-${who}.webp`} alt="" width="560" height="640" />
   const error = bad && <p className="notice bad" role="alert">{w(bad)}</p>
 
   if (opened?.others) {
@@ -86,7 +89,7 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
   if (name) {
     return (
       <main className="account">
-        <h1>{name}</h1>
+        <Top>{hello}<h1>{name}</h1></Top>
         <section className="card">
           <p role="status">{w(saved ? 'Saved to your account.' : saving ? 'Saving' : 'Not saved to your account yet. It is safe on this phone.')}</p>
           {synced === 'failed' && <button onClick={onRetry}>{w('Try again')}</button>}
@@ -110,8 +113,11 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
   const fresh = how === 'signup'
   return (
     <main className="account">
-      <h1>{w(fresh ? 'Make an account' : 'Log in')}</h1>
-      <p className="lead">{w('See your exercises on any phone. You can also use the app without an account.')}</p>
+      <Top>
+        {hello}
+        <h1>{w(fresh ? 'Make an account' : 'Log in')}</h1>
+        <p className="lead">{w('See your exercises on any phone. You can also use the app without an account.')}</p>
+      </Top>
       <form className="card" onSubmit={submit}>
         {fresh && <label>{w('Your name')}<input required maxLength={60} autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>}
         <label>{w('Phone number')}<input required type="tel" inputMode="tel" maxLength={20} autoComplete="username" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
