@@ -1,4 +1,5 @@
-import type { Intent, Lang } from '../shared/types.ts'
+import type { State } from '../shared/engine.ts'
+import type { Intent, Lang, Wish } from '../shared/types.ts'
 
 // The only file that knows Sarvam's URLs, model IDs and field names.
 // Checked against docs.sarvam.ai on 25 Dec 2026. `npm run smoke` checks them live.
@@ -69,17 +70,23 @@ const INTENTS: Partial<Record<Intent, string>> = {
   stop: 'Wants to end the whole session', completed: 'Says they finished the exercise or set',
   pain_or_problem: 'Reports pain, discomfort, dizziness or any physical problem',
   question: 'Asks a question about the exercise or their health', other: 'Background talk or anything else',
+  go_to: 'Wants to do one particular exercise: named, numbered, or left out earlier', report: 'Wants the report or summary shown, sent, saved or printed',
 }
+/** The user's list, so that "the one I skipped" and "the third one" can be found. Told only to the question about it. */
+export interface Listed { name: string; state: State }
+const STATE: Record<State, string> = { now: 'Being done now.', done: 'Finished.', left_out: 'Skipped or left out earlier.', later: 'Still to come.' }
+const listed = (list: Listed[]) => ({ none: 'No particular exercise, or only the next one or the one before', ...Object.fromEntries(list.map((e, i) => [`e${i + 1}`, `Exercise ${i + 1}${i && i === list.length - 1 ? ' and the last' : ''}: ${e.name}. ${STATE[e.state]}`])) })
 
-export interface PrismAnswer { pain: number; severe: number; unclear: number; intent: number; halt: number; to_app: number; physio: number; top: Intent }
+export interface PrismAnswer { pain: number; severe: number; unclear: number; intent: number; halt: number; to_app: number; physio: number; top: Intent; which: { index: number | null; p: number } | null }
 
 /** It is told nothing about the session: with that, it took one "stop" in 30 for "this set is done". (Measured on 28 Dec 2026.) */
-export async function classify(transcript: string): Promise<PrismAnswer> {
+export async function classify(transcript: string, list: Listed[] = []): Promise<PrismAnswer> {
   const res = await call('Prism', '/v2/systemone', json({
     model: MODELS.prism,
     state: { situation: 'A patient is doing home exercises, guided by a voice app. This is what the microphone heard. It may be Hindi, Hinglish, English or another Indian language.', heard: transcript },
     questions: {
       intent: { type: 'choice', instructions: 'What does the speaker want the app to do?', criteria: INTENTS },
+      ...(list.length > 1 && { which: { type: 'choice', instructions: 'Which exercise on their list does the speaker want to do now?', criteria: listed(list) } }),
       pain: { type: 'noul', instructions: 'Is the speaker reporting pain, discomfort, dizziness or another physical problem?' },
       severe: { type: 'noul', instructions: 'Is the speaker reporting chest pain, breathlessness, a fall, fainting, dizziness, or new numbness or weakness?' },
       unclear: { type: 'noul', instructions: 'Is it unclear what the speaker wants?' },
@@ -91,8 +98,30 @@ export async function classify(transcript: string): Promise<PrismAnswer> {
   const top = (a.intent?.choice ?? 'other') as Intent
   const p = (k: string) => a[k]?.noul
   if (p('pain') === undefined || p('severe') === undefined || !(top in INTENTS)) throw new SarvamError('Prism', 502, 'unexpected reply')
-  const each = a.intent?.probabilities ?? {}
-  return { pain: p('pain')!, severe: p('severe')!, unclear: p('unclear') ?? 0, intent: each[top] ?? 0, halt: (each.stop ?? 0) + (each.pause ?? 0), to_app: p('to_app') ?? 0, physio: p('physio') ?? 0, top }
+  const each = a.intent?.probabilities ?? {}, chosen = a.which?.choice
+  return { pain: p('pain')!, severe: p('severe')!, unclear: p('unclear') ?? 0, intent: each[top] ?? 0, halt: (each.stop ?? 0) + (each.pause ?? 0), to_app: p('to_app') ?? 0, physio: p('physio') ?? 0, top, which: chosen ? { index: chosen === 'none' ? null : Number(chosen.slice(1)) - 1, p: a.which?.probabilities?.[chosen] ?? 0 } : null }
+}
+
+const WISHES: Record<Wish, string> = {
+  read: 'Wants the report read aloud', pdf: 'Wants the report saved, downloaded or kept as a file or PDF', print: 'Wants the report printed on paper',
+  send: 'Wants the report sent or shared with someone, such as the physio or doctor', note: 'Wants to add a note or tell the physio something', quiet: 'Wants the app to stop talking or stop listening',
+  other: 'Background talk or anything else',
+}
+/** What somebody wants done with the finished report. */
+export async function wishFor(transcript: string): Promise<{ wish: Wish; pain: number; severe: number }> {
+  const res = await call('Prism', '/v2/systemone', json({
+    model: MODELS.prism,
+    state: { situation: 'A patient has finished home exercises, guided by a voice app, and the report for their physiotherapist is on the screen. This is what the microphone heard. It may be Hindi, Hinglish, English or another Indian language.', heard: transcript },
+    questions: {
+      wish: { type: 'choice', instructions: 'What does the speaker want the app to do with the report?', criteria: WISHES },
+      pain: { type: 'noul', instructions: 'Is the speaker reporting pain, discomfort, dizziness or another physical problem?' },
+      severe: { type: 'noul', instructions: 'Is the speaker reporting chest pain, breathlessness, a fall, fainting, dizziness, or new numbness or weakness?' },
+    },
+  }), 4_000)
+  const { answers: a } = (await res.json()) as { answers: Record<string, { noul?: number; choice?: string; probabilities?: Record<string, number> }> }
+  const top = (a.wish?.choice ?? 'other') as Wish
+  if (!(top in WISHES)) throw new SarvamError('Prism', 502, 'unexpected reply')
+  return { wish: (a.wish?.probabilities?.[top] ?? 0) >= 0.5 ? top : 'other', pain: a.pain?.noul ?? 0, severe: a.severe?.noul ?? 0 }
 }
 
 export interface Upload { data: Buffer; filename: string; mime: string }

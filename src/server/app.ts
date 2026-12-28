@@ -8,7 +8,7 @@ import Fastify from 'fastify'
 import { z } from 'zod'
 import { fixedPrompts } from '../shared/lines.ts'
 import { learnAll } from './tongues.ts'
-import { decide, THRESHOLDS } from '../shared/safety.ts'
+import { aim, decide, THRESHOLDS } from '../shared/safety.ts'
 import type { Classification, ExtractStatus, Lang } from '../shared/types.ts'
 import { accountRoutes, accounts } from './account.ts'
 import { plainWording, viaExtract, viaParse } from './extract.ts'
@@ -16,7 +16,7 @@ import { meantFor } from '../shared/reply.ts'
 import { chatOn, chatRequest, converse } from './converse.ts'
 import { LimitError, spend, usage } from './guard.ts'
 import { TRIAL } from '../shared/trial.ts'
-import { apiKey, classify, SarvamError, speak } from './sarvam.ts'
+import { apiKey, classify, SarvamError, speak, wishFor } from './sarvam.ts'
 import { relay } from './stt.ts'
 
 const langSchema = z.enum(['hi-IN', 'en-IN', 'kn-IN', ...TRIAL])
@@ -109,10 +109,16 @@ export async function buildApp() {
   })
 
   app.post('/api/classify', async (req): Promise<Classification> => {
+    const { text, exercises } = z.object({ text: z.string().trim().min(1).max(300), exercises: z.array(z.object({ name: z.string().max(200), state: z.enum(['now', 'done', 'left_out', 'later']) })).max(40).default([]) }).parse(req.body)
+    spend('model', req.ip)
+    const { top, which, ...probabilities } = await classify(text, exercises)
+    return { ...aim(decide(probabilities, top), top, which, { now: exercises.findIndex((e) => e.state === 'now'), to_app: probabilities.to_app }), probabilities, thresholds: THRESHOLDS, ...meantFor(probabilities, top) }
+  })
+
+  app.post('/api/wish', async (req) => {
     const { text } = z.object({ text: z.string().trim().min(1).max(300) }).parse(req.body)
     spend('model', req.ip)
-    const { top, ...probabilities } = await classify(text)
-    return { intent: decide(probabilities, top), probabilities, thresholds: THRESHOLDS, ...meantFor(probabilities, top) }
+    return wishFor(text)
   })
 
   app.post('/api/chat', async (req, reply) => {

@@ -9,6 +9,8 @@ import type { FormCue } from '../shared/form.ts'
 import type { Lang } from '../shared/types.ts'
 import { matchKeyword } from '../shared/safety.ts'
 import { SpokenNote } from './SpokenNote.tsx'
+import { pictureAsPdf } from './pdf.ts'
+import { useReportVoice } from './useReportVoice.ts'
 import { dateIn, words, type Words } from './words.ts'
 import { highlight, summarise, type Session, type SummaryRow } from '../shared/engine.ts'
 
@@ -45,6 +47,7 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
   const w = words(lang)
   const [notes, setNotes] = useState(draft)
   useEffect(() => { onDraft(notes) }, [notes, onDraft])
+  const addNote = (t: string) => setNotes((n) => [n.trim(), t].filter(Boolean).join(' ').slice(0, 1000))
   const [sendFailed, setSendFailed] = useState(false)
   // The physio knows an exercise by the name on the sheet, so a Hindi name never replaces it.
   const inWords = (i: number) => agreedName(session.exercises[i]!, lang, session.teach)
@@ -87,24 +90,27 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
   const box = useRef<HTMLDialogElement>(null)
   useEffect(() => () => { if (picture) URL.revokeObjectURL(picture.url) }, [picture])
 
+  const draw = (include: boolean) => cardPicture({
+    title: w('Home exercise session'), when: length, tally: String(rows.filter((r) => r.outcome === 'completed').length), of: w('of {n} exercises completed', { n: rows.length }),
+    pain: pain ? w('The patient reported pain or a problem.') : null,
+    rows: rows.map((r) => ({ name: r.name, outcome: r.outcome, result: w(OUTCOME[r.outcome]), detail: describe(r, w) })),
+    notes: include && notes.trim() ? `${w('Patient’s notes')}: ${notes.trim()}` : null,
+    foot: w('A record of what the app guided and what you reported. It is not a medical assessment.'),
+  })
+
   /** The user sees the exact picture before it can leave the phone. Notes stay off it unless they are asked for. */
   async function preview(include: boolean) {
     const turn = ++making.current
     setWithNotes(include)
     setNoPicture(false)
     try {
-      const blob = await cardPicture({
-        title: w('Home exercise session'), when: length, tally: String(rows.filter((r) => r.outcome === 'completed').length), of: w('of {n} exercises completed', { n: rows.length }),
-        pain: pain ? w('The patient reported pain or a problem.') : null,
-        rows: rows.map((r) => ({ name: r.name, outcome: r.outcome, result: w(OUTCOME[r.outcome]), detail: describe(r, w) })),
-        notes: include && notes.trim() ? `${w('Patient’s notes')}: ${notes.trim()}` : null,
-        foot: w('A record of what the app guided and what you reported. It is not a medical assessment.'),
-      })
-      if (turn !== making.current) return
+      const blob = await draw(include)
+      if (turn !== making.current) return false
       const file = new File([blob], `swasth-session-${began.toISOString().slice(0, 10)}.png`, { type: 'image/png' })
       setPicture({ file, url: URL.createObjectURL(blob) })
       if (!box.current?.open) box.current?.showModal()
-    } catch { setNoPicture(true) }
+      return true
+    } catch { setNoPicture(true); return false }
   }
   const canShare = !!picture && 'canShare' in navigator && navigator.canShare({ files: [picture.file] })
   async function sendPicture() {
@@ -113,18 +119,30 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
     }
   }
 
-  function download() {
-    const url = URL.createObjectURL(new Blob(['\ufeff', asText()], { type: 'text/plain;charset=utf-8' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: `physio-session-${began.toISOString().slice(0, 10)}.txt` })
-    a.click()
+  const save = (file: Blob, ending: string) => {
+    const url = URL.createObjectURL(file)
+    Object.assign(document.createElement('a'), { href: url, download: `physio-session-${began.toISOString().slice(0, 10)}.${ending}` }).click()
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
+  const download = () => save(new Blob(['\ufeff', asText()], { type: 'text/plain;charset=utf-8' }), 'txt')
+  /** Like the printed page, it has the notes on it. */
+  const savePdf = async () => { setNoPicture(false); save(await pictureAsPdf(await draw(true)), 'pdf') }
+
+  // Somebody who told the app a note expects it on the picture. They still see it, and can untick it, before it leaves the phone.
+  const dictated = useRef(false)
+  const voice = useReportVoice(lang, session.exercises[session.index]!, {
+    lines: () => [length, ...rows.map((r) => `${r.name}. ${w(OUTCOME[r.outcome])}. ${describe(r, w)}`), ...(notes.trim() ? [`${w('Patient’s notes')}. ${notes.trim().slice(0, 600)}`] : [])],
+    pdf: savePdf, print: () => window.print(), send: async () => { if (!(await preview(dictated.current && !!notes.trim()))) throw new Error('picture') },
+    note: (text) => { dictated.current = true; addNote(text) },
+  })
 
   return (
     <main className="summary">
       <p className="printonly">{w('Swasth: home exercise session')}</p>
       <h1>{w('Show this to your physio')}</h1>
       <p className="lead">{length}</p>
+      {/* The switch stays as long as the microphone may be open. */}
+      {voice.status !== 'off' && voice.status !== 'denied' && <div className="notice noprint" role="status">{voice.status === 'listening' && <p><Icon name="mic" /> {w('Listening. Ask me to read the report, save it as a PDF, write a note or send it.')}</p>}<button className="link" onClick={voice.stop}>{w('Turn off the microphone')}</button></div>}
       {pain && <p className="notice bad">{w('You reported pain or a problem. Speak to your physio before you exercise again.')}</p>}
       <p className="tally"><b>{rows.filter((r) => r.outcome === 'completed').length}</b> {w('of {n} exercises completed', { n: rows.length })}</p>
       {best && <p className="lead">{best.kind === 'all' ? w('You finished every exercise in your plan.') : best.kind === 'sets' ? w('You finished all {n} sets of {name}.', { n: best.n, name: best.name }) : w('You finished {name}.', { name: best.name })}</p>}
@@ -142,7 +160,7 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
         ))}
       </ol>
       <label className="notes noprint">{w('Your notes for the physio')}<textarea rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
-      {sarvam && <SpokenNote key={lang} lang={lang} w={w} onText={(t) => setNotes((n) => [n.trim(), t].filter(Boolean).join(' ').slice(0, 1000))} />}
+      {sarvam && <SpokenNote key={lang} lang={lang} w={w} onText={addNote} onOpen={voice.stop} />}
       {sarvam && notes && <p className="small noprint">{w('Check these words before you show or send them.')}</p>}
       {matchKeyword(notes)?.intent === 'severe_symptom' && <p className="notice bad" role="alert">{w('If you feel this now, get medical help at once.')} <a href="tel:112">{w('Call 112')}</a></p>}
       {/* A text box prints only the lines that fit in it. */}
@@ -157,6 +175,7 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
         {'share' in navigator && <button className="primary" onClick={() => void send()}>{w('Send to your physio')}</button>}
         {sendFailed && <p className="notice bad" role="alert">{w('Your phone could not open the share menu. Print it or download it instead.')}</p>}
         <button className={'share' in navigator ? '' : 'primary'} onClick={() => window.print()}>{w('Print or save as PDF')}</button>
+        <button onClick={() => void savePdf().catch(() => setNoPicture(true))}>{w('Save as PDF')}</button>
         <button onClick={() => void preview(false)}><Icon name="camera" />{w('Make a picture to share')}</button>
         {noPicture && <p className="notice bad" role="alert">{w('The picture could not be made. Print it or download it instead.')}</p>}
         <button onClick={download}>{w('Download as text')}</button>

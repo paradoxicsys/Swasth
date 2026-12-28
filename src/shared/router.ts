@@ -66,10 +66,19 @@ export class VoiceRouter {
       if (text === m.text && u.speaking && hit?.intent === 'possible_pain' && painAnswer(text) !== 'no') return null
       const answer = painAnswer(text)
       if (answer === 'yes' || (answer === 'no' && final)) return { event: { type: 'PAIN_ANSWER', pain: answer === 'yes', via: 'voice' }, ...by }
+      // Anything else, such as "skip it", gets the question again. Silence would leave someone across the room stuck.
+      // Not the sentence that made us ask, and not while the question is still being spoken.
+      if (final && !speaking && !u.rank && theirs) return { event: { type: 'INTENT', intent: 'repeat', via: 'voice' } }
       return null
     }
     // Our own "Heel slides", heard back in Hindi letters, looks like "next" to the model.
     const doubtful = text !== m.text || (u.said.size > 0 && !someone)
+    // "Do you want to do the one you left out?" may be answered with a plain yes or no, also while it is still being asked.
+    if (!hit && final && theirs && s.offer != null && heardWords(text).length < 4) {
+      const answer = painAnswer(text)
+      // "Why not" and "no problem" hold a "no" and mean yes, so only a bare one counts. The model reads the rest.
+      if (answer === 'yes' || (answer && heardWords(text).length === 1)) return { event: { type: 'INTENT', intent: answer === 'yes' ? 'resume' : 'next', via: 'voice' }, ...by }
+    }
     if (!hit) return final ? { classify: text.trim().slice(0, 300), ...(doubtful ? { safetyOnly: true as const } : by) } : null
 
     let intent = hit.intent

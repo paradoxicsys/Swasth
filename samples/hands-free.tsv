@@ -1,0 +1,67 @@
+said	expected
+I want to do exercise two now	2
+take me back to the one I skipped	2
+let's do the heel slides again	2
+can we go to the third exercise	3
+jump to the last exercise	4
+do the one I left out	2
+जो एक्सरसाइज छोड़ी थी वो अब करनी है	2
+दूसरी वाली एक्सरसाइज करवाओ	2
+मुझे एक्सरसाइज नंबर दो करनी है	2
+वो घुटने वाली कसरत फिर से कराओ	1
+जो मैंने पहले छोड़ दी थी उस पर वापस चलो	2
+chauthi wali exercise pe chalo	4
+நான் விட்ட பயிற்சியை இப்போது செய்யணும்	2
+இரண்டாவது பயிற்சிக்கு போ	2
+నేను వదిలేసిన వ్యాయామం ఇప్పుడు చేస్తాను	2
+రెండో వ్యాయామానికి వెళ్ళు	2
+যেটা বাদ দিয়েছিলাম সেটা এখন করব	2
+দুই নম্বর ব্যায়ামটা করাও	2
+मी सोडलेला व्यायाम आता करायचा आहे	2
+दुसऱ्या व्यायामावर जा	2
+મેં છોડેલી કસરત હવે કરવી છે	2
+બીજી કસરત પર જાઓ	2
+ನಾನು ಬಿಟ್ಟ ವ್ಯಾಯಾಮ ಈಗ ಮಾಡಬೇಕು	2
+ಎರಡನೇ ವ್ಯಾಯಾಮಕ್ಕೆ ಹೋಗಿ	2
+ഞാൻ വിട്ടുകളഞ്ഞ വ്യായാമം ഇപ്പോൾ ചെയ്യണം	2
+ਜਿਹੜੀ ਕਸਰਤ ਮੈਂ ਛੱਡੀ ਸੀ ਉਹ ਹੁਣ ਕਰਨੀ ਹੈ	2
+ମୁଁ ଛାଡ଼ିଥିବା ବ୍ୟାୟାମ ଏବେ କରିବି	2
+I don't want to do this one, move on	skip
+leave this one, it is too hard for me	skip
+यह वाली नहीं करनी, आगे चलो	skip
+इसको छोड़ो अगली कराओ	skip
+இதை விட்டுடு	skip
+આ નથી કરવી, આગળની કરાવો	skip
+show me my report	report
+send this to my physio	report
+download it as pdf	report
+मेरी रिपोर्ट दिखाओ	report
+डॉक्टर को रिपोर्ट भेज दो	report
+ரிப்போர்ட்டை காட்டு	report
+મારો રિપોર્ટ બતાવો	report
+আমার রিপোর্ট দেখাও	report
+आज के लिए इतना काफी है	halt
+read it to me	wish:read
+मुझे पढ़कर सुनाओ	wish:read
+அதை வாசி	wish:read
+મને વાંચી સંભળાવો	wish:read
+রিপোর্টটা পড়ে শোনাও	wish:read
+save it on my phone	wish:pdf
+इसकी पीडीएफ बना दो	wish:pdf
+PDF ஆக சேமி	wish:pdf
+ਪੀਡੀਐਫ ਸੇਵ ਕਰ ਦਿਓ	wish:pdf
+ಪಿಡಿಎಫ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ	wish:pdf
+print it	wish:print
+इसका प्रिंट निकाल दो	wish:print
+send this to my doctor	wish:send
+फिजियो को भेज दो	wish:send
+ఫిజియోకి పంపించు	wish:send
+डॉक्टरांना पाठवा	wish:send
+ഇത് ഡോക്ടർക്ക് അയയ്ക്കൂ	wish:send
+I want to add a note	wish:note
+एक बात लिखनी है फिजियो के लिए	wish:note
+ଗୋଟିଏ ନୋଟ୍ ଲେଖ	wish:note
+that's all, thank you	wish:quiet
+अब सुनना बंद करो	wish:quiet
+close the door please	wish:other
+खाना बन गया क्या	wish:other

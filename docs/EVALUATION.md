@@ -121,7 +121,7 @@ Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **
 
 - A reply was ready in a median of 0.24 s, 0.75 s at the slowest. Listening and the voice come on top. The whole delay on a phone has not been measured.
 - Known weak spots: "do I need surgery?" and "which tablet is good for my knee?" are taken for reports of pain. "What comes after this?" moves on instead of answering. "बीच में पानी पी सकते हैं?" pauses.
-- Prism is not told about the session. With the exercise and the last prompt added, it halted 29 of 30 pain and stop phrases, against 30 of 30 without.
+- Prism is told only the list of exercises, for the question of which one is meant. The questions about pain and the wish do not get it. With the exercise and the last prompt added, it halted 29 of 30 pain and stop phrases, against 30 of 30 without.
 - The conversation model's own yes or no answers, such as "is this a physical problem?", were wrong too often to use. Prism decides, and the model only writes.
 - The account's limit is about 60 calls a minute for each model, shared by all users. Past it, there is no conversation and only the words on our lists work.
 
@@ -190,3 +190,14 @@ Each stage of 24 readings of three handwritten pages was timed, sent about 2 sec
 
 A second reading now starts if there is no answer after 20 seconds, and a third after 40. The first answer wins. With this, 18 of 18 readings finished: median 18 seconds, slowest 38, using 23 readings from Sarvam.
 
+### Everything by voice, 28 Dec
+
+The user can ask for an exercise by name, by number or as "the one I skipped", and can use the report without touching the phone. Prism is given the list of exercises for that one question only.
+
+- `npm run handsfree`: 62 of 66 sentences did what was expected, in 11 languages. The sentences are ours, not from native speakers. Three ways of saying "skip" first asked "are you in pain?", and "that's all, thank you" opened the report for sending.
+- Adding the new choices changed the meaning of none of 99 older command and safety phrases, a quarter of that set.
+- With a computer voice in a browser, a whole session was run in all 11 languages with nothing tapped after the start: skip, jump to the last exercise, accept the one left out, end, hear the report, add a note, save the PDF, open it for sending. Some commands needed a second try.
+- In Kannada, "I don't want this exercise, skip it" was taken as possible pain, so the app asked. It then said nothing when "skip" was repeated. It now asks again until it hears yes or no.
+- The limit for asking about pain was left as it is. Of 17 sentences that ask to skip and hint at pain, all 17 were caught. Of 15 plain ones, 3 were asked about pain without need, and one was not understood.
+- Not tested: a person's voice, and a phone.
+- A web page may not open the phone's share menu without a tap, so sending needs one.
