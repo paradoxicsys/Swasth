@@ -19,3 +19,13 @@ it('a saved recording has the points before smoothing, and plays back to the sam
   expect(again.filter((r) => r.rep)).toHaveLength(5)
 })
 it('keeps the pictures in which nobody was found', () => expect(frameOf({ t: 1, aspect: 1, move: 'squat', side: null, phase: 'exercising', set: '0:1', holding: false }, null).p).toBeNull())
+it('a personal range makes smaller movements count, and is saved with the recording', () => {
+  const { aspect, joints, frames } = real.squat, limits = { rest: 150, work: 144, range: 81 }, base = { aspect, move: 'squat' as const, side: null, phase: 'exercising', set: '0:1', holding: false }
+  const saved = frames.map(([t, ...v]) => {
+    const p: Point[] = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.95 })), first = frames[0]!.slice(1)
+    // The same person, moving 60% as far.
+    joints.forEach((j, i) => { const at = (k: number) => first[i * 3 + k]! + (v[i * 3 + k]! - first[i * 3 + k]!) * 0.6; p[j] = { x: at(0), y: at(1), visibility: v[i * 3 + 2]! } })
+    return frameOf({ ...base, t: t! }, p)
+  }), count = (f: Frame[]) => replay(f).filter((r) => r.rep).length
+  expect(count(saved.map((f) => ({ ...f, limits })))).toBeGreaterThan(count(saved))
+})

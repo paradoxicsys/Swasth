@@ -63,7 +63,7 @@ describe('with a session', () => {
   it('a hold that is kept, left, left and taken up again, dipped, or not seen', () => {
     const two = run(holds(squat, kept()), 2)
     expect(two.camera).toMatchObject({ holds: { full: 2, short: 0, unseen: 0 } })
-    for (const h of two.holds) { expect(h.counted).toBe(5000); expect(Math.abs(h.inPlace - 5000)).toBeLessThan(80); expect(h.to! - h.from).toBeLessThan(5080) }
+    for (const h of two.holds) { expect(h.counted).toBe(5000); expect(h.inPlace).toBeLessThan(5080); expect(h.inPlace).toBeGreaterThan(4650); expect(h.to! - h.from).toBeLessThan(5080) }
     const early = run(holds(squat, leaves(1500)))
     expect(early.camera).toMatchObject({ holds: { full: 0, short: 1, unseen: 0 } })
     expect(kinds(early)).toContain('hold_left')

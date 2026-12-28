@@ -76,7 +76,10 @@ The phone's camera follows the body all through a session. It counts repetitions
 - Knee to chest follows the hands, because they hide the knee: it cannot tell if the knee comes along.
 - Most movements are done side-on. Hip abduction faces the camera. It asks the user to turn or move if it cannot see enough.
 - Body points shake, so `smooth.ts` smooths them first (a One Euro filter, after dropping single wild pictures). Whether a repetition was too fast is judged from its whole length, when it is over. These settings are provisional: they were set on our figures with made-up shaking.
-- A problem has to last about a third of a second. The voice then waits at least 4.5 seconds between cues, and repeats the same one at most three times in a set. The screen always shows it.
+- A problem has to last about a third of a second. The voice then says two or three words while they move ("Heels down"), all from one list in `cues.ts` that the screen uses too. `coach.ts` decides what to say: the short cue, then other words, then a smaller or slower movement, then a rest, and after that nothing more about it in this set. It waits at least 4.5 seconds between cues, speaks about one thing at a time, and says so when it is better. What was never put right is said once, as a whole sentence, in the rest after the set. The screen always shows it.
+- `turn.ts` estimates from the points in depth how far somebody is turned. It is only used to ask them to turn, never to judge or to count.
+- The points are found in a worker (`pose.worker.ts`), one picture at a time and always the newest, so the voice and the buttons never wait. If the worker cannot start or stops, the page does it as before. It times the graphics chip and the processor on the phone and remembers the faster one.
+- MediaPipe tries to send how often and how fast it runs to Google. The page's Content-Security-Policy, `stayHome` in `pose.ts` and a header for the worker each block that. Pictures and points never leave the phone.
 - It never speaks during a pause, the pain question or after a pain stop. It never makes a hold longer.
 - **While the camera is on, only movement counts.** Time alone never counts a repetition. If nobody moves the app says there is no hurry, twice, and an exercise with a hold is paused after a minute. The seconds of a hold start when the user has reached the position. If they leave it for more than half a second the time stands still, and carries on when they are back. After about 4 seconds away that hold is over. It uses up one repetition, and the report tells full and shorter holds apart. Out of the picture the time runs on, the app says so, and it waits before the next one.
 - A movement too small to count is answered with "Nearly" on the screen, and with a soft sound for exercises on the floor. The voice waits for two within 20 seconds, then says that smaller is fine, then offers a rest, each once in a set. It never counts them.
@@ -85,6 +88,8 @@ The phone's camera follows the body all through a session. It counts repetitions
 - Before the first exercise, and again when the next one needs another place, it shows where to put the phone (`Place.tsx`) and goes on by itself once it can see enough.
 - **The limits are the team's guesses.** They were set on our own 3D figures (`test/fixtures/figure-moves.json`). No physio has reviewed them, and they have not been tested on real phones or enough real people.
 - `/app?debug=1` shows the measured number and can save body points, never pictures, for tuning. They are saved before smoothing, so `replay` in `record.ts` can play the last two minutes through a later version of the rules.
+- **Only with `/app?debug=1`, until a physio approves them:** a comfortable range learned from two slow repetitions made before pressing Start (`range.ts`), and proposed checks for sit to stand and bridge (`checks.ts`, for review in `docs/PROPOSED-CHECKS.md`). On our figures the learned range counted more small repetitions and also a few false ones.
+- To record real people and score the rules on them, see `docs/RECORDINGS.md` and `npm run recordings`.
 
 ## Teaching the movement
 

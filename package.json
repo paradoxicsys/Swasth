@@ -20,7 +20,8 @@
     "converse": "tsx --env-file-if-exists=.env scripts/converse.ts",
     "openended": "tsx --env-file-if-exists=.env scripts/open-ended.ts",
     "handsfree": "tsx --env-file-if-exists=.env scripts/hands-free.ts",
-    "heldout": "tsx scripts/check-heldout.ts"
+    "heldout": "tsx scripts/check-heldout.ts",
+    "recordings": "tsx scripts/score-recording.ts"
   },
   "dependencies": {
     "@fastify/multipart": "^10.1.10",

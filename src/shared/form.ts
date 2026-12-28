@@ -1,4 +1,7 @@
+import type { ProposedChecks } from './checks.ts'
+import { Coach, type Step } from './coach.ts'
 import { moveFor, type MoveId } from './moves.ts'
+import type { Limits } from './range.ts'
 import { Smoother } from './smooth.ts'
 import type { Exercise, Side } from './types.ts'
 
@@ -152,14 +155,22 @@ const RULES: Partial<Record<Move, Rule>> = {
   },
 }
 
+/** Everything that can be said about this movement, to load it ahead. */
+export const cuesOf = (m: Move): Cue[] => ['fast', ...(RULES[m]!.faults ?? []).map(([cue]) => cue), 'shallow', 'better', 'not_seen', ...(({ side: ['sideways', 'other_side'], front: ['face_me'], head: ['head_not_seen', 'face_me'], floor: [] } as Record<View, ViewCue[]>)[RULES[m]!.view])]
+/** What a comfortable range may be learned against. null for a foot or a head: they drift too much. */
+export const limitsOf = (m: Move): Limits | null => { const r = RULES[m]!; return r.drifts ? null : { rest: r.rest, work: r.work, range: r.range } }
 export const viewOf = (m: Move): View => RULES[m]!.view
 
 // Shoulder width against trunk length: near 0 from the side, about 0.65 from the front.
 const SIDE_ON = 0.4 // turned further than this, repetitions are counted but form is not judged
 const FRONT_ON = 0.62 // and further than this, not even counted
 const FACING = 0.4 // for movements seen from the front
+// In degrees, from the points in depth (turn.ts): our figures measured 0 to 1 facing and 55 to 80 side-on. Only a clear
+// difference counts, and only to ask somebody to turn. What is counted does not depend on it.
+const NOT_SIDE = 30
+const NOT_FRONT = 60
 const HEAD_ON = 0.8 // shoulder width against the height from shoulders to ears: about 1.7 from the front
-const GAP_MS = 600 // unseen for longer than this, a repetition is not judged
+const GAP_MS = 1000 // unseen for longer than this, a repetition is not judged. A slow phone can miss half a second
 const VIEW_AFTER_MS = 4000
 const VIEW_EVERY_MS = 20_000
 const VIEW_TIMES = 2
@@ -200,10 +211,9 @@ const REST_KNOWN_MS = 1500
 const REST_KNOWN = 8
 const FAULT_MS = 350 // long enough not to be one bad picture, short enough to be said while it is happening
 const SPEED_MS = 300
+const PATH_MS = 600 // a slow phone has only one reading or none in the time above
+const STILL_MS = 200 // readings nearer than this are too close to tell whether somebody is still
 const SHOW_MS = 1600 // a word on the screen has to stay long enough to be read
-const ANY_CUE_MS = 4500
-const SAME_CUE_MS = 9000
-const SAME_CUE_TIMES = 3 // in one set. After that only the screen shows it
 const SHALLOWER = 0.25 // of the whole movement, short of the user's own first repetitions
 
 export interface Hold { state: 'in' | 'left' | 'unseen'; ago: number }
@@ -213,13 +223,19 @@ export interface Seen {
   small: 'clear' | 'unsure' | null
   /** The user has just arrived at the position to hold. */
   reached: boolean
+  /** How long they had been there by then, in ms, because it takes a moment to be sure. */
+  arrived: number
   /** While holding. `ago` is how long that has been so, because it takes a moment to be sure. */
   hold: Hold | null
   /** To be spoken now. */
   cue: Cue | null
+  /** How to say it: see coach.ts. A view cue has none. */
+  step: Step | null
   view: 'ok' | ViewCue
   /** To be shown now, whether or not it is spoken. */
   live: FormCue | null
+  /** Proposed checks that no physio has approved. Only with ?debug=1, only shown, never spoken. */
+  proposed?: string[]
   /** For tuning, with ?debug=1. */
   angle: number | null
   faults?: FormCue[]
@@ -257,31 +273,32 @@ export class FormTracker {
   private lastView = -Infinity
   private viewsSaid = 0
   private turned: number | null = null
-  private lastCue = -Infinity
-  private said = new Map<FormCue, { at: number; times: number }>()
-  private toPraise: FormCue | null = null
+  private depth: number | null = null
 
   /** `before`: the same person, watched while they got ready. If they were at rest then, their first repetition counts. */
-  constructor(readonly move: Move, readonly side: Side | null = null, before?: FormTracker) {
+  constructor(readonly move: Move, readonly side: Side | null = null, before?: FormTracker, private readonly coach = new Coach(), limits: Limits | null = null, private readonly proposed: ProposedChecks | null = null) {
     const rule = RULES[move]
     if (!rule) throw new Error(`The camera cannot follow ${move}.`)
-    this.rule = rule
+    this.rule = limits ? { ...rule, ...limits } : rule
     if (before?.move === move && before.at === 'top') {
-      this.at = 'top'; this.smoother = before.smoother; this.rest = before.rest; this.readings = before.readings; this.resting = before.resting; this.quiet = before.quiet; this.value = before.value; this.raw = before.raw; this.turned = before.turned; this.lastGood = before.lastGood
+      this.at = 'top'; this.smoother = before.smoother; this.rest = before.rest; this.readings = before.readings; this.resting = before.resting; this.quiet = before.quiet; this.value = before.value; this.raw = before.raw; this.turned = before.turned; this.depth = before.depth; this.lastGood = before.lastGood
     }
   }
 
   /**
    * `aspect` is width over height. `mayCue` is false while anyone is speaking: the screen still shows it.
    * `holding`: the session is in a hold, or waiting for the way back from one.
+   * `away`: how far they are turned from the camera, see turn.ts.
+   * `mayAdvise` is false when a cue about form would not be spoken, so that the coach does not think it was.
    */
-  frame(points: Point[] | null, aspect: number, t: number, mayCue = true, holding = false): Seen {
+  frame(points: Point[] | null, aspect: number, t: number, mayCue = true, holding = false, mayAdvise = mayCue, away: number | null = null): Seen {
+    this.notice(away)
     if (!holding) this.held = null
     const both = this.sides(points && this.smoother.points(points, t), aspect)
     const view = both ? this.judgeView(both) : 'not_seen'
     const { rule } = this
     if (view !== 'ok' && !(view === 'sideways' && this.turned! <= FRONT_ON)) {
-      return { rep: false, small: null, reached: false, hold: this.holdUnseen(holding, t), cue: this.askView(both ? view : this.missing(), t, mayCue), view: both ? view : this.missing(), live: null, angle: null }
+      return { rep: false, small: null, reached: false, arrived: 0, hold: this.holdUnseen(holding, t), cue: this.askView(both ? view : this.missing(), t, mayCue), view: both ? view : this.missing(), step: null, live: null, angle: null }
     }
     if (view === 'ok') this.badSince = null
     const turn = view === 'sideways' && this.at !== 'moving' ? this.askView(view, t, mayCue) : null
@@ -298,11 +315,11 @@ export class FormTracker {
     this.readings = [...this.readings.slice(-39), rule.read(this.pick(plain), plain)]
     this.raw = [...this.raw.slice(-2), read]
     this.value = median(this.raw)
-    this.path = [...this.path.filter((p) => t - p.t <= SPEED_MS), { t, v: this.value }]
+    this.path = [...this.path.filter((p) => t - p.t <= PATH_MS), { t, v: this.value }]
     const way = rule.work > rule.rest ? 1 : -1
     const judge = view === 'ok'
     let raised: FormCue[] = []
-    let reached = false
+    let reached = false, arrived = 0
     let done: FormCue[] | null = null
 
     if (way * (this.value - rule.rest) <= 0) {
@@ -340,8 +357,8 @@ export class FormTracker {
         // There once they slow down, or soon after passing the least that counts.
         if (this.crossed === null && way * (this.value - rule.work) >= 0) this.crossed = t
         if (this.crossed !== null && this.crossed !== Infinity) {
-          const from = this.path[0]!, still = t - from.t >= 200 && Math.abs(this.value - from.v) < 0.08 * rule.range
-          if (still || t - this.crossed >= ARRIVE_MS) { reached = true; this.crossed = Infinity }
+          const from = this.earlier(t), still = !!from && Math.abs(this.value - from.v) < 0.08 * rule.range
+          if (still || t - this.crossed >= ARRIVE_MS) { reached = true; arrived = still ? t - from.t : 0; this.crossed = Infinity }
         }
       }
     }
@@ -351,8 +368,10 @@ export class FormTracker {
     if (worst) this.shown = { cue: worst, until: t + SHOW_MS }
     else if (this.shown && t > this.shown.until) this.shown = null
     const hold = holding ? this.hold(way, t) : null
-    const out = { rep: !!done, small: this.attempt(way, t, t - before, !!done), reached, hold, view, live: this.shown?.cue ?? null, angle: this.value }
-    return { ...out, cue: turn ?? this.choose(raised, done, t, mayCue), ...(done && { faults: FORM_CUES.filter((f) => this.noticed.has(f)) }) }
+    const out = { rep: !!done, small: this.attempt(way, t, t - before, !!done), reached, arrived, hold, view, live: this.shown?.cue ?? null, angle: this.value }
+    const said = this.coach.next({ t, raised, done: done && { clean: judge && !this.noticed.size }, mayCue: mayAdvise && !turn })
+    const proposed = judge && this.proposed ? this.proposed.frame(this.pick(plain), plain, this.rest, t).map((c) => c.say) : null
+    return { ...out, ...(proposed && { proposed }), cue: turn ?? (said === 'better' ? said : said?.cue ?? null), step: turn || !said ? null : said === 'better' ? 'short' : said.step, ...(done && { faults: FORM_CUES.filter((f) => this.noticed.has(f)) }) }
   }
 
   /**
@@ -416,11 +435,16 @@ export class FormTracker {
   }
 
   /** Only whether the camera can see enough. Counts nothing and says nothing. */
-  look(points: Point[] | null, aspect: number): Seen['view'] {
+  look(points: Point[] | null, aspect: number, turn: number | null = null): Seen['view'] {
+    this.notice(turn)
     const both = this.sides(points, aspect)
     return both ? this.judgeView(both) : this.missing()
   }
 
+  /** Bending changes how the body lies in depth, so only between repetitions. */
+  private notice(turn: number | null) {
+    if (turn !== null && this.at !== 'moving') this.depth = this.depth === null ? turn : this.depth * 0.8 + turn * 0.2
+  }
   private missing(): ViewCue { return this.rule.view === 'head' ? 'head_not_seen' : 'not_seen' }
   private sides(points: Point[] | null, aspect: number): Both | null {
     if (!points || points.length < 33) return null
@@ -453,16 +477,22 @@ export class FormTracker {
       const front = Math.abs(l.shoulder.x - r.shoulder.x) / (dist(b.shoulder, b.hip) || 1)
       this.turned = this.turned === null ? front : this.turned * 0.8 + front * 0.2
     }
-    if (view === 'front') return this.turned! < FACING ? 'face_me' : 'ok'
-    return this.turned! > SIDE_ON ? 'sideways' : 'ok'
+    // Facing away stops the counting, so in depth it is only asked for before the start.
+    if (view === 'front') return this.turned! < FACING || (this.at === 'wait' && this.depth !== null && this.depth > NOT_FRONT) ? 'face_me' : 'ok'
+    return this.turned! > SIDE_ON || (this.depth !== null && this.depth < NOT_SIDE) ? 'sideways' : 'ok'
   }
 
   private learn(b: Body, { l, r }: Both) {
     // Only from somebody who is still. The start of a movement is not what they look like at rest.
-    if (this.rest.wide !== null && Math.abs(this.value! - this.path[0]!.v) > 0.04 * this.rule.range) return
+    if (this.rest.wide !== null && Math.abs(this.value! - (this.earlier(this.path.at(-1)!.t) ?? this.path[0]!).v) > 0.04 * this.rule.range) return
     const smooth = (was: number | null, now: number) => (was === null ? now : (was + now) / 2)
     if (seen(b.heel) && seen(b.toe)) this.rest.flat = smooth(this.rest.flat, b.toe.y - b.heel.y)
     this.rest.wide = smooth(this.rest.wide, Math.abs(l.shoulder.x - r.shoulder.x))
+  }
+
+  /** The reading a moment ago, to see whether somebody is still: about 0.3 s, or the nearest there is on a slow phone. */
+  private earlier(t: number) {
+    return this.path.find((p) => t - p.t <= SPEED_MS && t - p.t >= STILL_MS) ?? this.path.findLast((p) => t - p.t >= STILL_MS)
   }
 
   /** What is going wrong at this moment. */
@@ -490,24 +520,6 @@ export class FormTracker {
     return this.short === 2 ? ['shallow'] : []
   }
 
-  private choose(raised: FormCue[], done: FormCue[] | null, t: number, mayCue: boolean): Cue | null {
-    if (!mayCue) return null
-    const ready = (f: FormCue) => { const s = this.said.get(f); return !s || (s.times < SAME_CUE_TIMES && t - s.at >= SAME_CUE_MS) }
-    const cue = t - this.lastCue >= ANY_CUE_MS ? FORM_CUES.find((f) => raised.includes(f) && ready(f)) : undefined
-    if (cue) {
-      this.said.set(cue, { at: t, times: (this.said.get(cue)?.times ?? 0) + 1 })
-      this.lastCue = t
-      this.toPraise = cue
-      return cue
-    }
-    if (done && this.toPraise && this.toPraise !== 'shallow' && t - this.lastCue >= 2500 && !this.noticed.size) {
-      this.toPraise = null
-      this.lastCue = t
-      return 'better'
-    }
-    return null
-  }
-
   private askView(view: ViewCue | 'ok', t: number, mayCue: boolean): ViewCue | null {
     this.badSince ??= t
     if (view === 'ok' || !mayCue || this.viewsSaid >= VIEW_TIMES || t - this.badSince < VIEW_AFTER_MS || t - this.lastView < VIEW_EVERY_MS) return null
@@ -529,8 +541,8 @@ export class ViewCheck {
 
   constructor(readonly move: Move, side: Side | null = null) { this.form = new FormTracker(move, side) }
 
-  frame(points: Point[] | null, aspect: number, t: number): Seen['view'] | null {
-    const view = this.form.look(points, aspect)
+  frame(points: Point[] | null, aspect: number, t: number, turn: number | null = null): Seen['view'] | null {
+    const view = this.form.look(points, aspect, turn)
     if (view !== this.next) { this.next = view; this.since = t }
     if (t - this.since >= STEADY_MS) this.shown = view
     return this.shown

@@ -40,6 +40,8 @@ export async function buildApp() {
   app.addHook('onSend', async (req, reply) => {
     reply.header('x-content-type-options', 'nosniff').header('referrer-policy', 'no-referrer')
     if (req.url.startsWith('/api/')) reply.header('cache-control', 'no-store')
+    // The page's own rule about where it may connect does not hold in a worker, so the camera's worker gets it from here.
+    if (/^\/assets\/[^?]*\.js/.test(req.url)) reply.header('content-security-policy', "connect-src 'self' blob: data:")
   })
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof z.ZodError) return reply.code(400).send({ message: 'That request was not valid.' })

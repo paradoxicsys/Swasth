@@ -3,6 +3,7 @@ import { createSession, reduce, summarise, type Session, type SessionEvent } fro
 import { cameraMove, FormTracker, moveOf, ViewCheck, type Cue, type Move, type Point } from '../src/shared/form.ts'
 import { LIBRARY } from '../src/shared/library.ts'
 import { moveFor } from '../src/shared/moves.ts'
+import { Coach } from '../src/shared/coach.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { samplePlan, workoutPlan } from '../src/shared/sample.ts'
 import drawn from './fixtures/figure-moves.json' with { type: 'json' }
@@ -93,8 +94,8 @@ describe('squats', () => {
     expect(reps(tr, 3, squat({ depth: 60 }), { from: a.t }).cues).toEqual(['shallow'])
     expect(reps(new FormTracker('squat'), 8, squat({ depth: 60 })).cues).toEqual([])
   })
-  it('says it while the first wrong repetition is still going on, and does not nag', () => {
-    const tr = new FormTracker('squat'), bad = squat({ heel: 0.45 })
+  it('says it while the first wrong repetition is still going on, then changes the advice, and then leaves it', () => {
+    const coach = new Coach(), tr = new FormTracker('squat', null, undefined, coach), bad = squat({ heel: 0.45 })
     let t = 0
     for (; t < 640; t += 80) tr.frame(bad(0), 1, t)
     const seen = Array.from({ length: 32 }, (_, i) => tr.frame(bad(Math.sin((i / 32) * Math.PI)), 1, (t += 80)))
@@ -102,7 +103,11 @@ describe('squats', () => {
     expect(at).toBeGreaterThan(0)
     expect(at).toBeLessThan(20) // before standing up again
     expect(seen[at]!.live).toBe('heels')
-    expect(reps(tr, 12, bad, { from: t }).cues).toEqual(['heels', 'heels'])
+    const steps = [seen[at]!.step]
+    // Twelve more, all with the same mistake.
+    for (let i = 0; i < 12 * 40; i++) { const r = tr.frame(bad(Math.max(0, Math.sin((i / 40) * 2 * Math.PI))), 1, (t += 80)); if (r.cue) { expect(r.cue).toBe('heels'); steps.push(r.step) } }
+    expect(steps).toEqual(['short', 'again', 'easier', 'rest'])
+    expect([coach.between(), coach.between()]).toEqual(['heels', null])
   })
   it('thanks the user once when it has been put right', () => {
     const tr = new FormTracker('squat')
@@ -286,6 +291,14 @@ describe('the camera inside a session', () => {
     const s = run(working(), say(i))
     expect(run(s, rep, heels, { type: 'CAMERA_CUE', cue: 'not_seen' })).toBe(s)
   })
+  it('says once in the rest what was never put right, if there is time for it, and makes no rest longer', () => {
+    const between: SessionEvent = { type: 'CAMERA_CUE', cue: 'heels', between: true }, rest = (sec: number | null) => { const p = workoutPlan(); p.exercises[0]!.rest_seconds = sec; return run(createSession(confirmPlan(p, 1)), { type: 'START' }, say('resume'), say('completed')) }
+    const s = run(rest(30), between)
+    expect(s).toMatchObject({ phase: 'resting', remaining_ms: 30_000, line: { kind: 'cue', cue: 'heels' } })
+    expect(s.line).not.toHaveProperty('step')
+    expect(run(rest(null), between).line).toEqual({ kind: 'cue', cue: 'heels' })
+    for (const x of [rest(5), working(), run(rest(30), say('pause')), run(rest(30), say('pain_or_problem')), run(rest(30), say('possible_pain'))]) expect(run(x, between)).toBe(x)
+  })
   it('may help with framing before the start, but not judge', () => {
     const s = run(begin(), { type: 'SPEECH_DONE', seq: 1 })
     expect(s.phase).toBe('ready')
@@ -309,6 +322,18 @@ describe('camera check before the counting starts', () => {
     expect(after(v, cut(standing({})), 2000)).toBe('not_seen')
     expect(after(v, wide(standing({})), 4000)).toBe('sideways')
     expect(after(v, standing({}), 6000, 2000)).toBe('ok')
+  })
+  it('asks to turn when only the depth shows it, and never by a small difference', () => {
+    const say = (move: Move, turn: number | null) => { const v = new ViewCheck(move); let out = null; for (let t = 0; t <= 1000; t += 80) out = v.frame(standing({}), 1, t, turn); return out }
+    expect([null, 80, 50, 35, 20, 0].map((d) => say('squat', d))).toEqual(['ok', 'ok', 'ok', 'ok', 'sideways', 'sideways'])
+  })
+  it('the depth never changes what is counted', () => {
+    const tr = new FormTracker('squat')
+    let t = 0, count = 0
+    const feed = (d: number) => { if (tr.frame(squat()(d), 1, (t += 80), true, false, true, 0).rep) count++ }
+    for (let i = 0; i < 10; i++) feed(0)
+    for (let r = 0; r < 3; r++) { for (let i = 0; i < 33; i++) feed(Math.sin((i / 33) * Math.PI)); for (let i = 0; i < 8; i++) feed(0) }
+    expect(count).toBe(3)
   })
   it('does not flicker on one bad picture', () => {
     const v = new ViewCheck('squat')

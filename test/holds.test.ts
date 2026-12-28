@@ -35,7 +35,7 @@ function live(name: keyof typeof drawn.moves, out: (t: number, s: Session) => nu
     drawn.joints.forEach((j, k) => { ps[j] = { x: v[k * 3]!, y: v[k * 3 + 1]!, visibility: v[k * 3 + 2]! } })
     const holding = s.phase === 'holding' || (s.phase === 'exercising' && s.cue === 'return')
     const r = tr.frame(at === null ? null : ps, drawn.aspect, t, false, holding), was = s
-    if (r.reached) go({ type: 'CAMERA_REACHED' })
+    if (r.reached) go({ type: 'CAMERA_REACHED', ago: r.arrived })
     if (r.hold) go({ type: 'CAMERA_HOLD', ...r.hold })
     if (r.rep) go({ type: 'CAMERA_REP' })
     // The time the session has counted as held, for this hold.
@@ -111,6 +111,10 @@ describe('the session', () => {
   const go: SessionEvent = { type: 'INTENT', intent: 'resume', via: 'touch' }, tick = (ms: number): SessionEvent => ({ type: 'TICK', ms })
   const at = (state: 'in' | 'left' | 'unseen', ago = 0): SessionEvent => ({ type: 'CAMERA_HOLD', state, ago })
   const holding = (reps: number | null = 10) => { const p = samplePlan(); p.exercises[0]!.repetitions = reps; return run(createSession(confirmPlan(p, 1)), { type: 'START' }, { type: 'CAMERA_FOLLOWS', on: true }, go, go, { type: 'CAMERA_REACHED' }) }
+  it('the time before it was sure that they had arrived counts as held', () => {
+    const s = run(holding(), { type: 'INTENT', intent: 'repeat', via: 'touch' }, go, { type: 'CAMERA_REACHED', ago: 250 })
+    expect(s).toMatchObject({ phase: 'holding', remaining_ms: 4750 })
+  })
   it('the moment it takes to be sure is given back, or taken off', () => {
     let s = run(holding(), tick(2000), at('left', 500))
     expect(s.remaining_ms).toBe(3500)

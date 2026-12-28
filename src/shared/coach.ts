@@ -55,6 +55,9 @@ export class Coach {
     return null
   }
 
+  /** We have said that a smaller movement is fine, so nobody should be asked for a larger one. */
+  get smallerIsFine() { return this.smaller }
+
   /** For the rest after the set: the one mistake that was never put right, if there was one. */
   between(): FormCue | null {
     if (this.asked) return null

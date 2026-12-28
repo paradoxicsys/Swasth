@@ -1,4 +1,5 @@
 import { FormTracker, type Move, type Point, type Seen } from './form.ts'
+import type { Limits } from './range.ts'
 import type { Side } from './types.ts'
 
 // What ?debug=1 saves for tuning: body points as they came from the model, before any smoothing, and never a picture.
@@ -13,6 +14,10 @@ export interface Frame {
   /** Every set has its own tracker. */
   set: string
   holding: boolean
+  /** How far they were turned away, see turn.ts. */
+  turn?: number | null
+  /** The limits learned from this person's warm-up, when there were any. */
+  limits?: Limits | null
   p: number[][] | null
 }
 /** Fine enough to keep the shaking, which is about a thousandth of the picture. */
@@ -23,7 +28,7 @@ export const frameOf = (f: Omit<Frame, 'p'>, points: Point[] | null): Frame => (
 export function replay(frames: Frame[]): Seen[] {
   let now: { set: string; form: FormTracker } | null = null
   return frames.map((f) => {
-    if (now?.set !== f.set) now = { set: f.set, form: new FormTracker(f.move, f.side, now?.form) }
-    return now.form.frame(f.p?.map(([x, y, visibility]) => ({ x: x!, y: y!, visibility: visibility! })) ?? null, f.aspect, f.t, true, f.holding)
+    if (now?.set !== f.set) now = { set: f.set, form: new FormTracker(f.move, f.side, now?.form, undefined, f.limits) }
+    return now.form.frame(f.p?.map(([x, y, visibility]) => ({ x: x!, y: y!, visibility: visibility! })) ?? null, f.aspect, f.t, true, f.holding, true, f.turn ?? null)
   })
 }

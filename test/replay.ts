@@ -261,7 +261,7 @@ function play(s: Session, move: Move, side: Side | null, aspect: number, times: 
     if (save) out.saved.push(frameOf({ t, aspect, move, side, phase: s.phase, set: key, holding }, pic.p))
     const r = now.form.frame(pic.p, aspect, t, cues && !talking, holding)
     take(out, r, t)
-    if (r.reached) go({ type: 'CAMERA_REACHED' })
+    if (r.reached) go({ type: 'CAMERA_REACHED', ago: r.arrived })
     if (r.hold) go({ type: 'CAMERA_HOLD', ...r.hold })
     if (r.rep) go({ type: 'CAMERA_REP' })
     if (r.small) go({ type: 'CAMERA_SMALL', aloud: r.small === 'clear' && !talking })

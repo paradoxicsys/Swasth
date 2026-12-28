@@ -160,16 +160,18 @@ export type SessionEvent =
   | { type: 'REPLY'; text: string; refer: boolean }
   | { type: 'CAMERA_REP' }
   /** `aloud`: it was clear enough to speak about, and nobody is speaking. */
-  | { type: 'CAMERA_SMALL'; aloud: boolean }
+  | { type: 'CAMERA_SMALL'; aloud: boolean; /** The coach has said that smaller is fine, so nobody is asked for more. */ fine?: boolean }
   /** The user has reached the position to hold. */
-  | { type: 'CAMERA_REACHED' }
+  /** `ago`: how long they had been there by then. */
+  | { type: 'CAMERA_REACHED'; ago?: number }
   | ({ type: 'CAMERA_HOLD' } & Hold)
   | { type: 'CAMERA_FOLLOWS'; on: boolean }
   | { type: 'CAMERA_MIRROR'; on: boolean }
   /** The camera needs another place for this exercise. PLACED: it sees enough, or the user does not want to wait. */
   | { type: 'PLACE'; view: View }
   | { type: 'PLACED' }
-  | { type: 'CAMERA_CUE'; cue: Cue }
+  /** Without `step` it is the whole sentence: before the start, or, only when asked for with `between`, in the rest. */
+  | { type: 'CAMERA_CUE'; cue: Cue; step?: Step; between?: true }
   | { type: 'FINISH' }
 
 /** The app's own gap for moving into and out of a held position. Not from the sheet, and shown as such. */
@@ -189,6 +191,8 @@ export const RETURN_MS = 4000
 const BACK_MS = 1500
 /** Left the hold, and then the picture: wait this long before asking them back. */
 export const LOST_MS = 10_000
+/** The least rest that has to be left for a whole sentence about form. */
+export const BETWEEN_MS = 8000
 /** If the voice never finishes a sentence, the exercise must still go on. */
 const VOICE_MS = 9000
 
@@ -240,6 +244,9 @@ const patch = (s: Session, p: Partial<Progress>): Session => {
   const id = current(s).id
   return { ...s, progress: { ...s.progress, [id]: { ...s.progress[id]!, ...p } } }
 }
+
+/** Whether something about form may be said now. A hold is never made longer, so near its end there is no time left to speak. */
+export const mayAdvise = (s: Session) => s.phase === 'exercising' || (s.phase === 'holding' && (s.remaining_ms ?? 0) >= MOVE_MS && s.hold === 'in' && !s.lost)
 
 export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   const log = (x: Session, type: LogEntry['type'], via: Via, phrase?: string): Session => ({
@@ -315,7 +322,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     if (e.duration_seconds) return endSet(x, false)
     return x.cue === 'move' ? holdNow(x) : x.lost ? holdDone(x) : repDone(x)
   }
-  const holdNow = (x: Session): Session => say({ ...x, ...HELD, phase: 'holding', remaining_ms: current(x).hold_seconds! * 1000 }, { kind: 'hold' })
+  const holdNow = (x: Session, ago = 0): Session => say({ ...x, ...HELD, phase: 'holding', remaining_ms: Math.max(0, current(x).hold_seconds! * 1000 - ago) }, { kind: 'hold' })
   /** `short`: they left the hold and did not go back. It uses up one repetition of the sheet, and is written down as what it was. */
   const repDone = (x: Session, short = false): Session => {
     const n = patch(x, { partial_reps: x.rep })
@@ -424,7 +431,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       if (s.phase === 'completed') return { ...s, phase: 'summary' }
       // A correction that has been said in full makes room for the next number.
       if (s.phase === 'exercising' && s.line?.kind === 'guided') return beginRep(s, s.rep)
-      return s.line && ['cue', 'waiting', 'small', 'hold_left', 'hold_back', 'unseen'].includes(s.line.kind) && s.phase !== 'paused' ? { ...s, line: null } : s
+      return s.line && ['cue', 'waiting', 'small', 'hold_left', 'hold_back', 'unseen'].includes(s.line.kind) && s.phase !== 'paused' && s.phase !== 'resting' ? { ...s, line: null } : s
 
     // The camera may count and comment while the user is exercising, and nothing else.
     // It cannot speak over a pause, the pain question or a pain stop.
@@ -447,13 +454,13 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     case 'CAMERA_SMALL': {
       if (s.phase !== 'exercising' || !s.watching || (paced(s) && s.cue !== 'move')) return s
       const n = log({ ...s, small: s.idle_ms > SMALL_ROW_MS ? 1 : s.small + 1, idle_ms: 0 }, 'camera_small', 'app')
-      const due = s.small_said as 0 | 1 | 2
-      if (!ev.aloud || s.small_said >= SMALL_AT.length || n.small < SMALL_AT[due]!) return n
+      const due = Math.max(s.small_said, ev.fine ? 1 : 0) as 0 | 1 | 2
+      if (!ev.aloud || due >= SMALL_AT.length || n.small < SMALL_AT[due]!) return n
       return say({ ...n, small_said: due + 1 }, { kind: 'small', n: due })
     }
 
     case 'CAMERA_REACHED':
-      return s.phase === 'exercising' && s.cue === 'move' && s.watching && holds(s) ? holdNow(s) : s
+      return s.phase === 'exercising' && s.cue === 'move' && s.watching && holds(s) ? holdNow(s, ev.ago) : s
 
     case 'CAMERA_HOLD': {
       const { state, ago } = ev, { watching } = s
@@ -497,14 +504,14 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       return s.phase === 'placing' ? instruct(s) : s
 
     case 'CAMERA_CUE': {
-      const { cue } = ev
+      const { cue, step } = ev
       const aboutForm = cue === 'better' || isFormCue(cue)
-      if (s.phase !== 'exercising' && s.phase !== (aboutForm ? 'holding' : 'ready')) return s
-      // A hold is never made longer, so near its end there is no time left to speak.
-      if (s.phase === 'holding' && ((s.remaining_ms ?? 0) < MOVE_MS || s.hold === 'left' || s.lost)) return s
+      // Once in the rest, about what was never put right. A rest is not made longer for it either.
+      if (ev.between) return s.phase === 'resting' && isFormCue(cue) && (s.remaining_ms === null || s.remaining_ms >= BETWEEN_MS) ? say(s, { kind: 'cue', cue }) : s
+      if (aboutForm ? !mayAdvise(s) : s.phase !== 'exercising' && s.phase !== 'ready') return s
       // When the app keeps the time, the count waits until this has been said.
       const timed = s.phase === 'exercising' && s.remaining_ms !== null && !current(s).duration_seconds
-      const x = say(timed ? { ...s, remaining_ms: Math.max(s.remaining_ms!, MOVE_MS) } : isFormCue(cue) ? { ...s, idle_ms: 0 } : s, { kind: 'cue', cue })
+      const x = say(timed ? { ...s, remaining_ms: Math.max(s.remaining_ms!, MOVE_MS) } : isFormCue(cue) ? { ...s, idle_ms: 0 } : s, { kind: 'cue', cue, ...(step && { step }) })
       if (!isFormCue(cue)) return x
       return { ...x, log: [...s.log, { ...log(s, 'cue', 'app').log.at(-1)!, cue }] }
     }
