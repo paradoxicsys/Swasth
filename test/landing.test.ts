@@ -1,8 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { BufferGeometry, DirectionalLight, Group, Mesh, MeshStandardMaterial, Texture } from 'three'
 import { describe, expect, it } from 'vitest'
 import { dots, point, RINGS } from '../src/landing/kolam.ts'
 import { LIST } from '../src/landing/list.ts'
 import { STOPS } from '../src/landing/india.ts'
+import { patience } from '../src/landing/patience.ts'
+import { release } from '../src/landing/stage.ts'
 import { TRIAL } from '../src/shared/trial.ts'
 import { LIBRARY } from '../src/shared/library.ts'
 
@@ -42,6 +45,22 @@ describe('the page that introduces the app', () => {
       // He stands inside the state that is raised.
       if (s.box) { const [x, y, w, h] = s.box; expect(s.at[0] > x && s.at[0] < x + w && s.at[1] > y && s.at[1] < y + h, s.name).toBe(true) }
     }
+  })
+  it('tries a failed person three more times, further and further apart, and then leaves it', () => {
+    let now = 0, asks = 0
+    const tries = patience(() => now)
+    for (; now < 60_000; now += 16) if (tries.may('man')) { asks++; tries.failed('man') }
+    expect(asks).toBe(4)
+    expect(tries.may('woman')).toBe(true)
+    tries.reset()
+    expect(tries.may('man')).toBe(true)
+  })
+  it('frees the pictures, materials and shadow of a person it drops', () => {
+    const freed: string[] = [], note = (name: string) => () => { freed.push(name) }
+    const map = new Texture(), normalMap = new Texture(), material = new MeshStandardMaterial({ map, normalMap }), shape = new BufferGeometry(), sun = new DirectionalLight()
+    map.addEventListener('dispose', note('map')); normalMap.addEventListener('dispose', note('normalMap')); material.addEventListener('dispose', note('material')); shape.addEventListener('dispose', note('shape')); sun.shadow.dispose = note('shadow')
+    release(new Group().add(new Mesh(shape, material), sun))
+    expect(freed.sort()).toEqual(['map', 'material', 'normalMap', 'shadow', 'shape'])
   })
   it('draws each ring as one closed line that goes round every dot once', () => {
     for (const ring of RINGS) {
