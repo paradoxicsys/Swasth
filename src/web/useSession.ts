@@ -99,9 +99,9 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     const { seq, line } = next
     talking.current = !!line
     if (!line) return speaker.current?.stop()
-    lately.current = [...lately.current, aloud(render(line, current(next), tongue.current))].slice(-4)
-    if (TOLD.has(line.kind)) remember('app', render(line, current(next), tongue.current))
-    const say = () => void speaker.current?.say(aloud(render(line, current(next), tongue.current))).then((finished) => {
+    lately.current = [...lately.current, aloud(render(line, current(next), tongue.current, next.teach))].slice(-4)
+    if (TOLD.has(line.kind)) remember('app', render(line, current(next), tongue.current, next.teach))
+    const say = () => void speaker.current?.say(aloud(render(line, current(next), tongue.current, next.teach))).then((finished) => {
       if (live.current.seq === seq && finished) talking.current = false
       if (finished) dispatch({ type: 'SPEECH_DONE', seq })
     })

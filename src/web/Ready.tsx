@@ -5,18 +5,18 @@ import { byTouch, render } from '../shared/lines.ts'
 import { moveFor } from '../shared/moves.ts'
 import { sameNumbers } from '../shared/plan.ts'
 import { isTrial, TRIAL, TRIAL_WORDS, type Trial } from '../shared/trial.ts'
-import type { Lang, Plan } from '../shared/types.ts'
+import type { Exercise, Lang, Plan } from '../shared/types.ts'
 import type { Profile } from '../shared/context.ts'
 import { TALKS } from '../shared/reply.ts'
 import { About, alarming } from './About.tsx'
 import { sidesFor } from './Amounts.tsx'
 import { loadPose } from './camera.ts'
 import { Stills } from './Figure.tsx'
-import { hindiName } from './Library.tsx'
+import { ownName } from '../shared/library.ts'
 import { Icon } from './Icon.tsx'
 import type { Who } from './person.ts'
 import { DEBUG } from './useSession.ts'
-import { inHindi, words } from './words.ts'
+import { inOwnWords, words } from './words.ts'
 
 // A language stays marked as a trial until docs/EVALUATION.md records a full spoken test.
 export const LANGS: { id: Lang; name: string; note?: string }[] = [
@@ -34,12 +34,12 @@ export const WORDS: Record<Lang, [string, string][]> = {
 /** After this the sheet's own words are used, so a stuck service cannot block the session. */
 const WORDING_LIMIT_MS = 25_000
 
-export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCamera, lang, setLang, who, setWho, sarvam, onBack, onSave, onStart }: {
+export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCamera, lang, choice, setLang, who, setWho, sarvam, onBack, onSave, onStart }: {
   /** Left out for our own samples. */
   onSave?: (p: Plan, figures: string[], camera: boolean) => void;
   /** Exercises whose picture was already approved, and which have not changed since. */
   /** null: the voice cannot hold a conversation, so there is nothing to ask. */
-  about: Profile | null; setAbout: (p: Profile) => void; shown: string[]; onDraft: (p: Plan, figures: string[]) => void; plan: Plan; withCamera: boolean; lang: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean) => void
+  about: Profile | null; setAbout: (p: Profile) => void; shown: string[]; onDraft: (p: Plan, figures: string[]) => void; plan: Plan; withCamera: boolean; lang: Lang; choice: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean) => void
 }) {
   const [plan, setPlan] = useState(confirmed)
   const [wording, setWording] = useState<'idle' | 'loading' | 'failed'>('idle')
@@ -86,6 +86,8 @@ export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCa
 
   const changedNumbers = active.filter((e) => e.instruction_text && e.spoken[lang] !== undefined && !sameNumbers(e.instruction_text, e.spoken[lang]!))
   const usesHoldPacing = active.some((e) => e.repetitions && e.hold_seconds && !e.duration_seconds)
+  /** Our name for the movement, unless the user has said that this is not what they were shown. */
+  const named = (e: Exercise) => (same[e.id] === false ? null : ownName(e, lang))
   const agreed = () => active.filter((e) => same[e.id] && moveFor(e)).map((e) => e.id)
   const begin = (mic: boolean) => onStart(plan, mic, agreed(), camera === 'on')
   const watched = 'mediaDevices' in navigator ? active.filter((e) => cameraMove(e, DEBUG, same[e.id] === true)) : []
@@ -108,17 +110,17 @@ export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCa
   const asks = about && sarvam && TALKS.includes(lang) ? about : null
   /** With no microphone there is nobody to say "start" to. */
   const tapped = (line: string) => (sarvam ? line : byTouch(line))
-  const blocked = (!!asks && alarming(asks)) || camera === 'loading' || wording === 'loading' || changedNumbers.length > 0
+  const blocked = choice !== lang || (!!asks && alarming(asks)) || camera === 'loading' || wording === 'loading' || changedNumbers.length > 0
 
   return (
     <main className="ready">
       <h1>{w('Your plan for today')}</h1>
       <label className="voice"><b>{w('Voice language')}</b>
-        <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+        <select value={choice} onChange={(e) => setLang(e.target.value as Lang)}>
           {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
         </select>
       </label>
-      {sarvam && <p className="small">{w(isTrial(lang) ? 'This language is new here and has not been checked by a native speaker. The screen stays in English.' : 'Speak Hindi, English or Kannada. It answers in the language you use.')}</p>}
+      {sarvam && <p className="small">{w(isTrial(lang) ? 'This language is new here and has not been checked by a native speaker.' : 'Speak Hindi, English or Kannada. It answers in the language you use.')}</p>}
 
       <section>
         {active.some((e) => moveFor(e)) && (
@@ -150,7 +152,7 @@ export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCa
             )
             return (
               <li key={e.id}>
-                <h2>{hindiName(e, lang) ?? e.name}{hindiName(e, lang) && <small lang="und">{e.name}</small>}</h2>
+                <h2>{named(e) ?? e.name}{named(e) && <small lang="und">{e.name}</small>}</h2>
                 <p className="amount" lang={lang}>{tapped(render({ kind: 'instruction' }, { ...e, name: null, instruction_text: null, spoken: {} }, lang))}</p>
                 {move && <Stills move={move} who={who} label={w('{name}: start and end position', { name: e.name! })} />}
                 {!move && !e.side && sidesFor(e).length > 1 && <p className="small">{w('To see a figure, tap “Change the plan” and choose the side.')}</p>}
@@ -160,7 +162,7 @@ export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCa
                 {spoken && open && (
                   <textarea lang={lang} rows={2} maxLength={600} aria-label={w('Spoken wording for {name}', { name: e.name! })} value={spoken} onChange={(ev) => { setEditing((x) => (x.includes(e.id) ? x : [...x, e.id])); changed.current.add(e.id); setSpoken(e.id, ev.target.value) }} />
                 )}
-                {sarvam && other && e.spoken[other] && e.spoken[other] !== e.instruction_text && <p className="small">{inHindi(other) ? w('If you speak Hindi:') : w('If you speak English:')} <span lang={other}>{e.spoken[other]}</span></p>}
+                {sarvam && other && e.spoken[other] && e.spoken[other] !== e.instruction_text && <p className="small">{other === 'hi-IN' ? w('If you speak Hindi:') : w('If you speak English:')} <span lang={other}>{e.spoken[other]}</span></p>}
                 {wrong && <p className="bad">{w('The numbers here differ from your sheet.')}</p>}
                 {spoken !== e.instruction_text && <p className="small">{w('Your sheet:')} {e.instruction_text}</p>}
                 {e.precautions_text && <p className="warn"><span className="hidden">{w('Warning on your sheet:')} </span>{e.precautions_text}</p>}
@@ -175,7 +177,7 @@ export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCa
       {watched.length > 0 && (
         <section className="who">
           <h2 id="count">{w('Should the camera follow your form?')}</h2>
-          <p className="small">{w('For: {list}', { list: watched.map((e) => hindiName(e, lang) ?? e.name).join(', ') })}</p>
+          <p className="small">{w('For: {list}', { list: watched.map((e) => named(e) ?? e.name).join(', ') })}</p>
           <div className="yesno" role="group" aria-labelledby="count">
             <button aria-pressed={camera === 'on' || camera === 'loading'} onClick={() => useCamera(true)}>{w('Yes, use camera')}</button>
             <button aria-pressed={camera === 'off' || camera === 'failed'} onClick={() => useCamera(false)}>{w('No camera')}</button>
@@ -190,7 +192,7 @@ export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCa
 
       <details className="words-of-sheet">
         <summary>{w('What you can say')}</summary>
-        <ul className="words" lang={lang}>{WORDS[lang].map(([w, m]) => <li key={w} className={m === 'stop for pain' ? 'hurts' : ''}><b>{w}</b>{m && lang !== 'hi-IN' && <span lang="en">{m}</span>}</li>)}</ul>
+        <ul className="words" lang={lang}>{WORDS[lang].map(([w, m]) => <li key={w} className={m === 'stop for pain' ? 'hurts' : ''}><b>{w}</b>{m && !inOwnWords(lang) && <span lang="en">{m}</span>}</li>)}</ul>
         {asks && <p className="small">{w('You can also just ask, for example “Why am I doing this one?”')}</p>}
         <p className="small">{w('Keep the phone close, with the volume up. Large buttons do the same things.')}</p>
       </details>

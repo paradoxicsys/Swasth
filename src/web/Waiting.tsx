@@ -1,12 +1,12 @@
 import type { Lang } from '../shared/types.ts'
 import type { Who } from './person.ts'
 import { LANGS, WORDS } from './Ready.tsx'
-import { words } from './words.ts'
+import { inOwnWords, words } from './words.ts'
 
 /** The sheet is read in the background, so the user can set up meanwhile. Nothing here depends on the reading. */
-export function Waiting({ found, image, lang, setLang, who, setWho, onBusy, onCheck, onType }: {
+export function Waiting({ found, image, lang, choice, setLang, who, setWho, onBusy, onCheck, onType }: {
   /** How many exercises were found. Null while the sheet is still being read. */
-  found: number | null; image: string | null; lang: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void
+  found: number | null; image: string | null; lang: Lang; choice: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void
   /** The user has started on something here, so the page must not change by itself. */
   onBusy: () => void; onCheck: () => void; onType: () => void
 }) {
@@ -27,7 +27,7 @@ export function Waiting({ found, image, lang, setLang, who, setWho, onBusy, onCh
       <div onClickCapture={onBusy}>
         <div className="langs" role="group" aria-label={w('Voice language')}>
           {LANGS.map((l) => (
-            <button key={l.id} aria-pressed={lang === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{w(l.note)}</small>}</button>
+            <button key={l.id} aria-pressed={choice === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{w(l.note)}</small>}</button>
           ))}
         </div>
         <div className="who">
@@ -40,7 +40,7 @@ export function Waiting({ found, image, lang, setLang, who, setWho, onBusy, onCh
       </div>
 
       <h2>{w('What you can say')}</h2>
-      <ul className="words" lang={lang}>{WORDS[lang].map(([say, m]) => <li key={say} className={m === 'stop for pain' ? 'hurts' : ''}><b>{say}</b>{m && lang !== 'hi-IN' && <span lang="en">{m}</span>}</li>)}</ul>
+      <ul className="words" lang={lang}>{WORDS[lang].map(([say, m]) => <li key={say} className={m === 'stop for pain' ? 'hurts' : ''}><b>{say}</b>{m && !inOwnWords(lang) && <span lang="en">{m}</span>}</li>)}</ul>
 
       <div className="dock">
         <p role="status">{ready ? w(found === 1 ? 'Found 1 exercise. Check it against your sheet.' : 'Found {n} exercises. Check them against your sheet.', { n: found }) : w('Still reading your sheet')}</p>

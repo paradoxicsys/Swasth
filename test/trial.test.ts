@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import { createSession, reduce, type Session } from '../src/shared/engine.ts'
-import { fixedPrompts, PRACTICE_WORD, practicePrompt, promptsFor, render } from '../src/shared/lines.ts'
+import { byTouch, fixedPrompts, PRACTICE_WORD, practicePrompt, promptsFor, render } from '../src/shared/lines.ts'
 import { confirmPlan, normalise } from '../src/shared/plan.ts'
 import { practised } from '../src/shared/practice.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
@@ -22,7 +22,8 @@ const SLOW_MS = 30_000
 describe.each(TRIAL)('%s', (lang) => {
   const mine = rows.filter(([, l]) => l === lang)
   const prompts = [...new Set([...fixedPrompts(lang), ...samplePlan().exercises.flatMap((e) => promptsFor(e, lang))])]
-  const halting = new Set([...(['ask_pain', 'pain', 'severe', 'paused'] as const).map((k) => TRIAL_COPY[lang].fixed[k]), ...prompts.filter((p) => samplePlan().exercises.some((e) => e.precautions_text && p.includes(e.precautions_text)))])
+  // Without a microphone "End" is named as a button. Nothing is listening then.
+  const halting = new Set([byTouch(TRIAL_COPY[lang].fixed.paused), ...(['ask_pain', 'pain', 'severe', 'paused'] as const).map((k) => TRIAL_COPY[lang].fixed[k]), ...prompts.filter((p) => samplePlan().exercises.some((e) => e.precautions_text && p.includes(e.precautions_text)))])
 
   test('has the full set of phrases', () => expect(mine).toHaveLength(28))
 

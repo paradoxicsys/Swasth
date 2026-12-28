@@ -22,14 +22,16 @@ import { Recent } from './Recent.tsx'
 import { Icon } from './Icon.tsx'
 import { ended, keepNow, keepPicks, loadNow, loadPicks, underWay, usePages, type At, type Now } from './pages.ts'
 import { Resume } from './Resume.tsx'
-import { Library, LIBRARY, Peek } from './Library.tsx'
+import { LIBRARY } from '../shared/library.ts'
+import { Library, Peek } from './Library.tsx'
 import type { Who } from './person.ts'
 import { LANGS, Ready } from './Ready.tsx'
 import { SessionScreen } from './SessionScreen.tsx'
 import { Typed } from './Typed.tsx'
 import { Summary } from './Summary.tsx'
+import { loadTongue } from './tongues.ts'
 import { Waiting } from './Waiting.tsx'
-import { inHindi, words } from './words.ts'
+import { pageLang, words } from './words.ts'
 
 const SAMPLE_IMAGE = '/samples/sheet-1-knee.png'
 const HERO: Move = { id: 'knee_extension', side: 'right' }
@@ -59,7 +61,11 @@ export function App() {
   const [synced, setSynced] = useState<Synced>('waiting')
   const [picked, choosePicked] = useState(loadPicks)
   const setPicked = (p: string[]) => { choosePicked(p); keepPicks(p) }
-  const [lang, hearLang] = useState<Lang>(() => LANGS.find((l) => l.id === loadPrefs().lang)?.id ?? 'en-IN')
+  const [lang, showLang] = useState<Lang>(() => LANGS.find((l) => l.id === loadPrefs().lang)?.id ?? 'en-IN')
+  /** What the menu shows. The page follows once the words are here, so it never goes through English on the way. No session starts in between. */
+  const [choice, setChoice] = useState(lang)
+  const wanted = useRef(lang)
+  const hearLang = useCallback((l: Lang) => { wanted.current = l; setChoice(l); void loadTongue(l).then(() => { if (wanted.current === l) showLang(l) }) }, [])
   /** Chosen by hand, so it is remembered. A language only heard during a session is not. */
   const setLang = (l: Lang) => { hearLang(l); keepPrefs({ lang: l }) }
   const [sarvam, setSarvam] = useState(false)
@@ -69,6 +75,7 @@ export function App() {
   const [about, setAbout] = useState(NO_PROFILE)
   /** Until the server has answered, a one-tap start would run without voice. */
   const [checked, setChecked] = useState(false)
+  const canStart = checked && choice === lang
   const [image, setImage] = useState<string | null>(null)
   const [who, chooseWho] = useState<Who>(() => (loadPrefs().who === 'woman' ? 'woman' : 'man'))
   const setWho = (x: Who) => { chooseWho(x); keepPrefs({ who: x }) }
@@ -77,7 +84,7 @@ export function App() {
   const [noFigure, setNoFigure] = useState(false)
   const [kept, setKept] = useState(() => loadHistory().on)
   const w = words(lang)
-  const ui = inHindi(lang) ? 'hi' : 'en'
+  const ui = pageLang(lang).slice(0, 2)
   const stays = page.at === 'summary' && kept
   // The exercises kept on the phone are not touched here, so the words must not suggest it.
   const over = page.at === 'summary'
@@ -92,7 +99,7 @@ export function App() {
   const readPhone = useCallback(() => {
     const p = loadPrefs()
     setMine(loadMine()); setUnsaved(false); setKept(loadHistory().on)
-    hearLang((l) => LANGS.find((x) => x.id === p.lang)?.id ?? l); chooseWho((x) => (p.who === 'woman' || p.who === 'man' ? p.who : x))
+    const l = LANGS.find((x) => x.id === p.lang)?.id; if (l) hearLang(l); chooseWho((x) => (p.who === 'woman' || p.who === 'man' ? p.who : x))
   }, [])
   const awake = useRef(() => {})
   useEffect(() => {
@@ -275,7 +282,7 @@ export function App() {
         {page.at === 'setup' || page.at === 'session' ? <span className="brand">Swasth</span> : <button className="link back" onClick={back}><Icon name="back" />{w('Back')}</button>}
         {page.at !== 'session' && (
           <span className="lang"><Icon name="globe" /><span lang={lang}>{LANGS.find((l) => l.id === lang)?.name}</span><Icon name="down" />
-          <select className="tongue" aria-label={w('Language')} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+          <select className="tongue" aria-label={w('Language')} value={choice} onChange={(e) => setLang(e.target.value as Lang)}>
             {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
           </select></span>
         )}
@@ -297,16 +304,16 @@ export function App() {
               <button onClick={() => go('session')}>{w('Continue')}</button>
             </section>
           )}
-          {mine ? <MineCard mine={mine} unsaved={unsaved} ready={checked} sarvam={sarvam} lang={lang} who={who} onStart={() => careful(startMine)} onChange={() => careful(() => change(mine.plan))} onRemove={() => { if (removeMine()) { noteRemoved(); setMine(null); setUnsaved(false); saveUp() } }} /> : <>
+          {mine ? <MineCard mine={mine} unsaved={unsaved} ready={canStart} sarvam={sarvam} lang={lang} who={who} onStart={() => careful(startMine)} onChange={() => careful(() => change(mine.plan))} onRemove={() => { if (removeMine()) { noteRemoved(); setMine(null); setUnsaved(false); saveUp() } }} /> : <>
           <h1>{w('Your physio’s sheet, shown and spoken.')}</h1>
           <p className="lead">{w('Prop up your phone and follow along. It counts with you and stops when you say so.')}</p>
           </>}
           {error && <p className="notice bad" role="alert">{w(error)}</p>}
 
           <div className="stack">
-            {mine ? <button onClick={() => go('add')}><Icon name="plus" />{w('Add exercises')}</button> : <button className="primary" disabled={!checked} onClick={() => careful(tryNow)}>{w('Try the demo')}</button>}
-            {mine ? <button disabled={!checked} onClick={() => careful(tryNow)}>{w('Try the demo')}</button> : <button onClick={() => go('add')}><Icon name="plus" />{w('Add my exercises')}</button>}
-            {'mediaDevices' in navigator && <button disabled={!checked} onClick={() => careful(tryCamera)}><Icon name="camera" />{w('Squats, counted by camera')}</button>}
+            {mine ? <button onClick={() => go('add')}><Icon name="plus" />{w('Add exercises')}</button> : <button className="primary" disabled={!canStart} onClick={() => careful(tryNow)}>{w('Try the demo')}</button>}
+            {mine ? <button disabled={!canStart} onClick={() => careful(tryNow)}>{w('Try the demo')}</button> : <button onClick={() => go('add')}><Icon name="plus" />{w('Add my exercises')}</button>}
+            {'mediaDevices' in navigator && <button disabled={!canStart} onClick={() => careful(tryCamera)}><Icon name="camera" />{w('Squats, counted by camera')}</button>}
           </div>
           <p className="small">{w('The demo and the squats are made-up samples, not a treatment plan.')} {sarvam && w('Your phone may ask for the microphone. If you say no, use the buttons.')} {w('Camera counting downloads about 10 MB the first time, and it can be wrong.')}</p>
 
@@ -335,7 +342,7 @@ export function App() {
       {page.at === 'pick' && <main className="picking"><Library who={who} setWho={setWho} w={w} have={mine ? mine.plan.exercises.filter((e) => !e.excluded).map((e) => e.name!) : []} picked={picked} setPicked={setPicked} onUse={(names) => careful(() => pick(names))} /></main>}
 
       {page.at === 'reading' && (
-        <Waiting found={found} image={image} lang={lang} setLang={setLang} who={who} setWho={setWho}
+        <Waiting found={found} image={image} lang={lang} choice={choice} setLang={setLang} who={who} setWho={setWho}
           onBusy={() => { settingUp.current = true }} onCheck={() => swap('confirm')}
           onType={() => { showImage(null); reading.current?.abort(); keep({ plan: { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] }, approved: undefined, session: undefined, notes: '' }); swap('confirm') }} />
       )}
@@ -344,7 +351,7 @@ export function App() {
       {page.at === 'confirm' && now.current.plan!.source !== 'manual' && <Confirm key={page.key} index={page.index} onAt={(n) => go('confirm', n)} onDraft={draft} lang={lang} who={who} initial={now.current.plan!} image={now.current.plan!.source === 'sample' ? SAMPLE_IMAGE : image} onConfirm={(plan) => { keep({ plan }); go('ready') }} />}
       {page.at === 'amounts' && <Amounts key={page.key} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} sarvam={sarvam} withCamera={!!now.current.camera} onSave={(plan, camera) => store(plan, undefined, camera)} onStart={(plan, mic, camera) => launch(plan, mic, undefined, camera)} onMore={(plan) => { keep({ plan }); go('confirm') }} />}
       {page.at === 'ready' && (
-        <Ready key={page.key} about={chat ? about : null} setAbout={setAbout} plan={now.current.plan!} shown={[...stillShown(mine, now.current.plan!.exercises), ...stillShown(now.current.approved ?? null, now.current.plan!.exercises)]} onDraft={approve} withCamera={!!now.current.camera} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
+        <Ready key={page.key} about={chat ? about : null} setAbout={setAbout} plan={now.current.plan!} shown={[...stillShown(mine, now.current.plan!.exercises), ...stillShown(now.current.approved ?? null, now.current.plan!.exercises)]} onDraft={approve} withCamera={!!now.current.camera} lang={lang} choice={choice} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
           onBack={(plan) => { keep({ plan: { ...plan, confirmed_at: null } }); go('confirm') }}
           {...(now.current.plan!.source !== 'sample' && { onSave: store })} onStart={launch} />
       )}

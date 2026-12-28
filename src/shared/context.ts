@@ -44,6 +44,6 @@ export function contextOf(s: Session, lang: Lang): TalkContext {
     seconds_left: s.remaining_ms !== null && (e.duration_seconds || doing === 'resting') ? Math.ceil(s.remaining_ms / 1000) : null,
     next: cut(s.exercises[s.index + 1]?.name ?? null, 200),
     all: summarise(s).slice(0, 40).map(({ name, outcome }) => ({ name: name.slice(0, 200), outcome })),
-    app_said: s.line ? cut(render(s.line, e, lang), 600) : null,
+    app_said: s.line ? cut(render(s.line, e, lang, s.teach), 600) : null,
   }
 }

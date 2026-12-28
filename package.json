@@ -16,6 +16,7 @@
     "test": "vitest run",
     "smoke": "tsx --env-file-if-exists=.env scripts/smoke.ts",
     "compare": "tsx --env-file-if-exists=.env scripts/compare-extraction.ts",
+    "tongues": "tsx scripts/translation-items.ts",
     "converse": "tsx --env-file-if-exists=.env scripts/converse.ts",
     "heldout": "tsx scripts/check-heldout.ts"
   },
@@ -31,7 +32,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@fontsource-variable/noto-sans-bengali": "^6.0.0",
     "@fontsource-variable/noto-sans-devanagari": "^6.0.0",
+    "@fontsource-variable/noto-sans-gujarati": "^6.0.0",
+    "@fontsource-variable/noto-sans-gurmukhi": "^6.0.0",
+    "@fontsource-variable/noto-sans-kannada": "^6.0.0",
+    "@fontsource-variable/noto-sans-malayalam": "^6.0.0",
+    "@fontsource-variable/noto-sans-oriya": "^6.0.0",
+    "@fontsource-variable/noto-sans-tamil": "^6.0.0",
+    "@fontsource-variable/noto-sans-telugu": "^6.0.0",
     "@fontsource/instrument-serif": "^6.0.0",
     "@fontsource/tiro-devanagari-hindi": "^6.0.0",
     "@mediapipe/tasks-vision": "1.5.0",
