@@ -17,6 +17,17 @@ export const amounts = (e: Exercise, w: Words, lang: Lang) => { const s = !inOwn
   e.hold_seconds && `${w('Hold')} ${e.hold_seconds} ${s}`,
 ].filter(Boolean).join(' · ') }
 
+/** How often and for how long, for example "2 times a day · For 6 weeks". Empty when the sheet does not say. */
+export const schedule = (e: Exercise, w: Words) => [
+  e.times_per_day ? w(e.times_per_day === 1 ? 'Once a day' : '{n} times a day', { n: e.times_per_day }) : e.days_per_week === 7 && w('Every day'),
+  e.days_per_week && e.days_per_week < 7 && w(e.days_per_week === 1 ? 'Once a week' : '{n} days a week', { n: e.days_per_week }),
+  e.for_days && lasting(e.for_days, w),
+].filter(Boolean).join(' · ')
+export const lasting = (days: number, w: Words) => (days === 7 ? w('For 1 week') : days % 7 ? w('For {n} days', { n: days }) : w('For {n} weeks', { n: days / 7 }))
+
+/** The short version and the sheet's own words, because the words can say more than the numbers. */
+export const Schedule = ({ e, w }: { e: Exercise; w: Words }) => <>{schedule(e, w) && <small>{schedule(e, w)}</small>}{e.frequency_text && <small lang="und">{e.frequency_text}</small>}</>
+
 /** The exercises from last time, ready to start with one tap. */
 export function MineCard({ mine, unsaved, ready, sarvam, lang, who, onStart, onChange, onRemove }: { mine: Mine; unsaved: boolean; ready: boolean; sarvam: boolean; lang: Lang; who: Who; onStart: () => void; onChange: () => void; onRemove: () => void }) {
   const [sure, setSure] = useState(false)
@@ -33,7 +44,7 @@ export function MineCard({ mine, unsaved, ready, sarvam, lang, who, onStart, onC
           return (
             <li key={e.id}>
               {move && <img className={`movepic ${move.side === 'left' ? 'flip' : ''}`} src={`/moves/${who}-${move.id}.webp`} alt="" width="480" height="400" />}
-              <span><b>{agreedName(e, lang, mine.figures) ?? e.name}</b><small>{amounts(e, w, lang)}</small></span>
+              <span><b>{agreedName(e, lang, mine.figures) ?? e.name}</b><small>{amounts(e, w, lang)}</small><Schedule e={e} w={w} /></span>
             </li>
           )
         })}

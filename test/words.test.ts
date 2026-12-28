@@ -26,7 +26,7 @@ describe('Hindi screens', () => {
     }
   })
   test('every message about the plan has Hindi', () => {
-    const bad = { ...emptyExercise('a'), needs_confirmation: true, repetitions: 5000, duration_seconds: 9999, hold_seconds: 999, sets: 99, rest_seconds: 9999 }
+    const bad = { ...emptyExercise('a'), needs_confirmation: true, repetitions: 5000, duration_seconds: 9999, hold_seconds: 999, sets: 99, rest_seconds: 9999, times_per_day: 99, days_per_week: 9, for_days: 999 }
     const said = planProblems({ source: 'manual', confirmed_at: null, exercises: [bad] })
     expect(said.length).toBe(3 + NUMBER_FIELDS.length)
     for (const m of [...said.map((x) => x.replace('Exercise 1', '1')), 'Add or include at least one exercise.', 'Read as 500, which cannot be right']) expect(hi(m), m).not.toMatch(english)

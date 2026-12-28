@@ -10,6 +10,9 @@
    "hold_seconds": 3,
    "sets": 2,
    "rest_seconds": null,
+   "times_per_day": 2,
+   "days_per_week": 7,
+   "for_days": null,
    "frequency_text": "Roz subah aur shaam",
    "precautions_text": "Dard badhe to exercise band karke physio ko batayein",
    "source_text": "Ghutna modna (knee bends) — dono pair. 10 baar, 2 set. Har baar 3 second rokiye. Roz subah aur shaam kijiye. Dard badhe to exercise band karke physio ko batayein."
@@ -23,6 +26,9 @@
    "hold_seconds": null,
    "sets": 2,
    "rest_seconds": null,
+   "times_per_day": 2,
+   "days_per_week": 7,
+   "for_days": null,
    "frequency_text": "Roz subah aur shaam",
    "precautions_text": "Dard badhe to exercise band karke physio ko batayein",
    "source_text": "Seedha pair uthana — left. 6 baar × 2 set. Roz subah aur shaam kijiye. Dard badhe to exercise band karke physio ko batayein."
@@ -36,6 +42,9 @@
    "hold_seconds": 5,
    "sets": null,
    "rest_seconds": null,
+   "times_per_day": 2,
+   "days_per_week": 7,
+   "for_days": null,
    "frequency_text": "Roz subah aur shaam",
    "precautions_text": "Dard badhe to exercise band karke physio ko batayein",
    "source_text": "Pet ki kasrat (abdominal bracing). 5 second hold, 8 baar. Roz subah aur shaam kijiye. Dard badhe to exercise band karke physio ko batayein."

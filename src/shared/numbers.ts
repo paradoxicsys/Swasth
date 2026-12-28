@@ -1,4 +1,4 @@
-import type { NumberField } from './types.ts'
+import { SCHEDULE_FIELDS, type AmountField, type NumberField, type ScheduleField } from './types.ts'
 
 // Finds which number on a sheet belongs to which field, from the words beside it: "10 baar", "5 second roke",
 // "Hold for 5 seconds", "10 x 2". Where the words could mean two things it gives no answer, so the user is asked.
@@ -68,13 +68,13 @@ function clauses(source: string): Token[][] {
 }
 
 /** Every number the words give for each field. */
-export function numbersOnSheet(source: string): Record<NumberField, Set<number>> {
-  const found: Record<NumberField, Set<number>> = { repetitions: new Set(), duration_seconds: new Set(), hold_seconds: new Set(), sets: new Set(), rest_seconds: new Set() }
+export function numbersOnSheet(source: string): Record<AmountField, Set<number>> {
+  const found: Record<AmountField, Set<number>> = { repetitions: new Set(), duration_seconds: new Set(), hold_seconds: new Set(), sets: new Set(), rest_seconds: new Set() }
   for (const t of clauses(source)) readClause(t, found)
   return found
 }
 
-function readClause(t: Token[], found: Record<NumberField, Set<number>>) {
+function readClause(t: Token[], found: Record<AmountField, Set<number>>) {
   const used = new Set<number>()
   const unclear = new Set<number>()
   const kind = (i: number) => t[i]?.kind
@@ -92,14 +92,14 @@ function readClause(t: Token[], found: Record<NumberField, Set<number>>) {
     return kind(after) === 'day'
   }
   /** What the number before "x" or "of" was read as. */
-  let before: NumberField | null = null
+  let before: AmountField | null = null
 
   for (let i = 0; i < t.length; i++) {
     if (!isNumber(i)) continue
     const n = t[i]!.n!
     const last = before
     before = null
-    const put = (f: NumberField, value = n) => { found[f].add(value); before = f }
+    const put = (f: AmountField, value = n) => { found[f].add(value); before = f }
 
     if (isTime(i)) {
       let value = kind(i + 1) === 'min' ? n * 60 : n
@@ -153,8 +153,71 @@ function readClause(t: Token[], found: Record<NumberField, Set<number>>) {
   }
 }
 
+// Which words say how often, and for how long. This only decides if a number the reader gave needs the user's check,
+// so a wording it does not know costs one tap and never a wrong plan.
+const DAY = '(?:day|daily|din|roz|rozana|दिन|रोज|रोजाना|ದಿನ\\S*)', WEEK = '(?:week|weekly|wk|hafte|hafta|हफ्ते|हफ्ता|सप्ताह|ವಾರ\\S*)'
+const TIMES = '(?:times?|x|baar|bar|बार|ಬಾರಿ|sessions?)', JOIN = '(?:(?:a|an|per|each|every|in|the|mein|me|में|har|हर) )*'
+const PARTS = [/^(morning|subah|सुबह|am)$/, /^(afternoon|noon|dopahar|दोपहर)$/, /^(evening|shaam|sham|शाम|pm)$/, /^(night|bedtime|raat|रात)$/]
+/** As physios write them after "x": 6/52 is six weeks, 5/7 five days, 3/12 three months. */
+const PER: Record<string, number> = { 52: 7, 7: 1, 12: 30 }
+const SHORT: Record<string, number> = { od: 1, bd: 2, bid: 2, tds: 3, tid: 3, qds: 4, qid: 4 }
+
+/** The words of each sentence apart, with numbers as digits. A number belongs to its own sentence: "10 baar. Din mein 2 baar" is not ten times a day. */
+const scheduleParts = (source: string) => foldScript(source).toLowerCase()
+    .replace(/(\d+)\s*\/\s*(52|7|12)(?!\d)/g, (_, n: string, d: string) => ` lasting ${Number(n) * PER[d]!} `)
+    .replace(/\d+(?:\s*(?:-|–|—|\bto\b|\bor\b|\bse\b|से|या)\s*\d+|\.\d+)+/gu, ' unclear ')
+    .replace(/(?<=\d|x)\s*\/\s*(?=day|week|wk)/g, ' per ')
+    .split(/[,;:|।\n—–()]|\s-\s|\.(?=\s|$)/u)
+    .map((c) => ` ${c.replace(/(\d)\s*[x×]/g, '$1 x').replace(/(?<=\d)(?=\p{L})/gu, ' ').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `
+      .replace(/ (once|twice|thrice) /g, (_, w: string) => ` ${N_TIMES[w]} times `)
+      .replace(/ (\S+)(?= )/g, (all, w: string) => (Object.hasOwn(WORDS, w) ? ` ${WORDS[w]}` : all)))
+
+/** Every number the words give for how often and for how long. */
+export function scheduleOnSheet(source: string): Record<ScheduleField, Set<number>> {
+  const found: Record<ScheduleField, Set<number>> = { times_per_day: new Set(), days_per_week: new Set(), for_days: new Set() }
+  const parts = scheduleParts(source)
+  for (const s of parts) readTimes(s, found)
+  const s = parts.join('')
+  const said = s.split(' ')
+  for (const w of said) if (Object.hasOwn(SHORT, w)) found.times_per_day.add(SHORT[w]!)
+  const times = PARTS.filter((re) => said.some((w) => re.test(w))).length
+  if (times && !found.times_per_day.size) found.times_per_day.add(times)
+  const gaps = / (alternate|every other|chhod\S*|chhor\S*|छोड\S*|every \d+ days?) /u.test(s)
+  if (!found.days_per_week.size && !gaps && (found.times_per_day.size || / (daily|every ?day|each day|roz|rozana|रोज|रोजाना|har din|हर दिन) /u.test(s))) found.days_per_week.add(7)
+  return found
+}
+
+function readTimes(s: string, found: Record<ScheduleField, Set<number>>) {
+  const each = (re: string, put: (n: number, at: number) => void) => { for (const m of s.matchAll(new RegExp(`(?<= )${re}(?= )`, 'gu'))) put(Number(m[1]), m.index) }
+
+  each(`(\\d+) (?:${TIMES} )?${JOIN}${DAY}`, (n, at) => { if (!/^\d+ (din|दिन)/u.test(s.slice(at)) && !/^\d+ day /.test(s.slice(at))) found.times_per_day.add(n) })
+  each(`${DAY} ${JOIN}(\\d+) ${TIMES}`, (n) => found.times_per_day.add(n))
+  each(`(\\d+) (?:(?:${TIMES}|days?|din|दिन) )?${JOIN}${WEEK}`, (n, at) => { if (!new RegExp(`^\\d+ ${WEEK}`, 'u').test(s.slice(at))) found.days_per_week.add(n) })
+  each(`${WEEK} ${JOIN}(\\d+) (?:${TIMES}|days?|din|दिन)`, (n) => found.days_per_week.add(n))
+
+  // "Review after 2 weeks" is the next visit, and "every 2 days" is how often.
+  const lasts = (n: number, at: number) => { if (!/ (after|within|review|every|baad|visit) (in )?$/.test(s.slice(0, at)) && !/^\d+ \S+ (baad|बाद|later|after) /u.test(s.slice(at))) found.for_days.add(n) }
+  each('lasting (\\d+)', (n) => found.for_days.add(n))
+  each('(\\d+) (?:weeks?|wks?|hafte|hafton|हफ्ते|हफ्तों|सप्ताह)', (n, at) => lasts(n * 7, at))
+  each('(\\d+) (?:months?|mahine|महीने|महीना)', (n, at) => lasts(n * 30, at))
+  each('(\\d+) (?:days?|din|दिन)', (n, at) => { if (!new RegExp(`^\\d+ \\S+ ${JOIN}${WEEK} `, 'u').test(s.slice(at)) && !new RegExp(` ${WEEK} ${JOIN}$`, 'u').test(s.slice(0, at))) lasts(n, at) })
+}
+
+const PLAIN = new RegExp(`^(?:\\d+|${DAY}|${WEEK}|${TIMES}|a|an|per|each|every|in|the|mein|me|में|har|हर|days|weeks|wks|hafton|हफ्तों|months?|mahine|महीने|महीना|lasting|for|and|aur|और|tak|तक|ke|के|liye|लिए|all|exercises?|these|this|repeat|karo|karein|करें|करो)$`, 'u')
+/**
+ * Do these numbers say everything the words say? Any word that is not plainly part of them, such as "alternate", "not", "Sunday" or "then", means no.
+ * So a wording nobody thought of is shown to the user and never dropped.
+ */
+export function scheduleIsWhole(words: string, values: Record<ScheduleField, number | null>): boolean {
+  const said = scheduleParts(words).join('').split(' ').filter(Boolean)
+  if (said.some((w, i) => !(PLAIN.test(w) || Object.hasOwn(SHORT, w) || PARTS.some((re) => re.test(w))) || (/^(every|each|har|हर)$/u.test(w) && /^\d+$/.test(said[i + 1] ?? '')))) return false
+  const found = scheduleOnSheet(words)
+  return SCHEDULE_FIELDS.every((f) => values[f] !== null || !found[f].size || (f === 'days_per_week' && found[f].has(7)))
+}
+
+const isSchedule = (f: NumberField): f is ScheduleField => (SCHEDULE_FIELDS as readonly string[]).includes(f)
 /** Do the sheet's own words give this field this number, and no other? */
 export function numberIsTraceable(field: NumberField, value: number, source: string): boolean {
-  const seen = numbersOnSheet(source)[field]
+  const seen = isSchedule(field) ? scheduleOnSheet(source)[field] : numbersOnSheet(source)[field]
   return seen.size === 1 && seen.has(value)
 }

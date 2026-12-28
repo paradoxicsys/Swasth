@@ -30,8 +30,9 @@ describe.each(TRIAL)('%s', (lang) => {
     expect(GROUP[want]).toContain(matchKeyword(text)?.intent)
   })
   test('halts over every sentence the app says', () => {
+    const at = start()
     for (const [text, , want] of mine) if (want in GROUP) for (const p of prompts) for (const someone of [true, false]) {
-      const got = intentOf(new VoiceRouter().route(said(text), p, start(), someone))
+      const got = intentOf(new VoiceRouter().route(said(text), p, at, someone))
       expect(got && isSafetyIntent(got), `${text} over ${p}`).toBe(true)
     }
   }, SLOW_MS)
@@ -47,10 +48,11 @@ describe.each(TRIAL)('%s', (lang) => {
     }
   })
   test('its own voice is no command, whole or cut at any word', () => {
+    const at = start()
     for (const p of prompts) if (!halting.has(p)) {
       const words = p.split(' ')
       for (let n = 1; n <= words.length; n++) for (const piece of [words.slice(0, n), words.slice(-n)]) {
-        const out = new VoiceRouter().route(said(piece.join(' ')), p, start())
+        const out = new VoiceRouter().route(said(piece.join(' ')), p, at)
         expect(out && 'event' in out ? `${piece.join(' ')} -> ${JSON.stringify(out)}` : null).toBeNull()
       }
     }
