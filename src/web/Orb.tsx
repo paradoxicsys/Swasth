@@ -4,8 +4,8 @@ export interface Pulse { loud: number; speaking: boolean }
 const ROOM = 250 // 16-bit level below which it is only room noise
 const FULL = 3000
 
-/** Shows that the app is listening or speaking, and swells with the user's own voice. */
-export function Orb({ listening, pulse }: { listening: boolean; pulse: () => Pulse }) {
+/** Shows that the app is listening, thinking or speaking, and swells with the user's own voice. */
+export function Orb({ listening, thinking = false, pulse }: { listening: boolean; thinking?: boolean; pulse: () => Pulse }) {
   const el = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     let k = 0
@@ -18,5 +18,5 @@ export function Orb({ listening, pulse }: { listening: boolean; pulse: () => Pul
     }, 80)
     return () => clearInterval(id)
   }, [listening, pulse])
-  return <span ref={el} className={`orb ${listening ? 'listening' : ''}`} aria-hidden="true"><i /></span>
+  return <span ref={el} className={`orb ${listening ? 'listening' : ''} ${thinking ? 'thinking' : ''}`} aria-hidden="true"><i /></span>
 }

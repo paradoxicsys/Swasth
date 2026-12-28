@@ -6,6 +6,9 @@ import { moveFor } from '../shared/moves.ts'
 import { sameNumbers } from '../shared/plan.ts'
 import { isTrial, TRIAL, TRIAL_WORDS, type Trial } from '../shared/trial.ts'
 import type { Lang, Plan } from '../shared/types.ts'
+import type { Profile } from '../shared/context.ts'
+import { TALKS } from '../shared/reply.ts'
+import { About, alarming } from './About.tsx'
 import { sidesFor } from './Amounts.tsx'
 import { loadPose } from './camera.ts'
 import { Stills } from './Figure.tsx'
@@ -31,11 +34,12 @@ export const WORDS: Record<Lang, [string, string][]> = {
 /** After this the sheet's own words are used, so a stuck service cannot block the session. */
 const WORDING_LIMIT_MS = 25_000
 
-export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLang, who, setWho, sarvam, onBack, onSave, onStart }: {
+export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCamera, lang, setLang, who, setWho, sarvam, onBack, onSave, onStart }: {
   /** Left out for our own samples. */
   onSave?: (p: Plan, figures: string[], camera: boolean) => void;
   /** Exercises whose picture was already approved, and which have not changed since. */
-  shown: string[]; onDraft: (p: Plan, figures: string[]) => void; plan: Plan; withCamera: boolean; lang: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean) => void
+  /** null: the voice cannot hold a conversation, so there is nothing to ask. */
+  about: Profile | null; setAbout: (p: Profile) => void; shown: string[]; onDraft: (p: Plan, figures: string[]) => void; plan: Plan; withCamera: boolean; lang: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean) => void
 }) {
   const [plan, setPlan] = useState(confirmed)
   const [wording, setWording] = useState<'idle' | 'loading' | 'failed'>('idle')
@@ -101,9 +105,10 @@ export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLa
     ask?.scrollIntoView({ block: innerHeight < 620 ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     ask?.parentElement?.querySelector('button')?.focus({ preventScroll: true })
   }
+  const asks = about && sarvam && TALKS.includes(lang) ? about : null
   /** With no microphone there is nobody to say "start" to. */
   const tapped = (line: string) => (sarvam ? line : byTouch(line))
-  const blocked = camera === 'loading' || wording === 'loading' || changedNumbers.length > 0
+  const blocked = (!!asks && alarming(asks)) || camera === 'loading' || wording === 'loading' || changedNumbers.length > 0
 
   return (
     <main className="ready">
@@ -181,9 +186,12 @@ export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLa
         </section>
       )}
 
+      {asks && <About profile={asks} setProfile={setAbout} w={w} />}
+
       <details className="words-of-sheet">
         <summary>{w('What you can say')}</summary>
         <ul className="words" lang={lang}>{WORDS[lang].map(([w, m]) => <li key={w} className={m === 'stop for pain' ? 'hurts' : ''}><b>{w}</b>{m && lang !== 'hi-IN' && <span lang="en">{m}</span>}</li>)}</ul>
+        {asks && <p className="small">{w('You can also just ask, for example “Why am I doing this one?”')}</p>}
         <p className="small">{w('Keep the phone close, with the volume up. Large buttons do the same things.')}</p>
       </details>
 

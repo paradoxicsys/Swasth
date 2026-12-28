@@ -17,7 +17,7 @@ import { Orb } from './Orb.tsx'
 import type { Who } from './person.ts'
 import { isTrial, type Trial } from '../shared/trial.ts'
 import { Watch } from './Watch.tsx'
-import { DEBUG, useSession } from './useSession.ts'
+import { DEBUG, useSession, type Talk } from './useSession.ts'
 
 type Label = 'instructing' | 'ready' | 'exercising' | 'holding' | 'resting' | 'paused' | 'stopped' | 'start' | 'startNow' | 'pause' | 'pain' | 'done' | 'repeat' | 'skip' | 'end' | 'yes' | 'no' | 'summary' | 'rep' | 'set'
 const T: Record<Exclude<Lang, Trial>, Record<Label, string>> = {
@@ -93,8 +93,8 @@ function useWide() {
 /** Lines the figure, the number or the big word already shows. */
 const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start'])
 
-export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera, figures, who, earlier, onChange, onDone }: { earlier?: Session; onChange: (s: Session) => void; plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; withMic: boolean; withCamera: boolean; figures: string[]; who: Who; onDone: (s: Session) => void }) {
-  const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, heard, pulse, practice, begin } = useSession(plan, lang, setLang, sarvam, figures, earlier)
+export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, withCamera, figures, who, earlier, onChange, onDone }: { talk: Talk; earlier?: Session; onChange: (s: Session) => void; plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; withMic: boolean; withCamera: boolean; figures: string[]; who: Who; onDone: (s: Session) => void }) {
+  const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, heard, pulse, practice, begin, thinking } = useSession(plan, lang, setLang, sarvam, figures, earlier, talk)
   // The tap that opened this screen is still under way, and that is what lets the phone play sound and open the microphone.
   useLayoutEffect(() => { start(withMic, withCamera) }, [])
   const [noFigure, setNoFigure] = useState(false)
@@ -337,7 +337,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
             </>
           )}
         </div>
-        {mic === 'listening' && (!waiting || practice !== 'off') && <Orb listening={mic === 'listening'} pulse={pulse} />}
+        {mic === 'listening' && (!waiting || practice !== 'off') && <Orb listening={mic === 'listening'} thinking={thinking} pulse={pulse} />}
       </div>
 
       {practice !== 'off' ? (
@@ -387,7 +387,7 @@ function Debug({ rows, hear, state, camera }: { rows: ReturnType<typeof useSessi
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
   return (
-    <form className="debug" onSubmit={(ev) => { ev.preventDefault(); const utterance = n.current++; hear({ type: 'speech_start', utterance }); hear({ type: 'final', text, utterance }); setText('') }}>
+    <form className="debug" onSubmit={(ev) => { ev.preventDefault(); const utterance = n.current++; hear({ type: 'speech_start', utterance }); hear({ type: 'final', text, utterance }, true); setText('') }}>
       <input value={text} onChange={(ev) => setText(ev.target.value)} placeholder="Type a voice command" aria-label="Type a voice command" />
       <p>{state}</p>
       {camera?.reading && <p className="reading-now">{camera.reading} <button type="button" className="link" onClick={save}>Save body points (no video)</button></p>}
