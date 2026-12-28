@@ -1070,3 +1070,7 @@ html:is(:lang(ta), :lang(ml)):not(:lang(en), :lang(hi)) .halt .phase { font-size
 @media (max-width: 21rem) { .bar:has(.me) .brand.brand { font-size: 0; } }
 html:lang(ml) .bar .me { max-width: none; flex: none; } @media (max-width: 27rem) { html:lang(ml) .bar.bar:has(.me) .brand { font-size: 0; } } @media (max-width: 27rem) { html:lang(ml) .bar.bar:has(.me) { gap: .3rem; } html:lang(ml) .bar.bar:has(.me) :is(.lang, .me) { font-size: min(.85rem, 3.6vw); padding-inline: .6rem; } }
 @media (max-height: 760px) and (max-aspect-ratio: 1/1) and (min-width: 20.01rem) { .bar + .setup > .hero .figure { transform: translateY(1.1rem) scale(.9); transform-origin: 50% 100%; } }
+
+/* All of an ordinary instruction shows on a tall phone. Where some is left, its last line fades. */
+.words-on-sheet[data-more] { -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5em), #0003); mask-image: linear-gradient(#000 calc(100% - 1.5em), #0003); }
+@media (min-width: 380px) and (min-height: 800px) and (max-aspect-ratio: 1/1) { .call .words-on-sheet { max-height: 7.6em; } }

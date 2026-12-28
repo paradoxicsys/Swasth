@@ -88,7 +88,7 @@ a { color: inherit; }
 [data-street='flat'] .road { position: absolute; inset: auto 0 0; height: 17vh; background: linear-gradient(var(--lane), var(--lane)) 0 52%/14vw .7vh no-repeat, var(--road); background-image: repeating-linear-gradient(90deg, var(--lane) 0 5vw, transparent 5vw 10vw); background-size: 10vw .7vh; background-repeat: repeat-x; background-position-y: 55%; background-color: var(--road); border-top: 1.3vh solid color-mix(in srgb, var(--road) 60%, #fff); }
 [data-street='flat'] #auto { bottom: 3.5vh; width: min(58vh, 74vw); margin-left: calc(min(58vh, 74vw) / -2); } [data-street='flat'] #auto svg { display: block; overflow: visible; } [data-street='flat'] #auto .tyre { position: static; }
 [data-look='soft'] #trip :is(.bit, #auto img, .road) { filter: saturate(.5) brightness(1.08); }
-#trip h2 { position: absolute; top: 13vh; left: max(32px, calc(50vw - 600px)); max-width: min(620px, 88vw); } #trip .t2 { left: auto; right: max(32px, calc(50vw - 600px)); text-align: right; }
+#trip h2 { position: absolute; top: max(13vh, 88px); left: max(32px, calc(50vw - 600px)); max-width: min(620px, 88vw); } #trip .t2 { left: auto; right: max(32px, calc(50vw - 600px)); text-align: right; }
 
 /* the sheet */
 .back.sheet { background: var(--b-sheet); }
@@ -142,8 +142,8 @@ a { color: inherit; }
 #honest b { display: block; font: 400 clamp(2rem, 3.3vw, 3.2rem)/1.02 'Instrument Serif'; margin-bottom: .45em; text-wrap: balance; } #honest span { font-size: 1.15rem; color: var(--quiet); }
 
 /* close */
-#end { color: #fff; text-align: center; } #end h2 { position: absolute; left: 0; right: 0; top: 12vh; } #end .btn { box-shadow: 0 0 0 12px var(--floor); } #end p { position: absolute; left: 0; right: 0; bottom: 14vh; margin: 0; }
-#end footer { position: absolute; left: max(24px, calc(50vw - 420px)); right: max(24px, calc(50vw - 420px)); bottom: 2.6vh; font-size: .875rem; color: #ffffffe0; }
+#end { color: #fff; text-align: center; } #end h2 { position: absolute; left: 0; right: 0; top: max(12vh, 88px); } #end .btn { box-shadow: 0 0 0 12px var(--floor); } #end p { position: absolute; z-index: 1; left: 0; right: 0; bottom: 14vh; margin: 0; }
+#end footer { position: absolute; left: max(24px, calc(50vw - 420px)); right: max(24px, calc(50vw - 420px)); bottom: 2.6vh; font-size: .875rem; color: #ffffffe0; background: var(--floor); box-shadow: 0 0 10px 8px var(--floor); }
 
 @media (max-width: 760px) and (min-height: 481px), (max-width: 1000px) and (orientation: portrait) {
   h1, h2 { font-size: clamp(2.35rem, 11.2vw, 3rem); }
