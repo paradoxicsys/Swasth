@@ -19,10 +19,10 @@ const ease = (x: number) => x * x * (3 - 2 * x)
 /** 0 before `a`, 1 after `b`, smooth in between. */
 const step = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
-/** People are drawn like the street. `?figure=solid` shows them in 3D instead, to compare. */
+/** People are in 3D. `?figure=drawn` draws them like the street instead, to compare. */
 const DRAWN = document.documentElement.dataset.figure !== 'solid'
-/** He starts with a sore, stiff shoulder. `?start=strong` is the first version, where he exercises well from the start, to compare. */
-const STRONG = new URLSearchParams(location.search).get('start') === 'strong'
+/** He exercises well from the start. With `?start=stiff` he begins with a sore shoulder and ends with the full raise, to compare. */
+const STRONG = new URLSearchParams(location.search).get('start') !== 'stiff'
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 /** The upright layout: phones and tablets held upright. A very short window gets the sideways one. The same rule is in landing.css. */
 const narrow = () => matchMedia('(max-width: 760px) and (min-height: 481px), (max-width: 1000px) and (orientation: portrait)').matches
@@ -34,7 +34,7 @@ const scenes = $$('#scenes > section')
 const world = $('#world'), over = $('#over')
 const backs = scenes.map((s) => { const b = document.createElement('div'); b.className = `back ${s.id}`; world.append(b); return b })
 // The picture of him is there until the moving one has loaded, and stays if this device cannot show it.
-backs[0]!.innerHTML = `<div class="sun"></div><div class="pane-light"></div><div class="ground"></div><img class="him" src="/landing/him${STRONG ? '-strong' : ''}.webp" alt="">`
+backs[0]!.innerHTML = `<div class="sun"></div><div class="pane-light"></div><div class="ground"></div><img class="him" src="/landing/him${STRONG ? '-strong' : ''}${DRAWN ? '' : '-3d'}.webp" alt="">`
 backs[4]!.innerHTML = `<div class="spin">${flatKolam()}</div>`
 // The voice passes behind him, so his arm is never crossed out.
 backs[2]!.append($('.wave'), $('.halo'))
@@ -60,7 +60,7 @@ addEventListener('click', (e) => { const a = (e.target as Element).closest?.('a[
 /** How far his stiff shoulder lets the arm go. */
 const STIFF = 0.42
 let arm = 0, want = 0, mine = 0, held = false
-/** Only for `?start=strong`: ten full raises finish the first ring of the drawing. */
+/** Not for `?start=stiff`: ten full raises finish the first ring of the drawing. */
 let reps = 0, up = false, ring1 = 0
 /** However hard it is pulled, the arm slows down and stops at its limit. It is never forced. */
 const give = (pull: number) => STRONG ? pull : STIFF * (1 - Math.exp(-2.2 * pull)) / (1 - Math.exp(-2.2))
