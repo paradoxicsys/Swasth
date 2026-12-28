@@ -1067,17 +1067,6 @@ html:is(:lang(ta), :lang(ml)):not(:lang(en), :lang(hi)) .halt .phase { font-size
 .account .finish { min-height: 0; padding-bottom: 3.6rem; } .account .pattern { opacity: .55; } @media (prefers-reduced-motion: no-preference) { .account .pattern svg { animation: turn 80s linear infinite; will-change: transform; } } @keyframes turn { to { transform: rotate(1turn); } } .account .finish > :is(h1, .lead) { max-width: 26rem; } .account > .card { position: relative; z-index: 1; padding: 1.4rem 1.2rem; border-radius: 1.8rem; box-shadow: 0 24px 50px -34px #33142699; }
 .account input { border-radius: 1rem; padding-inline: 1rem; background: #fff; } .account form .primary { min-height: 3.8rem; font-size: 1.2rem; margin-top: .3rem; }
 .account .stack > .erase.erase { justify-self: center; width: auto; margin-top: 1.2rem; padding: .5rem 1rem; background: none; box-shadow: none; color: var(--stop); font-size: 1rem; } .account > button, .account .stack > button { background: var(--paper); box-shadow: 0 12px 26px -20px #33142699; }
-/* With accounts on, the name, the language and "Log in" share one row on every phone. The least needed parts go first: the globe, the person, then the written name. */
-@media (max-width: 27rem) {
-  .bar:has(.me) { flex-wrap: nowrap; } .bar:has(.me) .lang .icon:first-child { display: none; } .bar:has(.me) :is(.lang, .me) { padding-inline: .8rem; }
-  .bar:has(.me) .brand { font-size: 1.65rem; gap: .35rem; flex: none; } .bar:has(.me) .brand:lang(hi) { font-size: 1.35rem; } .bar:has(.me) .brand img { width: 1.9rem; height: 1.9rem; } .bar .me { max-width: 8rem; }
-  html:not(:lang(en), :lang(hi)) .bar .me .icon { display: none; }
-}
-@media (max-width: 23.5rem) { .bar .me .icon { display: none; } html:not(:lang(en), :lang(hi)) .bar:has(.me) .brand { font-size: 0; } }
-@media (max-width: 21rem) { .bar:has(.me) .brand.brand { font-size: 0; } }
-html:lang(ml) .bar .me { max-width: none; flex: none; } @media (max-width: 27rem) { html:lang(ml) .bar.bar:has(.me) .brand { font-size: 0; } } @media (max-width: 27rem) { html:lang(ml) .bar.bar:has(.me) { gap: .3rem; } html:lang(ml) .bar.bar:has(.me) :is(.lang, .me) { font-size: min(.85rem, 3.6vw); padding-inline: .6rem; } }
-@media (max-height: 760px) and (max-aspect-ratio: 1/1) and (min-width: 20.01rem) { .bar + .setup > .hero .figure { transform: translateY(1.1rem) scale(.9); transform-origin: 50% 100%; } }
-
 /* All of an ordinary instruction shows on a tall phone. Where some is left, its last line fades. */
 .words-on-sheet[data-more] { -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5em), #0003); mask-image: linear-gradient(#000 calc(100% - 1.5em), #0003); }
 @media (min-width: 380px) and (min-height: 800px) and (max-aspect-ratio: 1/1) { .call .words-on-sheet { max-height: 7.6em; } }
@@ -1094,3 +1083,13 @@ html:lang(ml) .bar .me { max-width: none; flex: none; } @media (max-width: 27rem
 .call:not(.duo):has(.mirror.large) > .strip .counter .where.where { margin: .05rem 0 0; font-size: 1.05rem; line-height: 1.2; white-space: nowrap; }
 .call:not(.duo):has(.mirror.large) > .strip .warn.warn { margin: .15rem 0 0; font-size: .78rem; line-height: 1.2; overflow-wrap: anywhere; }
 .call:not(.duo) .scene.scene:has(.mirror.large) > .figure.figure { width: 5rem; height: 5.8rem; }
+/* With accounts on, the name, the language and "Log in" share one row on every phone. The least needed parts go first: the globe, the person, then the written name. */
+@media (max-width: 27rem) {
+  .bar:has(.me) { flex-wrap: nowrap; } .bar:has(.me) .lang .icon:first-child { display: none; } .bar:has(.me) :is(.lang, .me) { padding-inline: .8rem; }
+  .bar:has(.me) .brand { font-size: 1.65rem; gap: .35rem; flex: none; } .bar:has(.me) .brand:lang(hi) { font-size: 1.35rem; } .bar:has(.me) .brand img { width: 1.9rem; height: 1.9rem; } .bar .me { max-width: 8rem; }
+  html:not(:lang(en), :lang(hi)) .bar .me .icon { display: none; }
+}
+@media (max-width: 23.5rem) { .bar .me .icon { display: none; } html:not(:lang(en), :lang(hi)) .bar:has(.me) .brand { font-size: 0; } }
+@media (max-width: 21rem) { .bar:has(.me) .brand.brand { font-size: 0; } }
+html:lang(ml) .bar .me { max-width: none; flex: none; } @media (max-width: 27rem) { html:lang(ml) .bar.bar:has(.me) .brand { font-size: 0; } } @media (max-width: 27rem) { html:lang(ml) .bar.bar:has(.me) { gap: .3rem; } html:lang(ml) .bar.bar:has(.me) :is(.lang, .me) { font-size: min(.85rem, 3.6vw); padding-inline: .6rem; } }
+@media (max-height: 760px) and (max-aspect-ratio: 1/1) and (min-width: 20.01rem) { .bar + .setup > .hero .figure { transform: translateY(1.1rem) scale(.9); transform-origin: 50% 100%; } }
