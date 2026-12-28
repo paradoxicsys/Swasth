@@ -74,6 +74,7 @@ a { color: inherit; }
 .flat .back.end { background: var(--floor); }
 
 /* the ride home */
+#scenes > #trip.behind { display: block; }
 #trip { will-change: transform; } #trip .day { position: absolute; inset: 0; background: var(--sky); } #trip .sky { position: absolute; inset: 0; background: var(--sky2); opacity: var(--dusk, 0); }
 .lay { position: absolute; left: 0; right: 0; top: 0; bottom: 17vh; will-change: transform; } .lay .bit { position: absolute; bottom: 0; width: auto; max-width: none; }
 #front { bottom: -3vh; }
@@ -191,6 +192,11 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 .read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+/* the ride home: a pale morning sky and plain bold words, which read more easily over a busy street. `?sky=vivid` keeps the page's own */
+[data-air='pale'] #trip { --ink: #17204a; --sky: linear-gradient(#dbe6f5, #f6f4ec 75%); --sky2: linear-gradient(#b9cbe8, #f0e3c4 75%); color: var(--ink); }
+[data-air='pale'] #trip h2 { font: 700 clamp(2.2rem, 4.5vw, 4.5rem)/1.04 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans', system-ui, sans-serif; letter-spacing: -.035em; } [data-air='pale'] #trip em { font-style: normal; }
+@media (max-width: 760px) { [data-air='pale'] #trip h2 { font-size: clamp(1.4rem, 7.2vw, 2.1rem); } }
+@media (max-height: 480px) { [data-air='pale'] #trip h2 { font-size: 1.7rem; } }
 /* the studio look's lettering */
 [data-look='studio'] { background: #f3f4f8; }
 [data-look='studio'] :is(h1, h2, h3, .ask li, .spoken) { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans', system-ui, sans-serif; font-weight: 700; letter-spacing: -.035em; line-height: 1.04; }

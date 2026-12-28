@@ -101,7 +101,7 @@ const cards = LIST.map((m, i) => {
   return b
 })
 const OUT = 28
-let spin = 0, spinTo = 0, drag: number | null = null, dragged = 0, chosen = 0, chosenAt = 0
+let spin = 0, spinTo = 0, drag: number | null = null, dragged = 0, chosen = 0, chosenAt = 0, busy = 0
 /** Outer cards sit on a ring of 28, inner ones on a ring of 22 that turns the other way. The chosen one is the outer or inner card nearest the top. */
 const turnOf = (i: number, s: number) => (i < OUT ? i / OUT + s : (i - OUT) / (LIST.length - OUT) - s * (OUT / (LIST.length - OUT)))
 const top = (v: number) => Math.abs(((((v + 0.5) % 1) + 1) % 1) - 0.5)
@@ -188,7 +188,11 @@ function frame(now: number) {
     s.classList.toggle('on', on); backs[i]!.classList.toggle('on', on)
     s.inert = !(p >= -0.001 && (!next || P[next.id]! < 0.02))
   })
-  let shot: Shot | null = null
+  // Scrolling back up, the street comes in very close, and the browser would paint all of it at that size. So it is painted at its
+  // normal size first, unseen, while the sheet is on screen.
+  const street = $('#trip'), behind = P.sheet! >= 0.1 && P.how! < 0.3
+  if (street.classList.toggle('behind', behind)) { street.style.transform = ''; street.style.opacity = '0.001' }
+  let shot: Shot | null = null, waiting = false
   $('.curl').style.opacity = !still && P.how! > -0.02 && P.how! < OPENS.how! ? '1' : '0'
   // From his room to the street there is no edge: he moves off, the light turns into sky, and the street drifts in around it.
   const outside = still ? 1 : step(P.trip!, -0.02, OPENS.trip!)
@@ -213,7 +217,7 @@ function frame(now: number) {
     const words = STRONG && reps ? (reps >= 10 ? 'One set, one kolam' : `Each raise draws a loop: ${reps} of 10`) : mine && !STRONG ? 'That is as far as it goes today' : 'Pull his hand up, then scroll', small = $('.count')
     if (small.textContent !== words) small.textContent = words
   }
-  if (P.trip! > -0.03 && P.trip! < 1.2) {
+  if (P.trip! > -0.03 && P.trip! < 1.2 && !behind) {
     const p = P.trip!, s = $('#trip')
     $('.day', s).style.opacity = clamp((outside - 0.12) / 0.62).toFixed(3)
     s.style.setProperty('--town', clamp((outside - 0.42) / 0.4).toFixed(3))
@@ -303,11 +307,14 @@ function frame(now: number) {
     if (picked !== null) best = picked
     if (best !== chosen) { const old = cards[chosen]!, c = cards[best]!; old.classList.remove('on'); old.tabIndex = -1; old.setAttribute('aria-pressed', 'false'); chosen = best; chosenAt = now; c.classList.add('on'); c.tabIndex = 0; c.setAttribute('aria-pressed', 'true') }
     cards[chosen]!.classList.add('on')
+    // Building a moving person takes a moment, so that waits until the wheel and the page are both at rest.
+    if (Math.abs(scrollY - y) > 1 || Math.abs(spinTo - spin) > 0.002 || drag !== null) busy = now
+    waiting = p > 0.17 && now - Math.max(busy, chosenAt) < 260
     const c = LIST[chosen]!, D = R2 * 1.36, cx = m ? innerWidth / 2 : innerWidth / 2, cy = mid
     backs[5]!.style.setProperty('--d', `${D}px`)
     if (now - chosenAt > 180) $('.which b', s).textContent = c.name
     // The still picture of the newly chosen one is on its card already, so the big one can wait until the wheel rests.
-    if (p > 0.17) shot = { act: c.id as MoveId, side: c.side, who: c.who, k: still ? 1 : raise((now - chosenAt) / 4200), box: { x: cx - D / 2, y: cy - D / 2, w: D, h: D }, fade: step(p, 0.17, 0.22) * step((now - chosenAt) / 1000, 0.18, 0.5) }
+    if (p > 0.17 && !waiting) shot = { act: c.id as MoveId, side: c.side, who: c.who, k: still ? 1 : raise((now - chosenAt) / 4200), box: { x: cx - D / 2, y: cy - D / 2, w: D, h: D }, fade: step(p, 0.17, 0.22) * step((now - chosenAt) / 1000, 0.18, 0.5) }
   }
   if (P.langs! > -0.05 && P.langs! < 1.4) {
     const p = P.langs!, into = step(p, 0.16, 0.24)
@@ -330,7 +337,7 @@ function frame(now: number) {
   if (P.how! >= OPENS.how! && P.ruko! <= 0.15) shot = null
   if (P.honest! >= OPENS.honest! && P.end! <= 0.13) shot = null
   // Until the chosen person has loaded, the wheel's centre shows their picture.
-  const there = !!stage && (shot ? stage.draw(shot, stopped ? 0 : now, still || stopped) : (stage.clear(), true))
+  const there = !!stage && (shot ? stage.draw(shot, stopped ? 0 : now, still || stopped) : (stage.clear(), !waiting))
   backs[5]!.style.setProperty('--pic', there || P.wheel! < 0 ? 'none' : `url("${cards[chosen]!.querySelector('img')!.src}")`)
   if (stage && shot && there && P.hero! < 0.3) {
     shoulder = stage.where('upperarm01.R')

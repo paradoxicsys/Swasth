@@ -1,4 +1,4 @@
-import { ACESFilmicToneMapping, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Vector3, WebGLRenderer } from 'three'
+import { ACESFilmicToneMapping, Mesh, MeshBasicMaterial, type MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Texture, Vector3, WebGLRenderer } from 'three'
 import { build } from '../web/figure.ts'
 import { loadPerson, type Who } from '../web/person.ts'
 import type { MoveId } from '../shared/moves.ts'
@@ -41,6 +41,9 @@ export async function makeStage(canvas: HTMLCanvasElement, asDrawing = false) {
     try {
       const a = build(await loadPerson(who), { id: act, side })
       if (asDrawing) drawn(a.scene, a.person.meshes)
+      // Shaders and pictures go to the graphics card now, not in the middle of a scroll.
+      for (const m of a.person.meshes) for (const t of Object.values(m.material as MeshStandardMaterial)) if (t instanceof Texture) r.initTexture(t)
+      await r.compileAsync(a.scene, cam)
       acts.set(name, a)
     } catch (e) { asked.delete(name); throw e }
   }
@@ -61,8 +64,9 @@ export async function makeStage(canvas: HTMLCanvasElement, asDrawing = false) {
       if (!a) { void need(s.act, s.side, who).catch(() => {}); canvas.style.opacity = '0'; return false }
       // Only the few most recent people are kept, because a phone has little memory for them.
       if (used[0] !== name) {
-        const i = used.indexOf(name); if (i >= 0) used.splice(i, 1); used.unshift(name)
-        for (const old of used.splice(6)) { acts.get(old)?.scene.traverse((o) => { if (o instanceof Mesh) o.geometry.dispose() }); acts.delete(old); asked.delete(old) }
+        // The older man is on most of the page, so he always stays. Building him again would hold up the scroll.
+        const i = used.indexOf(name); if (i >= 0) used.splice(i, 1); if (who !== 'father') used.unshift(name)
+        for (const old of used.splice(4)) { acts.get(old)?.scene.traverse((o) => { if (o instanceof Mesh) o.geometry.dispose() }); acts.delete(old); asked.delete(old) }
       }
       last = a
       a.pose(s.k, s.k, still ? 0 : Math.sin((now * 2 * Math.PI) / 4200), false)
