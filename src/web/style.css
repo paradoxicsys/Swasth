@@ -1055,14 +1055,10 @@ main:not(.stage) .link { max-width: 100%; white-space: normal; }
 @media (max-height: 680px) and (orientation: portrait) { html:not(:lang(en), :lang(hi)) .halt > .next { order: 1; margin-bottom: .7rem; } html:not(:lang(en), :lang(hi)) .halt > .caption { order: 2; } html:not(:lang(en), :lang(hi)) .halt .head { margin-bottom: .5rem; } }
 html:is(:lang(ta), :lang(ml)):not(:lang(en), :lang(hi)) .halt .phase { font-size: min(1.95rem, 7.4vw); }
 
-/* The account pages. The same person sits on the mat above the form. */
-.account .finish { min-height: 19rem; padding-bottom: 3.6rem; } .account .finish > :is(h1, .lead) { max-width: min(24rem, 60%); } .account > .card { position: relative; z-index: 1; padding: 1.4rem 1.2rem; border-radius: 1.8rem; box-shadow: 0 24px 50px -34px #33142699; }
-.hello { position: absolute; z-index: -1; right: max(0rem, calc(50vw - 21rem)); bottom: 1.9rem; width: min(11.5rem, 40vw); height: auto; }
+/* The account pages. */
+.account .finish { min-height: 0; padding-bottom: 3.6rem; } .account .pattern { opacity: .55; } .account .finish > :is(h1, .lead) { max-width: 26rem; } .account > .card { position: relative; z-index: 1; padding: 1.4rem 1.2rem; border-radius: 1.8rem; box-shadow: 0 24px 50px -34px #33142699; }
 .account input { border-radius: 1rem; padding-inline: 1rem; background: #fff; } .account form .primary { min-height: 3.8rem; font-size: 1.2rem; margin-top: .3rem; }
 .account > button, .account .stack > button { background: var(--paper); box-shadow: 0 12px 26px -20px #33142699; }
-@media (max-width: 22rem) { .account .finish > :is(h1, .lead) { max-width: 100%; } .account .finish:has(.lead) .hello { display: none; } }
-@media (min-width: 48rem) { .hello { width: 14rem; } .account .finish { min-height: 20.5rem; padding-top: 8.4rem; } }
-@media (max-height: 500px) and (orientation: landscape) { .account .finish { min-height: 0; padding-top: 6.6rem; } .hello { width: 8.6rem; bottom: 1.6rem; } .account .finish:not(:has(.lead)) .hello { display: none; } }
 /* With accounts on, the name, the language and "Log in" share one row on every phone. The least needed parts go first: the globe, the person, then the written name. */
 @media (max-width: 27rem) {
   .bar:has(.me) { flex-wrap: nowrap; } .bar:has(.me) .lang .icon:first-child { display: none; } .bar:has(.me) :is(.lang, .me) { padding-inline: .8rem; }

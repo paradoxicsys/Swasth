@@ -4,13 +4,12 @@ import type { Lang } from '../shared/types.ts'
 import { deleteAccount, enter, giveUp, hasAccount, leave, Refused, settle, unclaimed, type Opened, type Synced } from './account.ts'
 import { agreedName } from '../shared/library.ts'
 import { amounts } from './Mine.tsx'
-import type { Who } from './person.ts'
 import { Top } from './Top.tsx'
 import { words } from './words.ts'
 
-export function AccountPage({ lang, who, name, synced, onRetry, onChange }: { lang: Lang; who: Who; name: string | null; synced: Synced; onRetry: () => void; /** `cleared`: what was on this phone belonged to someone else, or has been taken off. */ onChange: (name: string | null, cleared?: boolean) => void }) {
+export function AccountPage({ lang, fresh: start, name, synced, onRetry, onChange }: { lang: Lang; /** They asked to make an account, not to log in. */ fresh: boolean; name: string | null; synced: Synced; onRetry: () => void; /** `cleared`: what was on this phone belonged to someone else, or has been taken off. */ onChange: (name: string | null, cleared?: boolean) => void }) {
   const w = words(lang)
-  const [how, setHow] = useState<'signup' | 'login'>(hasAccount() ? 'login' : 'signup')
+  const [how, setHow] = useState<'signup' | 'login'>(start && !hasAccount() ? 'signup' : 'login')
   const [f, setF] = useState({ name: '', phone: '', password: '' })
   const [seen, setSeen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -42,7 +41,6 @@ export function AccountPage({ lang, who, name, synced, onRetry, onChange }: { la
   }
   const saved = synced === 'ok', saving = synced === 'waiting', unsaved = sure === 'unsaved'
   const list = (k: Kept) => <ul>{k.mine!.plan.exercises.filter((e) => !e.excluded).map((e) => <li key={e.id}><span><b>{agreedName(e, lang, k.mine!.figures) ?? e.name}</b><small>{amounts(e, w, lang)}</small></span></li>)}</ul>
-  const hello = <img className="hello" src={`/sitting-${who}.webp`} alt="" width="560" height="640" />
   const error = bad && <p className="notice bad" role="alert">{w(bad)}</p>
 
   if (opened?.others) {
@@ -89,7 +87,7 @@ export function AccountPage({ lang, who, name, synced, onRetry, onChange }: { la
   if (name) {
     return (
       <main className="account">
-        <Top>{hello}<h1>{name}</h1></Top>
+        <Top><h1>{name}</h1></Top>
         <section className="card">
           <p role="status">{w(saved ? 'Saved to your account.' : saving ? 'Saving' : 'Not saved to your account yet. It is safe on this phone.')}</p>
           {synced === 'failed' && <button onClick={onRetry}>{w('Try again')}</button>}
@@ -114,7 +112,6 @@ export function AccountPage({ lang, who, name, synced, onRetry, onChange }: { la
   return (
     <main className="account">
       <Top>
-        {hello}
         <h1>{w(fresh ? 'Make an account' : 'Log in')}</h1>
         <p className="lead">{w('See your exercises on any phone. You can also use the app without an account.')}</p>
       </Top>
