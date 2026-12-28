@@ -81,19 +81,27 @@ export function clearlyTheirs(text: string, lately: string[]): boolean {
 /** `otherwise`: what to do if no reply can be spoken after all. */
 export type Decision = { intent: Intent } | { talk: true; refer: boolean; otherwise: Intent | null } | null
 
+/** They move nothing on, so they need less proof that it was not our own voice. */
+const ANSWERS = new Set<Intent>(['question', 'repeat', 'slower', 'louder', 'quieter'])
 /**
  * What to do with Prism's reading of a sentence. null: it could not be reached, and then nobody talks,
  * because nobody has checked the sentence for pain. Commands and safety always come before conversation.
  * `maybeOurs`: the router could not rule out our own voice. `theirs`: a voice was heard, and the words are not ours.
  * That is enough to answer a question, but a command needs more, so that the app never obeys itself.
  */
-export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer'> | null, chatting: boolean, maybeOurs: boolean, word?: Intent, theirs = false): Decision {
-  const settled = c ? settle(c.intent, maybeOurs, word) : word ? 'pause' : null
+export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer' | 'aside'> | null, chatting: boolean, maybeOurs: boolean, word?: Intent, theirs = false, paused = false): Decision {
+  const settled = c ? settle(c.intent, maybeOurs && !(theirs && (ANSWERS.has(c.intent) || word === 'stop' || word === 'pause')), word, c.aside, paused) : word === 'stop' && !maybeOurs ? 'stop' : word ? 'pause' : null
   const intent = settled === 'other' ? null : settled
   if (c && chatting && (!maybeOurs || theirs) && c.talk && (c.intent === 'question' || c.intent === 'other')) return { talk: true, refer: c.refer, otherwise: c.intent === 'question' ? 'question' : intent }
   return intent && { intent }
 }
 
+/** A slow "stop" or "pause" still counts, unless the user has done something newer or everything has halted already. */
+export const stillHalts = (then: number, acted: number, s: Session): boolean =>
+  then === acted && !s.asking_pain && !['pain_stopped', 'completed', 'summary'].includes(s.phase)
+/** What was going on when a sentence began, before any word in it halted the session. */
+export const spokenAt = (s: Session): { moment: 'offered' | 'moving' | 'waiting'; paused: boolean } =>
+  ({ moment: s.offer != null ? 'offered' : ['exercising', 'holding', 'instructing'].includes(s.phase) ? 'moving' : 'waiting', paused: s.phase === 'paused' })
 /** What the user was doing when they spoke. `turn` counts everything they have said or tapped. */
 export interface Moment { turn: number; index: number; set: number }
 /** Counting on does not make an answer late. A newer word or tap, another set or a pain report does. */

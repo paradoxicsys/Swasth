@@ -11,10 +11,10 @@ Needs Node 22 or later.
 ```
 npm install
 cp .env.example .env     # add SARVAM_API_KEY
-npm run build && npm start     # http://localhost:8080
+npm run build && npm start     # http://localhost:8080 (the app itself is at /app)
 ```
 
-While developing, run `npm run dev:server` and `npm run dev:web` in two terminals. Without a key, the sample sheet, manual entry, buttons and the phone's own voice still work. `?debug=1` adds a box for typing voice commands and shows how each was understood.
+While developing, run `npm run dev:server` and `npm run dev:web` in two terminals. Without a key, the sample sheet, manual entry, buttons and the phone's own voice still work. `/app?debug=1` adds a box for typing voice commands and shows how each was understood.
 
 | Command | What it does |
 | --- | --- |
@@ -71,7 +71,7 @@ The model never changes the session. It cannot speak during the pain question or
 
 The phone's camera follows the body all through a session. It counts repetitions, shows one short word the moment something needs attention, and says it gently ("Gently. Try taking a little more time."). MediaPipe Pose Landmarker Lite (`@mediapipe/tasks-vision`, Apache-2.0) finds body points on the phone. Plain rules in `form.ts` do the rest, and no AI model writes the advice.
 
-- Follows 22 of the 50 drawn exercises. For the others it is only a mirror and says so: a shoulder blade squeeze hardly shows from any side, and the 27 newest have not been tested with the camera. Lunges and push-ups appear only with `?debug=1`.
+- Follows 22 of the 50 drawn exercises. For the others it is only a mirror and says so: a shoulder blade squeeze hardly shows from any side, and the 27 newest have not been tested with the camera. Lunges and push-ups appear only with `/app?debug=1`.
 - On a real sheet it teaches and judges only after the user says that our figure is what their physio showed them.
 - Cat camel and quad set also use SpinePose small, which finds points along the back (`spine.worker.ts`). It runs on the phone in its own thread and is downloaded, about 16 MB, only for those two. If it cannot load, they are mirror-only.
 - **SpinePose's weights may not be used commercially** (CC BY-NC 4.0, `public/models/SPINEPOSE-LICENSE.txt`). Take them out before Swasth is sold.
@@ -84,7 +84,7 @@ The phone's camera follows the body all through a session. It counts repetitions
 - Without the camera, or for an exercise it cannot follow, a set with holds runs on the clock, and the app says first: "I cannot see you, so please follow my count."
 - Before the first exercise, and again when the next one needs another place, it shows where to put the phone (`Place.tsx`) and goes on by itself once it can see enough.
 - **The limits are the team's guesses.** They were set on our own 3D figures (`test/fixtures/figure-moves.json`). No physio has reviewed them, and they have not been tested on real phones or enough real people.
-- `?debug=1` shows the measured number and can save body points, never pictures, for tuning.
+- `/app?debug=1` shows the measured number and can save body points, never pictures, for tuning.
 
 ## Teaching the movement
 

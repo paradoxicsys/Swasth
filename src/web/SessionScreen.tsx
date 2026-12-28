@@ -104,6 +104,11 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
   const press = (intent: 'completed' | 'resume') => { if (!isSecondTap(button.current.at, performance.now())) command(intent) }
   const status = [!(broken && mic === 'off') && info.mic[mic], broken && info.noCamera, !broken && backupVoice && info.phoneVoice, !broken && !awake && info.mayDim].filter(Boolean).join(' · ')
   const questions = QUESTIONS[lang]
+  // The pattern on the mat is drawn as this set, or this rest, goes on. In a set it follows the count on the screen.
+  const total = (s.phase === 'resting' ? e.rest_seconds : e.duration_seconds) ?? 0
+  const byTime = s.phase === 'resting' || (s.phase === 'exercising' && !!e.duration_seconds)
+  const matDone = byTime ? (s.remaining_ms !== null && total ? Math.min(1, Math.max(0, 1 - s.remaining_ms / (total * 1000))) : 0)
+    : (working || s.phase === 'paused') && e.repetitions ? Math.min(1, (counted ? s.rep : s.seen) / e.repetitions) : 0
   const hint = mic === 'listening' && !waiting && awake && !backupVoice && questions ? info.ask(questions[(s.index + s.set) % questions.length]!) : null
   const parts = sheetParts(e, s.line)
   // The card's heading is the name, so the sheet's own copy of it would only repeat.
@@ -268,7 +273,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
         : asking && <AskCamera words={info.camera} lang={infoLang} failed={broken} lost={camera.status === 'lost'} onOpen={() => { setAnswered(true); camera.open() }} onNo={() => { setAnswered(true); setTold(true) }} />}
         {reopen && <button className="reopen" lang={infoLang} onClick={camera.open}><Icon name="camera" />{info.camera.on}</button>}
         {move
-        ? <Figure key={move.id + move.side} move={move} who={who} at={at} label={`${hindi ?? e.name}, ${word}`} onFail={() => setNoFigure(true)} />
+        ? <Figure key={move.id + move.side} move={move} who={who} at={at} filled={matDone} label={`${hindi ?? e.name}, ${word}`} onFail={() => setNoFigure(true)} />
         : <div className="figure words"><p className="say" lang={lang}>{e.spoken[lang] ?? e.instruction_text ?? <span lang={infoLang}>{info.noPicture}</span>}</p></div>}
         {!camera.view && upNext}
         {large && swap && <button className="swap guide" aria-label={info.camera.shrink} lang={infoLang} onClick={swap} />}
@@ -292,7 +297,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
               {caption && !(ending && s.phase === 'paused') && <p className="caption">{render(s.line!, e, lang, figures)}</p>}
               {mic === 'listening' && s.phase === 'instructing' && s.index === 0 && s.set === 1 && <p className="caption hintword" lang={infoLang}><b lang={lang}>“{PRACTICE_WORD[lang]}”</b> {info.anyTime}</p>}
               <p className="where">
-                {counted && !pacing && !kept && <span>{t.rep} {s.rep}/{e.repetitions}</span>}
+                {counted && !pacing && !kept && s.phase !== 'resting' && <span>{t.rep} {s.rep}/{e.repetitions}</span>}
                 {!counted && !watched && !kept && e.repetitions && <span>{e.repetitions} {t.rep === 'Rep' ? (e.repetitions === 1 ? 'time' : 'times') : t.rep}</span>}
                 {e.sets && big === null && <span>{t.set} {s.set}/{e.sets}</span>}
               </p>

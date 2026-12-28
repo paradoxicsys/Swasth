@@ -3,10 +3,10 @@ import { dots, point, RINGS } from './kolam.ts'
 
 const STEPS = 56
 /** The kolam lying on the floor. `draw` says how much of each ring is there. */
-export function floorKolam() {
+export function floorKolam(rings = RINGS.length) {
   const group = new Group()
   const paint = { line: new MeshBasicMaterial({ toneMapped: false }), gold: new MeshBasicMaterial({ toneMapped: false }), pink: new MeshBasicMaterial({ toneMapped: false }) }
-  const lines = RINGS.map((ring, k) => {
+  const lines = RINGS.slice(0, rings).map((ring, k) => {
     const n = ring.loops * STEPS, at = new Float32Array((n + 1) * 6), index = new Uint32Array(n * 6), half = 0.0085 + k * 0.0012
     for (let i = 0; i <= n; i++) {
       const [x, z] = point(ring, i / n), [x2, z2] = point(ring, (i + 0.5) / n)

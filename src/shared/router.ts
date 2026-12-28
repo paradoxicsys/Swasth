@@ -1,16 +1,18 @@
 import type { Session, SessionEvent } from './engine.ts'
 import { asHeard, languageOf } from './language.ts'
-import { heardWords, interpret, isSafetyIntent, matchKeyword, painAnswer, saysMore, withoutOurs } from './safety.ts'
+import { haltsAndMore, heardWords, interpret, isSafetyIntent, matchKeyword, painAnswer, saysMore, withoutOurs } from './safety.ts'
 import type { Intent, SttMessage } from './types.ts'
 import { withoutWarning } from './warning.ts'
 
 /**
+ * `ask`: with a halt, the whole sentence, because the model may find more in it than "stop". `halted`: the same, when the halt came earlier.
+ * `pain`: a reply to "Are you in pain?". `answer` is what the words alone suggest, for when the model cannot be reached.
  * `safetyOnly`: this may be our own voice misheard, so the model may report pain or pause, but give no other command.
  * `by`: the user's own words, when they are surely theirs. They decide the language of the reply.
  * `handled`: already acted on, but the next words may show the language better than the first ones did.
  * `word`: the command one word of the sentence suggests. If the model is unsure or cannot be reached, the app pauses.
  */
-export type Routed = { event: SessionEvent; by?: string } | { classify: string; by?: string; safetyOnly?: true; word?: Intent } | { handled: true; by: string } | null
+export type Routed = { event: SessionEvent; by?: string; ask?: string; word?: Intent; safetyOnly?: true } | { classify: string; by?: string; safetyOnly?: true; word?: Intent; halted?: true } | { pain: string; answer: 'yes' | 'no' | 'stop' | null; by?: string } | { handled: true; by: string } | null
 
 const RANK: Partial<Record<Intent, number>> = { pause: 1, possible_pain: 2, stop: 3, pain_or_problem: 4, severe_symptom: 5 }
 
@@ -27,7 +29,7 @@ const showsLanguage = (words: string) => {
 export class VoiceRouter {
   /** How far our own reading of a warning had got when the last sentence ended. */
   private reached: { prompt: string; at: number } | null = null
-  private heard = new Map<number, { speaking: string | null; said: Set<string>; rank: number; told: boolean }>()
+  private heard = new Map<number, { speaking: string | null; said: Set<string>; rank: number; told: boolean; ended?: true }>()
 
   /**
    * `speaking` is what our own speaker is saying at this moment, if anything.
@@ -61,11 +63,16 @@ export class VoiceRouter {
       return null
     }
 
-    if (s.asking_pain && hit?.intent !== 'severe_symptom' && hit?.intent !== 'stop') {
+    // "End session" is obeyed. In a longer sentence, such as "stop, it hurts", the pain comes first.
+    if (s.asking_pain && hit?.intent !== 'severe_symptom' && !(hit?.intent === 'stop' && final && !haltsAndMore(text, 'stop'))) {
       // An echo of the question itself is not an answer.
       if (text === m.text && u.speaking && hit?.intent === 'possible_pain' && painAnswer(text) !== 'no') return null
-      const answer = painAnswer(text)
-      if (answer === 'yes' || (answer === 'no' && final)) return { event: { type: 'PAIN_ANSWER', pain: answer === 'yes', via: 'voice' }, ...by }
+      // Everything is already halted, so hear the sentence out: "ਕੋਈ ਦਰਦ" is "any pain", and "no" may come last.
+      if (!final) return null
+      const answer = painAnswer(text) ?? (hit?.intent === 'stop' ? 'stop' : null)
+      if (heardWords(text).length > 2 && (theirs || someone) && !u.rank) return { pain: text.trim().slice(0, 300), answer, ...by }
+      if (answer === 'stop') return { pain: text.trim().slice(0, 300), answer, ...by }
+      if (answer) return { event: { type: 'PAIN_ANSWER', pain: answer === 'yes', via: 'voice' }, ...by }
       // Anything else, such as "skip it", gets the question again. Silence would leave someone across the room stuck.
       // Not the sentence that made us ask, and not while the question is still being spoken.
       if (final && !speaking && !u.rank && theirs) return { event: { type: 'INTENT', intent: 'repeat', via: 'voice' } }
@@ -82,10 +89,20 @@ export class VoiceRouter {
     if (!hit) return final ? { classify: text.trim().slice(0, 300), ...(doubtful ? { safetyOnly: true as const } : by) } : null
 
     let intent = hit.intent
+    // "End session" halts at once, and our "say start, or end session to finish" then begins on top of it.
+    // It was said before that, so it is no echo of it.
+    if (!final && intent === 'stop') u.ended = true
+    if (final && u.ended && intent === 'pause' && matchKeyword(m.text)?.intent === 'stop' && !haltsAndMore(m.text, 'stop')) return { event: { type: 'INTENT', intent: 'stop', via: 'voice', phrase: hit.phrase }, ...by }
     // One early "dard" might become "dard nahi hai": halt and ask now, let the next words settle it.
     if (!final && intent === 'pain_or_problem' && m.text.trim().split(/\s+/).length < 3) intent = 'possible_pain'
+    const own = u.said.size ? withoutOurs(text, said) : text.trim()
+    // The first words of "close the door" can end a session. Halt on them, and end only when all of it has been heard.
+    const more = final && haltsAndMore(own, intent)
+    const whole = own.slice(0, 300)
+    if (intent === 'stop' && (more || !final)) intent = 'pause'
     const rank = RANK[intent] ?? 0
     if (rank ? rank <= u.rank : !final || u.rank > 0) {
+      if (more && u.rank === RANK.pause) return { classify: whole, word: hit.intent, halted: true, ...(doubtful ? { safetyOnly: true as const } : by) }
       // A sentence shows its language once. After that, our reply in it may be what we hear.
       if (u.told || !u.rank || !by.by || !showsLanguage(by.by)) return null
       u.told = true
@@ -94,7 +111,7 @@ export class VoiceRouter {
     if (!rank && saysMore(text, intent)) return { classify: text.trim().slice(0, 300), word: intent, ...(doubtful ? { safetyOnly: true as const } : by) }
     u.rank = rank
     u.told ||= !!by.by && showsLanguage(by.by)
-    return { event: { type: 'INTENT', intent, via: 'voice', phrase: hit.phrase }, ...by }
+    return { event: { type: 'INTENT', intent, via: 'voice', phrase: hit.phrase }, ...by, ...(more && { ask: whole, word: hit.intent, ...(doubtful && { safetyOnly: true as const }) }) }
   }
 
   /**
