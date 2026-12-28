@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { cameraMove, spineFor } from '../shared/form.ts'
-import { moveFor, type Move } from '../shared/moves.ts'
+import { HOLDS, moveFor, type Move } from '../shared/moves.ts'
 import { confirmPlan, editField, emptyExercise, maxFor, planProblems } from '../shared/plan.ts'
 import type { Exercise, Lang, Plan } from '../shared/types.ts'
 import { Icon } from './Icon.tsx'
@@ -31,6 +31,8 @@ export function Amounts({ initial, withCamera, onSave, onDraft, lang, who, sarva
   useEffect(() => { onDraft(plan) }, [plan, onDraft])
   const w = words(lang)
   const [camera, setCamera] = useState(withCamera)
+  /** Exercises whose sheet has a hold, though the guides have none. */
+  const [withHold, setWithHold] = useState<string[]>([])
   const watched = 'mediaDevices' in navigator ? plan.exercises.filter((e) => cameraMove(e)) : []
   const set = (id: string, f: Parameters<typeof editField>[1], v: Parameters<typeof editField>[2]) => setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (e.id === id ? editField(e, f, v) : e)) }))
   // Without a side there is no figure to show, and we never guess it.
@@ -45,6 +47,7 @@ export function Amounts({ initial, withCamera, onSave, onDraft, lang, who, sarva
         const drawn = LIBRARY.find((m) => m.name === e.name)
         const name = drawn ? w(drawn.name) : e.name ?? ''
         const sides = sidesFor(e)
+        const usual = drawn ? HOLDS[drawn.id] : null, noHold = usual === 'none' && e.hold_seconds === null && !withHold.includes(e.id)
         return (
           <section key={e.id} className="card" aria-labelledby={`${e.id}-name`}>
             <div className="title"><h2 id={`${e.id}-name`}>{name}</h2>{drawn && <img className={`movepic ${e.side === 'left' ? 'flip' : ''}`} src={`/moves/${who}-${drawn.id}.webp`} alt="" width="480" height="400" />}</div>
@@ -55,10 +58,12 @@ export function Amounts({ initial, withCamera, onSave, onDraft, lang, who, sarva
             )}
             {sides.length > 1 && !e.side && <p className="small">{w('Which side did your physio say?')}</p>}
             <div className="three">
-              {AMOUNTS.map(([f, label]) => (
+              {AMOUNTS.filter(([f]) => f !== 'hold_seconds' || !noHold).map(([f, label]) => (
                 <label key={f}>{w(label)}<input type="number" inputMode="numeric" min={1} max={maxFor(f)} step={1} value={e[f] ?? ''} onChange={(ev) => set(e.id, f, ev.target.value.trim() === '' ? null : Number(ev.target.value))} /></label>
               ))}
             </div>
+            {noHold ? <button className="link" onClick={() => setWithHold((x) => [...x, e.id])}>{w('My sheet has a hold')}</button>
+            : usual && usual !== 'none' && <p className="small">{w('Often held for {n} seconds. Follow your own sheet.', { n: usual })}</p>}
             {plan.exercises.length > 1 && <button className="link remove" aria-label={`${w('Remove')}: ${name}`} onClick={() => setPlan((p) => ({ ...p, exercises: p.exercises.filter((x) => x.id !== e.id) }))}><Icon name="close" />{w('Remove')}</button>}
           </section>
         )

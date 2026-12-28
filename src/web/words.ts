@@ -63,6 +63,7 @@ export const HINDI: Record<string, string> = {
   'The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.': 'कैमरा ज़रूरी नहीं है। यह आईने का काम करता है, और आप चाहें तो कुछ एक्सरसाइज़ में गिनती भी करता है और छोटे सुझाव देता है। इससे गलती हो सकती है। वीडियो फ़ोन में ही रहता है। उसे न रिकॉर्ड किया जाता है, न भेजा जाता है।',
   'Should the camera follow your form?': 'क्या कैमरा आपका तरीका देखे?', 'For: {list}': 'इनके लिए: {list}', 'Yes, use camera': 'हाँ, कैमरा चलाएँ', 'No camera': 'कैमरा नहीं',
   'One of these exercises needs about 16 MB more.': 'इनमें से एक एक्सरसाइज़ के लिए करीब 16 MB और डाउनलोड होगा।',
+  'My sheet has a hold': 'मेरी शीट पर होल्ड लिखा है', 'Often held for {n} seconds. Follow your own sheet.': 'अक्सर {n} सेकंड होल्ड करते हैं। अपनी शीट के हिसाब से कीजिए।',
   'Getting the camera ready': 'कैमरा तैयार हो रहा है', 'Camera counting could not load. You can start without it.': 'कैमरे की गिनती चालू नहीं हो सकी। आप इसके बिना शुरू कर सकते हैं।',
   'It counts and gives simple cues. It can be wrong, it cannot tell if an exercise is safe for you, and it does not replace your physio.': 'यह गिनता है और छोटे सुझाव देता है। इससे गलती हो सकती है। यह नहीं बता सकता कि कोई एक्सरसाइज़ आपके लिए सुरक्षित है या नहीं, और यह फ़िज़ियो की जगह नहीं लेता।',
   'The picture stays on your phone. The first time, this downloads about 10 MB.': 'वीडियो फ़ोन में ही रहता है। पहली बार लगभग 10 MB डाउनलोड होगा।',

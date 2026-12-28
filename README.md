@@ -79,13 +79,16 @@ The phone's camera follows the body all through a session. It counts repetitions
 - Most movements are done side-on. Neck rotation and hip abduction face the camera. It asks the user to turn or move if it cannot see enough.
 - A problem has to last about a third of a second. The voice then waits at least 4.5 seconds between cues, and repeats the same one at most three times in a set. The screen always shows it.
 - It never speaks during a pause, the pain question or after a pain stop. It never makes a hold longer.
-- The count never ends a set. The user still says "done".
+- **While the camera is on, only movement counts.** Time alone never counts a repetition. If nobody moves the app says there is no hurry, twice, and an exercise with a hold is paused after a minute. The seconds of a hold start when the user has reached the position.
+- It says each number, and something kind halfway, with three to go and at the last one. When all are counted the set ends by itself. "Done" still works at any time.
+- Without the camera, or for an exercise it cannot follow, a set with holds runs on the clock, and the app says first: "I cannot see you, so please follow my count."
+- Before the first exercise, and again when the next one needs another place, it shows where to put the phone (`Place.tsx`) and goes on by itself once it can see enough.
 - **The limits are the team's guesses.** They were set on our own 3D figures (`test/fixtures/figure-moves.json`). No physio has reviewed them, and they have not been tested on real phones or enough real people.
 - `?debug=1` shows the measured number and can save body points, never pictures, for tuning.
 
 ## Teaching the movement
 
-Before the first repetition the app says how to begin, how to move and what to watch, while the figure shows it. The sentences are in `teach.ts` and follow the guides in `docs/MOVEMENTS.md`. They hold no amounts: those come only from the sheet. The sheet's own warning is still read last, and "start" skips the teaching but never the warning. No physio has reviewed these sentences.
+Before the first repetition the app says in a sentence or two how to move and what to watch, while the figure shows it. "Repeat" gives all three points, with how to begin. The sentences are in `teach.ts` and follow the guides in `docs/MOVEMENTS.md`. They hold no amounts: those come only from the sheet. The sheet's own warning is still read last, and "start" skips the teaching but never the warning. No physio has reviewed these sentences.
 
 ## Sarvam services
 

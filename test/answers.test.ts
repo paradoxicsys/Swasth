@@ -30,7 +30,9 @@ describe('questions the sheet can answer', () => {
   })
 
   it('counts what is left, including the repetition that will start again', () => {
-    let s = run(begin(), say('shuru'), tick(MOVE_MS), tick(5000), tick(MOVE_MS), tick(MOVE_MS), say('kitne bache'))
+    let s = run(begin(), say('shuru'))
+    // Without a camera the app says first that they should follow its count.
+    s = run(s, { type: 'SPEECH_DONE', seq: s.seq }, tick(MOVE_MS), tick(5000), tick(MOVE_MS), tick(MOVE_MS), say('kitne bache'))
     expect(s.line).toEqual({ kind: 'left', unit: 'reps', n: 9, set: 1 })
     s = run(s, say('shuru'))
     expect(s).toMatchObject({ phase: 'exercising', rep: 2 })

@@ -422,9 +422,6 @@ h1:focus, .phase:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .printonly { display: none; }
 .written { white-space: pre-wrap; overflow-wrap: anywhere; }
-.try .where { font-size: 1.05rem; color: var(--quiet); }
-.word { display: flex; align-items: center; gap: .5rem; font-size: 3.1rem; line-height: 1.25; font-weight: 700; color: var(--brand); }
-.word .icon { width: 2.4rem; height: 2.4rem; padding: .3rem; border-radius: 50%; background: var(--signal); }
 .spokennote { margin: -.4rem 0 1rem; }
 .spokennote > button { width: 100%; }
 .hearing { display: flex; align-items: center; gap: .9rem; background: var(--paper); border-radius: 1.4rem; padding: .8rem; margin-bottom: .6rem; }
@@ -537,7 +534,7 @@ h1:focus, .phase:focus { outline: none; }
   .call .foot .now { flex: 0 1 auto; }
   .call .foot .phase { font-size: 2.1rem; }
   .call .foot .orb { width: 1.7rem; height: 1.7rem; } .call .foot .orb i { width: .95rem; height: .95rem; }
-  .call.instructing .foot .where:not(.try .where), .call.ready .foot .where:not(.try .where), .call.paused .foot .where, .call.exercising .foot .caption, .call.holding .foot .caption { display: none; }
+  .call.instructing .foot .where, .call.ready .foot .where, .call.paused .foot .where, .call.exercising .foot .caption, .call.holding .foot .caption { display: none; }
   .call > .pad { position: static; width: min(100%, 34rem); align-self: center; margin: 0; padding: 0; background: none; }
 
   /* The rest comes with a tap. It lies over the feet of the picture, so nothing jumps. */
@@ -547,7 +544,7 @@ h1:focus, .phase:focus { outline: none; }
   .call > .top .mic:has(.heard) { padding: 0; font-size: 1rem; }
   .call > .top .count { display: none; }
   .call .strip .nth { display: inline; margin-left: .5rem; font-size: 1rem; font-weight: 600; color: var(--quiet); }
-  .call.quiet:not(.paused) > .top, .call:has(.try) > .top { bottom: calc(var(--base) + .7rem); }
+  .call.quiet:not(.paused) > .top { bottom: calc(var(--base) + .7rem); }
   /* Once under way, ordinary status is only read out by a screen reader. Trouble, and what was heard, is still shown. */
   .call > .top .mic:not(.lost, .denied, .trouble):not(:has(.heard)) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .call .glow { opacity: .6; }
@@ -672,7 +669,7 @@ h1:focus, .phase:focus { outline: none; }
   .call > .pad > button.danger { background: linear-gradient(180deg, #d5404b, #b8232f); box-shadow: inset 0 1px 0 #ffffff59, inset 0 0 0 1px #ffffff1f; }
   .call > .pad { padding: 0 .3rem .1rem; }
   .call .more { bottom: calc(var(--base) + 1.2rem); }
-  .call.quiet:not(.paused) > .top, .call:has(.try) > .top { bottom: calc(var(--base) + 1.2rem); }
+  .call.quiet:not(.paused) > .top { bottom: calc(var(--base) + 1.2rem); }
 
   /* On a phone the question lies above the glass, and the guide makes room for it. */
   .call .scene.scene .mirror.invite.invite { position: absolute; z-index: 2; inset: auto .5rem calc(var(--base) + 1.1rem); margin: 0; }
@@ -704,8 +701,6 @@ h1:focus, .phase:focus { outline: none; }
 .duo.duo .mirror.invite::before { content: ''; position: absolute; inset: 0; border-radius: 1.6rem; background: radial-gradient(45% 40% at 18% 14%, #f4bf9f, #f4bf9f00), radial-gradient(50% 45% at 88% 88%, #aab6ea, #aab6ea00), radial-gradient(40% 40% at 84% 10%, #f7dcc0, #f7dcc000); }
 .duo.duo .mirror.invite .ask { position: relative; }
 .stage.call:not(.pain_stopped) > .pad > button:not(.primary, .danger) { background: #18271f12; }
-.call .try .word { color: var(--ink); font-weight: 600; }
-.duo.duo.duo.duo:has(.try) > .top { left: auto; right: 1.6rem; transform: none; max-width: 19rem; }
 /* While the movement is being taught, the point being spoken takes the place of the sheet's words. */
 .call.lesson .words-on-sheet { display: none; }
 .call.lesson .foot .phase { font-size: 1.05rem; color: var(--quiet); }
@@ -944,6 +939,30 @@ dialog.ask:not([open]) { display: none; }
 /* The camera as the main picture ends where the panel begins, and is never cut: the legs are what it is there to check. */
 .call.call:not(.duo) .scene.scene .mirror.watch.large.large { bottom: calc(var(--panel) + 1rem); }
 .call.call:not(.duo) .scene.scene .mirror.watch.watch.large.large video, .call.call:not(.duo) .scene.scene .mirror.watch.watch.large.large canvas { object-fit: contain; object-position: 50% 100%; }
-.call:not(.duo) > .foot:not(:has(.try)) { justify-content: flex-end; align-self: stretch; }
+.call:not(.duo) > .foot { justify-content: flex-end; align-self: stretch; }
 .words .say span { font: inherit; color: inherit; }
 .stack button > svg { margin-right: .5rem; }
+
+/* Placing the phone: the user's own picture fills the screen, and the panel says one thing to put right. */
+.place { display: grid; grid-template-columns: 7.6rem minmax(0, 1fr); gap: .15rem 1rem; align-items: center; width: 100%; }
+.place svg { grid-row: 1 / 3; width: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.place h2 { margin: 0; font-size: 1.2rem; line-height: 1.2; align-self: end; }
+.place .state.state { display: flex; align-items: center; gap: .4rem; width: fit-content; max-width: 100%; margin: .25rem 0 0; padding: .25rem .8rem; border-radius: 1.2rem; background: #ffc53d; color: #18271f; font-size: 1.15rem; font-weight: 700; line-height: 1.25; align-self: start; }
+.place .state.good { background: var(--brand); color: #fff; }
+.place .state .icon { flex: none; width: 1.2rem; height: 1.2rem; }
+.place .ground { stroke: #18271f40; stroke-width: 2; }
+.place .sight { stroke: var(--brand); stroke-width: 1.5; stroke-dasharray: 3 5; opacity: .55; }
+.place .phone { fill: var(--ink); }
+.place .person { stroke: var(--brand); stroke-width: 6; }
+.place circle.person { fill: var(--brand); stroke: none; }
+.place .gap { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 1 4; }
+.place ul { grid-column: 1 / -1; margin: .5rem 0 0; padding-left: 1.1rem; font-size: 1rem; line-height: 1.35; }
+.place li + li { margin-top: .15rem; }
+.hintword { opacity: .8; }
+@media (max-height: 740px) { .place { grid-template-columns: 6.2rem minmax(0, 1fr); } .place ul { font-size: .92rem; } }
+/* A laptop: a low panel, so that the pictures keep their room. */
+.duo .place { grid-template-columns: 7rem minmax(0, 1fr); }
+.duo .place ul { font-size: .92rem; line-height: 1.3; margin-top: .25rem; }
+.duo.duo.placing { grid-template-columns: minmax(0, .5fr) minmax(0, 1.5fr) minmax(0, .9fr); }
+/* The figure must not cover the news that there is no microphone. */
+.call:not(.duo):has(.mic.denied, .mic.lost) > .top { z-index: 9; }
