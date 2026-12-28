@@ -2,7 +2,7 @@ import { Skeleton, Bone, BufferAttribute, Group, Matrix4, MeshStandardMaterial, 
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
-// The two people are from Microsoft Rocketbox (MIT, see public/LICENSE-ROCKETBOX.md). Facing +x, so the right side is +z.
+// The people are made from MakeHuman parts (CC0, see public/LICENSE-PEOPLE.md). Facing +x, so the right side is +z.
 
 export type Who = 'man' | 'woman' | 'father'
 

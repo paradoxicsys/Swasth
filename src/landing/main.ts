@@ -21,6 +21,8 @@ const step = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 /** People are drawn like the street. `?figure=solid` shows them in 3D instead, to compare. */
 const DRAWN = document.documentElement.dataset.figure !== 'solid'
+/** He starts with a sore, stiff shoulder. `?start=strong` is the first version, where he exercises well from the start, to compare. */
+const STRONG = new URLSearchParams(location.search).get('start') === 'strong'
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 /** The upright layout: phones and tablets held upright. A very short window gets the sideways one. The same rule is in landing.css. */
 const narrow = () => matchMedia('(max-width: 760px) and (min-height: 481px), (max-width: 1000px) and (orientation: portrait)').matches
@@ -32,7 +34,7 @@ const scenes = $$('#scenes > section')
 const world = $('#world'), over = $('#over')
 const backs = scenes.map((s) => { const b = document.createElement('div'); b.className = `back ${s.id}`; world.append(b); return b })
 // The picture of him is there until the moving one has loaded, and stays if this device cannot show it.
-backs[0]!.innerHTML = '<div class="sun"></div><div class="pane-light"></div><div class="ground"></div><img class="him" src="/landing/him.webp" alt="">'
+backs[0]!.innerHTML = `<div class="sun"></div><div class="pane-light"></div><div class="ground"></div><img class="him" src="/landing/him${STRONG ? '-strong' : ''}.webp" alt="">`
 backs[4]!.innerHTML = `<div class="spin">${flatKolam()}</div>`
 // The voice passes behind him, so his arm is never crossed out.
 backs[2]!.append($('.wave'), $('.halo'))
@@ -58,8 +60,10 @@ addEventListener('click', (e) => { const a = (e.target as Element).closest?.('a[
 /** How far his stiff shoulder lets the arm go. */
 const STIFF = 0.42
 let arm = 0, want = 0, mine = 0, held = false
+/** Only for `?start=strong`: ten full raises finish the first ring of the drawing. */
+let reps = 0, up = false, ring1 = 0
 /** However hard it is pulled, the arm slows down and stops at its limit. It is never forced. */
-const give = (pull: number) => STIFF * (1 - Math.exp(-2.2 * pull)) / (1 - Math.exp(-2.2))
+const give = (pull: number) => STRONG ? pull : STIFF * (1 - Math.exp(-2.2 * pull)) / (1 - Math.exp(-2.2))
 const hand = $<HTMLButtonElement>('.hand')
 let shoulder: { x: number; y: number } | null = null
 const follow = (e: PointerEvent) => {
@@ -194,13 +198,19 @@ function frame(now: number) {
     if (auto_ && !held) want = still ? 1 : raise(T / 5.6)
     arm += (give(want) - arm) * (1 - Math.exp(-dt * (held ? 14 : 8)))
     // The line starts, and goes back when the arm sinks. It is only finished at the end of the page.
-    const drawn = 0.46 * (arm / STIFF)
-    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: arm, stiff: 1, az: mix(0, -16, out), el: mix(m ? 14 : 12, 9, out), x: mix(0.5, m ? -0.55 : -0.3, clamp(step(P.trip!, -0.05, OPENS.trip! * 0.8))), tall: (m ? 3.75 : 2.95) * mix(1, 0.8, out), feet: m ? (innerHeight < 700 ? 0.785 : 0.82) : 0.86, kolam: [drawn, 0, 0, 0, 0], floor: css['--floor'] }
+    let drawn = 0.46 * (arm / STIFF)
+    if (STRONG) {
+      if (arm > 0.82 && !up) { up = true; reps = reps >= 10 ? 1 : reps + 1 }
+      if (arm < 0.2) up = false
+      const full = still ? 1 : reps / 10
+      drawn = ring1 = full < ring1 - 0.5 ? 0 : ring1 + (full - ring1) * (1 - Math.exp(-dt * 5))
+    }
+    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: arm, stiff: STRONG ? 0 : 1, az: mix(0, -16, out), el: mix(m ? 14 : 12, 9, out), x: mix(0.5, m ? -0.55 : -0.3, clamp(step(P.trip!, -0.05, OPENS.trip! * 0.8))), tall: (m ? 3.75 : 2.95) * mix(1, 0.8, out), feet: m ? (innerHeight < 700 ? 0.785 : 0.82) : 0.86, kolam: [drawn, 0, 0, 0, 0], floor: css['--floor'] }
     const [a, b] = [$('#hero h1 span'), $('#hero h1 em')]
     const slide = still ? 0 : out * 40
     show(a, 1 - out, `translateX(${-slide}vw)`); show(b, 1 - out, `translateX(${slide}vw)`); show($('.what'), 1 - out)
     show($('.count'), stage ? 1 - step(p, 0.3, 0.6) : 0); show(hand, stage && p < 0.3 ? 1 : 0)
-    const words = mine ? 'That is as far as it goes today' : 'Pull his hand up, then scroll', small = $('.count')
+    const words = STRONG && reps ? (reps >= 10 ? 'One set, one kolam' : `Each raise draws a loop: ${reps} of 10`) : mine && !STRONG ? 'That is as far as it goes today' : 'Pull his hand up, then scroll', small = $('.count')
     if (small.textContent !== words) small.textContent = words
   }
   if (P.trip! > -0.03 && P.trip! < 1.2) {
@@ -246,7 +256,7 @@ function frame(now: number) {
     const u = heardFor < TURNS ? 0.44 * clamp((heardFor - WAKES) / (TURNS - WAKES)) : still ? 0.44 : (0.44 + (heardFor - TURNS) / 5.2) % 1
     lift += (raise(u) - lift) * (still ? 1 : 1 - Math.exp(-dt * 12))
     // Below zero he stands taller than usual: a breath in as he hears it.
-    const stiff = 1 - ease(wakes) - (still ? 0 : 0.5 * Math.sin(Math.PI * clamp((heardFor - 0.2) / 1.1)))
+    const stiff = (STRONG ? 0 : 1 - ease(wakes)) - (still ? 0 : 0.5 * Math.sin(Math.PI * clamp((heardFor - 0.2) / 1.1)))
     const high = m ? 4.9 : 2.75, x = m ? 0.5 : 0.7, feet = m ? 0.95 : 0.88
     shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: lift, stiff, smile: 0.4 * step(heardFor, 0.3, 1), az: mix(-24, 8, step(p, 0.1, 0.95)) + 360 * turn, el: 7 + 9 * Math.sin(Math.PI * turn), tall: high * (1 - (m ? 0.06 : 0.12) * Math.sin(Math.PI * turn)), x, feet, fade: step(p, 0, 0.05), floor: null }
     const say = heardFor < WAKES ? '' : u < 0.48 ? 'Raise' : u < 0.92 ? 'Lower' : ''
@@ -312,7 +322,7 @@ function frame(now: number) {
   }
   if (P.end! > -0.05) {
     const p = clamp(P.end!), into = step(p, 0.12, 0.2), rise = still ? 1 : step(p, 0.16, 0.88), s = $('#end')
-    if (p > 0.13) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: step(p, 0.2, 0.62), az: mix(0, 34, rise), el: mix(8, 56, rise), tall: mix(m ? 3.9 : 2.8, m ? 8.8 : innerHeight < 480 ? 10.2 : 7.3, rise), feet: mix(0.86, m ? 0.53 : 0.555, rise), x: mix(0.5, m ? 0.5 : 0.5, rise), kolam: [1, step(p, 0.12, 0.36), step(p, 0.22, 0.58), step(p, 0.4, 0.76), step(p, 0.56, 0.95)], floor: css['--floor'], fade: into }
+    if (p > 0.13) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: STRONG ? 0 : step(p, 0.2, 0.62), az: mix(0, 34, rise), el: mix(8, 56, rise), tall: mix(m ? 3.9 : 2.8, m ? 8.8 : innerHeight < 480 ? 10.2 : 7.3, rise), feet: mix(0.86, m ? 0.53 : 0.555, rise), x: mix(0.5, m ? 0.5 : 0.5, rise), kolam: [1, step(p, 0.12, 0.36), step(p, 0.22, 0.58), step(p, 0.4, 0.76), step(p, 0.56, 0.95)], floor: css['--floor'], fade: into }
     show($('h2', s), step(p, 0.55, 0.78)); show($('p', s), step(p, 0.66, 0.86)); show($('footer', s), step(p, 0.75, 0.95))
   }
 
