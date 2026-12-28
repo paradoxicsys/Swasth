@@ -66,7 +66,7 @@ export function App() {
   const [choice, setChoice] = useState(lang)
   const wanted = useRef(lang)
   const hearLang = useCallback((l: Lang) => { wanted.current = l; setChoice(l); void loadTongue(l).then(() => { if (wanted.current === l) showLang(l) }) }, [])
-  /** Chosen by hand, so it is remembered. A language only heard during a session is not. */
+  /** Only the user changes the language, and the choice is remembered. */
   const setLang = (l: Lang) => { hearLang(l); keepPrefs({ lang: l }) }
   const [sarvam, setSarvam] = useState(false)
   /** The server lets the voice hold a conversation. */
@@ -356,7 +356,7 @@ export function App() {
           {...(now.current.plan!.source !== 'sample' && { onSave: store })} onStart={launch} />
       )}
       {page.at === 'session' && now.current.start && (live ? (
-        <SessionScreen key={page.key} talk={{ on: chat, profile: about }} plan={now.current.plan!} lang={lang} setLang={hearLang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} figures={now.current.start.figures} who={who}
+        <SessionScreen key={page.key} talk={{ on: chat, profile: about }} plan={now.current.plan!} lang={lang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} figures={now.current.start.figures} who={who}
           {...(underWay(now.current.session) && { earlier: now.current.session! })} onChange={follow} onDone={(session) => { keep({ session }); swap('summary') }} />
       ) : underWay(now.current.session) && <Resume session={now.current.session!} lang={lang} onContinue={takeUp} onEnd={endEarly} onLeave={reset} />)}
       {page.at === 'account' && <AccountPage lang={lang} name={synced === 'expired' ? null : name} synced={synced} onRetry={saveUp} onChange={(n, cleared) => { setAbout(NO_PROFILE); setName(n); setSynced(n ? 'ok' : 'waiting'); readPhone(); if (cleared) reset(); else if (n && ended(now.current.session)) back(); else home() }} />}

@@ -335,7 +335,6 @@
   "{x}: for days must be a whole number from 1 to {m}.": "{x}: మొత్తం ఎన్ని రోజులు: 1 నుంచి {m} వరకు పూర్తి సంఖ్య కావాలి.",
   "{x}: rest seconds must be a whole number from 1 to {m}.": "{x}: విశ్రాంతి 1 నుంచి {m} సెకన్ల వరకు పూర్తి సంఖ్య కావాలి.",
   "Your plan for today": "ఈరోజు మీ ప్లాన్",
-  "Speak Hindi, English or Kannada. It answers in the language you use.": "హిందీ, ఇంగ్లీష్ లేదా కన్నడలో మాట్లాడండి. మీరు మాట్లాడిన భాషలోనే జవాబు ఇస్తుంది.",
   "If you speak Hindi:": "మీరు హిందీలో మాట్లాడితే:",
   "If you speak English:": "మీరు ఇంగ్లీష్‌లో మాట్లాడితే:",
   "Language": "భాష",

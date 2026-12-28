@@ -335,7 +335,6 @@
   "{x}: for days must be a whole number from 1 to {m}.": "{x}: एकूण किती दिवस: 1 ते {m} मधला पूर्ण आकडा हवा.",
   "{x}: rest seconds must be a whole number from 1 to {m}.": "{x}: विश्रांतीचे सेकंद, हा 1 ते {m} मधला पूर्ण आकडा हवा.",
   "Your plan for today": "तुमचा आजचा प्लान",
-  "Speak Hindi, English or Kannada. It answers in the language you use.": "हिंदी, इंग्रजी किंवा कन्नडमध्ये बोला. तुम्ही बोलाल त्याच भाषेत उत्तर मिळेल.",
   "If you speak Hindi:": "तुम्ही हिंदीत बोललात तर:",
   "If you speak English:": "तुम्ही इंग्रजीत बोललात तर:",
   "Language": "भाषा",

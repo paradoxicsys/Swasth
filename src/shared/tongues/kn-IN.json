@@ -335,7 +335,6 @@
   "{x}: for days must be a whole number from 1 to {m}.": "{x}: ಒಟ್ಟು ಎಷ್ಟು ದಿನ: 1 ರಿಂದ {m} ರವರೆಗಿನ ಪೂರ್ಣ ಸಂಖ್ಯೆ ಆಗಿರಬೇಕು.",
   "{x}: rest seconds must be a whole number from 1 to {m}.": "{x}: ವಿಶ್ರಾಂತಿ 1 ರಿಂದ {m} ಸೆಕೆಂಡಿನವರೆಗಿನ ಪೂರ್ಣ ಸಂಖ್ಯೆ ಆಗಿರಬೇಕು.",
   "Your plan for today": "ಇಂದಿನ ನಿಮ್ಮ ಯೋಜನೆ",
-  "Speak Hindi, English or Kannada. It answers in the language you use.": "ಹಿಂದಿ, ಇಂಗ್ಲಿಷ್ ಅಥವಾ ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡಿ. ನೀವು ಮಾತನಾಡುವ ಭಾಷೆಯಲ್ಲೇ ಉತ್ತರ ಬರುತ್ತದೆ.",
   "If you speak Hindi:": "ನೀವು ಹಿಂದಿ ಮಾತನಾಡಿದರೆ:",
   "If you speak English:": "ನೀವು ಇಂಗ್ಲಿಷ್ ಮಾತನಾಡಿದರೆ:",
   "Language": "ಭಾಷೆ",
