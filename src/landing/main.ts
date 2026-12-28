@@ -139,9 +139,9 @@ function speakIn(i: number) {
 }
 
 // ---------- he hears it ----------
-/** Seconds since the voice reached him. It runs by itself, so he always ends up facing us, wherever the scrolling stops. */
+/** Seconds since the voice reached him. Scrolling pushes it on, so nobody can pass it, and it finishes by itself, so he always ends up facing us. */
 let heardFor = 0, lift = 0
-const WAKES = 0.55, TURNS = 3.4
+const WAKES = 0.15, TURNS = 1.75
 
 // ---------- draw ----------
 let stage: Stage | null = null
@@ -232,28 +232,28 @@ function frame(now: number) {
     folds[0]!.style.transform = `rotateX(${-177 * (1 - a)}deg)`; folds[2]!.style.transform = `rotateX(${177 * (1 - b)}deg)`
     folds[0]!.classList.toggle('shut', a < 0.5); folds[2]!.classList.toggle('shut', b < 0.5)
     folds[0]!.style.setProperty('--shade', String(0.32 * (1 - a))); folds[2]!.style.setProperty('--shade', String(0.32 * (1 - b)))
-    const read = step(p, 0.44, 0.56)
+    const read = step(p, 0.4, 0.48)
     $('.paper', s).style.transform = `translate(${out * -70}vw,0) rotateY(${mix(26, m ? 0 : 9, b)}deg) rotateZ(${mix(-9, -2.5, b)}deg) scale(${mix(0.8, 1, a)})`
     $('.lit', s).style.backgroundSize = `${read * 100}% 100%`
-    $$('.ask li', s).forEach((q, i) => { const on = step(p, 0.24 + i * 0.045, 0.3 + i * 0.045), off = step(p, 0.42 + i * 0.02, 0.5 + i * 0.02); show(q, on * (1 - off), `translate(${off * (i - 1) * 60}px,${-off * 30}px) rotate(${[-7, 5, -3][i]! + (1 - on) * 14}deg) scale(${mix(0.6, 1, on)})`) })
-    const [t1, t2] = $$('h2 > span', s), sw = step(p, 0.46, 0.56)
+    $$('.ask li', s).forEach((q, i) => { const on = step(p, 0.24 + i * 0.045, 0.3 + i * 0.045), off = step(p, 0.4 + i * 0.012, 0.455 + i * 0.012); show(q, on * (1 - off), `translate(${off * (i - 1) * 60}px,${-off * 30}px) rotate(${[-7, 5, -3][i]! + (1 - on) * 14}deg) scale(${mix(0.6, 1, on)})`) })
+    const [t1, t2] = $$('h2 > span', s), sw = step(p, 0.42, 0.5)
     show(t1!, (1 - sw) * step(p, 0.02, 0.08), `rotateX(${sw * 90}deg)`); show(t2!, sw * (1 - out), `rotateX(${(1 - sw) * -90}deg)`)
     // The voice reaches him. He straightens and looks up, the sound goes round him once, and his arm rises with it.
-    if (p > 0.6) heardFor = still ? TURNS : heardFor + dt
+    if (p > 0.47) heardFor = still ? TURNS : Math.max(heardFor + dt, TURNS * clamp((p - 0.47) / 0.3))
     else heardFor = still ? 0 : Math.max(0, Math.min(heardFor, TURNS) - dt * 3.2)
-    const wakes = clamp(heardFor / 0.9), turn = still ? 0 : step(heardFor, WAKES, TURNS)
+    const wakes = clamp(heardFor / 0.5), turn = still ? 0 : step(heardFor, WAKES, TURNS)
     // One raise during the turn, then he carries on, slowly, for as long as you stay.
     const u = heardFor < TURNS ? 0.44 * clamp((heardFor - WAKES) / (TURNS - WAKES)) : still ? 0.44 : (0.44 + (heardFor - TURNS) / 5.2) % 1
     lift += (raise(u) - lift) * (still ? 1 : 1 - Math.exp(-dt * 12))
     // Below zero he stands taller than usual: a breath in as he hears it.
-    const stiff = 1 - ease(wakes) - (still ? 0 : 0.5 * Math.sin(Math.PI * clamp((heardFor - 0.45) / 1.3)))
+    const stiff = 1 - ease(wakes) - (still ? 0 : 0.5 * Math.sin(Math.PI * clamp((heardFor - 0.2) / 1.1)))
     const high = m ? 4.9 : 2.75, x = m ? 0.5 : 0.7, feet = m ? 0.95 : 0.88
-    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: lift, stiff, smile: 0.4 * step(heardFor, 0.5, 1.4), az: mix(-24, 8, step(p, 0.1, 0.95)) + 360 * turn, el: 7 + 5 * Math.sin(Math.PI * turn), tall: high, x, feet, fade: step(p, 0, 0.05), floor: null }
+    shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: lift, stiff, smile: 0.4 * step(heardFor, 0.3, 1), az: mix(-24, 8, step(p, 0.1, 0.95)) + 360 * turn, el: 7 + 9 * Math.sin(Math.PI * turn), tall: high * (1 - (m ? 0.06 : 0.12) * Math.sin(Math.PI * turn)), x, feet, fade: step(p, 0, 0.05), floor: null }
     const say = heardFor < WAKES ? '' : u < 0.48 ? 'Raise' : u < 0.92 ? 'Lower' : ''
     const sp = $('.spoken', s); if (sp.textContent !== say) { sp.textContent = say; sp.classList.remove('pop'); void sp.offsetWidth; if (say) sp.classList.add('pop') }
     // The line of sound leaves the sheet, becomes the ring, and comes back when he has turned.
-    voice(step(p, 0.5, 0.6), 1 - step(turn, 0.04, 0.3) * (1 - step(heardFor, TURNS, TURNS + 0.4)), T, m, say ? (u < 0.48 ? u / 0.45 : (u - 0.48) / 0.44) : p > 0.52 ? (T * 0.8) % 1 : -1)
-    halo(still ? 0 : step(heardFor, WAKES - 0.2, WAKES + 0.5) * (1 - step(heardFor, TURNS - 0.5, TURNS + 0.25)), T, turn, x * innerWidth, feet * innerHeight, innerHeight / high)
+    voice(step(p, 0.42, 0.48), 1 - step(turn, 0.04, 0.3) * (1 - step(heardFor, TURNS, TURNS + 0.4)), T, m, say ? (u < 0.48 ? u / 0.45 : (u - 0.48) / 0.44) : p > 0.44 ? (T * 0.8) % 1 : -1)
+    halo(still ? 0 : step(heardFor, WAKES - 0.1, WAKES + 0.2) * (1 - step(heardFor, TURNS - 0.25, TURNS + 0.35)), T, turn, x * innerWidth, feet * innerHeight, innerHeight / high)
   }
   if (P.how! > -0.05 && P.how! < 1.4) {
     const p = P.how!, s = $('#how'), into = step(p, -0.02, 0.13)
