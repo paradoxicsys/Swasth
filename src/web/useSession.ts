@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createSession, current, reduce, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
+import { createSession, current, nextUp, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, FormTracker, spineFor, ViewCheck, viewOf, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
 import { languageOf } from '../shared/language.ts'
@@ -11,6 +11,8 @@ import { choose, clearlyTheirs, stillWanted, TALKS, type Moment } from '../share
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, MIC_SOUND, Speaker, type MicStatus } from './audio.ts'
 import { Camera, type CameraStatus } from './camera.ts'
+import { leaveVoice } from './useReportVoice.ts'
+import { agreedName } from '../shared/library.ts'
 
 export const DEBUG = new URLSearchParams(location.search).has('debug')
 /** Messages that must be heard in full, whatever noise there is. */
@@ -27,7 +29,9 @@ const KEEP = 1500
 const post = <T,>(path: string, body: unknown): Promise<T> =>
   fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) })
     .then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error())))
-const meaningOf = (text: string) => post<Classification>('/api/classify', { text })
+const meaningOf = (text: string, s?: Session, lang: Lang = 'en-IN') => post<Classification>('/api/classify', {
+  text, ...(s && { exercises: s.exercises.slice(0, 40).map((e, i) => { const own = agreedName(e, lang, s.teach); return { name: [e.name, own !== e.name && own].filter(Boolean).join(', ').slice(0, 200), state: stateOf(s, i) } }) }),
+})
 /** Answers worth remembering in a conversation. Counts and cues are not. */
 const TOLD = new Set(['reply', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'upcoming', 'why'])
 /** `on`: the server lets the voice hold a conversation. */
@@ -107,7 +111,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     reply.current = { at: performance.now(), say }
     say()
     if (next.index !== before.index || before.seq === 0) {
-      const upcoming = next.exercises.slice(next.index, next.index + 2).flatMap((e) => promptsFor(e, tongue.current, { teach: next.teach.includes(e.id), watched: !!camera.current, first: e === next.exercises[0] })).map(aloud)
+      const upcoming = [current(next), next.exercises[nextUp(next) ?? -1]].filter((e) => !!e).flatMap((e) => promptsFor(e, tongue.current, { teach: next.teach.includes(e.id), watched: !!camera.current, first: e === next.exercises[0] })).map(aloud)
       void speaker.current?.prepare(upcoming)
     }
   }, [])
@@ -192,7 +196,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     setThinking(true)
     const late = () => { const is = !stillWanted(then, turn.current, live.current); if (is) note('too late'); return is }
     void (async () => {
-      const c = await meaningOf(out.classify).catch(() => null)
+      const c = await meaningOf(out.classify, now, tongue.current).catch(() => null)
       note(c ? `Prism: ${c.intent} ${JSON.stringify(c.probabilities)}` : 'Prism unavailable')
       const what = choose(c, talkRef.current.on && TALKS.includes((!isTrial(tongue.current) && by && languageOf(by)) || tongue.current), !!out.safetyOnly, out.word, theirs)
       if (!what) return note(out.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
@@ -200,6 +204,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
       const pain = 'intent' in what && (what.intent === 'severe_symptom' || what.intent === 'pain_or_problem' || what.intent === 'possible_pain')
       if (!pain && late()) return
       follow(by)
+      if ('intent' in what && what.intent === 'go_to' && c?.target != null) return dispatch({ type: 'GO_TO', index: c.target, via: 'model' })
       if ('intent' in what) return command(what.intent, 'model')
       remember('user', out.classify)
       const { reply: text, refer } = await post<{ reply: string | null; refer: boolean }>('/api/chat', { text: out.classify, lang: tongue.current, context: contextOf(now, tongue.current), profile: talkRef.current.profile, turns: before, refer: what.refer }).catch(() => ({ reply: null, refer: false }))
@@ -330,8 +335,14 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   }, [command])
 
   const over = session.phase === 'pain_stopped' || session.phase === 'completed' || session.phase === 'summary'
-  useEffect(() => { if (over && session.phase !== 'pain_stopped') micRef.current?.stop() }, [over, session.phase])
-  useEffect(() => () => { clearTimeout(soon.current); micRef.current?.stop(); camera.current?.stop(); speaker.current?.dispose() }, [])
+  useEffect(() => () => {
+    clearTimeout(soon.current)
+    camera.current?.stop()
+    // The report can be asked for by voice too, so the microphone goes there. Any other way out turns it off.
+    if (live.current.phase === 'summary' && micRef.current?.alive && speaker.current && sarvam) return leaveVoice(micRef.current, speaker.current)
+    micRef.current?.stop()
+    speaker.current?.dispose()
+  }, [])
 
   const wanted = !over && !!follows(session)
   const watching = wanted && cameraStatus === 'on'

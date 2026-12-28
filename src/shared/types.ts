@@ -65,6 +65,9 @@ export type Intent =
   /** Pain may have been mentioned: guidance pauses first, then we ask. */
   | 'possible_pain'
   | 'question' | 'other'
+  /** One particular exercise, by its name, its number, or because it was left out. */
+  | 'go_to'
+  | 'report'
 
 export interface Classification {
   intent: Intent
@@ -75,6 +78,8 @@ export interface Classification {
   talk: boolean
   /** Only their physio or doctor can really answer it. */
   refer: boolean
+  /** With 'go_to': the place in the list of the exercise they mean. null: they did not say which one clearly. */
+  target: number | null
 }
 
 export type ExtractStatus =
@@ -88,3 +93,6 @@ export type SttMessage =
   | { type: 'speech_start'; utterance: number }
   | { type: 'partial' | 'final'; text: string; utterance: number }
   | { type: 'error'; message: string; fatal: boolean }
+
+/** What can be asked for by voice on the report. */
+export type Wish = 'read' | 'pdf' | 'print' | 'send' | 'note' | 'quiet' | 'other'

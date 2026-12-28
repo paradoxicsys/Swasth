@@ -8,7 +8,7 @@ import type { Words } from './words.ts'
 const LONGEST_MS = 60_000
 
 /** Turns what the user says into text they can read and correct. It is never sent on without them. */
-export function SpokenNote({ lang, w, onText }: { lang: Lang; w: Words; onText: (text: string) => void }) {
+export function SpokenNote({ lang, w, onText, onOpen }: { lang: Lang; w: Words; onText: (text: string) => void; onOpen?: () => void }) {
   const [status, setStatus] = useState<MicStatus>('off')
   const [partial, setPartial] = useState('')
   const mic = useRef<Mic | null>(null)
@@ -30,6 +30,7 @@ export function SpokenNote({ lang, w, onText }: { lang: Lang; w: Words; onText: 
   useEffect(() => () => { clearTimeout(timer.current); mic.current?.stop() }, [])
 
   const begin = () => {
+    onOpen?.()
     const m = (mic.current = new Mic(lang, (s: SttMessage) => {
       if (mic.current !== m) return
       if (s.type === 'partial') show(s.text)

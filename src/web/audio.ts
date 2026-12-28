@@ -186,6 +186,13 @@ export class Mic {
 
   constructor(private lang: Lang, private onMessage: (m: SttMessage) => void, private onStatus: (s: MicStatus) => void, private onLevel: (level: number) => void) {}
 
+  get alive() { return !this.stopped && !!this.stream }
+  /** The page changes, but the microphone stays open: from now on it reports to somebody else. */
+  hand(onMessage: (m: SttMessage) => void, onStatus: (s: MicStatus) => void, onLevel: (level: number) => void) {
+    this.onMessage = onMessage; this.onStatus = onStatus; this.onLevel = onLevel
+    this.report()
+  }
+
   /** Says "listening" only when sound is really reaching the server. */
   private report() {
     if (this.stopped) return

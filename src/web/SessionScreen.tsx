@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { correctionLeads, isSecondTap } from '../shared/screen.ts'
-import { current, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
+import { current, nextUp, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
 import { cameraMove, spineFor, viewOf } from '../shared/form.ts'
 import { byTouch, isPlainCount, PRACTICE_WORD, render as line } from '../shared/lines.ts'
 import { ease, moveFor, moveWords } from '../shared/moves.ts'
@@ -129,7 +129,7 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
   const left = s.phase === 'holding' && s.remaining_ms !== null && e.hold_seconds ? s.remaining_ms / (e.hold_seconds * 1000) : 0
 
   // The next exercise is shown when there is a moment to look. The very last set is always marked.
-  const after = s.exercises[s.index + 1], afterName = after && agreedName(after, lang, figures)
+  const after = s.exercises[s.offer ?? nextUp(s) ?? -1], afterName = after && agreedName(after, lang, figures)
   const calm = s.phase === 'resting'
   const lastSet = !after && s.set >= (e.sets ?? 1) && calm
 

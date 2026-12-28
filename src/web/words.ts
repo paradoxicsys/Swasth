@@ -148,6 +148,7 @@ export const HINDI: Record<string, string> = {
   'If you feel this now, get medical help at once.': 'अगर अभी ऐसा लग रहा है, तो तुरंत डॉक्टरी मदद लीजिए।', 'Call 112': '112 पर कॉल करें',
   'Home exercise session': 'घर पर एक्सरसाइज़', 'The patient reported pain or a problem.': 'मरीज़ ने दर्द या परेशानी बताई है।', 'Make a picture to share': 'भेजने के लिए तस्वीर बनाएँ', 'The picture could not be made. Print it or download it instead.': 'तस्वीर नहीं बन सकी। इसे प्रिंट या डाउनलोड कीजिए।',
   'Your picture': 'आपकी तस्वीर', 'It is made on this phone. Nothing is sent until you share it.': 'यह इसी फ़ोन पर बनी है। जब तक आप शेयर न करें, कुछ नहीं भेजा जाता।', 'Include my notes': 'मेरी बात भी जोड़ें', Share: 'शेयर करें', 'Save picture': 'तस्वीर सेव करें',
+  'Listening. Ask me to read the report, save it as a PDF, write a note or send it.': 'सुन रहा है। रिपोर्ट सुनने, PDF सेव करने, नोट लिखने या भेजने के लिए बोलिए।', 'Turn off the microphone': 'माइक बंद करें', 'Save as PDF': 'PDF सेव करें',
   'Send to your physio': 'फ़िज़ियो को भेजें', 'Your phone could not open the share menu. Print it or download it instead.': 'फ़ोन भेजने का मेन्यू नहीं खोल सका। इसे प्रिंट या डाउनलोड कीजिए।', 'Print or save as PDF': 'प्रिंट करें या PDF बनाएँ', 'Download as text': 'टेक्स्ट में डाउनलोड करें',
 }
 
