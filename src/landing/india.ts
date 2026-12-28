@@ -20,12 +20,16 @@ export const STOPS: Stop[] = [
   { id: 'mr', name: 'Marathi', trial: true, art: 'Warli painting', where: 'Maharashtra', at: spot(75.6, 19.2), box: [145, 378.6, 254.6, 170.2], words: '' },
   { id: 'gu', name: 'Gujarati', trial: true, art: 'Bandhani tie-dye', where: 'Gujarat', at: spot(71.7, 22.6), box: [9.7, 311.7, 199.3, 124.6], words: '' },
 ]
+/** Where each language's own name is written on the map. Small states have it in the sea beside them. */
+const LABELS: Record<string, [number, number]> = { pa: [112, 158], hi: [392, 262], bn: [672, 412], or: [492, 432], te: [345, 510], ta: [316, 672], ml: [128, 640], kn: [240, 560], mr: [262, 462], gu: [96, 372] }
 /** How many dark copies under a raised state make its side. */
 const DEEP = 7
-export const map = () => `<div class="sea"></div><div class="map"><img src="/landing/india/india.webp" alt="" loading="lazy">${STOPS.map((s, i) => (s.box ? `<div class="state" data-i="${i}" style="left:${s.box[0] / 9}%;top:${s.box[1] / 7.9}%;width:${s.box[2] / 9}%;height:${s.box[3] / 7.9}%">${`<img src="/landing/india/sh-${s.id}.webp" alt="" loading="lazy">`.repeat(DEEP)}<img src="/landing/india/st-${s.id}.webp" alt="" loading="lazy"></div>` : '')).join('')}${STOPS.map((s, i) => `<button class="pin" type="button" data-i="${i}" aria-label="${s.name}${s.box ? `, ${s.where}` : ''}" style="left:${s.at[0] / 9}%;top:${s.at[1] / 7.9}%"></button>`).join('')}</div>`
-/** Lifts a state out of the map by `px`. The dark copies fill the gap under it. */
-export function raise(el: HTMLElement, up: number, px: number) {
-  el.classList.toggle('up', up > 0.004)
+export const map = () => `<div class="sea"></div><div class="map"><img src="/landing/india/india.webp" alt="" loading="lazy">${STOPS.map((s, i) => (s.box ? `<div class="state" data-i="${i}" style="left:${s.box[0] / 9}%;top:${s.box[1] / 7.9}%;width:${s.box[2] / 9}%;height:${s.box[3] / 7.9}%">${`<img src="/landing/india/sh-${s.id}.webp" alt="" loading="lazy">`.repeat(DEEP)}<img src="/landing/india/st-${s.id}.webp" alt="" loading="lazy"></div>` : '')).join('')}${STOPS.map((s, i) => (LABELS[s.id] ? `<img class="own" data-i="${i}" src="/landing/india/lb-${s.id}.webp" alt="" loading="lazy" style="left:${LABELS[s.id]![0] / 9}%;top:${LABELS[s.id]![1] / 7.9}%">` : '')).join('')}${STOPS.map((s, i) => `<button class="pin" type="button" data-i="${i}" aria-label="${s.name}${s.box ? `, ${s.where}` : ''}" style="left:${s.at[0] / 9}%;top:${s.at[1] / 7.9}%"></button>`).join('')}</div>`
+/** Lifts a state out of the map by `px`. The dark copies fill the gap under it. A state he has been to keeps its art, more quietly. */
+export function raise(el: HTMLElement, up: number, px: number, been: boolean) {
+  el.classList.toggle('up', up > 0.004); el.classList.toggle('been', been)
+  // The state fades as one piece, so that the dark copies never show through it.
+  el.style.opacity = been ? (0.5 + 0.5 * up).toFixed(3) : Math.min(1, up * 3).toFixed(3)
   if (up <= 0.004) return
   const kids = el.children as HTMLCollectionOf<HTMLElement>
   for (let i = 0; i < kids.length; i++) kids[i]!.style.transform = `translate3d(0,${(-px * up * (i / DEEP)).toFixed(2)}px,0) scale(${(1 + 0.05 * up * (i / DEEP)).toFixed(4)})`

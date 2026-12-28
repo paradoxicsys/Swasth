@@ -26,18 +26,15 @@ const blades: Way = (el, t) => {
   el.style.maskImage = `repeating-conic-gradient(from ${(t * 95 - 60).toFixed(1)}deg at 50% 54%, #000 0deg ${on.toFixed(2)}deg, transparent ${(on + 0.15).toFixed(2)}deg ${each}deg)`
 }
 
-/** Eleven strips, one for each language, that fall and rise in turn like threads on a loom. */
-const strips: Way = (el, t) => {
+/** The tide comes in: the sea washes up over the page, with foam along its edge and a pale wave running ahead of it. */
+const tide: Way = (el, t) => {
+  const foam = document.querySelectorAll('.foam path')
   if (t >= 1) return clip(el, 'none')
-  const n = 11, up: string[] = [], down: string[] = []
-  // One outline that runs along the falling strips at the top, and back along the rising ones at the bottom.
-  for (let i = 0; i < n; i++) {
-    const s = Math.min(1, Math.max(0, t * 1.9 - (i / n) * 0.9)), a = (i / n) * 100, b = ((i + 1) / n) * 100 + 0.1, d = s * 100.5
-    if (i % 2 === 0) down.push(`${pc(a)} 0%`, `${pc(a)} ${pc(d)}`, `${pc(b)} ${pc(d)}`, `${pc(b)} 0%`)
-    else up.unshift(`${pc(b)} 101%`, `${pc(b)} ${pc(101 - d)}`, `${pc(a)} ${pc(101 - d)}`, `${pc(a)} 101%`)
-  }
-  // It goes back along each edge, so that only the strips themselves are inside it.
-  clip(el, `polygon(0% 0%, ${down.join(',')}, 101% 0%, 0% 0%, 0% 101%, 101% 101%, ${up.join(',')}, 0% 101%)`)
+  // The height of the water at `x`, 0 to 1 across the page, in percent from the top. A wave ahead of the sea is `ahead` higher.
+  const edge = (x: number, ahead: number, turn: number) => 116 - t * 138 - ahead + (5 * Math.sin(x * 5.2 + t * 7 + turn) + 2.2 * Math.sin(x * 12 - t * 9 + turn * 2)) * (0.45 + 0.55 * Math.sin(Math.PI * t)) - 9 * (1 - x) * Math.sin(Math.PI * t)
+  const line = (ahead: number, turn: number) => Array.from({ length: 41 }, (_, i) => [i * 2.5, edge(i / 40, ahead, turn)] as const)
+  clip(el, `polygon(${line(0, 0).map(([x, y]) => `${pc(x)} ${pc(y)}`).join(',')}, 100% 101%, 0% 101%)`)
+  ;[[7, 1.1], [1.3, 0.12]].forEach(([ahead, turn], i) => foam[i]!.setAttribute('d', `M${line(ahead!, turn!).map(([x, y]) => `${x} ${y.toFixed(2)}`).join('L')}L100 101L0 101z`))
 }
 
 /** A cloth drawn across, with a loose edge. */
@@ -59,5 +56,5 @@ const haze: Way = (el, t) => {
 
 export const WAYS: Record<string, Way> = {
   how: (el, t) => { turnPage(el, t); if (t >= 1) clip(el, 'none') },
-  ruko: glass, wheel: blades, langs: strips, honest: cloth, end: haze,
+  ruko: glass, wheel: blades, langs: tide, honest: cloth, end: haze,
 }

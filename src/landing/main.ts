@@ -155,21 +155,22 @@ if (WALL) {
 const boards = $$('.track button')
 if (MAP) {
   $('#langs .strip').remove(); $('#langs .tongue').hidden = true
+  $('#langs h2').insertAdjacentHTML('afterend', '<p class="lead">Swasth speaks English and Hindi. Nine more are on trial.</p>')
   backs[6]!.innerHTML = map() + '<div class="say" aria-live="polite"></div>'
   backs[7]!.innerHTML = '<div class="plaster"></div><div class="rope"></div>'
   $('#honest').insertAdjacentHTML('afterbegin', '<div class="props"></div>')
 }
-const states = STOPS.map((_, i) => $$('.state').find((e) => Number(e.dataset.i) === i)), ups = STOPS.map(() => 0)
+const states = STOPS.map((_, i) => $$('.state').find((e) => Number(e.dataset.i) === i)), owns = STOPS.map((_, i) => $$('.own').find((e) => Number(e.dataset.i) === i)), ups = STOPS.map(() => 0)
 /** Fetches the map's pictures a few scenes before they are needed, and not when the page opens. */
 let fetched = !MAP
-const fetchMap = () => { fetched = true; for (const f of ['india', 'waves', ...STOPS.flatMap((s) => (s.box ? [`st-${s.id}`, `sh-${s.id}`, `cl-${s.id}`, `say-${s.id}`] : [`say-${s.id}`]))]) new Image().src = `/landing/india/${f}.webp` }
+const fetchMap = () => { fetched = true; for (const f of ['india', 'waves', ...STOPS.flatMap((s) => (s.box ? [`st-${s.id}`, `sh-${s.id}`, `cl-${s.id}`, `lb-${s.id}`, `say-${s.id}`] : [`say-${s.id}`]))]) new Image().src = `/landing/india/${f}.webp` }
 let told = -1, stride = 0, walks = 0, facing = 0, px = 0, py = 0
 /** Shows the words of one stop beside the map. */
 const tell = (i: number) => {
   if (i === told) return
   told = i
   const s = STOPS[i]!, line = s.words || TRIAL_COPY[`${s.id === 'or' ? 'od' : s.id}-IN` as keyof typeof TRIAL_COPY].side.right, box = $('.say')
-  box.innerHTML = `<img src="/landing/india/say-${s.id}.webp" width="900" height="375" alt="${line}">${s.box ? `<img class="cloth" src="/landing/india/cl-${s.id}.webp" width="880" height="108" alt="">` : ''}<p><b>${s.name}${s.trial ? ', on trial' : ''}</b>${s.art ? `${s.art}, ${s.where}` : s.where}</p>`
+  box.innerHTML = `<div class="cloth"${s.box ? ` style="background-image:url(/landing/india/cl-${s.id}.webp)"` : ''}></div><p class="tongue-name"><b>${s.name}</b>${s.trial ? '<i>on trial</i>' : ''}</p><img src="/landing/india/say-${s.id}.webp" width="900" height="375" alt="${line}"><p class="means">${s.box ? 'It means: Right side. 10 times.' : 'Now the same line across India.'}</p>${s.art ? `<p class="art">${s.art}, ${s.where}</p>` : ''}`
   box.classList.remove('new'); void box.offsetWidth; box.classList.add('new')
 }
 /** The part of the scene in which the boards go past, from the first to the last. */
@@ -244,6 +245,7 @@ function frame(now: number) {
   const street = $('#trip'), behind = P.sheet! >= 0.1 && P.how! < 0.3
   if (street.classList.toggle('behind', behind)) { street.style.transform = ''; street.style.opacity = '0.001' }
   let shot: Shot | null = null, waiting = false
+  $('.foam').style.opacity = !still && P.langs! > -0.02 && P.langs! < OPENS.langs! ? '1' : '0'
   $('.curl').style.opacity = !still && P.how! > -0.02 && P.how! < OPENS.how! ? '1' : '0'
   // From his room to the street there is no edge: he moves off, the light turns into sky, and the street drifts in around it.
   const outside = still ? 1 : step(P.trip!, -0.02, OPENS.trip!)
@@ -399,17 +401,18 @@ function frame(now: number) {
       const words = innerWidth - Math.max(32, innerWidth / 2 - 600) - Math.min(430, innerWidth * 0.35)
       const left = m ? (innerWidth - W) / 2 + W * 0.02 : Math.max(innerWidth * 0.015, Math.min(innerWidth / 2 - 640, words - 24 - W)), top = m ? (innerHeight < 700 ? 150 : innerWidth > 599 ? innerHeight * 0.17 : 186) : low ? innerHeight - H + 4 : (innerHeight - H) / 2 + innerHeight * 0.045
       b.style.setProperty('--mw', `${W.toFixed(1)}px`); b.style.setProperty('--mx', `${left.toFixed(1)}px`); b.style.setProperty('--my', `${top.toFixed(1)}px`)
-      const up = W * 0.032
+      const up = W * 0.045
       states.forEach((e, i) => {
-        // At the first stop the whole country answers, so every state rises a little, one after the other.
-        const to = i === n && on ? 1 : n === 0 && on ? 0.42 + (still ? 0 : 0.2 * Math.sin(T * 1.7 - i * 0.6)) : 0
+        const to = i === n && on ? 1 : 0
         ups[i]! += (to - ups[i]!) * (still ? 1 : 1 - Math.exp(-dt * (to > ups[i]! ? 9 : 7)))
-        if (e) { raiseState(e, ups[i]!, up); e.style.zIndex = i === n ? '2' : '1' }
+        if (e) { raiseState(e, ups[i]!, up, i < n); e.style.zIndex = i === n ? '2' : '1' }
+        if (owns[i]) owns[i]!.style.opacity = (i === n ? 1 - clamp(ups[i]! * 2) : 1).toFixed(2)
       })
       tell(n)
-      const go = 1 - step(gone, 0, 0.45), M = $('.map', b)
-      M.style.transform = gone ? `scale(${(1 - 0.12 * (1 - go)).toFixed(3)})` : ''
-      $('.say', b).style.opacity = $('#langs h2').style.opacity = go.toFixed(3)
+      const go = 1 - step(gone, 0, 0.45), M = $('.map', b), rise = still ? 0 : 1 - step(p, 0.02, 0.2)
+      // The country comes up out of the water as the tide comes in.
+      M.style.transform = gone ? `scale(${(1 - 0.12 * (1 - go)).toFixed(3)})` : rise ? `translateY(${(rise * 16).toFixed(2)}vh)` : ''
+      $('.say', b).style.opacity = $('#langs h2').style.opacity = $('#langs .lead').style.opacity = go.toFixed(3)
       if (WALKS && p > 0.17) {
         // He waits in a state while the page is near its stop, and walks to the next one in between.
         const i0 = r >= 0 ? n : n - 1, u = still ? Math.round(r >= 0 ? r : 1 + r) : ease(clamp(((r >= 0 ? r : 1 + r) - 0.2) / 0.6)), a = STOPS[i0]!.at, z = STOPS[Math.min(STOPS.length - 1, i0 + 1)]!.at
@@ -423,7 +426,7 @@ function frame(now: number) {
         facing += turn * (still ? 1 : 1 - Math.exp(-dt * 9))
         const lifted = STOPS[n]!.box ? ups[n]! * up : 0
         const X = left + (mx / 900) * W, Y = top + (my / 790) * H - lifted
-        shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: (still ? 1 : raise(T / 4.6)) * (1 - walks), stride, walks, az: facing, el: 26, tall: (1.74 * innerHeight) / tall, feet: Y / innerHeight, x: X / innerWidth, fade: into * go }
+        shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: (still ? 1 : raise(T / 4.6)) * (1 - walks), stride, walks, glow: 0, az: facing, el: 26, tall: (1.74 * innerHeight) / tall, feet: Y / innerHeight, x: X / innerWidth, fade: into * go }
       }
     } else if (p > 0.17) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: still ? 1 : raise(T / 4.6), az: mix(-10, 10, clamp(p)), el: WALL ? 4 : 6, tall: WALL ? (m ? 4.5 : low ? 3.3 : 2.95) : m ? 4.3 : low ? 3.5 : 3.15, feet: WALL ? 0.95 : m ? 0.8 : low ? 0.76 : 0.83, x: WALL ? (m ? 0.5 : 0.27) - pan * PAN : 0.5, fade: into }
   }
@@ -436,7 +439,7 @@ function frame(now: number) {
   }
   if (P.end! > -0.05) {
     const p = clamp(P.end!), into = step(p, 0.12, 0.2), rise = still ? 1 : step(p, 0.16, 0.88), s = $('#end')
-    if (p > 0.13) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: STRONG ? 0 : step(p, 0.2, 0.62), az: mix(0, 34, rise), el: mix(8, 56, rise), tall: mix(m ? 3.9 : 2.8, m ? 8.8 : innerHeight < 480 ? 10.2 : 7.3, rise), feet: mix(0.86, m ? 0.53 : 0.555, rise), x: mix(0.5, m ? 0.5 : 0.5, rise), kolam: [1, step(p, 0.12, 0.36), step(p, 0.22, 0.58), step(p, 0.4, 0.76), step(p, 0.56, 0.95)], floor: css['--floor'], fade: into }
+    if (p > 0.13) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, glow: STRONG ? 1 : 0, k: STRONG ? 0 : step(p, 0.2, 0.62), az: mix(0, 34, rise), el: mix(8, 56, rise), tall: mix(m ? 3.9 : 2.8, m ? 8.8 : innerHeight < 480 ? 10.2 : 7.3, rise), feet: mix(0.86, m ? 0.53 : 0.555, rise), x: mix(0.5, m ? 0.5 : 0.5, rise), kolam: [1, step(p, 0.12, 0.36), step(p, 0.22, 0.58), step(p, 0.4, 0.76), step(p, 0.56, 0.95)], floor: css['--floor'], fade: into }
     show($('h2', s), step(p, 0.55, 0.78)); show($('p', s), step(p, 0.66, 0.86)); show($('footer', s), step(p, 0.75, 0.95))
   }
 

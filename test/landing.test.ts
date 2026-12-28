@@ -38,7 +38,7 @@ describe('the page that introduces the app', () => {
     expect(STOPS.map((s) => code(s.id)).sort()).toEqual(['en-IN', 'hi-IN', 'kn-IN', ...TRIAL].sort())
     expect(STOPS.filter((s) => s.trial).map((s) => code(s.id)).sort()).toEqual(['kn-IN', ...TRIAL].sort())
     for (const s of STOPS) {
-      for (const f of s.box ? ['st', 'sh', 'cl', 'say'] : ['say']) expect(existsSync(`public/landing/india/${f}-${s.id}.webp`), `${f}-${s.id}`).toBe(true)
+      for (const f of s.box ? ['st', 'sh', 'cl', 'lb', 'say'] : ['say']) expect(existsSync(`public/landing/india/${f}-${s.id}.webp`), `${f}-${s.id}`).toBe(true)
       // He stands inside the state that is raised.
       if (s.box) { const [x, y, w, h] = s.box; expect(s.at[0] > x && s.at[0] < x + w && s.at[1] > y && s.at[1] < y + h, s.name).toBe(true) }
     }

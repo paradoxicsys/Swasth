@@ -19,6 +19,8 @@ export interface Shot {
   stiff?: number
   /** Walking: strides taken so far, and how much of a walk it is, 0 to 1. */
   stride?: number; walks?: number
+  /** The blue on the working part, 0 to 1. Without it he is simply well. */
+  glow?: number
   /** A small smile, 0 to 1. */
   smile?: number
   /** Camera: degrees round from the front, degrees up, metres of room seen from top to bottom, and where the feet are on the screen (0 to 1 from the left and from the top). */
@@ -74,6 +76,7 @@ export async function makeStage(canvas: HTMLCanvasElement, asDrawing = false) {
       last = a
       a.pose(s.k, s.k, still ? 0 : Math.sin((now * 2 * Math.PI) / 4200), false)
       if (s.act === 'side_arm_raise' && !s.box) { stiffen(a.person, a.body, s.stiff ?? 0); walk(a.person, a.body, s.stride ?? 0, s.walks ?? 0) }
+      for (const x of a.person.meshes) { const g = (x.material as MeshStandardMaterial).userData.glow; if (g) g.value = s.glow ?? 1 }
       const blink = still ? 0 : Math.max(0, 1 - Math.abs((now % 3700) - 90) / 90)
       for (const side of ['Left', 'Right']) a.person.face(`EyeBlink${side}`, blink)
       for (const side of ['Left', 'Right']) a.person.face(`MouthSmile${side}`, s.smile ?? 0)

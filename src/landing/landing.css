@@ -272,15 +272,24 @@ a { color: inherit; }
 .map { position: absolute; left: var(--mx); top: var(--my); width: var(--mw); height: calc(var(--mw) * 790 / 900); transform-origin: 50% 60%; } .map > img { display: block; width: 100%; height: 100%; }
 .state { position: absolute; padding: 0; border: 0; background: none; visibility: hidden; pointer-events: none; will-change: transform; } .state.up { visibility: visible; } .state img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .pin { position: absolute; width: 44px; height: 44px; margin: -22px; padding: 0; border: 0; border-radius: 50%; background: none; }
-.say { position: absolute; right: max(32px, calc(50vw - 600px)); top: 38vh; width: min(430px, 35vw); } .say img { display: block; width: 100%; height: auto; } .say .cloth { margin-top: 1.6vh; } .say p { margin: 1.4vh 0 0; font-size: 1.15rem; line-height: 1.35; color: var(--ink); } .say p b { display: block; font: 400 1.7rem/1.1 'Instrument Serif'; }
-.say.new > * { animation: arrive .5s both cubic-bezier(.2, .9, .3, 1); } .say.new .cloth { animation-delay: .07s; } .say.new p { animation-delay: .13s; } @keyframes arrive { from { opacity: 0; transform: translateY(26px); } }
+.map > .own { position: absolute; z-index: 3; width: 20%; height: auto; translate: -50% -50%; pointer-events: none; }
+.state { visibility: hidden; } .state.been { visibility: visible; } .state.been:not(.up) img:not(:last-child) { display: none; }
+.foam { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } .foam path { fill: #cdeaf6; } .foam path + path { fill: #fff; }
+.lead { position: absolute; right: max(32px, calc(50vw - 600px)); top: calc(17vh + clamp(5rem, 8.2vw, 7.5rem)); width: min(430px, 35vw); margin: 0; font-size: 1.1rem; line-height: 1.4; text-wrap: balance; }
+/* What the app says there, in a speech bubble that points at him. */
+.say { position: absolute; right: max(32px, calc(50vw - 600px)); top: 43vh; width: min(430px, 35vw); padding: 0 24px 18px; border: 3px solid #2f1830; border-radius: 20px; background: #fffaf0; color: #2f1830; box-shadow: 0 16px 30px -18px #14384f99; }
+.say::before { content: ''; position: absolute; left: -15px; top: 46%; width: 24px; height: 24px; background: inherit; border: solid #2f1830; border-width: 0 0 3px 3px; rotate: 45deg; border-radius: 0 0 0 5px; }
+.say > img { display: block; width: 100%; height: auto; } .say .cloth { height: 34px; margin: 0 -24px 14px; border-radius: 16px 16px 0 0; background: #ffc534 50%/110% auto no-repeat; }
+.say p { margin: 0; font-size: 1rem; line-height: 1.35; } .say .tongue-name { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; } .say b { font: 400 1.8rem/1.1 'Instrument Serif'; } .say i { font-style: normal; font-size: .85rem; padding: 2px 10px 3px; border-radius: 99px; background: #ffe2a3; } .say .means { font-size: 1.1rem; font-weight: 600; } .say .art { margin-top: 5px; }
+.say.new > :not(.cloth) { animation: arrive .5s both cubic-bezier(.2, .9, .3, 1); } .say.new p { animation-delay: .13s; } @keyframes arrive { from { opacity: 0; transform: translateY(26px); } }
 :is([data-signs='walk'], [data-signs='scroll']) #langs h2 { left: auto; right: max(32px, calc(50vw - 600px)); top: 17vh; width: min(430px, 35vw); font-size: clamp(2.2rem, 3.7vw, 3.35rem); }
 [data-wall='yes'] .back.honest { z-index: 1; }
 [data-wall='yes'] #honest ul::before { translate: calc((1 - var(--strung, 1)) * 112vw) 0; }
 @media (max-width: 760px) and (min-height: 481px), (max-width: 1000px) and (orientation: portrait) {
   :is([data-signs='walk'], [data-signs='scroll']) #langs h2 { left: 20px; right: 20px; width: auto; top: 88px; text-align: center; font-size: clamp(2.2rem, 10vw, 3rem); }
-  .say { left: 50%; right: auto; translate: -50% 0; top: auto; bottom: 3vh; width: min(300px, 74vw, 40vh); } .say p { margin-top: 8px; font-size: 1rem; } .say p b { font-size: 1.45rem; }
+  .lead { display: none; }
+  .say { left: 50%; right: auto; translate: -50% 0; top: auto; bottom: 2.5vh; width: min(330px, 86vw); padding: 0 16px 10px; } .say::before { left: 50%; top: -15px; margin-left: -12px; border-width: 3px 0 0 3px; background: #ffc534; } .say .cloth { height: 24px; margin: 0 -16px 8px; position: relative; } .say > img { width: 82%; } .say b { font-size: 1.45rem; } .say p { font-size: .92rem; } .say .means { font-size: 1rem; }
 }
-@media (max-width: 760px) and (max-height: 700px) and (min-height: 481px) { :is([data-signs='walk'], [data-signs='scroll']) #langs h2 { top: 78px; font-size: 2rem; } .say { width: 200px; bottom: 10px; } .say p b { font-size: 1.25rem; } .say p { font-size: .9rem; margin-top: 4px; } }
-@media (max-height: 480px) and (orientation: landscape) { :is([data-signs='walk'], [data-signs='scroll']) #langs h2 { top: 82px; font-size: 1.8rem; } .say { top: 44vh; width: min(240px, 32vw); } .say p { font-size: .88rem; margin-top: 4px; } .say p b { font-size: 1.2rem; } .say .cloth { margin-top: 4px; } }
-@media (min-width: 600px) and (min-height: 800px) and (max-width: 1000px) and (orientation: portrait) { .say { width: 430px; bottom: 7vh; } .say p { font-size: 1.2rem; } .say p b { font-size: 1.9rem; } }
+@media (max-width: 760px) and (max-height: 700px) and (min-height: 481px) { :is([data-signs='walk'], [data-signs='scroll']) #langs h2 { top: 78px; font-size: 2rem; } .say { width: 270px; bottom: 8px; } .say > img { width: 66%; } .say .art { display: none; } }
+@media (max-height: 480px) and (orientation: landscape) { :is([data-signs='walk'], [data-signs='scroll']) #langs h2 { top: 82px; font-size: 1.8rem; } .lead, .say .art { display: none; } .say { top: 43vh; width: min(270px, 34vw); padding: 0 14px 8px; } .say > img { width: 72%; } .say .cloth { height: 18px; margin: 0 -14px 6px; } .say p, .say .means { font-size: .85rem; } .say b { font-size: 1.2rem; } }
+@media (min-width: 600px) and (min-height: 800px) and (max-width: 1000px) and (orientation: portrait) { .say { width: 430px; bottom: 5vh; } .say > img { width: 100%; } .say p { font-size: 1.05rem; } .say b { font-size: 1.9rem; } }

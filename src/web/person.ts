@@ -139,15 +139,17 @@ function light(material: MeshStandardMaterial) {
   if (material.normalMap) material.normalMap.anisotropy = 8
   material.customProgramCacheKey = () => (hair ? 'hair' : cloth ? 'cloth' : 'light')
   const hem = (material.userData.hem = { value: 9 })
+  /** How strongly the working part is coloured, 0 to 1. */
+  const glow = (material.userData.glow = { value: 1 })
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.hem = hem
+    shader.uniforms.hem = hem; shader.uniforms.glow = glow
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 busy; varying vec2 vBusy; attribute float low; varying float vLow;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBusy = busy; vLow = low;')
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBusy; varying float vLow; uniform float hem;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBusy; varying float vLow; uniform float hem; uniform float glow;')
       .replace('#include <map_fragment>', `#include <map_fragment>
         ${cloth ? 'if (vLow > hem) discard;' : ''}
         float light = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.392, 1.0) * (0.35 + 1.1 * sqrt(light)) * ${cloth ? '0.72' : '1.0'}, smoothstep(0.35, 0.9, vBusy.x) * 0.78);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.392, 1.0) * (0.35 + 1.1 * sqrt(light)) * ${cloth ? '0.72' : '1.0'}, smoothstep(0.35, 0.9, vBusy.x) * 0.78 * glow);`)
     // Cotton does not shine, not even where the light only grazes it.
     if (cloth) shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
         material.specularColorBlended *= 0.3;
