@@ -427,7 +427,21 @@
   "Your phone could not open the share menu. Print it or download it instead.": "ਤੁਹਾਡਾ ਫ਼ੋਨ ਸ਼ੇਅਰ ਮੀਨੂ ਨਹੀਂ ਖੋਲ੍ਹ ਸਕਿਆ। ਇਸ ਦੀ ਥਾਂ ਪ੍ਰਿੰਟ ਜਾਂ ਡਾਊਨਲੋਡ ਕਰੋ।",
   "Print or save as PDF": "ਪ੍ਰਿੰਟ ਕਰੋ ਜਾਂ PDF ਬਣਾਓ",
   "Download as text": "ਟੈਕਸਟ ਵਜੋਂ ਡਾਊਨਲੋਡ ਕਰੋ",
-  "This language is new here and has not been checked by a native speaker.": "ਇਹ ਭਾਸ਼ਾ ਇੱਥੇ ਨਵੀਂ ਹੈ। ਜਿਨ੍ਹਾਂ ਦੀ ਇਹ ਮਾਂ-ਬੋਲੀ ਹੈ, ਉਨ੍ਹਾਂ ਨੇ ਅਜੇ ਇਸਨੂੰ ਨਹੀਂ ਜਾਂਚਿਆ।"
+  "This language is new here and has not been checked by a native speaker.": "ਇਹ ਭਾਸ਼ਾ ਇੱਥੇ ਨਵੀਂ ਹੈ। ਜਿਨ੍ਹਾਂ ਦੀ ਇਹ ਮਾਂ-ਬੋਲੀ ਹੈ, ਉਨ੍ਹਾਂ ਨੇ ਅਜੇ ਇਸਨੂੰ ਨਹੀਂ ਜਾਂਚਿਆ।",
+  "This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.": "ਜੋ ਸ਼ੀਟ ਤੁਹਾਡੇ ਕੋਲ ਪਹਿਲਾਂ ਹੀ ਹੈ, ਇਹ ਐਪ ਉਸ ਮੁਤਾਬਕ ਤੁਹਾਨੂੰ ਕਸਰਤ ਕਰਾਉਂਦੀ ਹੈ। ਅੰਗਰੇਜ਼ੀ ਅਤੇ ਹਿੰਦੀ ਵਿੱਚ ਤੁਸੀਂ ਆਮ ਸਵਾਲ ਵੀ ਪੁੱਛ ਸਕਦੇ ਹੋ। ਜਵਾਬ ਇੱਕ ਏਆਈ ਮਾਡਲ ਦਿੰਦਾ ਹੈ। ਉਹ ਗ਼ਲਤ ਹੋ ਸਕਦਾ ਹੈ, ਅਤੇ ਤੁਹਾਡੇ ਫਿਜ਼ੀਓ ਜਾਂ ਡਾਕਟਰ ਦੀ ਥਾਂ ਨਹੀਂ ਲੈਂਦਾ।",
+  "When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.": "ਜਦੋਂ ਤੁਸੀਂ ਇਸ ਨਾਲ ਗੱਲ ਕਰਦੇ ਹੋ, ਤੁਹਾਡੇ ਸ਼ਬਦ, ਸ਼ੀਟ ਦੀਆਂ ਕਸਰਤਾਂ, ਤੁਸੀਂ ਕਿੰਨਾ ਕੀਤਾ ਅਤੇ ਆਪਣੇ ਬਾਰੇ ਜੋ ਲਿਖਿਆ, ਉਹ ਵੀ Sarvam ਨੂੰ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ। ਇਹ ਐਪ ਗੱਲਬਾਤ ਸੇਵ ਨਹੀਂ ਕਰਦੀ।",
+  "About you (optional)": "ਤੁਹਾਡੇ ਬਾਰੇ (ਜ਼ਰੂਰੀ ਨਹੀਂ)",
+  "This helps the voice talk with you. It is sent to Sarvam when you talk, and this app does not save it.": "ਇਸ ਨਾਲ ਆਵਾਜ਼ ਤੁਹਾਡੇ ਨਾਲ ਗੱਲ ਕਰ ਸਕਦੀ ਹੈ। ਜਦੋਂ ਤੁਸੀਂ ਬੋਲਦੇ ਹੋ, ਇਹ Sarvam ਨੂੰ ਭੇਜਿਆ ਜਾਂਦਾ ਹੈ, ਅਤੇ ਇਹ ਐਪ ਇਸਨੂੰ ਸੇਵ ਨਹੀਂ ਕਰਦੀ।",
+  "What should it call you?": "ਤੁਹਾਨੂੰ ਕਿਸ ਨਾਂ ਨਾਲ ਬੁਲਾਏ?",
+  "What do you want to be able to do?": "ਤੁਸੀਂ ਕੀ ਕਰ ਸਕਣਾ ਚਾਹੁੰਦੇ ਹੋ?",
+  "For example, climb the stairs at home": "ਜਿਵੇਂ, ਘਰ ਦੀਆਂ ਪੌੜੀਆਂ ਚੜ੍ਹਨਾ",
+  "How do you feel today?": "ਅੱਜ ਤੁਸੀਂ ਕਿਵੇਂ ਮਹਿਸੂਸ ਕਰ ਰਹੇ ਹੋ?",
+  "Good": "ਵਧੀਆ",
+  "Tired": "ਥੱਕੇ ਹੋਏ",
+  "Sore": "ਸਰੀਰ ਦੁਖਦਾ ਹੈ",
+  "What you wrote can be an emergency. If you have it now, do not exercise. Get medical help.": "ਤੁਸੀਂ ਜੋ ਲਿਖਿਆ ਉਹ ਐਮਰਜੈਂਸੀ ਹੋ ਸਕਦੀ ਹੈ। ਜੇ ਹੁਣ ਇੰਝ ਹੋ ਰਿਹਾ ਹੈ, ਤਾਂ ਕਸਰਤ ਨਾ ਕਰੋ। ਡਾਕਟਰੀ ਮਦਦ ਲਓ।",
+  "If you do not have it now, take it out to carry on.": "ਜੇ ਹੁਣ ਇੰਝ ਨਹੀਂ ਹੋ ਰਿਹਾ, ਤਾਂ ਅੱਗੇ ਵਧਣ ਲਈ ਇਸਨੂੰ ਹਟਾ ਦਿਓ।",
+  "You can also just ask, for example “Why am I doing this one?”": "ਤੁਸੀਂ ਸਿੱਧਾ ਪੁੱਛ ਵੀ ਸਕਦੇ ਹੋ, ਜਿਵੇਂ “ਇਹ ਮੈਂ ਕਿਉਂ ਕਰ ਰਿਹਾ ਹਾਂ?”"
  },
  "stage": {
   "cam": "ਕੈਮਰਾ",
@@ -799,6 +813,9 @@
   "cue.not_seen": "ਮੈਨੂੰ ਤੁਹਾਡਾ ਪੂਰਾ ਸਰੀਰ ਨਹੀਂ ਦਿਸ ਰਿਹਾ। ਥੋੜ੍ਹਾ ਪਿੱਛੇ ਜਾਓ।",
   "cue.sideways": "ਥੋੜ੍ਹਾ ਘੁੰਮੋ, ਤਾਂ ਜੋ ਕੈਮਰੇ ਨੂੰ ਸਰੀਰ ਦਾ ਇੱਕ ਪਾਸਾ ਦਿਸੇ।",
   "upcoming": "ਇਸ ਕਸਰਤ ਤੋਂ ਬਾਅਦ ਹੈ, {name}।",
-  "last": "ਇਹ ਆਖ਼ਰੀ ਕਸਰਤ ਹੈ।"
+  "last": "ਇਹ ਆਖ਼ਰੀ ਕਸਰਤ ਹੈ।",
+  "aside.slower": "ਠੀਕ ਹੈ, ਮੈਂ ਹੌਲੀ ਗਿਣਾਂਗਾ।",
+  "aside.own_pace": "ਆਰਾਮ ਨਾਲ ਕਰੋ। ਇਹ ਤੁਹਾਡੀ ਆਪਣੀ ਰਫ਼ਤਾਰ ਨਾਲ ਹੁੰਦਾ ਹੈ।",
+  "aside.volume": "ਆਵਾਜ਼ ਬਦਲਣ ਲਈ ਫ਼ੋਨ ਦੇ ਵਾਲੀਅਮ ਬਟਨ ਵਰਤੋ।"
  }
 }

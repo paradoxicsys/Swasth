@@ -427,7 +427,21 @@
   "Your phone could not open the share menu. Print it or download it instead.": "ഫോണിൽ ഷെയർ മെനു തുറക്കാൻ കഴിഞ്ഞില്ല. പകരം പ്രിന്റ് ചെയ്യൂ, അല്ലെങ്കിൽ ഡൗൺലോഡ് ചെയ്യൂ.",
   "Print or save as PDF": "പ്രിന്റ് ചെയ്യൂ, അല്ലെങ്കിൽ PDF ആയി സേവ് ചെയ്യൂ",
   "Download as text": "ടെക്സ്റ്റ് ആയി ഡൗൺലോഡ് ചെയ്യൂ",
-  "This language is new here and has not been checked by a native speaker.": "ഈ ഭാഷ ഇവിടെ പുതിയതാണ്. ഇത് മാതൃഭാഷയായ ആരും ഇതുവരെ പരിശോധിച്ചിട്ടില്ല."
+  "This language is new here and has not been checked by a native speaker.": "ഈ ഭാഷ ഇവിടെ പുതിയതാണ്. ഇത് മാതൃഭാഷയായ ആരും ഇതുവരെ പരിശോധിച്ചിട്ടില്ല.",
+  "This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.": "നിങ്ങളുടെ കൈയിലുള്ള ഷീറ്റ് അനുസരിച്ചാണ് ഈ ആപ്പ് വഴികാട്ടുന്നത്. ഇംഗ്ലീഷിലും ഹിന്ദിയിലും പൊതുവായ ചോദ്യങ്ങളും ചോദിക്കാം. ഒരു എഐ മോഡലാണ് ഉത്തരം പറയുന്നത്. അത് തെറ്റാകാം, നിങ്ങളുടെ ഫിസിയോയ്ക്കോ ഡോക്ടർക്കോ പകരമല്ല.",
+  "When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.": "ഇതിനോട് സംസാരിക്കുമ്പോൾ നിങ്ങളുടെ വാക്കുകൾ, ഷീറ്റിലെ വ്യായാമങ്ങൾ, എത്ര ചെയ്തു, നിങ്ങളെക്കുറിച്ച് എഴുതിയത് എന്നിവയും Sarvam ലേക്ക് അയയ്ക്കും. ഈ ആപ്പ് സംഭാഷണം സേവ് ചെയ്യില്ല.",
+  "About you (optional)": "നിങ്ങളെക്കുറിച്ച് (നിർബന്ധമില്ല)",
+  "This helps the voice talk with you. It is sent to Sarvam when you talk, and this app does not save it.": "ഇത് വോയ്സിന് നിങ്ങളോട് സംസാരിക്കാൻ സഹായിക്കും. നിങ്ങൾ സംസാരിക്കുമ്പോൾ ഇത് Sarvam ലേക്ക് അയയ്ക്കും, ഈ ആപ്പ് ഇത് സേവ് ചെയ്യില്ല.",
+  "What should it call you?": "നിങ്ങളെ എന്തു വിളിക്കണം?",
+  "What do you want to be able to do?": "നിങ്ങൾക്ക് എന്തു ചെയ്യാൻ കഴിയണം എന്നാണ് ആഗ്രഹം?",
+  "For example, climb the stairs at home": "ഉദാഹരണത്തിന്, വീട്ടിലെ പടികൾ കയറാൻ",
+  "How do you feel today?": "ഇന്ന് എങ്ങനെയുണ്ട്?",
+  "Good": "നല്ലത്",
+  "Tired": "ക്ഷീണം",
+  "Sore": "ശരീരവേദന",
+  "What you wrote can be an emergency. If you have it now, do not exercise. Get medical help.": "നിങ്ങൾ എഴുതിയത് അടിയന്തരാവസ്ഥയാകാം. ഇപ്പോൾ അങ്ങനെയുണ്ടെങ്കിൽ വ്യായാമം ചെയ്യരുത്. വൈദ്യസഹായം തേടൂ.",
+  "If you do not have it now, take it out to carry on.": "ഇപ്പോൾ അങ്ങനെയില്ലെങ്കിൽ, തുടരാൻ അത് മായ്ക്കൂ.",
+  "You can also just ask, for example “Why am I doing this one?”": "നേരിട്ട് ചോദിക്കുകയും ചെയ്യാം, ഉദാഹരണത്തിന് “ഇത് എന്തിനാണ് ചെയ്യുന്നത്?”"
  },
  "stage": {
   "cam": "ക്യാമറ",
@@ -799,6 +813,9 @@
   "cue.not_seen": "നിങ്ങളുടെ ശരീരം മുഴുവൻ കാണുന്നില്ല. അല്പം പിന്നോട്ട് മാറൂ.",
   "cue.sideways": "ശരീരത്തിന്റെ ഒരു വശം ക്യാമറയ്ക്ക് കാണുന്ന രീതിയിൽ തിരിയൂ.",
   "upcoming": "ഈ വ്യായാമത്തിനു ശേഷം, {name}.",
-  "last": "ഇത് അവസാനത്തെ വ്യായാമമാണ്."
+  "last": "ഇത് അവസാനത്തെ വ്യായാമമാണ്.",
+  "aside.slower": "ശരി, ഞാൻ പതുക്കെ എണ്ണാം.",
+  "aside.own_pace": "സമയമെടുത്ത് ചെയ്യൂ. ഇത് നിങ്ങളുടെ സ്വന്തം വേഗത്തിലാണ്.",
+  "aside.volume": "ശബ്ദം മാറ്റാൻ ഫോണിലെ വോള്യം ബട്ടണുകൾ ഉപയോഗിക്കൂ."
  }
 }

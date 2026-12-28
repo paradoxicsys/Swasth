@@ -427,7 +427,21 @@
   "Your phone could not open the share menu. Print it or download it instead.": "உங்கள் போனால் பகிரும் மெனுவைத் திறக்க முடியவில்லை. பிரிண்ட் எடுங்கள் அல்லது டவுன்லோட் செய்யுங்கள்.",
   "Print or save as PDF": "பிரிண்ட் எடு அல்லது PDF ஆகச் சேமி",
   "Download as text": "எழுத்தாக டவுன்லோட் செய்",
-  "This language is new here and has not been checked by a native speaker.": "இந்த மொழி இங்கே புதிது. இதைத் தாய்மொழியாகப் பேசுபவர் இன்னும் சரிபார்க்கவில்லை."
+  "This language is new here and has not been checked by a native speaker.": "இந்த மொழி இங்கே புதிது. இதைத் தாய்மொழியாகப் பேசுபவர் இன்னும் சரிபார்க்கவில்லை.",
+  "This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.": "உங்களிடம் ஏற்கனவே உள்ள தாளின்படி இந்த ஆப் வழிகாட்டுகிறது. ஆங்கிலத்திலும் இந்தியிலும் பொதுவான கேள்விகளையும் கேட்கலாம். ஒரு ஏஐ மாடல் பதில் சொல்லும். அது தவறாக இருக்கலாம். அது உங்கள் பிசியோவுக்கோ டாக்டருக்கோ மாற்று அல்ல.",
+  "When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.": "இதனுடன் பேசும்போது, உங்கள் வார்த்தைகள், தாளில் உள்ள உடற்பயிற்சிகள், நீங்கள் செய்த அளவு, உங்களைப் பற்றி எழுதியவை ஆகியவையும் Sarvam நிறுவனத்துக்கு அனுப்பப்படும். இந்த ஆப் உரையாடலைச் சேமிக்காது.",
+  "About you (optional)": "உங்களைப் பற்றி (கட்டாயம் இல்லை)",
+  "This helps the voice talk with you. It is sent to Sarvam when you talk, and this app does not save it.": "இது குரல் உங்களுடன் பேச உதவும். நீங்கள் பேசும்போது இது Sarvam நிறுவனத்துக்கு அனுப்பப்படும், இந்த ஆப் இதைச் சேமிக்காது.",
+  "What should it call you?": "உங்களை எப்படி அழைக்க வேண்டும்?",
+  "What do you want to be able to do?": "நீங்கள் எதைச் செய்ய முடிய வேண்டும் என்று விரும்புகிறீர்கள்?",
+  "For example, climb the stairs at home": "உதாரணமாக, வீட்டுப் படிகளில் ஏறுவது",
+  "How do you feel today?": "இன்று எப்படி உணர்கிறீர்கள்?",
+  "Good": "நன்றாக",
+  "Tired": "களைப்பாக",
+  "Sore": "உடல் வலியாக",
+  "What you wrote can be an emergency. If you have it now, do not exercise. Get medical help.": "நீங்கள் எழுதியது அவசர நிலையாக இருக்கலாம். இப்போது அப்படி இருந்தால், உடற்பயிற்சி செய்யாதீர்கள். மருத்துவ உதவி பெறுங்கள்.",
+  "If you do not have it now, take it out to carry on.": "இப்போது அப்படி இல்லை என்றால், தொடர அதை நீக்குங்கள்.",
+  "You can also just ask, for example “Why am I doing this one?”": "நீங்கள் நேரடியாகவும் கேட்கலாம், உதாரணமாக “இதை ஏன் செய்கிறேன்?”"
  },
  "stage": {
   "cam": "கேமரா",
@@ -799,6 +813,9 @@
   "cue.not_seen": "உங்கள் முழு உடலும் தெரியவில்லை. கொஞ்சம் பின்னால் செல்லுங்கள்.",
   "cue.sideways": "உடலின் ஒரு பக்கம் கேமராவுக்குத் தெரியும்படி திரும்புங்கள்.",
   "upcoming": "இந்த உடற்பயிற்சிக்குப் பிறகு வருவது, {name}.",
-  "last": "இது கடைசி உடற்பயிற்சி."
+  "last": "இது கடைசி உடற்பயிற்சி.",
+  "aside.slower": "சரி, நான் மெதுவாக எண்ணுகிறேன்.",
+  "aside.own_pace": "நிதானமாகச் செய்யுங்கள். இது உங்கள் வேகத்தில் நடக்கும்.",
+  "aside.volume": "ஒலியை மாற்ற, போனில் உள்ள வால்யூம் பட்டன்களைப் பயன்படுத்துங்கள்."
  }
 }

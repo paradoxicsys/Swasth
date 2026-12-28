@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { MIN_PASSWORD, mustChoose, phoneNumber, type Kept } from '../shared/account.ts'
 import type { Lang } from '../shared/types.ts'
 import { deleteAccount, enter, giveUp, hasAccount, leave, Refused, settle, unclaimed, type Opened, type Synced } from './account.ts'
-import { ownName } from '../shared/library.ts'
+import { agreedName } from '../shared/library.ts'
 import { amounts } from './Mine.tsx'
 import { words } from './words.ts'
 
@@ -39,7 +39,7 @@ export function AccountPage({ lang, name, synced, onRetry, onChange }: { lang: L
     })
   }
   const saved = synced === 'ok', saving = synced === 'waiting', unsaved = sure === 'unsaved'
-  const list = (k: Kept) => <ul>{k.mine!.plan.exercises.filter((e) => !e.excluded).map((e) => <li key={e.id}><span><b>{ownName(e, lang) ?? e.name}</b><small>{amounts(e, w, lang)}</small></span></li>)}</ul>
+  const list = (k: Kept) => <ul>{k.mine!.plan.exercises.filter((e) => !e.excluded).map((e) => <li key={e.id}><span><b>{agreedName(e, lang, k.mine!.figures) ?? e.name}</b><small>{amounts(e, w, lang)}</small></span></li>)}</ul>
   const error = bad && <p className="notice bad" role="alert">{w(bad)}</p>
 
   if (opened?.others) {

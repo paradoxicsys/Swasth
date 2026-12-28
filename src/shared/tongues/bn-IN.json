@@ -427,7 +427,21 @@
   "Your phone could not open the share menu. Print it or download it instead.": "আপনার ফোন শেয়ার মেনু খুলতে পারেনি। তার বদলে প্রিন্ট বা ডাউনলোড করুন।",
   "Print or save as PDF": "প্রিন্ট করুন বা PDF বানান",
   "Download as text": "টেক্সট হিসেবে ডাউনলোড করুন",
-  "This language is new here and has not been checked by a native speaker.": "এই ভাষাটা এখানে নতুন। এটা যাঁদের মাতৃভাষা, তাঁদের কেউ এখনও দেখে দেননি।"
+  "This language is new here and has not been checked by a native speaker.": "এই ভাষাটা এখানে নতুন। এটা যাঁদের মাতৃভাষা, তাঁদের কেউ এখনও দেখে দেননি।",
+  "This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.": "আপনার কাছে যে শিট আছে, এই অ্যাপ সেটা ধরে আপনাকে ব্যায়াম করায়। ইংরেজি আর হিন্দিতে সাধারণ প্রশ্নও করতে পারেন। উত্তর দেয় একটা এআই মডেল। সেটা ভুল হতে পারে, আর তা আপনার ফিজিও বা ডাক্তারের বিকল্প নয়।",
+  "When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.": "এর সঙ্গে কথা বললে আপনার কথা, শিটের ব্যায়াম, কতটা করেছেন আর নিজের সম্পর্কে যা লিখেছেন, সেগুলোও Sarvam-এর কাছে পাঠানো হয়। এই অ্যাপ কথাবার্তা সেভ করে না।",
+  "About you (optional)": "আপনার সম্পর্কে (বাধ্যতামূলক নয়)",
+  "This helps the voice talk with you. It is sent to Sarvam when you talk, and this app does not save it.": "এতে ভয়েস আপনার সঙ্গে কথা বলতে পারে। আপনি কথা বললে এটা Sarvam-এর কাছে পাঠানো হয়, আর এই অ্যাপ এটা সেভ করে না।",
+  "What should it call you?": "আপনাকে কী নামে ডাকবে?",
+  "What do you want to be able to do?": "আপনি কী করতে পারতে চান?",
+  "For example, climb the stairs at home": "যেমন, বাড়ির সিঁড়ি দিয়ে ওঠা",
+  "How do you feel today?": "আজ কেমন লাগছে?",
+  "Good": "ভালো",
+  "Tired": "ক্লান্ত",
+  "Sore": "গা ব্যথা",
+  "What you wrote can be an emergency. If you have it now, do not exercise. Get medical help.": "আপনি যা লিখেছেন তা জরুরি অবস্থা হতে পারে। এখন যদি এমন হয়, ব্যায়াম করবেন না। চিকিৎসা সাহায্য নিন।",
+  "If you do not have it now, take it out to carry on.": "এখন যদি এমন না হয়, এগিয়ে যেতে ওটা মুছে দিন।",
+  "You can also just ask, for example “Why am I doing this one?”": "সোজাসুজি জিজ্ঞেসও করতে পারেন, যেমন “এটা কেন করছি?”"
  },
  "stage": {
   "cam": "ক্যামেরা",
@@ -799,6 +813,9 @@
   "cue.not_seen": "আপনার পুরো শরীর দেখা যাচ্ছে না। একটু পিছিয়ে যান।",
   "cue.sideways": "একটু ঘুরে যান, যাতে শরীরের এক পাশ ক্যামেরার দিকে থাকে।",
   "upcoming": "এই ব্যায়ামের পরে আছে {name}।",
-  "last": "এটাই শেষ ব্যায়াম।"
+  "last": "এটাই শেষ ব্যায়াম।",
+  "aside.slower": "ঠিক আছে, আমি ধীরে গুনব।",
+  "aside.own_pace": "সময় নিয়ে করুন। এটা আপনার নিজের গতিতে চলে।",
+  "aside.volume": "আওয়াজ কমাতে বা বাড়াতে ফোনের ভলিউম বোতাম ব্যবহার করুন।"
  }
 }

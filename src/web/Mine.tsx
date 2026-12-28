@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ownName } from '../shared/library.ts'
+import { agreedName } from '../shared/library.ts'
 import { moveFor } from '../shared/moves.ts'
 import type { Mine } from '../shared/saved.ts'
 import type { Exercise, Lang } from '../shared/types.ts'
@@ -33,7 +33,7 @@ export function MineCard({ mine, unsaved, ready, sarvam, lang, who, onStart, onC
           return (
             <li key={e.id}>
               {move && <img className={`movepic ${move.side === 'left' ? 'flip' : ''}`} src={`/moves/${who}-${move.id}.webp`} alt="" width="480" height="400" />}
-              <span><b>{ownName(e, lang) ?? e.name}</b><small>{amounts(e, w, lang)}</small></span>
+              <span><b>{agreedName(e, lang, mine.figures) ?? e.name}</b><small>{amounts(e, w, lang)}</small></span>
             </li>
           )
         })}

@@ -427,7 +427,21 @@
   "Your phone could not open the share menu. Print it or download it instead.": "ಫೋನ್‌ನಲ್ಲಿ ಶೇರ್ ಮೆನು ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಅದರ ಬದಲು ಪ್ರಿಂಟ್ ಅಥವಾ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.",
   "Print or save as PDF": "ಪ್ರಿಂಟ್ ಮಾಡಿ ಅಥವಾ PDF ಆಗಿ ಸೇವ್ ಮಾಡಿ",
   "Download as text": "ಪಠ್ಯವಾಗಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
-  "This language is new here and has not been checked by a native speaker.": "ಈ ಭಾಷೆ ಇಲ್ಲಿ ಹೊಸದು. ಇದನ್ನು ಮಾತೃಭಾಷಿಕರು ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ."
+  "This language is new here and has not been checked by a native speaker.": "ಈ ಭಾಷೆ ಇಲ್ಲಿ ಹೊಸದು. ಇದನ್ನು ಮಾತೃಭಾಷಿಕರು ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ.",
+  "This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.": "ನಿಮ್ಮ ಬಳಿ ಈಗಾಗಲೇ ಇರುವ ಹಾಳೆಯ ಪ್ರಕಾರ ಈ ಆ್ಯಪ್ ನಿಮಗೆ ಮಾರ್ಗದರ್ಶನ ಮಾಡುತ್ತದೆ. ಇಂಗ್ಲಿಷ್ ಮತ್ತು ಹಿಂದಿಯಲ್ಲಿ ಸಾಮಾನ್ಯ ಪ್ರಶ್ನೆಗಳನ್ನೂ ಕೇಳಬಹುದು. ಒಂದು ಎಐ ಮಾಡೆಲ್ ಉತ್ತರಿಸುತ್ತದೆ. ಅದು ತಪ್ಪಾಗಿರಬಹುದು, ಮತ್ತು ಅದು ನಿಮ್ಮ ಫಿಸಿಯೋ ಅಥವಾ ಡಾಕ್ಟರ್‌ಗೆ ಬದಲಿಯಲ್ಲ.",
+  "When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.": "ನೀವು ಇದರೊಂದಿಗೆ ಮಾತನಾಡಿದಾಗ ನಿಮ್ಮ ಮಾತುಗಳು, ಹಾಳೆಯ ವ್ಯಾಯಾಮಗಳು, ನೀವು ಎಷ್ಟು ಮಾಡಿದ್ದೀರಿ ಮತ್ತು ನಿಮ್ಮ ಬಗ್ಗೆ ಬರೆದದ್ದನ್ನೂ Sarvam ಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. ಈ ಆ್ಯಪ್ ಸಂಭಾಷಣೆಯನ್ನು ಸೇವ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "About you (optional)": "ನಿಮ್ಮ ಬಗ್ಗೆ (ಕಡ್ಡಾಯವಲ್ಲ)",
+  "This helps the voice talk with you. It is sent to Sarvam when you talk, and this app does not save it.": "ಇದು ಧ್ವನಿಗೆ ನಿಮ್ಮೊಂದಿಗೆ ಮಾತನಾಡಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ. ನೀವು ಮಾತನಾಡಿದಾಗ ಇದನ್ನು Sarvam ಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ, ಮತ್ತು ಈ ಆ್ಯಪ್ ಇದನ್ನು ಸೇವ್ ಮಾಡುವುದಿಲ್ಲ.",
+  "What should it call you?": "ನಿಮ್ಮನ್ನು ಏನೆಂದು ಕರೆಯಬೇಕು?",
+  "What do you want to be able to do?": "ನಿಮಗೆ ಏನು ಮಾಡಲು ಸಾಧ್ಯವಾಗಬೇಕು?",
+  "For example, climb the stairs at home": "ಉದಾಹರಣೆಗೆ, ಮನೆಯ ಮೆಟ್ಟಿಲು ಹತ್ತುವುದು",
+  "How do you feel today?": "ಇವತ್ತು ಹೇಗನಿಸುತ್ತಿದೆ?",
+  "Good": "ಚೆನ್ನಾಗಿದೆ",
+  "Tired": "ದಣಿವಾಗಿದೆ",
+  "Sore": "ಮೈ ಕೈ ನೋವಿದೆ",
+  "What you wrote can be an emergency. If you have it now, do not exercise. Get medical help.": "ನೀವು ಬರೆದದ್ದು ತುರ್ತು ಪರಿಸ್ಥಿತಿ ಆಗಿರಬಹುದು. ಈಗ ಹಾಗೆ ಆಗುತ್ತಿದ್ದರೆ, ವ್ಯಾಯಾಮ ಮಾಡಬೇಡಿ. ವೈದ್ಯಕೀಯ ಸಹಾಯ ಪಡೆಯಿರಿ.",
+  "If you do not have it now, take it out to carry on.": "ಈಗ ಹಾಗೆ ಇಲ್ಲದಿದ್ದರೆ, ಮುಂದುವರಿಯಲು ಅದನ್ನು ತೆಗೆದುಹಾಕಿ.",
+  "You can also just ask, for example “Why am I doing this one?”": "ನೀವು ನೇರವಾಗಿಯೂ ಕೇಳಬಹುದು, ಉದಾಹರಣೆಗೆ “ಇದನ್ನು ಯಾಕೆ ಮಾಡುತ್ತಿದ್ದೇನೆ?”"
  },
  "stage": {
   "cam": "ಕ್ಯಾಮೆರಾ",
@@ -799,6 +813,9 @@
   "cue.not_seen": "ನಿಮ್ಮ ಪೂರ್ತಿ ದೇಹ ಕಾಣುತ್ತಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಹಿಂದಕ್ಕೆ ಹೋಗಿ.",
   "cue.sideways": "ದೇಹದ ಒಂದು ಬದಿ ಕ್ಯಾಮೆರಾಗೆ ಕಾಣುವಂತೆ ತಿರುಗಿ.",
   "upcoming": "ಈ ವ್ಯಾಯಾಮದ ನಂತರ: {name}.",
-  "last": "ಇದು ಕೊನೆಯ ವ್ಯಾಯಾಮ."
+  "last": "ಇದು ಕೊನೆಯ ವ್ಯಾಯಾಮ.",
+  "aside.slower": "ಸರಿ, ನಾನು ನಿಧಾನವಾಗಿ ಎಣಿಸುತ್ತೇನೆ.",
+  "aside.own_pace": "ಆರಾಮವಾಗಿ ಮಾಡಿ. ಇದು ನಿಮ್ಮದೇ ವೇಗದಲ್ಲಿ ನಡೆಯುತ್ತದೆ.",
+  "aside.volume": "ಧ್ವನಿ ಬದಲಿಸಲು ನಿಮ್ಮ ಫೋನ್‌ನ ವಾಲ್ಯೂಮ್ ಬಟನ್‌ಗಳನ್ನು ಬಳಸಿ."
  }
 }

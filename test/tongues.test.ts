@@ -38,13 +38,20 @@ describe.each(FAR)('%s', (lang) => {
   // ask_pain, pain, severe and paused have to use these words, as in the other languages.
   it('never says a stop or pain word by itself, or the app would halt itself', () => {
     const allowed = new Set((['ask_pain', 'pain', 'severe', 'paused'] as const).map((kind) => render({ kind }, e, lang)).flatMap((t) => [t, byTouch(t)]))
-    const said = [...fixedPrompts(lang), ...promptsFor({ ...e, precautions_text: null }, lang), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => moveWords(id, lang)!), render({ kind: 'upcoming', next: samplePlan().exercises[1]! }, e, lang), render({ kind: 'upcoming', next: null }, e, lang)]
+    const said = [...fixedPrompts(lang), ...promptsFor({ ...e, precautions_text: null }, lang, true), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => moveWords(id, lang)!), render({ kind: 'upcoming', next: samplePlan().exercises[1]! }, e, lang, samplePlan().exercises.map((x) => x.id)), render({ kind: 'upcoming', next: null }, e, lang)]
     expect(said.filter((t) => !allowed.has(t)).flatMap((t) => { const hit = matchKeyword(t); return hit && isSafetyIntent(hit.intent) ? [`${t} -> ${hit.phrase}`] : [] })).toEqual([])
   })
   it('says the name of an exercise in its own language, before the exercise and when asked what comes next', () => {
-    for (const line of [render({ kind: 'instruction', more: true }, { ...e, instruction_text: null }, lang), render({ kind: 'upcoming', next: samplePlan().exercises[1]! }, e, lang), render({ kind: 'warning' }, { ...e, precautions_text: '-' }, lang)]) expect(line).not.toMatch(/[A-Za-z]/)
+    const [knee, slides] = samplePlan().exercises, shown = [knee!.id, slides!.id], said = (x: typeof e, ids = shown) => render({ kind: 'instruction', more: true }, { ...x, instruction_text: null }, lang, ids)
+    for (const line of [said(knee!), render({ kind: 'upcoming', next: slides! }, knee!, lang, shown), render({ kind: 'warning' }, { ...knee!, precautions_text: '-' }, lang)]) expect(line).not.toMatch(/[A-Za-z]/)
     // A name we do not know stays as the sheet has it.
-    expect(render({ kind: 'instruction' }, { ...e, name: 'Towel twist' }, lang)).toContain('Towel twist')
+    expect(said({ ...knee!, name: 'Towel twist' })).toContain('Towel twist')
+  })
+  it('keeps the name on the sheet when the user has said no to the picture, or was never asked', () => {
+    const [knee, slides] = samplePlan().exercises
+    for (const shown of [[], [slides!.id]]) expect(render({ kind: 'instruction' }, knee!, lang, shown)).toMatch(/^Seated knee extension\./)
+    expect(render({ kind: 'upcoming', next: slides! }, knee!, lang, [knee!.id])).toContain('Heel slides')
+    expect(promptsFor(knee!, lang).filter((t) => t.includes(tongueOf(lang)!.screen['Seated knee extension']!))).toEqual([])
   })
   it('has no exercise name that sounds like a word that halts', () => expect(LIBRARY.map((m) => tongueOf(lang)!.screen[m.name]!).filter((n) => { const hit = matchKeyword(n); return hit && isSafetyIntent(hit.intent) })).toEqual([]))
   it('has buttons that carry a word the app understands', () => {

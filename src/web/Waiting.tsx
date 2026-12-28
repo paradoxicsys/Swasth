@@ -4,9 +4,9 @@ import { LANGS, WORDS } from './Ready.tsx'
 import { inOwnWords, words } from './words.ts'
 
 /** The sheet is read in the background, so the user can set up meanwhile. Nothing here depends on the reading. */
-export function Waiting({ found, image, lang, setLang, who, setWho, onBusy, onCheck, onType }: {
+export function Waiting({ found, image, lang, choice, setLang, who, setWho, onBusy, onCheck, onType }: {
   /** How many exercises were found. Null while the sheet is still being read. */
-  found: number | null; image: string | null; lang: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void
+  found: number | null; image: string | null; lang: Lang; choice: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void
   /** The user has started on something here, so the page must not change by itself. */
   onBusy: () => void; onCheck: () => void; onType: () => void
 }) {
@@ -27,7 +27,7 @@ export function Waiting({ found, image, lang, setLang, who, setWho, onBusy, onCh
       <div onClickCapture={onBusy}>
         <div className="langs" role="group" aria-label={w('Voice language')}>
           {LANGS.map((l) => (
-            <button key={l.id} aria-pressed={lang === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{w(l.note)}</small>}</button>
+            <button key={l.id} aria-pressed={choice === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{w(l.note)}</small>}</button>
           ))}
         </div>
         <div className="who">

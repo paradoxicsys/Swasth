@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cardPicture } from './card.ts'
 import { keepGone, keepSession, loadGone, stopKeeping } from './history.ts'
 import { Icon, type IconName } from './Icon.tsx'
-import { ownName } from '../shared/library.ts'
+import { agreedName } from '../shared/library.ts'
 import { MovePicture } from './Library.tsx'
 import type { Who } from './person.ts'
 import type { FormCue } from '../shared/form.ts'
@@ -47,7 +47,7 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
   useEffect(() => { onDraft(notes) }, [notes, onDraft])
   const [sendFailed, setSendFailed] = useState(false)
   // The physio knows an exercise by the name on the sheet, so a Hindi name never replaces it.
-  const inWords = (i: number) => ownName(session.exercises[i]!, lang)
+  const inWords = (i: number) => agreedName(session.exercises[i]!, lang, session.teach)
   const rows = summarise(session).map((r, i) => ({ ...r, name: inWords(i) ? `${inWords(i)} (${r.name})` : r.name }))
   const [sure, setSure] = useState(false)
   const began = new Date(session.log[0]?.at ?? Date.now())

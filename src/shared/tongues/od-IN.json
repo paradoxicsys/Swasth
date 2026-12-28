@@ -427,7 +427,21 @@
   "Your phone could not open the share menu. Print it or download it instead.": "ଆପଣଙ୍କ ଫୋନ୍ ସେୟାର୍ ମେନୁ ଖୋଲିପାରିଲା ନାହିଁ। ତା ବଦଳରେ ପ୍ରିଣ୍ଟ କିମ୍ବା ଡାଉନଲୋଡ୍ କରନ୍ତୁ।",
   "Print or save as PDF": "ପ୍ରିଣ୍ଟ କରନ୍ତୁ କିମ୍ବା PDF ସେଭ୍ କରନ୍ତୁ",
   "Download as text": "ଲେଖା ଭାବେ ଡାଉନଲୋଡ୍ କରନ୍ତୁ",
-  "This language is new here and has not been checked by a native speaker.": "ଏହି ଭାଷା ଏଠାରେ ନୂଆ। ଯେଉଁମାନଙ୍କର ଏହା ମାତୃଭାଷା, ସେମାନେ ଏହାକୁ ଏପର୍ଯ୍ୟନ୍ତ ଯାଞ୍ଚ କରିନାହାଁନ୍ତି।"
+  "This language is new here and has not been checked by a native speaker.": "ଏହି ଭାଷା ଏଠାରେ ନୂଆ। ଯେଉଁମାନଙ୍କର ଏହା ମାତୃଭାଷା, ସେମାନେ ଏହାକୁ ଏପର୍ଯ୍ୟନ୍ତ ଯାଞ୍ଚ କରିନାହାଁନ୍ତି।",
+  "This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.": "ଆପଣଙ୍କ ପାଖରେ ଆଗରୁ ଥିବା କାଗଜ ଅନୁସାରେ ଏହି ଆପ୍ ଆପଣଙ୍କୁ ବାଟ ଦେଖାଏ। ଇଂରାଜୀ ଓ ହିନ୍ଦୀରେ ଆପଣ ସାଧାରଣ ପ୍ରଶ୍ନ ମଧ୍ୟ ପଚାରିପାରିବେ। ଏକ ଏଆଇ ମଡେଲ୍ ଉତ୍ତର ଦିଏ। ତାହା ଭୁଲ ହୋଇପାରେ, ଏବଂ ଏହା ଆପଣଙ୍କ ଫିଜିଓ କିମ୍ବା ଡାକ୍ତରଙ୍କ ବଦଳ ନୁହେଁ।",
+  "When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.": "ଆପଣ ଏହା ସହ କଥା ହେଲେ ଆପଣଙ୍କ କଥା, କାଗଜର ବ୍ୟାୟାମ, ଆପଣ କେତେ କଲେ ଏବଂ ନିଜ ବିଷୟରେ ଯାହା ଲେଖିଛନ୍ତି, ତାହା ମଧ୍ୟ Sarvam କୁ ପଠାଯାଏ। ଏହି ଆପ୍ କଥାବାର୍ତ୍ତା ସେଭ୍ କରେ ନାହିଁ।",
+  "About you (optional)": "ଆପଣଙ୍କ ବିଷୟରେ (ବାଧ୍ୟତାମୂଳକ ନୁହେଁ)",
+  "This helps the voice talk with you. It is sent to Sarvam when you talk, and this app does not save it.": "ଏହା ଭଏସ୍‌କୁ ଆପଣଙ୍କ ସହ କଥା ହେବାରେ ସାହାଯ୍ୟ କରେ। ଆପଣ କଥା ହେଲେ ଏହା Sarvam କୁ ପଠାଯାଏ, ଏବଂ ଏହି ଆପ୍ ଏହାକୁ ସେଭ୍ କରେ ନାହିଁ।",
+  "What should it call you?": "ଆପଣଙ୍କୁ କେଉଁ ନାଁରେ ଡାକିବ?",
+  "What do you want to be able to do?": "ଆପଣ କ’ଣ କରିପାରିବାକୁ ଚାହାଁନ୍ତି?",
+  "For example, climb the stairs at home": "ଯେପରି, ଘରର ସିଡ଼ି ଚଢ଼ିବା",
+  "How do you feel today?": "ଆଜି ଆପଣଙ୍କୁ କେମିତି ଲାଗୁଛି?",
+  "Good": "ଭଲ",
+  "Tired": "ଥକ୍କା",
+  "Sore": "ଦେହ ଦରଜ",
+  "What you wrote can be an emergency. If you have it now, do not exercise. Get medical help.": "ଆପଣ ଯାହା ଲେଖିଛନ୍ତି ତାହା ଜରୁରୀକାଳୀନ ହୋଇପାରେ। ଏବେ ଏମିତି ହେଉଥିଲେ, ବ୍ୟାୟାମ କରନ୍ତୁ ନାହିଁ। ଡାକ୍ତରୀ ସାହାଯ୍ୟ ନିଅନ୍ତୁ।",
+  "If you do not have it now, take it out to carry on.": "ଏବେ ଏମିତି ହେଉନଥିଲେ, ଆଗକୁ ବଢ଼ିବା ପାଇଁ ତାହା କାଢ଼ି ଦିଅନ୍ତୁ।",
+  "You can also just ask, for example “Why am I doing this one?”": "ଆପଣ ସିଧା ପଚାରି ମଧ୍ୟ ପାରିବେ, ଯେପରି “ଏହା ମୁଁ କାହିଁକି କରୁଛି?”"
  },
  "stage": {
   "cam": "କ୍ୟାମେରା",
@@ -799,6 +813,9 @@
   "cue.not_seen": "ଆପଣଙ୍କ ପୂରା ଶରୀର ଦେଖାଯାଉନାହିଁ। ଟିକେ ପଛକୁ ଯାଆନ୍ତୁ।",
   "cue.sideways": "ଟିକେ ବୁଲନ୍ତୁ, ଯେମିତି କ୍ୟାମେରାକୁ ଶରୀରର ଗୋଟିଏ ପଟ ଦେଖାଯିବ।",
   "upcoming": "ଏହି ବ୍ୟାୟାମ ପରେ ଅଛି, {name}।",
-  "last": "ଏହା ଶେଷ ବ୍ୟାୟାମ।"
+  "last": "ଏହା ଶେଷ ବ୍ୟାୟାମ।",
+  "aside.slower": "ଠିକ୍ ଅଛି, ମୁଁ ଧୀରେ ଗଣିବି।",
+  "aside.own_pace": "ସମୟ ନେଇ କରନ୍ତୁ। ଏହା ଆପଣଙ୍କ ନିଜ ବେଗରେ ହୁଏ।",
+  "aside.volume": "ଶବ୍ଦ ବଦଳାଇବା ପାଇଁ ଫୋନର ଭଲ୍ୟୁମ୍ ବଟନ୍ ବ୍ୟବହାର କରନ୍ତୁ।"
  }
 }

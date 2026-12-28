@@ -87,3 +87,6 @@ export function ownName(e: Exercise, lang: Lang): string | null {
   if (!known || lang === 'en-IN') return null
   return (lang === 'hi-IN' ? HINDI_NAMES : tongueOf(lang)?.screen)?.[known.name] ?? null
 }
+
+/** The same, but only once the user has said that our picture is what their physio showed them. Until then the sheet's own name stands. */
+export const agreedName = (e: Exercise, lang: Lang, shown: readonly string[]) => (shown.includes(e.id) ? ownName(e, lang) : null)

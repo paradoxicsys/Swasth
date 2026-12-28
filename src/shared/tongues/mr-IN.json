@@ -427,7 +427,21 @@
   "Your phone could not open the share menu. Print it or download it instead.": "फोनवर शेअरचा मेन्यू उघडला नाही. त्याऐवजी प्रिंट किंवा डाउनलोड करा.",
   "Print or save as PDF": "प्रिंट करा किंवा PDF म्हणून सेव्ह करा",
   "Download as text": "टेक्स्ट म्हणून डाउनलोड करा",
-  "This language is new here and has not been checked by a native speaker.": "ही भाषा इथे नवीन आहे. ज्यांची ही मातृभाषा आहे त्यांनी ती अजून तपासलेली नाही."
+  "This language is new here and has not been checked by a native speaker.": "ही भाषा इथे नवीन आहे. ज्यांची ही मातृभाषा आहे त्यांनी ती अजून तपासलेली नाही.",
+  "This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.": "तुमच्याकडे आधीच असलेल्या कागदानुसार हे ॲप तुम्हाला मार्गदर्शन करतं. इंग्रजी आणि हिंदीत तुम्ही साधे प्रश्नही विचारू शकता. उत्तर एक एआय मॉडेल देतं. ते चुकू शकतं, आणि ते तुमच्या फिजिओची किंवा डॉक्टरची जागा घेत नाही.",
+  "When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.": "तुम्ही याच्याशी बोलता तेव्हा तुमचे शब्द, कागदावरचे व्यायाम, तुम्ही किती केलं आणि स्वतःबद्दल जे लिहिलं तेही Sarvam ला पाठवलं जातं. हे ॲप संभाषण सेव्ह करत नाही.",
+  "About you (optional)": "तुमच्याबद्दल (गरजेचं नाही)",
+  "This helps the voice talk with you. It is sent to Sarvam when you talk, and this app does not save it.": "यामुळे आवाज तुमच्याशी बोलू शकतो. तुम्ही बोलता तेव्हा हे Sarvam ला पाठवलं जातं, आणि हे ॲप ते सेव्ह करत नाही.",
+  "What should it call you?": "तुम्हाला काय नावाने हाक मारू?",
+  "What do you want to be able to do?": "तुम्हाला काय करता यायला हवं आहे?",
+  "For example, climb the stairs at home": "उदाहरणार्थ, घरातले जिने चढणं",
+  "How do you feel today?": "आज तुम्हाला कसं वाटतंय?",
+  "Good": "छान",
+  "Tired": "थकलेलं",
+  "Sore": "अंग दुखतंय",
+  "What you wrote can be an emergency. If you have it now, do not exercise. Get medical help.": "तुम्ही जे लिहिलं ते तातडीचं असू शकतं. आत्ता तसं होत असेल, तर व्यायाम करू नका. वैद्यकीय मदत घ्या.",
+  "If you do not have it now, take it out to carry on.": "आत्ता तसं होत नसेल, तर पुढे जाण्यासाठी ते काढून टाका.",
+  "You can also just ask, for example “Why am I doing this one?”": "तुम्ही थेट विचारूही शकता, उदाहरणार्थ “हे मी का करतोय?”"
  },
  "stage": {
   "cam": "कॅमेरा",
@@ -799,6 +813,9 @@
   "cue.not_seen": "मला तुमचं पूर्ण शरीर दिसत नाही. कृपया थोडं मागे जा.",
   "cue.sideways": "कृपया वळा, म्हणजे शरीराची एक बाजू कॅमेऱ्याला दिसेल.",
   "upcoming": "या व्यायामानंतर आहे, {name}.",
-  "last": "हा शेवटचा व्यायाम आहे."
+  "last": "हा शेवटचा व्यायाम आहे.",
+  "aside.slower": "ठीक आहे, मी हळू मोजेन.",
+  "aside.own_pace": "सावकाश करा. हे तुमच्या स्वतःच्या वेगाने होतं.",
+  "aside.volume": "आवाज बदलण्यासाठी फोनची व्हॉल्यूम बटणं वापरा."
  }
 }

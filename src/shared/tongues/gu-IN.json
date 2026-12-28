@@ -427,7 +427,21 @@
   "Your phone could not open the share menu. Print it or download it instead.": "તમારો ફોન શેર કરવાનું મેનૂ ખોલી શક્યો નથી. તેના બદલે પ્રિન્ટ કે ડાઉનલોડ કરો.",
   "Print or save as PDF": "પ્રિન્ટ કરો અથવા PDF બનાવો",
   "Download as text": "ટેક્સ્ટ તરીકે ડાઉનલોડ કરો",
-  "This language is new here and has not been checked by a native speaker.": "આ ભાષા અહીં નવી છે. જેમની આ માતૃભાષા છે તેમણે હજી તપાસી નથી."
+  "This language is new here and has not been checked by a native speaker.": "આ ભાષા અહીં નવી છે. જેમની આ માતૃભાષા છે તેમણે હજી તપાસી નથી.",
+  "This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.": "તમારી પાસે પહેલેથી જે શીટ છે, તે પ્રમાણે આ ઍપ તમને કસરત કરાવે છે. અંગ્રેજી અને હિન્દીમાં તમે સામાન્ય સવાલ પણ પૂછી શકો છો. જવાબ એક એઆઈ મૉડલ આપે છે. તે ખોટો હોઈ શકે, અને તે તમારા ફિઝિયો કે ડૉક્ટરની જગ્યા લેતું નથી.",
+  "When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.": "તમે એની સાથે વાત કરો ત્યારે તમારા શબ્દો, શીટની કસરતો, તમે કેટલું કર્યું અને તમારા વિશે જે લખ્યું તે પણ Sarvam ને મોકલાય છે. આ ઍપ વાતચીત સેવ કરતી નથી.",
+  "About you (optional)": "તમારા વિશે (જરૂરી નથી)",
+  "This helps the voice talk with you. It is sent to Sarvam when you talk, and this app does not save it.": "આનાથી અવાજ તમારી સાથે વાત કરી શકે છે. તમે વાત કરો ત્યારે આ Sarvam ને મોકલાય છે, અને આ ઍપ તેને સેવ કરતી નથી.",
+  "What should it call you?": "તમને કયા નામથી બોલાવે?",
+  "What do you want to be able to do?": "તમે શું કરી શકવા માંગો છો?",
+  "For example, climb the stairs at home": "જેમ કે, ઘરની સીડી ચઢવી",
+  "How do you feel today?": "આજે તમને કેવું લાગે છે?",
+  "Good": "સારું",
+  "Tired": "થાકેલું",
+  "Sore": "શરીર દુખે છે",
+  "What you wrote can be an emergency. If you have it now, do not exercise. Get medical help.": "તમે જે લખ્યું તે ઇમરજન્સી હોઈ શકે. અત્યારે એવું થતું હોય, તો કસરત ન કરો. ડૉક્ટરી મદદ લો.",
+  "If you do not have it now, take it out to carry on.": "અત્યારે એવું ન થતું હોય, તો આગળ વધવા માટે તે કાઢી નાખો.",
+  "You can also just ask, for example “Why am I doing this one?”": "તમે સીધું પૂછી પણ શકો છો, જેમ કે “આ હું કેમ કરું છું?”"
  },
  "stage": {
   "cam": "કેમેરા",
@@ -799,6 +813,9 @@
   "cue.not_seen": "તમારું આખું શરીર દેખાતું નથી. થોડા પાછળ જાઓ.",
   "cue.sideways": "થોડા ફરો, જેથી કેમેરાને શરીરની એક બાજુ દેખાય.",
   "upcoming": "આ કસરત પછી છે, {name}.",
-  "last": "આ છેલ્લી કસરત છે."
+  "last": "આ છેલ્લી કસરત છે.",
+  "aside.slower": "ઠીક છે, હું ધીમે ગણીશ.",
+  "aside.own_pace": "નિરાંતે કરો. આ તમારી પોતાની ઝડપે થાય છે.",
+  "aside.volume": "અવાજ બદલવા માટે ફોનનાં વૉલ્યૂમ બટન વાપરો."
  }
 }

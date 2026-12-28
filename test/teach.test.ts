@@ -42,7 +42,7 @@ describe('teaching the movement before the first repetition', () => {
   })
   it('has every sentence ready before it is needed', () => {
     const ready = promptsFor(begin(['ex1']).exercises[0]!, 'hi-IN', true)
-    for (let s = begin(['ex1']); s.phase === 'instructing'; s = spoken(s)) expect(ready).toContain(render(s.line!, s.exercises[0]!, 'hi-IN'))
+    for (let s = begin(['ex1']); s.phase === 'instructing'; s = spoken(s)) expect(ready).toContain(render(s.line!, s.exercises[0]!, 'hi-IN', s.teach))
   })
   it.each(Object.keys(MOVE_WORDS) as MoveId[])('%s: gives no amounts, and has Hindi', (id) => {
     for (const lang of ['en-IN', 'hi-IN'] as const) for (const t of teaching(id, lang)) expect(t).not.toMatch(/\d/)

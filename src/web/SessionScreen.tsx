@@ -12,7 +12,7 @@ import type { Lang, Plan } from '../shared/types.ts'
 import type { MicStatus } from './audio.ts'
 import { Figure } from './Figure.tsx'
 import { Icon } from './Icon.tsx'
-import { ownName } from '../shared/library.ts'
+import { agreedName } from '../shared/library.ts'
 import { MovePicture } from './Library.tsx'
 import { AskCamera, type MirrorWords } from './Mirror.tsx'
 import { Orb } from './Orb.tsx'
@@ -20,7 +20,7 @@ import type { Who } from './person.ts'
 import { stageIn, type Label } from './stage.ts'
 import { pageLang } from './words.ts'
 import { Watch } from './Watch.tsx'
-import { DEBUG, useSession } from './useSession.ts'
+import { DEBUG, useSession, type Talk } from './useSession.ts'
 
 const PHASE: Partial<Record<Phase, Label>> = {
   instructing: 'instructing', ready: 'ready', exercising: 'exercising', holding: 'holding', resting: 'resting', paused: 'paused', pain_stopped: 'stopped', completed: 'summary',
@@ -47,8 +47,8 @@ function useWide() {
 /** Lines the figure, the number or the big word already shows. */
 const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start'])
 
-export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera, figures, who, earlier, onChange, onDone }: { earlier?: Session; onChange: (s: Session) => void; plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; withMic: boolean; withCamera: boolean; figures: string[]; who: Who; onDone: (s: Session) => void }) {
-  const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, heard, pulse, practice, begin } = useSession(plan, lang, setLang, sarvam, figures, earlier)
+export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, withCamera, figures, who, earlier, onChange, onDone }: { talk: Talk; earlier?: Session; onChange: (s: Session) => void; plan: Plan; lang: Lang; setLang: (l: Lang) => void; sarvam: boolean; withMic: boolean; withCamera: boolean; figures: string[]; who: Who; onDone: (s: Session) => void }) {
+  const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, heard, pulse, practice, begin, thinking } = useSession(plan, lang, setLang, sarvam, figures, earlier, talk)
   // The tap that opened this screen is still under way, and that is what lets the phone play sound and open the microphone.
   useLayoutEffect(() => { start(withMic, withCamera) }, [])
   const [noFigure, setNoFigure] = useState(false)
@@ -102,7 +102,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   const hint = mic === 'listening' && !waiting && awake && !backupVoice && questions ? info.ask(questions[(s.index + s.set) % questions.length]!) : null
   const parts = sheetParts(e, s.line)
   // The card's heading is the name, so the sheet's own copy of it would only repeat.
-  const hindi = ownName(e, lang)
+  const hindi = agreedName(e, lang, figures)
   const plain = parts.filter((p) => !p.warning && normalise(p.text) !== normalise(e.name ?? ''))
   const warning = parts.filter((p) => p.warning).map((p) => p.text.trim()).join(' ') || e.precautions_text
   const caption = s.line && !SHOWN.has(s.line.kind)
@@ -116,7 +116,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
   const left = s.phase === 'holding' && s.remaining_ms !== null && e.hold_seconds ? s.remaining_ms / (e.hold_seconds * 1000) : 0
 
   // The next exercise is shown when there is a moment to look. The very last set is always marked.
-  const after = s.exercises[s.index + 1]
+  const after = s.exercises[s.index + 1], afterName = after && agreedName(after, lang, figures)
   const calm = s.phase === 'resting'
   const lastSet = !after && s.set >= (e.sets ?? 1) && calm
 
@@ -186,7 +186,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
 
   const upNext = !waiting && practice === 'off' && ((after && calm) || lastSet) && (
   <div className="upnext" lang={infoLang}>
-    {lastSet ? <b>{info.last}</b> : <><MovePicture e={after!} who={who} /><p><small>{info.next}</small><b lang={ownName(after!, lang) ? lang : 'und'}>{ownName(after!, lang) ?? after!.name}</b></p></>}
+    {lastSet ? <b>{info.last}</b> : <><MovePicture e={after!} who={who} /><p><small>{info.next}</small><b lang={afterName ? lang : 'und'}>{afterName ?? after!.name}</b></p></>}
   </div>
 )
 
@@ -209,7 +209,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
             <span className="sign" aria-hidden="true"><Icon name="stop" /></span>
             <p className="phase" ref={phaseRef} tabIndex={-1} aria-live="polite">{t.stopped}</p>
           </div>
-          <p className="caption">{render(s.line!, e, lang)}</p>
+          <p className="caption">{render(s.line!, e, lang, figures)}</p>
           {isFar(lang) && <p className="small" lang="en">{render(s.line!, e, 'en-IN')}</p>}
           {!severe && (
             <ul className="next" lang={infoLang}>
@@ -280,7 +280,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
               {note && <p className="caption note" lang={infoLang}>{note}</p>}
               {tip && <p className="caption" lang={infoLang}>{tip}</p>}
               {camera.check && camera.check !== 'ok' && s.phase === 'ready' && spot && <p className="caption" lang={infoLang}>{info.watch[viewOf(spot)]}</p>}
-              {caption && !(ending && s.phase === 'paused') && <p className="caption">{render(s.line!, e, lang)}</p>}
+              {caption && !(ending && s.phase === 'paused') && <p className="caption">{render(s.line!, e, lang, figures)}</p>}
               <p className="where">
                 {counted && !pacing && !kept && <span>{t.rep} {s.rep}/{e.repetitions}</span>}
                 {!counted && !watched && !kept && e.repetitions && <span>{e.repetitions} {t.rep === 'Rep' ? (e.repetitions === 1 ? 'time' : 'times') : t.rep}</span>}
@@ -290,7 +290,7 @@ export function SessionScreen({ plan, lang, setLang, sarvam, withMic, withCamera
             </>
           )}
         </div>
-        {mic === 'listening' && (!waiting || practice !== 'off') && <Orb listening={mic === 'listening'} pulse={pulse} />}
+        {mic === 'listening' && (!waiting || practice !== 'off') && <Orb listening={mic === 'listening'} thinking={thinking} pulse={pulse} />}
       </div>
 
       {practice !== 'off' ? (
@@ -340,7 +340,7 @@ function Debug({ rows, hear, state, camera }: { rows: ReturnType<typeof useSessi
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
   return (
-    <form className="debug" onSubmit={(ev) => { ev.preventDefault(); const utterance = n.current++; hear({ type: 'speech_start', utterance }); hear({ type: 'final', text, utterance }); setText('') }}>
+    <form className="debug" onSubmit={(ev) => { ev.preventDefault(); const utterance = n.current++; hear({ type: 'speech_start', utterance }); hear({ type: 'final', text, utterance }, true); setText('') }}>
       <input value={text} onChange={(ev) => setText(ev.target.value)} placeholder="Type a voice command" aria-label="Type a voice command" />
       <p>{state}</p>
       {camera?.reading && <p className="reading-now">{camera.reading} <button type="button" className="link" onClick={save}>Save body points (no video)</button></p>}

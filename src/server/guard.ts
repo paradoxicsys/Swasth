@@ -6,14 +6,15 @@ const cap = (name: string, fallback: number) => {
 const CAPS = {
   extract: cap('MAX_EXTRACT_PER_DAY', 300),
   tts: cap('MAX_TTS_PER_DAY', 8000),
+  chat: cap('MAX_CHAT_PER_DAY', 3000),
   model: cap('MAX_MODEL_CALLS_PER_DAY', 4000),
   stt_minutes: cap('MAX_STT_MINUTES_PER_DAY', 1200),
 }
 export type Kind = keyof typeof CAPS
-const PER_MINUTE: Record<Kind, number> = { extract: 6, tts: 150, model: 40, stt_minutes: 20 }
+const PER_MINUTE: Record<Kind, number> = { extract: 6, tts: 150, chat: 20, model: 40, stt_minutes: 20 }
 
 let day = ''
-let used: Record<Kind, number> = { extract: 0, tts: 0, model: 0, stt_minutes: 0 }
+let used: Record<Kind, number> = { extract: 0, tts: 0, chat: 0, model: 0, stt_minutes: 0 }
 let recent = new Map<string, number>()
 setInterval(() => recent.clear(), 60_000).unref()
 
@@ -26,7 +27,7 @@ export function spend(kind: Kind, ip: string): void {
   if (today !== day) {
     if (day) console.log(JSON.stringify({ usage: day, ...used }))
     day = today
-    used = { extract: 0, tts: 0, model: 0, stt_minutes: 0 }
+    used = { extract: 0, tts: 0, chat: 0, model: 0, stt_minutes: 0 }
   }
   const key = `${kind}:${ip}`
   const n = (recent.get(key) ?? 0) + 1

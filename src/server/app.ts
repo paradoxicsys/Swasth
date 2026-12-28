@@ -12,6 +12,8 @@ import { decide, THRESHOLDS } from '../shared/safety.ts'
 import type { Classification, ExtractStatus, Lang } from '../shared/types.ts'
 import { accountRoutes, accounts } from './account.ts'
 import { plainWording, viaExtract, viaParse } from './extract.ts'
+import { meantFor } from '../shared/reply.ts'
+import { chatOn, chatRequest, converse } from './converse.ts'
 import { LimitError, spend, usage } from './guard.ts'
 import { TRIAL } from '../shared/trial.ts'
 import { apiKey, classify, SarvamError, speak } from './sarvam.ts'
@@ -50,7 +52,7 @@ export async function buildApp() {
     return reply.code(status).send({ message: err instanceof LimitError ? err.message : status === 413 ? 'That file is too large. The limit is 12 MB.' : 'Something went wrong.' })
   })
 
-  app.get('/api/health', async () => ({ ok: true, sarvam: !!apiKey(), accounts: accounts(), usage: usage() }))
+  app.get('/api/health', async () => ({ ok: true, sarvam: !!apiKey(), chat: !!apiKey() && chatOn(), accounts: accounts(), usage: usage() }))
 
   const jobs = new Map<string, ExtractStatus>()
   app.post('/api/extract', async (req, reply) => {
@@ -110,7 +112,14 @@ export async function buildApp() {
     const { text } = z.object({ text: z.string().trim().min(1).max(300) }).parse(req.body)
     spend('model', req.ip)
     const { top, ...probabilities } = await classify(text)
-    return { intent: decide(probabilities, top), probabilities, thresholds: THRESHOLDS }
+    return { intent: decide(probabilities, top), probabilities, thresholds: THRESHOLDS, ...meantFor(probabilities, top) }
+  })
+
+  app.post('/api/chat', async (req, reply) => {
+    if (!chatOn()) return reply.code(404).send({ message: 'Conversation is not turned on.' })
+    const ask = chatRequest.parse(req.body)
+    spend('chat', req.ip)
+    return converse(ask)
   })
 
   app.post('/api/wording', async (req) => {

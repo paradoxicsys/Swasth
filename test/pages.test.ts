@@ -28,6 +28,10 @@ it('goes home when the work is gone or the entry is not ours', () => {
   const t = tab(); t.setItem('swasth-now', '{'); t.setItem('swasth-picks', '{"a":1}')
   expect([loadNow(t), loadPicks(t)]).toEqual([{}, []])
 })
+it('opens a sheet that was read before the reload, and never an older plan in its place', () => {
+  expect(readPage(page('reading'), { plan, unopened: true })).toMatchObject({ at: 'confirm', depth: 2 })
+  for (const now of [{}, { plan }, { plan, unopened: false }, { unopened: true }]) expect(readPage(page('reading'), now).at).toBe('reading')
+})
 it('takes a cut-off session up again as a pause, at the same exercise and set', () => {
   const s = suspend(moving)
   expect(moving.phase).toBe('exercising')

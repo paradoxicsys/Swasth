@@ -427,7 +427,21 @@
   "Your phone could not open the share menu. Print it or download it instead.": "మీ ఫోన్ షేర్ మెనూను తెరవలేకపోయింది. బదులుగా ప్రింట్ లేదా డౌన్‌లోడ్ చేయండి.",
   "Print or save as PDF": "ప్రింట్ చేయండి లేదా PDF గా సేవ్ చేయండి",
   "Download as text": "టెక్స్ట్‌గా డౌన్‌లోడ్ చేయండి",
-  "This language is new here and has not been checked by a native speaker.": "ఈ భాష ఇక్కడ కొత్తది. దీన్ని మాతృభాషగా మాట్లాడేవారు ఇంకా సరిచూడలేదు."
+  "This language is new here and has not been checked by a native speaker.": "ఈ భాష ఇక్కడ కొత్తది. దీన్ని మాతృభాషగా మాట్లాడేవారు ఇంకా సరిచూడలేదు.",
+  "This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.": "మీ దగ్గర ఇప్పటికే ఉన్న షీట్ ప్రకారం ఈ యాప్ మీకు దారి చూపుతుంది. ఇంగ్లీష్, హిందీలో మామూలు ప్రశ్నలు కూడా అడగవచ్చు. ఒక ఏఐ మోడల్ జవాబిస్తుంది. అది తప్పు కావచ్చు, మీ ఫిజియో లేదా డాక్టర్‌కు బదులు కాదు.",
+  "When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.": "మీరు దీనితో మాట్లాడినప్పుడు, మీ మాటలు, షీట్‌లోని వ్యాయామాలు, మీరు ఎంత చేశారు, మీ గురించి రాసినవి కూడా Sarvam కు పంపబడతాయి. ఈ యాప్ సంభాషణను సేవ్ చేయదు.",
+  "About you (optional)": "మీ గురించి (తప్పనిసరి కాదు)",
+  "This helps the voice talk with you. It is sent to Sarvam when you talk, and this app does not save it.": "ఇది వాయిస్ మీతో మాట్లాడడానికి సహాయపడుతుంది. మీరు మాట్లాడినప్పుడు ఇది Sarvam కు పంపబడుతుంది, ఈ యాప్ దీన్ని సేవ్ చేయదు.",
+  "What should it call you?": "మిమ్మల్ని ఏమని పిలవాలి?",
+  "What do you want to be able to do?": "మీరు ఏం చేయగలగాలని అనుకుంటున్నారు?",
+  "For example, climb the stairs at home": "ఉదాహరణకు, ఇంట్లో మెట్లు ఎక్కడం",
+  "How do you feel today?": "ఈ రోజు మీకు ఎలా ఉంది?",
+  "Good": "బాగుంది",
+  "Tired": "అలసటగా ఉంది",
+  "Sore": "ఒళ్ళు నొప్పులుగా ఉంది",
+  "What you wrote can be an emergency. If you have it now, do not exercise. Get medical help.": "మీరు రాసింది అత్యవసర పరిస్థితి కావచ్చు. ఇప్పుడు అలా ఉంటే, వ్యాయామం చేయకండి. వైద్య సహాయం తీసుకోండి.",
+  "If you do not have it now, take it out to carry on.": "ఇప్పుడు అలా లేకపోతే, కొనసాగడానికి దాన్ని తీసేయండి.",
+  "You can also just ask, for example “Why am I doing this one?”": "మీరు నేరుగా కూడా అడగవచ్చు, ఉదాహరణకు “ఇది ఎందుకు చేస్తున్నాను?”"
  },
  "stage": {
   "cam": "కెమెరా",
@@ -799,6 +813,9 @@
   "cue.not_seen": "మీ శరీరం మొత్తం కనిపించడం లేదు. దయచేసి కొంచెం వెనక్కి జరగండి.",
   "cue.sideways": "దయచేసి మీ శరీరం ఒక వైపు కెమెరాకు కనిపించేలా తిరగండి.",
   "upcoming": "ఈ వ్యాయామం తర్వాత {name}.",
-  "last": "ఇది చివరి వ్యాయామం."
+  "last": "ఇది చివరి వ్యాయామం.",
+  "aside.slower": "సరే, నేను నిదానంగా లెక్కపెడతాను.",
+  "aside.own_pace": "తొందర లేదు. ఇది మీ వేగంలోనే చేయండి.",
+  "aside.volume": "సౌండ్ మార్చడానికి మీ ఫోన్‌లోని వాల్యూమ్ బటన్లు వాడండి."
  }
 }
