@@ -2,6 +2,7 @@ import { ACESFilmicToneMapping, Mesh, MeshBasicMaterial, PCFShadowMap, Perspecti
 import { build } from '../web/figure.ts'
 import { loadPerson, type Who } from '../web/person.ts'
 import type { MoveId } from '../shared/moves.ts'
+import { drawn } from './drawn.ts'
 import { floorKolam } from './floor.ts'
 
 // One person and one camera for the whole page. The camera goes round the person instead of the page cutting to a new picture.
@@ -20,7 +21,7 @@ export interface Shot {
 }
 const RAD = Math.PI / 180
 
-export async function makeStage(canvas: HTMLCanvasElement) {
+export async function makeStage(canvas: HTMLCanvasElement, asDrawing = false) {
   const r = new WebGLRenderer({ canvas, alpha: true, antialias: true })
   r.shadowMap.enabled = true
   r.shadowMap.type = PCFShadowMap
@@ -32,7 +33,11 @@ export async function makeStage(canvas: HTMLCanvasElement) {
     const name = key(act, side, who)
     if (asked.has(name)) return
     asked.add(name)
-    try { acts.set(name, build(await loadPerson(who), { id: act, side })) } catch (e) { asked.delete(name); throw e }
+    try {
+      const a = build(await loadPerson(who), { id: act, side })
+      if (asDrawing) drawn(a.scene, a.person.meshes)
+      acts.set(name, a)
+    } catch (e) { asked.delete(name); throw e }
   }
   const cam = new PerspectiveCamera(24, 1, 0.1, 80)
   const floor = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ toneMapped: false }))

@@ -17,6 +17,8 @@ const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 /** 0 before `a`, 1 after `b`, smooth in between. */
 const step = (p: number, a: number, b: number) => ease(clamp((p - a) / (b - a)))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
+/** People are drawn like the street. `?figure=solid` shows them in 3D instead, to compare. */
+const DRAWN = document.documentElement.dataset.figure !== 'solid'
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 const narrow = () => innerWidth < 760
 /** One raise and lower, 0 to 1 to 0, with a rest at each end. */
@@ -78,7 +80,7 @@ const ring = $('.ring')
 const cards = LIST.map((m, i) => {
   const b = document.createElement('button')
   b.type = 'button'; b.className = 'card'; b.setAttribute('aria-label', m.name)
-  b.innerHTML = `<img src="/moves/${m.who}-${m.id}.webp" alt="" loading="lazy" draggable="false">`
+  b.innerHTML = `<img src="${DRAWN ? '/landing/moves' : '/moves'}/${m.who}-${m.id}.webp" alt="" loading="lazy" draggable="false">`
   b.addEventListener('click', () => { if (dragged < 8) pick(i) })
   ring.append(b)
   return b
@@ -119,7 +121,7 @@ function speakIn(i: number) {
 
 // ---------- draw ----------
 let stage: Stage | null = null
-import('./stage.ts').then((m) => m.makeStage($<HTMLCanvasElement>('#stage') as unknown as HTMLCanvasElement)).then(async (s) => {
+import('./stage.ts').then((m) => m.makeStage($<HTMLCanvasElement>('#stage') as unknown as HTMLCanvasElement, DRAWN)).then(async (s) => {
   s.size(); await s.need('side_arm_raise', 'right', FATHER); stage = s; paint(); document.documentElement.classList.add('ready')
   void s.need('squat', 'both', FATHER)
 }).catch((e) => { console.warn('no 3D person', e); document.documentElement.classList.add('flat') })
