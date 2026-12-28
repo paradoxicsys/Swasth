@@ -1,0 +1,101 @@
+import type { TalkContext } from './context.ts'
+import type { Session } from './engine.ts'
+import { asHeard, languageOf } from './language.ts'
+import { foldScript, numbersOnSheet } from './numbers.ts'
+import { normalise } from './plan.ts'
+import { heardWords, isSafetyIntent, matchKeyword, settle, withoutOurs } from './safety.ts'
+import type { Classification, Intent, Lang } from './types.ts'
+
+// Checks on what the conversation model wrote, before it is spoken, and what to do with it.
+// They can catch a wrong amount. They cannot tell whether advice is good: see docs/EVALUATION.md.
+
+/** Others wait until a native speaker has read the replies. */
+export const TALKS: readonly Lang[] = ['en-IN', 'hi-IN']
+const LONGEST = 320
+
+const NUMBERS: Record<string, number> = {}
+const count = (from: number, words: string) => words.split(' ').forEach((w, i) => w.split('/').forEach((x) => { NUMBERS[normalise(x)] = from + i }))
+count(3, 'three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty')
+count(3, 'तीन चार पांच/पाँच छह/छः/छे सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह/पन्द्रह सोलह सत्रह अठारह उन्नीस बीस')
+Object.assign(NUMBERS, { twice: 2, thrice: 3, thirty: 30, forty: 40, fifty: 50, sixty: 60, ninety: 90, hundred: 100, पच्चीस: 25, तीस: 30, चालीस: 40, पचास: 50, साठ: 60, सौ: 100 })
+/** "This one", "एक बार फिर", "कर दो": numbers only before something that is counted. */
+const SMALL: Record<string, number> = { one: 1, two: 2, एक: 1, दो: 2 }
+const COUNTED = /^(more|reps?|repetitions?|times?|sets?|secs?|seconds?|minutes?|hours?|days?|weeks?|बार|सेट|सेकंड|सेकेंड|मिनट|घंटे?|दिन|हफ्ते|और)$/u
+/** Changes an amount without naming one. */
+const SCALES = /(^| )(double|triple|half|halve|दोगुना|दुगुना|दुगना|तिगुना|आधा|आधे|आधी)( |$)/u
+
+/** `before`: only the numbers that come just before a word like this. */
+function numbersSaid(text: string, before = /^/): number[] {
+  const words = normalise(text).split(' ')
+  return words.flatMap((w, i) => {
+    if (!before.test(words[i + 1] ?? '')) return []
+    const digits = w.match(/\d+/g)
+    if (digits) return digits.map(Number)
+    if (Object.hasOwn(NUMBERS, w)) return [NUMBERS[w]!]
+    return Object.hasOwn(SMALL, w) && COUNTED.test(words[i + 1] ?? '') ? [SMALL[w]!] : []
+  })
+}
+
+/** The voice cannot see anyone, so praise for how they move would be made up. */
+const CLAIMS = /\b(you re|you are|youre) (doing|moving) (\w+ )?(right|correct|correctly|well|fine|good|great|perfect|perfectly|properly)\b|\byour form (is|looks)\b|(सही|ठीक|अच्छा|अच्छे से|बढिया|आराम से) कर रहे (हैं|हो)|(सही|ठीक|अच्छा) कर रही हैं/u
+
+export type Fault = 'empty' | 'long' | 'language' | 'safety_word' | 'claim' | 'number'
+
+/** Why a reply may not be spoken, or null if it may. */
+export function faultIn(reply: string, lang: Lang, c: TalkContext): Fault | null {
+  const text = reply.trim()
+  if (!text) return 'empty'
+  if (text.length > LONGEST) return 'long'
+  const indic = (text.match(/[\u0900-\u0dff]/gu) ?? []).length, latin = (text.match(/[a-z]/giu) ?? []).length
+  if (lang === 'en-IN' ? indic > 0 || languageOf(text) === 'hi-IN' : !/[\u0900-\u097f]/u.test(text) || latin > indic) return 'language'
+  // Heard back through the microphone, one of these would halt the session.
+  const hit = matchKeyword(text)
+  if (hit && isSafetyIntent(hit.intent)) return 'safety_word'
+  if (CLAIMS.test(normalise(text))) return 'claim'
+
+  const e = c.exercise
+  const written = [e.name, e.instruction, e.warning, e.frequency].filter(Boolean).flatMap((t) => numbersSaid(t!))
+  const known = new Set([...written, e.repetitions, e.duration_seconds, e.hold_seconds, e.sets, e.rest_seconds, c.set, c.reps_left, c.seconds_left])
+  if (/[^\P{Nd}0-9]/u.test(foldScript(text)) || SCALES.test(normalise(text)) || numbersSaid(text).some((n) => !known.has(n))) return 'number'
+  // "Do two more" adds to the plan, unless two really are left.
+  if (numbersSaid(text, /^(more|और)$/u).some((n) => n !== c.reps_left && n !== c.seconds_left)) return 'number'
+  // "5 sets" is wrong when the sheet says 5 repetitions, even though it has a 5.
+  const fits = { repetitions: [e.repetitions, c.reps_left], sets: [e.sets, c.set], hold_seconds: [e.hold_seconds], rest_seconds: [e.rest_seconds, c.seconds_left], duration_seconds: [e.duration_seconds, e.hold_seconds, e.rest_seconds, c.seconds_left] }
+  const said = numbersOnSheet(text)
+  for (const [field, ok] of Object.entries(fits) as [keyof typeof fits, (number | null)[]][]) for (const n of said[field]) if (!ok.includes(n) && !written.includes(n)) return 'number'
+  return null
+}
+
+/** Set on samples/conversation.tsv, 28 Dec 2026. Prism gives a question about medicine a low `to_app` but a high `physio`. */
+const TO_APP = 0.35, PHYSIO = 0.6, REFER = 0.7
+export const meantFor = (p: { to_app: number; physio: number }, top: Intent): Pick<Classification, 'talk' | 'refer'> =>
+  ({ talk: top === 'question' || p.to_app >= TO_APP || p.physio >= PHYSIO, refer: p.physio >= REFER })
+
+/** Our own sentences come back as runs of words. A sentence that only shares a few words with them, such as "can" and "do", is the user's. */
+export function clearlyTheirs(text: string, lately: string[]): boolean {
+  const said = lately.map((p) => asHeard(p, text)), ours = new Set(said.flatMap(heardWords))
+  const all = heardWords(text).length, rest = heardWords(withoutOurs(text, said))
+  return rest.length >= 3 && rest.length / all >= 0.6 && rest.filter((w) => !ours.has(w)).length >= 2
+}
+
+/** `otherwise`: what to do if no reply can be spoken after all. */
+export type Decision = { intent: Intent } | { talk: true; refer: boolean; otherwise: Intent | null } | null
+
+/**
+ * What to do with Prism's reading of a sentence. null: it could not be reached, and then nobody talks,
+ * because nobody has checked the sentence for pain. Commands and safety always come before conversation.
+ * `maybeOurs`: the router could not rule out our own voice. `theirs`: a voice was heard, and the words are not ours.
+ * That is enough to answer a question, but a command needs more, so that the app never obeys itself.
+ */
+export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer'> | null, chatting: boolean, maybeOurs: boolean, word?: Intent, theirs = false): Decision {
+  const settled = c ? settle(c.intent, maybeOurs, word) : word ? 'pause' : null
+  const intent = settled === 'other' ? null : settled
+  if (c && chatting && (!maybeOurs || theirs) && c.talk && (c.intent === 'question' || c.intent === 'other')) return { talk: true, refer: c.refer, otherwise: c.intent === 'question' ? 'question' : intent }
+  return intent && { intent }
+}
+
+/** What the user was doing when they spoke. `turn` counts everything they have said or tapped. */
+export interface Moment { turn: number; index: number; set: number }
+/** Counting on does not make an answer late. A newer word or tap, another set or a pain report does. */
+export const stillWanted = (then: Moment, turn: number, s: Session): boolean =>
+  then.turn === turn && then.index === s.index && then.set === s.set && !s.asking_pain && !['pain_stopped', 'completed', 'summary'].includes(s.phase)

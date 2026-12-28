@@ -225,6 +225,9 @@ h1:focus, .phase:focus { outline: none; }
 .orb.listening { background: var(--signal); }
 .orb.listening i { background: radial-gradient(circle at 35% 30%, #7fd3a4, var(--brand) 70%); transform: scale(calc(1 + var(--loud) * .7)); animation: breathe 1.6s ease-in-out infinite alternate; }
 .orb[data-speaking='true'] i { background: radial-gradient(circle at 35% 30%, #7fd3a4, var(--brand) 70%); animation: talk .5s ease-in-out infinite alternate; }
+.orb.thinking:not([data-speaking='true']) i { animation: think .9s ease-in-out infinite alternate; }
+@keyframes think { from { transform: scale(.7); opacity: .45; } to { transform: scale(1); } }
+.about label { display: block; font-weight: 600; margin: .8rem 0; } .about input { margin-top: .3rem; font-weight: 400; } .about .three-ways { grid-template-columns: repeat(3, 1fr); }
 @keyframes talk { to { transform: scale(1.3); } }
 .mic.denied, .mic.lost, .mic.trouble { background: #fff; color: var(--stop-dark); border-radius: .6rem; padding: .35rem .7rem; font-weight: 600; }
 .strip { position: relative; z-index: 1; background: linear-gradient(180deg, #ffffffeb, #ffffffb8); border-radius: 1.4rem; padding: .7rem .9rem .8rem; box-shadow: 0 14px 30px -20px #18271f40; }

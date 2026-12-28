@@ -28,13 +28,14 @@ type Copy = {
   upcoming: (name: string | null) => string
   why: Record<Reason | 'rest' | 'ready' | 'going', string>
   told: Record<'pain' | 'severe', string>
+  aside: Record<'slower' | 'own_pace' | 'volume', string>
   /** From the camera. Always "seems", never "wrong", and never told to push further. */
   cue: Record<Cue, string>
   /** Swaps "your sheet" for "your plan" when the user typed or changed the value. */
   planNotSheet: [string, string]
 }
 
-const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'warning' | 'upcoming' | 'why' | 'told' | 'cue'> & { cue: Partial<Copy['cue']> } } = {
+const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'warning' | 'upcoming' | 'why' | 'told' | 'aside' | 'cue'> & { cue: Partial<Copy['cue']> } } = {
   'en-IN': {
     side: { left: 'Left side.', right: 'Right side.', both: 'Both sides.' },
     reps: (n) => `${n} times.`, duration: (n) => `For ${n} seconds.`, hold: (n) => `Hold each one for ${n} seconds.`,
@@ -50,6 +51,7 @@ const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 
       check: 'I was checking that you are all right.', question: 'I was answering your question.', rest: 'That set is over. This is your rest.', ready: 'I am ready when you are.', going: 'The exercise was still going when you asked.',
     },
     told: { pain: 'You told me about pain or a problem.', severe: 'You told me about a serious symptom.' },
+    aside: { slower: 'Okay, I will count more slowly.', own_pace: 'Take your time. This one goes at your own speed.', volume: 'Please use the volume buttons on your phone.' },
     cue: {
       heels: 'Your heels seem to lift. Try keeping them down, if that is comfortable.',
       lean: 'You seem to lean far forward. Try lifting your chest, if that is comfortable.',
@@ -101,6 +103,7 @@ const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 
       check: 'मैं देख रहा था कि आप ठीक हैं या नहीं।', question: 'मैं आपके सवाल का जवाब दे रहा था।', rest: 'सेट पूरा हुआ। यह आराम का समय है।', ready: 'आप तैयार हों, तो मैं भी तैयार हूँ।', going: 'आपके पूछने तक एक्सरसाइज़ चल रही थी।',
     },
     told: { pain: 'आपने दर्द या परेशानी बताई थी।', severe: 'आपने एक गंभीर लक्षण बताया था।' },
+    aside: { slower: 'ठीक है, मैं धीरे गिनूँगा।', own_pace: 'आराम से कीजिए। यह आपकी अपनी रफ़्तार से होता है।', volume: 'फ़ोन के वॉल्यूम बटन से आवाज़ बदलिए।' },
     cue: {
       heels: 'लगता है एड़ियाँ उठ रही हैं। आराम से हो सके, तो उन्हें ज़मीन पर रखिए।',
       lean: 'लगता है शरीर काफ़ी आगे झुक रहा है। आराम से हो सके, तो छाती थोड़ी ऊपर रखिए।',
@@ -175,10 +178,10 @@ const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 
 
 // Kannada says these in English until a native speaker has checked a translation. So do the languages on trial for `upcoming` and `why`,
 // and all of them for the newer camera messages.
-const { warning, upcoming, why, told, cue } = ALL['en-IN']
+const { warning, upcoming, why, told, aside, cue } = ALL['en-IN']
 const COPY: Record<Lang, Copy> = {
-  ...ALL, 'kn-IN': { ...ALL['kn-IN'], warning, upcoming, why, told, cue: { ...cue, ...ALL['kn-IN'].cue } },
-  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
+  ...ALL, 'kn-IN': { ...ALL['kn-IN'], warning, upcoming, why, told, aside, cue: { ...cue, ...ALL['kn-IN'].cue } },
+  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
 }
 
 const sentence = (s: string) => (/[.।!?]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`)
@@ -201,6 +204,10 @@ export function render(line: Line, e: Exercise, lang: Lang): string {
     ].filter(Boolean).join(' ')
     case 'upcoming': return `${c.upcoming(line.name)} ${c.goOn}`
     case 'why': return `${c.why[line.reason]} ${c.goOn}`
+    case 'reply': return line.go ? `${sentence(line.text)} ${c.goOn}` : sentence(line.text)
+    case 'slower':
+    case 'own_pace':
+    case 'volume': return line.go ? `${c.aside[line.kind]} ${c.goOn}` : c.aside[line.kind]
     case 'pain':
     case 'severe': return line.why ? `${c.told[line.kind]} ${c.fixed[line.kind]}` : c.fixed[line.kind]
     case 'cue': return c.cue[line.cue]
@@ -216,7 +223,7 @@ export function render(line: Line, e: Exercise, lang: Lang): string {
 
 /** Prompts that contain nothing from the user's sheet, so the server may cache them. */
 export function fixedPrompts(lang: Lang): string[] {
-  return [...Object.values(COPY[lang].fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  return [...Object.values(COPY[lang].fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...Object.values(COPY[lang].aside).flatMap((t) => [t, `${t} ${COPY[lang].goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
 }
 
 /** Everything this exercise can need, so audio is ready before the user is. */

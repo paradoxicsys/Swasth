@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { reduce, suspend, type Session } from '../shared/engine.ts'
+import { NO_PROFILE } from '../shared/context.ts'
 import { cameraMove } from '../shared/form.ts'
 import { confirmPlan, emptyExercise } from '../shared/plan.ts'
 import { samplePlan, workoutPlan } from '../shared/sample.ts'
@@ -56,6 +57,10 @@ export function App() {
   /** Chosen by hand, so it is remembered. A language only heard during a session is not. */
   const setLang = (l: Lang) => { hearLang(l); keepPrefs({ lang: l }) }
   const [sarvam, setSarvam] = useState(false)
+  /** The server lets the voice hold a conversation. */
+  const [chat, setChat] = useState(false)
+  /** Only in memory: not kept with the plan, the account or the tab. */
+  const [about, setAbout] = useState(NO_PROFILE)
   /** Until the server has answered, a one-tap start would run without voice. */
   const [checked, setChecked] = useState(false)
   const [image, setImage] = useState<string | null>(null)
@@ -74,7 +79,7 @@ export function App() {
 
   useEffect(() => {
     const limit = setTimeout(() => setChecked(true), HEALTH_WAIT_MS)
-    fetch('/api/health').then((r) => r.json()).then((h: { sarvam: boolean; accounts?: boolean }) => { setSarvam(h.sarvam); setAccounts(!!h.accounts) }, () => setSarvam(false)).finally(() => { clearTimeout(limit); setChecked(true) })
+    fetch('/api/health').then((r) => r.json()).then((h: { sarvam: boolean; chat?: boolean; accounts?: boolean }) => { setSarvam(h.sarvam); setChat(!!h.chat); setAccounts(!!h.accounts) }, () => setSarvam(false)).finally(() => { clearTimeout(limit); setChecked(true) })
     return () => clearTimeout(limit)
   }, [])
   /** What the phone holds may have come from the account, so every choice is read again. */
@@ -112,6 +117,7 @@ export function App() {
     reading.current?.abort()
     showImage(null)
     keep(null)
+    setAbout(NO_PROFILE)
     setPicked([])
     home()
   }
@@ -279,9 +285,9 @@ export function App() {
           <Recent key={`${synced}${name}`} lang={lang} onDelete={saveUp} />
 
           <section className="terms">
-            <p><Icon name="shield" /><span>{w('This app repeats a sheet you already have. It does not give medical advice.')}</span></p>
+            <p><Icon name="shield" /><span>{chat ? w('This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.') : w('This app repeats a sheet you already have. It does not give medical advice.')}</span></p>
             <p><Icon name="sheet" /><span>{w('Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.')}</span></p>
-            <p><Icon name="mic" /><span>{w('If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.')}{accounts && ` ${w('If you make an account, your exercises and the past sessions you keep are stored in it too.')}`}</span></p>
+            <p><Icon name="mic" /><span>{w('If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.')}{accounts && ` ${w('If you make an account, your exercises and the past sessions you keep are stored in it too.')}`} {chat && w('When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.')}</span></p>
             <p><Icon name="camera" /><span>{w('The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for most exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.')}</span></p>
           </section>
         </main>
@@ -299,12 +305,12 @@ export function App() {
       {page.at === 'confirm' && <Confirm key={page.key} index={page.index} onAt={(n) => go('confirm', n)} onDraft={draft} lang={lang} who={who} initial={now.current.plan!} image={now.current.plan!.source === 'sample' ? SAMPLE_IMAGE : image} onConfirm={(plan) => { keep({ plan }); go('ready') }} />}
       {page.at === 'amounts' && <Amounts key={page.key} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} sarvam={sarvam} onStart={(plan, mic, camera) => launch(plan, mic, undefined, camera)} onMore={(plan) => { keep({ plan }); go('confirm') }} />}
       {page.at === 'ready' && (
-        <Ready key={page.key} plan={now.current.plan!} shown={[...stillShown(mine, now.current.plan!.exercises), ...stillShown(now.current.approved ?? null, now.current.plan!.exercises)]} onDraft={approve} withCamera={!!now.current.camera} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
+        <Ready key={page.key} about={chat ? about : null} setAbout={setAbout} plan={now.current.plan!} shown={[...stillShown(mine, now.current.plan!.exercises), ...stillShown(now.current.approved ?? null, now.current.plan!.exercises)]} onDraft={approve} withCamera={!!now.current.camera} lang={lang} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
           onBack={(plan) => { keep({ plan: { ...plan, confirmed_at: null } }); go('confirm') }}
           onStart={launch} />
       )}
       {page.at === 'session' && now.current.start && (live ? (
-        <SessionScreen key={page.key} plan={now.current.plan!} lang={lang} setLang={hearLang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} figures={now.current.start.figures} who={who}
+        <SessionScreen key={page.key} talk={{ on: chat, profile: about }} plan={now.current.plan!} lang={lang} setLang={hearLang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} figures={now.current.start.figures} who={who}
           {...(underWay(now.current.session) && { earlier: now.current.session! })} onChange={follow} onDone={(session) => { keep({ session }); swap('summary') }} />
       ) : underWay(now.current.session) && <Resume session={now.current.session!} lang={lang} onContinue={takeUp} onEnd={endEarly} onLeave={reset} />)}
       {page.at === 'account' && <AccountPage lang={lang} name={synced === 'expired' ? null : name} synced={synced} onRetry={saveUp} onChange={(n, cleared) => { setName(n); setSynced(n ? 'ok' : 'waiting'); readPhone(); if (cleared) reset(); else home() }} />}

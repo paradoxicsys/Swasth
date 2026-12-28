@@ -22,6 +22,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `npm run check` | Type check |
 | `npm run smoke` | Calls all five Sarvam services for real |
 | `npm run compare` | Scores Extract against Parse + 105B on the sample sheets. Add `-- <site address>` to score a deployed app without a key |
+| `npm run converse` | Sends made-up sentences through the real conversation models and writes the replies for a physio to read |
 | `npm run heldout` | Checks collected phrases for repeats before the spoken test |
 
 ## How it fits together
@@ -36,8 +37,11 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `src/shared/bargein.ts` | Makes the prompt go quiet when someone talks over it |
 | `src/shared/form.ts` | Follows a movement in body points: counts, and notices what needs attention |
 | `src/shared/teach.ts` | How to do each movement, said before it starts |
+| `src/shared/context.ts` | What the models are told about the session |
+| `src/shared/reply.ts` | Checks what the conversation model wrote, and decides whether it may speak |
+| `src/server/converse.ts` | The conversation model's rules |
 | `src/web/camera.ts` | Camera and on-device pose tracking |
-| `src/shared/lines.ts` | Every sentence the app can speak |
+| `src/shared/lines.ts` | Every sentence the app can speak, except conversation replies |
 | `src/server/sarvam.ts` | The only file that knows Sarvam's URLs and models |
 | `src/web/` | Screens, microphone and playback |
 
@@ -51,6 +55,17 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 - "No pain" pauses and asks. It is never ignored.
 - A translated instruction that changes a number is rejected.
 - The only timing the app adds is a 3-second gap around holds, and the app tells the user so.
+
+## Conversation (off unless `CHAT=on`)
+
+With `CHAT=on`, people can ask the voice anything in English or Hindi: "why am I doing this one?", then "and can I do it on my bed?". It knows the current exercise, the count, the last few things said, and what the user chose to write about themselves.
+
+1. Pain and stop words act first, on partial transcripts, with no model.
+2. Prism reads every other sentence. Pain, stop and commands act as before. It also judges whether the app was being spoken to, and whether only a physio can answer.
+3. Only then does `sarvam-105b-conversations` write a reply of one or two sentences. If Prism cannot be reached, nobody has checked the sentence for pain, so there is no reply.
+4. `reply.ts` refuses a reply with a number that is not on the sheet, a word that would halt the session by echo, or the wrong language. After two refusals the app uses its own sentences.
+
+The model never changes the session. It cannot speak during the pain question or after a pain stop. **Code cannot check whether advice is right. Keep it off for real users until a physio has read the replies** (`npm run converse`, then `docs/EVALUATION.md`).
 
 ## Camera (optional, off by default)
 
@@ -80,6 +95,7 @@ Before the first repetition the app says how to begin, how to move and what to w
 | Saaras v4 Realtime | `saaras:v4` | Hearing commands | not yet run |
 | Prism | `sarvam-prism` | Speech with no keyword | not yet run |
 | Bulbul v4 Flash | `bulbul:v4-flash` | Speaking | not yet run |
+| Sarvam 105B Conversations | `sarvam-105b-conversations` | Conversation replies, if `CHAT=on` | see `docs/EVALUATION.md` |
 | Sarvam 105B | `sarvam-105b` | Wording in the chosen language, and the Parse path | not yet run |
 
 **Extraction path:** not decided. `extract` is the default until `npm run compare` has been run.
@@ -88,7 +104,7 @@ The end-of-session summary is built from the event log by code, not by a model, 
 
 ## Privacy
 
-There are no request logs. An account is optional: with one, your name, phone number, checked exercises (with the words from your sheet), language and figure choices, and the past sessions you chose to keep are stored in a Supabase database, and you can delete them all from the account page. Photos, recordings, camera pictures and notes are never stored. Without the two Supabase settings in `.env`, the app runs with no accounts and no database. To set it up, run `db/setup.sql` in the Supabase SQL editor and turn off "Confirm email", because the phone number is used only as a login name and is not verified. Camera pictures are read on the phone and never sent or saved. MediaPipe would send usage metrics to Google, so `index.html` has a rule that blocks connections to other websites. A plan you check and start is kept in this browser until you remove it, with your language and figure, so you can start again with one tap. That includes the words read from your sheet, but never the photo, sound, video or note. Samples are not kept. The session itself lives in the browser tab, so a reload can carry on from the same place, and it is gone when the tab is closed, unless you turn on the short history. The server holds a finished reading in memory until the browser collects it, for 15 minutes at most. Sheets are sent to Sarvam for reading, and audio for speech recognition. Sarvam may retain uploaded documents and results under its data policy. Its docs disagree on how long and describe no way to delete them sooner, so we quote no period. The app says this before anyone uploads.
+There are no request logs. An account is optional: with one, your name, phone number, checked exercises (with the words from your sheet), language and figure choices, and the past sessions you chose to keep are stored in a Supabase database, and you can delete them all from the account page. Photos, recordings, camera pictures and notes are never stored. Without the two Supabase settings in `.env`, the app runs with no accounts and no database. To set it up, run `db/setup.sql` in the Supabase SQL editor and turn off "Confirm email", because the phone number is used only as a login name and is not verified. Camera pictures are read on the phone and never sent or saved. MediaPipe would send usage metrics to Google, so `index.html` has a rule that blocks connections to other websites. A plan you check and start is kept in this browser until you remove it, with your language and figure, so you can start again with one tap. That includes the words read from your sheet, but never the photo, sound, video or note. Samples are not kept. The session itself lives in the browser tab, so a reload can carry on from the same place, and it is gone when the tab is closed, unless you turn on the short history. The server holds a finished reading in memory until the browser collects it, for 15 minutes at most. Sheets are sent to Sarvam for reading, and audio for speech recognition. The words heard are sent on their own to Prism, to work out what was meant. With `CHAT=on`, a conversation also sends the exercise from the sheet, the progress so far, the last six things said, and the name, goal and feeling the user may have typed. Those three are kept only in memory, never stored, and are gone after a reload. Sarvam may retain uploaded documents and results under its data policy. Its docs disagree on how long and describe no way to delete them sooner, so we quote no period. The app says this before anyone uploads.
 
 ## Sample sheets
 
