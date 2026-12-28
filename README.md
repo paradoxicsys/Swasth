@@ -115,7 +115,9 @@ All are made up. Never add a real patient's sheet. `sheet-1` to `sheet-3` and `s
 
 ## The people on screen
 
-The man and the woman are from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, licence in `public/LICENSE-ROCKETBOX.md`), in the web versions by [rocketbox-threejs](https://github.com/ch-bas/rocketbox-threejs). Our code recolours them and moves them. `docs/MOVEMENTS.md` lists the guide behind each movement.
+The man, the woman and the older man on the welcome page are our own. The bodies start from [MakeHuman](http://www.makehumancommunity.org)'s free parts (CC0, listed in `public/LICENSE-PEOPLE.md`). The hair, sportswear, skin colours and muscle detail of the man and the woman are ours. Our code moves them. `docs/MOVEMENTS.md` lists the guide behind each movement.
+
+The state outlines on the welcome page's map come from [DataMeet](https://github.com/datameet/maps) (CC BY 4.0, see `public/landing/india/SOURCE.md`).
 
 ## Deploy
 

@@ -20,6 +20,7 @@ const COLOURED: Partial<Record<MoveId, string[]>> = {
 }
 
 /** Which of the standing ones need a chair to hold. */
+const FLAT: ReadonlySet<MoveId> = new Set(['cat_camel', 'bird_dog', 'bridge', 'wall_pushup', 'calf_stretch'])
 const HOLDS: ReadonlySet<MoveId> = new Set(['calf_raise', 'hamstring_curl', 'knee_raise', 'hip_abduction', 'hip_extension', 'mini_squat', 'one_leg_stand'])
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z)
 
@@ -114,6 +115,7 @@ export function build(model: Group, { id, side }: Move) {
   sun.castShadow = true
   sun.shadow.mapSize.set(1024, 1024)
   sun.shadow.radius = 5
+  sun.shadow.normalBias = 0.02 // without this a rounded surface shades itself in stripes
   Object.assign(sun.shadow.camera, { left: -1.5, right: 1.5, top: 1.6, bottom: -1.2 })
   scene.add(sun)
   const floor = at(new Mesh(new PlaneGeometry(8, 8), new ShadowMaterial({ opacity: 0.16 })), 0, onMat ? -0.03 : 0, 0)
@@ -128,8 +130,10 @@ export function build(model: Group, { id, side }: Move) {
   const upright = Math.sqrt(1 - APART ** 2 / (1 + APART ** 2))
   const hipHeight = (thigh: number, shin: number) => ANKLE + upright * (SHANK * Math.cos(shin) + THIGH * Math.cos(thigh))
   /** The feet stay flat on one spot. The hips go down and back, the chest stays lifted and the arms reach forwards. */
+  /** The most the shin may lean, so that the knee stays over this person's own toes whatever the length of the legs. */
+  const kneeOver = (most: number, past: number) => Math.min(most, Math.asin((person.between('foot.R', 'toe1-1.R').x + past) / SHANK))
   const squat = (k: number, late: number) => {
-    const thigh = 0.05 + 1.05 * k, shin = 0.04 + 0.42 * k, lean = 0.5 * k
+    const thigh = 0.05 + 1.05 * k, shin = 0.04 + (kneeOver(0.46, 0.046) - 0.04) * k, lean = 0.5 * k
     body.rotation.z = -lean
     body.position.set(upright * (SHANK * Math.sin(shin) - THIGH * Math.sin(thigh)), hipHeight(thigh, shin), 0)
     for (const leg of legs) leg.set(-Math.PI / 2 + thigh, -Math.PI / 2 - shin, 0, APART)
@@ -160,8 +164,8 @@ export function build(model: Group, { id, side }: Move) {
   }
   const hang = (s: 'L' | 'R') => {
     const z = s === 'L' ? -1 : 1
-    point(`upperarm01.${s}`, `lowerarm01.${s}`, V(-0.02, -1, z * 0.2))
-    point(`lowerarm01.${s}`, `wrist.${s}`, V(0.14, -1, z * 0.13), z * -1.2)
+    point(`upperarm01.${s}`, `lowerarm01.${s}`, V(-0.02, -1, z * (0.2 + person.room / 2)))
+    point(`lowerarm01.${s}`, `wrist.${s}`, V(0.14, -1, z * (0.13 + person.room / 2)), z * -1.2)
   }
   /** Both arms lie on the floor beside the body, palms down. */
   const sides = () => {
@@ -186,7 +190,7 @@ export function build(model: Group, { id, side }: Move) {
   /** The hands lie on top of the thighs, and go up and down with them. */
   const onLap = (s: 'L' | 'R', thigh: number) => {
     const z = s === 'L' ? -1 : 1, along = V(Math.cos(thigh), Math.sin(thigh)), top = V(-along.y, along.x)
-    grip(s, V(0, SIT, z * (Math.abs(hipAt.z) + 0.03)).addScaledVector(along, LAP * THIGH).addScaledVector(top, lap + 0.042), V(-1, 0, z * 0.9))
+    grip(s, V(0, SIT, z * (Math.abs(hipAt.z) + 0.03)).addScaledVector(along, LAP * THIGH).addScaledVector(top, lap + 0.042 + person.room * 0.07), V(-1, 0, z * 0.9))
     palm(s, along.clone().addScaledVector(top, -0.12), top.negate())
   }
   const shinTop = Math.max(...[0.15, 0.35].map((t) => person.girth('lowerleg01.R', 'foot.R', t, FRONT))), shinSide = Math.max(...[0.1, 0.3].map((t) => person.girth('lowerleg01.R', 'foot.R', t, new Vector3(0, 0, 1))))
@@ -198,12 +202,12 @@ export function build(model: Group, { id, side }: Move) {
     sides()
     for (const [s, z] of [['L', -1], ['R', 1]] as const) {
       const from = where(`wrist.${s}`), low = s === S ? 0.15 : 0.06
-      const to = knee.clone().addScaledVector(down, low).addScaledVector(front, shinTop + 0.055 + 0.1 * open).add(V(0, 0, z * (shinSide + 0.02 + 0.1 * open)))
+      const to = knee.clone().addScaledVector(down, low).addScaledVector(front, shinTop + (person.room ? 0.043 : 0.055) + 0.1 * open).add(V(0, 0, z * (shinSide + 0.02 + 0.1 * open)))
       const way = Math.sin(Math.PI * there)
       grip(s, from.lerp(to, there).add(V(-0.05 * way, 0.05 * way, z * 0.1 * way)), V(-0.4, -0.6, z))
       // The fingers point along the shin while the hands come, and turn across it at the end.
-      palm(s, V(1 - there, 0, 0).addScaledVector(down, there * open).addScaledVector(front, there * (0.4 + 0.15 * open)).add(V(0, 0, -z * shut)), V(0, there - 1, 0).addScaledVector(front, -there).add(V(0, 0, -z * there * (0.2 + 0.8 * open))))
-      person.curl(s, 0.08 * shut)
+      palm(s, V(1 - there, 0, 0).addScaledVector(down, there * open).addScaledVector(front, there * ((person.room ? 0.12 : 0.4) + (person.room ? 0.5 : 0.15) * open)).add(V(0, 0, -z * shut)), V(0, there - 1, 0).addScaledVector(front, -there).add(V(0, 0, -z * there * (0.2 + 0.8 * open))))
+      person.curl(s, (person.room ? 0.34 : 0.08) * shut)
     }
   }
   const FEET = 0.43 // how far the planted feet are from the hips
@@ -272,7 +276,7 @@ export function build(model: Group, { id, side }: Move) {
       body.rotation.z = -1.1
       stand(0.42, 0.06)
       bend('neck01', 0.12)
-      grip(other, V(0.54, TABLE + 0.05, -near * (SHOULDER + 0.06)), V(-0.4, 0.1, -near))
+      grip(other, V(0.54, TABLE + 0.05 + person.room / 3, -near * (SHOULDER + 0.06)), V(-0.4, 0.1, -near))
       palm(other, V(1, 0, 0), V(0, -1, 0))
       const swing = (x: number) => -0.32 + 0.64 * x
       point(`upperarm01.${S}`, `lowerarm01.${S}`, V(Math.sin(swing(k)), -Math.cos(swing(k)), near * 0.1))
@@ -405,18 +409,22 @@ export function build(model: Group, { id, side }: Move) {
       for (const s of ['L', 'R'] as const) {
         const z = s === 'L' ? -1 : 1
         if (side !== 'both' && s !== S) { hang(s); continue }
-        const a = -Math.PI / 2 + 0.08 + 2.75 * k, fore = a + 0.06, way = V(Math.cos(fore), Math.sin(fore), z * 0.05)
-        point(`upperarm01.${s}`, `lowerarm01.${s}`, V(Math.cos(a), Math.sin(a), z * (0.16 - 0.06 * k)))
+        const a = -Math.PI / 2 + 0.08 + 2.75 * k, fore = a + 0.06, way = V(Math.cos(fore), Math.sin(fore), z * (0.05 + person.room * (1 - k)))
+        person.lift(s, a + Math.PI / 2)
+        point(`upperarm01.${s}`, `lowerarm01.${s}`, V(Math.cos(a), Math.sin(a), z * (0.16 + person.room * (1 - k) - 0.06 * k)))
         point(`lowerarm01.${s}`, `wrist.${s}`, way, z * -1.2)
         palm(s, way, V(0, 0, -z))
       }
     },
     /** Sits tall. Only the head turns, and the shoulders stay square. */
-    neck_turn(k, _late, _breath, swap) {
+    neck_turn(k, late, _breath, swap) {
       body.rotation.z = 0
       for (const leg of legs) leg.set(0, -Math.PI / 2, 0)
       for (const s of ['L', 'R'] as const) onLap(s, 0)
-      person.turn('head', UP, (side === 'left' || swap ? 1 : -1) * 0.95 * k)
+      const to = side === 'left' || swap ? 1 : -1
+      person.nod(UP, to * 0.95 * k)
+      // The eyes go first and the head follows them.
+      eyes = to * (0.16 * k + Math.max(-0.3, Math.min(0.3, (k - late) * 2)))
     },
   } satisfies typeof more)
   const kit = { person, body, side, me: S as 'L' | 'R', THIGH, SHANK, UPPER, FORE, ANKLE, SIT, LIE, HEEL, SHOULDER, HIP: Math.abs(hipAt.z), RAIL, KNEE, point, palm, grip, where, hang, sides, stand, onLap, hold }
@@ -448,10 +456,23 @@ export function build(model: Group, { id, side }: Move) {
   }
 
   const LIFT = 0.305 // how far the foot rises in a straight leg raise
+  let eyes = 0
   /** `late` trails a little behind `k`: the head, hands and feet of a real person never start with the limb that leads. `breath` is from -1 to 1. */
-  const pose = (k: number, late = k, breath = 0, swap = false) => {
+  const pose = (k: number, late = k, breath = 0, swap = false, time?: number) => {
+    eyes = 0
     move(k, late, breath, swap)
+    if (FLAT.has(id)) for (const s of ['L', 'R'] as const) person.flat(s)
+    if (time === undefined) person.gaze(eyes, 0)
+    else {
+      const t = time / 1000, sway = (a: number, b: number) => Math.sin(t * a) * 0.6 + Math.sin(t * b + 1.3) * 0.4
+      person.sway(0.012 * sway(0.71, 1.13), 0.008 * sway(0.53, 1.37))
+      // Now and then the eyes settle on a slightly different point.
+      const spot = Math.floor(t / 1.7), any = (n: number) => ((Math.sin(n * 127.1) * 43758.5) % 1)
+      const go = Math.min(1, (t / 1.7 - spot) * 25)
+      person.gaze(eyes + 0.05 * (any(spot - 1) + (any(spot) - any(spot - 1)) * go), 0.03 * (any(spot + 6) + (any(spot + 7) - any(spot + 6)) * go))
+    }
     person.settle(up(V(0, -1)))
+    person.tuck()
   }
   const move = (k: number, late: number, breath: number, swap: boolean) => {
     bend('spine01', 0.014 * breath)
@@ -530,7 +551,7 @@ export function build(model: Group, { id, side }: Move) {
     hip_abduction: { eye: [-3.5, 0.4, 0.7], look: [0, 0.88, 0], w: 1.3, h: 1.96 },
     hip_extension: { eye: [0.8, 0.2, 3.6], look: [0.05, 0.88, 0], w: 1.5, h: 1.96 },
     bird_dog: { eye: [0.7, 0.6, 3.6], look: [0.14, 0.5, 0], w: 2.55, h: 1.1 },
-    arm_raise: { eye: [1.6, 0.2, 3.4], look: [0.16, 1.04, 0], w: 1.3, h: 2.3 },
+    arm_raise: { eye: [1.6, 0.2, 3.4], look: [0.16, 1.08, 0], w: 1.3, h: 2.44 },
     neck_turn: { eye: [3.4, 0.25, 0.9], look: [0, 1.12, 0], w: 0.95, h: 0.95 },
     squat: { eye: [1.25, 0.25, 3.6], look: [0.05, 0.89, 0], w: 1.6, h: 1.98 },
     seated_march: { eye: [1.75, 0.4, 3.55], look: [0.16, 0.68, 0], w: 1.2, h: 1.56 },
@@ -616,8 +637,10 @@ export async function mountFigure(canvas: HTMLCanvasElement, move: Move, who: Wh
         late = turned ? late + (k - late) * Math.min(1, Math.max(0, now - last) / 170) : k
         turned = true
         last = now
-        pose(k, late, Math.sin((now * 2 * Math.PI) / 4200), swap)
-        const blink = Math.max(0, 1 - Math.abs((now % 3700) - 90) / 90)
+        pose(k, late, Math.sin((now * 2 * Math.PI) / 4200), swap, now)
+        // Blinks come unevenly: shut quickly, opened a little slower.
+        const turnOf = Math.floor(now / 3400), at = (now % 3400) - 1500 * Math.abs((Math.sin(turnOf * 91.7) * 9301) % 1)
+        const blink = at < 0 || at > 240 ? 0 : at < 80 ? at / 80 : (240 - at) / 160
         for (const s of ['Left', 'Right']) person.face(`EyeBlink${s}`, blink)
       }
       shown = k

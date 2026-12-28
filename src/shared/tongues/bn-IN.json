@@ -320,7 +320,6 @@
   "{x}: sets must be a whole number from 1 to {m}.": "{x}: কত সেট, তা 1 থেকে {m}-এর মধ্যে পূর্ণ সংখ্যা হতে হবে।",
   "{x}: rest seconds must be a whole number from 1 to {m}.": "{x}: কত সেকেন্ড বিশ্রাম, তা 1 থেকে {m}-এর মধ্যে পূর্ণ সংখ্যা হতে হবে।",
   "Your plan for today": "আজকের ব্যায়াম",
-  "Speak Hindi, English or Kannada. It answers in the language you use.": "হিন্দি, ইংরেজি বা কন্নড়ে বলুন। আপনি যে ভাষায় বলবেন, সেই ভাষাতেই উত্তর পাবেন।",
   "If you speak Hindi:": "হিন্দিতে বললে:",
   "If you speak English:": "ইংরেজিতে বললে:",
   "Language": "ভাষা",

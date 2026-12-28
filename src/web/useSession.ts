@@ -2,13 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createSession, current, nextUp, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, FormTracker, spineFor, ViewCheck, viewOf, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
-import { languageOf } from '../shared/language.ts'
-import { isTrial } from '../shared/trial.ts'
 import { contextOf, NO_PROFILE, TURNS, type Profile, type Turn } from '../shared/context.ts'
 import { byTouch, cuePrompts, placePrompts, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter, type Routed } from '../shared/router.ts'
 import { phraseFor, type PainReply } from '../shared/safety.ts'
-import { choose, clearlyTheirs, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
+import { choose, clearlyTheirs, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, MIC_SOUND, Speaker, type MicStatus } from './audio.ts'
 import { Camera, type CameraStatus } from './camera.ts'
@@ -41,7 +39,8 @@ export interface Talk { on: boolean; profile: Profile }
 export interface DebugRow { heard: string; result: string; ms: number | null }
 
 /** Connects the engine to the speaker, the microphone and the clock. The engine makes every decision. */
-export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sarvam: boolean, figures: string[], earlier?: Session, talk: Talk = { on: false, profile: NO_PROFILE }) {
+export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: string[], earlier?: Session, talk: Talk = { on: false, profile: NO_PROFILE }) {
+  /** The language the user picked. It stays the same for the whole session, whatever language they speak. */
   const tongue = useRef(lang)
   const [session, setSession] = useState(() => (earlier ? suspend(earlier) : createSession(plan, figures)))
   /** On a real sheet, only the user knows whether our figure is their exercise. Without a yes we neither teach it nor judge it. */
@@ -63,6 +62,8 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   const loud = useRef(0)
   /** Everything the user has said or tapped, counted, so that a slow answer can be told from a wanted one. */
   const turn = useRef(0)
+  /** Only what was obeyed or tapped. Words that turn out to mean nothing are not in it. */
+  const acted = useRef(0)
   /** The last few things said by either side. Kept only here, and gone with the page. */
   const turns = useRef<Turn[]>([])
   const remember = (who: Turn['who'], text: string) => { turns.current = [...turns.current, { who, text: text.slice(0, 700) }].slice(-TURNS) }
@@ -90,7 +91,6 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   const [seeing, setSeeing] = useState<Seen['view'] | null>(null)
   const [noticing, setNoticing] = useState<{ view: Seen['view']; live: FormCue | null } | null>(null)
   const talking = useRef(false)
-  const reply = useRef<{ at: number; say: () => void } | null>(null)
   const points = useRef<unknown[]>([])
   const [reading, setReading] = useState('')
 
@@ -106,32 +106,15 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     if (!line) return speaker.current?.stop()
     lately.current = [...lately.current, aloud(render(line, current(next), tongue.current, next.teach))].slice(-4)
     if (TOLD.has(line.kind)) remember('app', render(line, current(next), tongue.current, next.teach))
-    const say = () => void speaker.current?.say(aloud(render(line, current(next), tongue.current, next.teach))).then((finished) => {
+    void speaker.current?.say(aloud(render(line, current(next), tongue.current, next.teach))).then((finished) => {
       if (live.current.seq === seq && finished) talking.current = false
       if (finished) dispatch({ type: 'SPEECH_DONE', seq })
     })
-    reply.current = { at: performance.now(), say }
-    say()
     if (next.index !== before.index || before.seq === 0) {
       const upcoming = [current(next), next.exercises[nextUp(next) ?? -1]].filter((e) => !!e).flatMap((e) => promptsFor(e, tongue.current, { teach: next.teach.includes(e.id), watched: !!camera.current, first: e === next.exercises[0] })).map(aloud)
       void speaker.current?.prepare(upcoming)
     }
   }, [])
-
-  /** Reply in the language the user has just spoken. Words that fit any language change nothing. */
-  const follow = useCallback((words?: string) => {
-    const spoken = words ? languageOf(words) : null
-    // A language on trial was chosen by hand, and its words are not known well enough to leave it by ear.
-    if (!spoken || spoken === tongue.current || isTrial(tongue.current)) return
-    tongue.current = spoken
-    onLang(spoken)
-    micRef.current?.listenIn(spoken)
-    const sp = speaker.current
-    if (!sp) return
-    sp.lang = spoken
-    const s = live.current
-    void sp.prepare([...urgentPrompts(spoken).map(aloud), ...(camera.current ? cuePrompts(spoken) : []), ...s.exercises.slice(s.index, s.index + 2).flatMap((e) => promptsFor(e, spoken, { teach: s.teach.includes(e.id), watched: !!camera.current, first: e === s.exercises[0] })).map(aloud)])
-  }, [onLang])
 
   const command = useCallback((intent: Intent, via: Via = 'touch', phrase?: string) => dispatch({ type: 'INTENT', intent, via, ...(phrase && { phrase }) }), [dispatch])
 
@@ -169,20 +152,11 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
       setDebug((d) => [{ heard: m.text, result, ms }, ...d].slice(0, 30))
     }
     if (!out) return m.type === 'final' ? note('ignored: our own voice, or already handled') : undefined
-    if ('handled' in out) {
-      const was = tongue.current
-      follow(out.by)
-      // The reply has only just begun, so begin it again in the right language.
-      if (tongue.current !== was && talking.current && reply.current && performance.now() - reply.current.at < 2500) {
-        reply.current.say()
-        reply.current = null
-      }
-      return m.type === 'final' ? note('already handled') : undefined
-    }
+    if ('handled' in out) return m.type === 'final' ? note('already handled') : undefined
     if ('event' in out) {
       turn.current++
+      acted.current++
       setThinking(false)
-      follow(out.by)
       dispatch(out.event)
       if (out.event.type === 'INTENT' && 'text' in m) setHeard(m.text)
       note(out.event.type === 'INTENT' ? out.event.intent : out.event.type)
@@ -190,7 +164,6 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     }
     if ('pain' in out) {
       turn.current++
-      follow(out.by)
       const mine = ++painReplies.current
       const answered = (answer: PainReply) => {
         note(`pain: ${answer}`)
@@ -211,16 +184,14 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     // It has halted already. Now find out if the sentence said more, such as where it hurts.
     const heardAll: Extract<Routed, { classify: string }> = 'event' in out ? { classify: out.ask!, word: out.word, halted: true, ...(out.safetyOnly && { safetyOnly: true as const }), ...(out.by && { by: out.by }) } : out
     if (!sarvam) {
-      if (heardAll.word) follow(heardAll.by)
       if (heardAll.word) command(heardAll.word, 'voice')
       return note(heardAll.word ?? 'no keyword')
     }
     const now = live.current
-    const then: Moment = { turn: ++turn.current, index: now.index, set: now.set }
+    const then: Moment = { turn: ++turn.current, index: now.index, set: now.set }, did = acted.current
     const asked = performance.now(), moment = spokenIn.current?.moment ?? momentOf(now)
     // Our own count can sound just as they finish, which hides that they spoke. So look at the whole sentence.
     const theirs = (typed || voiceAt.current >= (utteranceFrom.current ?? Infinity)) && clearlyTheirs(heardAll.classify, lately.current)
-    const by = heardAll.by ?? (theirs ? heardAll.classify : undefined)
     // What came before this sentence. It becomes part of the conversation only if it was meant for us.
     const before = turns.current
     setThinking(true)
@@ -228,14 +199,16 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     void (async () => {
       const c = await meaningOf(heardAll.classify, now, tongue.current, moment).catch(() => null)
       note(c ? `Prism: ${c.intent} ${JSON.stringify(c.probabilities)}` : 'Prism unavailable')
-      const what = choose(c, talkRef.current.on && TALKS.includes((!isTrial(tongue.current) && by && languageOf(by)) || tongue.current), !!heardAll.safetyOnly, heardAll.word, theirs)
+      const what = choose(c, talkRef.current.on && TALKS.includes(tongue.current), !!heardAll.safetyOnly, heardAll.word, theirs)
       if (!what) return note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
       // A slow answer to anything but pain is out of date once the user or the session has moved on.
       const pain = 'intent' in what && (what.intent === 'severe_symptom' || what.intent === 'pain_or_problem' || what.intent === 'possible_pain')
       // After a pain stop nothing goes on, but they can still ask for the report.
       const ends = 'intent' in what && what.intent === 'stop' && now.phase === 'pain_stopped' && live.current.phase === 'pain_stopped' && then.turn === turn.current
-      if (!pain && !ends && late()) return
-      follow(by)
+      // Somebody talking in the room must not make a "stop" too late. Only a newer command or tap does.
+      const halts = 'intent' in what && (what.intent === 'stop' || what.intent === 'pause') && stillHalts(did, acted.current, live.current)
+      if (!pain && !ends && !halts && late()) return
+      if ('intent' in what) acted.current++
       if ('intent' in what && what.intent === 'go_to' && c?.target != null) return dispatch({ type: 'GO_TO', index: c.target, via: 'model' })
       if ('intent' in what) return command(what.intent, 'model', what.intent === 'question' && c?.topic ? phraseFor(c.topic) : undefined)
       remember('user', heardAll.classify)
@@ -245,7 +218,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
       else if (what.otherwise) command(what.otherwise, 'model', what.otherwise === 'question' && c?.topic ? phraseFor(c.topic) : undefined)
       note(text ? `answered in ${Math.round(performance.now() - asked)} ms` : 'no reply could be spoken')
     })().finally(() => { if (turn.current === then.turn) setThinking(false) })
-  }, [begin, command, dispatch, follow, sarvam])
+  }, [begin, command, dispatch, sarvam])
 
   const level = useCallback((now: number) => {
     loud.current = now
@@ -308,8 +281,8 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     const sp = (speaker.current = new Speaker(tongue.current, sarvam))
     sp.onFallback = () => setBackupVoice(true)
     sp.unlock()
-    // A pain message must be ready at once in either language.
-    void sp.prepare(urgentPrompts(tongue.current).map(aloud)).then(() => { for (const l of ['hi-IN', 'en-IN'] as const) if (l !== tongue.current) void sp.prepare(urgentPrompts(l).map(aloud), l) })
+    // A pain message must be ready at once.
+    void sp.prepare(urgentPrompts(tongue.current).map(aloud))
     let request: Promise<MediaStream> | undefined
     if (withCamera) {
       void sp.prepare([...placePrompts(tongue.current), ...cuePrompts(tongue.current)])
@@ -409,6 +382,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
   /** A tap is the one moment a phone will let a stopped microphone start again. */
   const tap = useCallback((intent: Intent) => {
     turn.current++
+    acted.current++
     setThinking(false)
     void micRef.current?.wake()
     command(intent)

@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { classify, painReply } from '../src/server/sarvam.ts'
 import { createSession, reduce, type SessionEvent } from '../src/shared/engine.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
-import { choose } from '../src/shared/reply.ts'
+import { choose, stillHalts } from '../src/shared/reply.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
 import { decide, painMeant, phraseFor, settle, topicOf } from '../src/shared/safety.ts'
 import { samplePlan } from '../src/shared/sample.ts'
@@ -93,12 +93,36 @@ it('tells the model whether the patient is moving or resting, and what the sheet
   await expect(painReply('fine')).rejects.toThrow('unexpected reply')
 })
 
-it('halts and asks when somebody needs to catch their breath, and shows 112 when they cannot breathe', () => {
+it('shows 112 whenever breathing may be the trouble, also when they only ask for a rest', () => {
   const p = { unclear: 0.1, to_app: 0.9 }
-  expect(decide({ ...p, pain: 0.55, severe: 0.7, intent: 0.86 }, 'pause')).toBe('possible_pain')
-  expect(decide({ ...p, pain: 0.7, severe: 0.86, intent: 0.81 }, 'pause')).toBe('severe_symptom')
-  expect(decide({ ...p, pain: 0.4, severe: 0.7, intent: 0.6 }, 'pause')).toBe('severe_symptom')
+  // From the review: breathless, but not in pain. "Are you in pain?" would get a "no", and 112 would never be shown.
+  expect(decide({ ...p, pain: 0.55, severe: 0.89, intent: 0.81 }, 'pause')).toBe('severe_symptom')
+  expect(decide({ ...p, pain: 0.31, severe: 0.85, intent: 0.91 }, 'pause')).toBe('severe_symptom')
   expect(decide({ ...p, pain: 0.4, severe: 0.7, intent: 0.9 }, 'resume')).toBe('severe_symptom')
+})
+it('needs to be sure before it records a set as done or starts anybody moving again', () => {
+  const p = { unclear: 0.1, pain: 0.02, severe: 0.02, to_app: 0.9 }
+  for (const top of ['completed', 'resume'] as const) {
+    expect(decide({ ...p, intent: 0.5 }, top), top).toBe('other')
+    expect(decide({ ...p, intent: 0.6 }, top), top).toBe(top)
+  }
+  expect(decide({ ...p, intent: 0.5 }, 'repeat')).toBe('repeat')
+})
+it('only pauses on "close the door" over our own voice when Prism cannot be reached', () => {
+  expect(choose(null, false, true, 'stop')).toEqual({ intent: 'pause' })
+  expect(choose(null, false, false, 'stop')).toEqual({ intent: 'stop' })
+})
+it('asks about pain before ending, so that the report has it', () => {
+  const p = { unclear: 0.1, severe: 0.05, to_app: 0.9 }
+  expect(decide({ ...p, pain: 0.39, intent: 0.65 }, 'stop')).toBe('possible_pain')
+  expect(decide({ ...p, pain: 0.39, intent: 0.65 }, 'pause')).toBe('pause')
+  expect(decide({ ...p, pain: 0.1, intent: 0.65 }, 'stop')).toBe('stop')
+})
+it('obeys a slow "stop" although others talk, but not after a newer command or tap', () => {
+  expect(stillHalts(3, 3, moving)).toBe(true)
+  expect(stillHalts(3, 4, moving)).toBe(false)
+  expect(stillHalts(3, 3, { ...moving, asking_pain: true })).toBe(false)
+  for (const phase of ['pain_stopped', 'completed', 'summary'] as const) expect(stillHalts(3, 3, { ...moving, phase })).toBe(false)
 })
 it('answers a question asked while the app is talking, but takes no command that may be its own voice', () => {
   const c = (intent: 'question' | 'next') => ({ intent, talk: false, refer: false })

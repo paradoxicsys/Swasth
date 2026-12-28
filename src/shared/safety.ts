@@ -252,23 +252,19 @@ export function settle(meaning: Intent, maybeOurs: boolean, word?: Intent, aside
 }
 
 export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, faint_pain: 0.15, pain_in_halt: 0.4, intent: 0.6, gentle: 0.45, to_app: 0.3, halt: 0.35 }
-/** From here on, no wish to rest makes it milder. */
-const SURELY_SEVERE = 0.9
 /** Easy to undo, so they need less proof, but only when the app was spoken to: "the TV is too quiet" is not for us. */
-const GENTLE = new Set<Intent>(['repeat', 'slower', 'louder', 'quieter', 'question', 'go_to', 'completed', 'resume'])
+const GENTLE = new Set<Intent>(['repeat', 'slower', 'louder', 'quieter', 'question', 'go_to'])
 
 /**
  * Pain outranks whatever else the classifier thinks was said.
  * `halt`: how likely it is that they want to stop or pause, whichever of the two it is.
  */
 export function decide(p: { pain: number; severe: number; unclear: number; intent: number; halt?: number; to_app?: number }, top: Intent): Intent {
-  // "Let me catch my breath" is what everybody says between sets. It halts and asks, and only a report of trouble shows 112.
-  // Measured on 28 Dec 2026: such sentences had pain at 0.55 or less, and 17 real emergencies at 0.70 or more.
-  if (top === 'pause' && p.intent >= 0.8 && p.pain < THRESHOLDS.pain && p.severe >= THRESHOLDS.severe && p.severe < SURELY_SEVERE) return 'possible_pain'
+  // "Let me catch my breath" can score as high as a real struggle to breathe, so it gets no exception: 112 is shown.
   if (p.severe >= THRESHOLDS.severe) return p.severe >= 0.6 || p.pain >= THRESHOLDS.pain ? 'severe_symptom' : 'possible_pain'
   if (p.pain >= THRESHOLDS.pain) return 'pain_or_problem'
-  // "I need a short rest" has a trace of pain in it. A clear wish to halt is obeyed as it is, because that already stops everything.
-  const halting = (top === 'pause' || top === 'stop') && p.intent >= THRESHOLDS.intent
+  // "I need a short rest" has a trace of pain in it, and a pause is easy to go on from. Before ending, we ask, so that the report has it.
+  const halting = top === 'pause' && p.intent >= THRESHOLDS.intent
   if (p.pain >= (halting ? THRESHOLDS.pain_in_halt : THRESHOLDS.possible_pain)) return 'possible_pain'
   // "I have no problem" is about problems too, but then the pain answer is next to nothing.
   if (top === 'pain_or_problem' && p.pain >= THRESHOLDS.faint_pain) return 'possible_pain'

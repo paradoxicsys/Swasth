@@ -90,12 +90,15 @@ const ANSWERS = new Set<Intent>(['question', 'repeat', 'slower', 'louder', 'quie
  * That is enough to answer a question, but a command needs more, so that the app never obeys itself.
  */
 export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer' | 'aside'> | null, chatting: boolean, maybeOurs: boolean, word?: Intent, theirs = false): Decision {
-  const settled = c ? settle(c.intent, maybeOurs && !(theirs && (ANSWERS.has(c.intent) || word === 'stop' || word === 'pause')), word, c.aside) : word === 'stop' ? 'stop' : word ? 'pause' : null
+  const settled = c ? settle(c.intent, maybeOurs && !(theirs && (ANSWERS.has(c.intent) || word === 'stop' || word === 'pause')), word, c.aside) : word === 'stop' && !maybeOurs ? 'stop' : word ? 'pause' : null
   const intent = settled === 'other' ? null : settled
   if (c && chatting && (!maybeOurs || theirs) && c.talk && (c.intent === 'question' || c.intent === 'other')) return { talk: true, refer: c.refer, otherwise: c.intent === 'question' ? 'question' : intent }
   return intent && { intent }
 }
 
+/** A slow "stop" or "pause" still counts, unless the user has done something newer or everything has halted already. */
+export const stillHalts = (then: number, acted: number, s: Session): boolean =>
+  then === acted && !s.asking_pain && !['pain_stopped', 'completed', 'summary'].includes(s.phase)
 /** What the user was doing when they spoke. `turn` counts everything they have said or tapped. */
 export interface Moment { turn: number; index: number; set: number }
 /** Counting on does not make an answer late. A newer word or tap, another set or a pain report does. */

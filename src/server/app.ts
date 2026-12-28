@@ -156,6 +156,6 @@ export async function buildApp() {
   })
 
   await app.register(fastifyStatic, { root: resolve('samples'), prefix: '/samples/', decorateReply: false, allowedPath: (p) => p.endsWith('.png') })
-  if (existsSync('dist')) await app.register(fastifyStatic, { root: resolve('dist'), preCompressed: true })
+  if (existsSync('dist')) await app.register(fastifyStatic, { root: resolve('dist'), preCompressed: true, extensions: ['html'] })
   return app
 }

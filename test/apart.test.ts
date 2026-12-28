@@ -37,7 +37,7 @@ const CELL = 0.05, MOST = 0.035 // cloth and flesh give this much
 describe.each(['man', 'woman'])('the parts of the %s stay apart', (who) => {
   it.each(Object.keys(MOVE_WORDS) as MoveId[])('%s', async (id) => {
     const { scene, pose, person } = build(await readPerson(file(who)), { id, side: 'right' })
-    const hair = (m: SkinnedMesh) => /opacity|lash/i.test((m.material as { name: string }).name)
+    const hair = (m: SkinnedMesh) => /opacity|lash|hair/i.test((m.material as { name: string }).name)
     const info = person.meshes.filter((m) => !hair(m)).map((m) => {
       const { position, skinIndex, skinWeight } = m.geometry.attributes, ix = m.geometry.index!
       const bone = Array.from({ length: position!.count }, (_, v) => { let b = 0; for (let j = 1; j < 4; j++) if (skinWeight!.getComponent(v, j) > skinWeight!.getComponent(v, b)) b = j; return m.skeleton.bones[skinIndex!.getComponent(v, b)]! })

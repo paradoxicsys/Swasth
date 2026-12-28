@@ -45,5 +45,5 @@ describe.each(['man', 'woman'])('the hands of the %s', (who) => {
       scene.updateMatrixWorld(true)
       for (const [part, d] of Object.entries(depth(person))) expect(d, `${part} at ${k}`).toBeLessThan(most)
     }
-  }, 20000)
+  }, 60000) // time only: the newer people have three times the points
 })
