@@ -29,7 +29,7 @@ const showsLanguage = (words: string) => {
 export class VoiceRouter {
   /** How far our own reading of a warning had got when the last sentence ended. */
   private reached: { prompt: string; at: number } | null = null
-  private heard = new Map<number, { speaking: string | null; said: Set<string>; rank: number; told: boolean }>()
+  private heard = new Map<number, { speaking: string | null; said: Set<string>; rank: number; told: boolean; ended?: true }>()
 
   /**
    * `speaking` is what our own speaker is saying at this moment, if anything.
@@ -89,6 +89,10 @@ export class VoiceRouter {
     if (!hit) return final ? { classify: text.trim().slice(0, 300), ...(doubtful ? { safetyOnly: true as const } : by) } : null
 
     let intent = hit.intent
+    // "End session" halts at once, and our "say start, or end session to finish" then begins on top of it.
+    // It was said before that, so it is no echo of it.
+    if (!final && intent === 'stop') u.ended = true
+    if (final && u.ended && intent === 'pause' && matchKeyword(m.text)?.intent === 'stop' && !haltsAndMore(m.text, 'stop')) return { event: { type: 'INTENT', intent: 'stop', via: 'voice', phrase: hit.phrase }, ...by }
     // One early "dard" might become "dard nahi hai": halt and ask now, let the next words settle it.
     if (!final && intent === 'pain_or_problem' && m.text.trim().split(/\s+/).length < 3) intent = 'possible_pain'
     const own = u.said.size ? withoutOurs(text, said) : text.trim()

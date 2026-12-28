@@ -129,3 +129,14 @@ it('tells the model when a left-out exercise has just been offered', async () =>
   await classify('why not', [], 'offered')
   expect(String(fetch.mock.calls[0]![1].body)).toContain('Agrees to do the exercise that was left out')
 })
+
+it('obeys "end session" although our own "or end session to finish" begins on top of it', () => {
+  const paused = reduce(moving, { type: 'INTENT', intent: 'pause', via: 'voice' }, 1)
+  const ours = 'Okay. Say start to go on, or end session to finish.'
+  const r = new VoiceRouter()
+  expect(r.route({ type: 'partial', text: 'End session', utterance: 1 }, null, moving, true)).toMatchObject({ event: { intent: 'pause' } })
+  expect(r.route({ type: 'final', text: 'End session.', utterance: 1 }, ours, paused)).toMatchObject({ event: { intent: 'stop' } })
+  // Heard only while we say it, it may be our own voice.
+  const echo = new VoiceRouter().route({ type: 'final', text: 'End session.', utterance: 2 }, ours, paused)
+  expect(echo && 'event' in echo && echo.event.type === 'INTENT' && echo.event.intent).not.toBe('stop')
+})

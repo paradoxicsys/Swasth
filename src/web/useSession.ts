@@ -232,7 +232,9 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
       if (!what) return note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
       // A slow answer to anything but pain is out of date once the user or the session has moved on.
       const pain = 'intent' in what && (what.intent === 'severe_symptom' || what.intent === 'pain_or_problem' || what.intent === 'possible_pain')
-      if (!pain && late()) return
+      // After a pain stop nothing goes on, but they can still ask for the report.
+      const ends = 'intent' in what && what.intent === 'stop' && now.phase === 'pain_stopped' && live.current.phase === 'pain_stopped' && then.turn === turn.current
+      if (!pain && !ends && late()) return
       follow(by)
       if ('intent' in what && what.intent === 'go_to' && c?.target != null) return dispatch({ type: 'GO_TO', index: c.target, via: 'model' })
       if ('intent' in what) return command(what.intent, 'model', what.intent === 'question' && c?.topic ? phraseFor(c.topic) : undefined)
