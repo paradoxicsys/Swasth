@@ -1,9 +1,10 @@
-import { ACESFilmicToneMapping, Mesh, MeshBasicMaterial, type MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Texture, Vector3, WebGLRenderer } from 'three'
+import { ACESFilmicToneMapping, Light, Mesh, MeshBasicMaterial, type Material, type MeshStandardMaterial, type Object3D, PCFShadowMap, PerspectiveCamera, PlaneGeometry, SkinnedMesh, Texture, Vector3, WebGLRenderer } from 'three'
 import { build } from '../web/figure.ts'
 import { loadPerson, type Who } from '../web/person.ts'
 import type { MoveId } from '../shared/moves.ts'
 import { drawn } from './drawn.ts'
 import { floorKolam } from './floor.ts'
+import { patience } from './patience.ts'
 import { stiffen } from './stiff.ts'
 import { walk } from './walk.ts'
 
@@ -31,17 +32,30 @@ export interface Shot {
 }
 const RAD = Math.PI / 180
 
+/** Frees everything a person holds on the graphics card. Each person is read from the file anew, so nothing here belongs to another one. */
+export function release(scene: Object3D) {
+  scene.traverse((o) => {
+    if (o instanceof Light) o.dispose() // and its shadow picture
+    if (!(o instanceof Mesh)) return
+    o.geometry.dispose()
+    if (o instanceof SkinnedMesh) o.skeleton.dispose()
+    for (const m of [o.material].flat() as Material[]) { for (const t of Object.values(m)) if (t instanceof Texture) t.dispose(); m.dispose() }
+  })
+}
+
 export async function makeStage(canvas: HTMLCanvasElement, asDrawing = false) {
   const r = new WebGLRenderer({ canvas, alpha: true, antialias: true })
   r.shadowMap.enabled = true
   r.shadowMap.type = PCFShadowMap
   r.toneMapping = ACESFilmicToneMapping
   r.toneMappingExposure = 1.15
-  const acts = new Map<string, Act>(), asked = new Set<string>(), used: string[] = []
+  const acts = new Map<string, Act>(), asked = new Set<string>(), used: string[] = [], tries = patience()
+  // Back on the internet, everyone gets a new chance.
+  addEventListener('online', tries.reset)
   const key = (id: string, side: string, who: string) => `${who} ${id} ${side}`
   const need = async (act: MoveId, side: Side, who: Who) => {
     const name = key(act, side, who)
-    if (asked.has(name)) return
+    if (asked.has(name) || !tries.may(name)) return
     asked.add(name)
     try {
       const a = build(await loadPerson(who), { id: act, side })
@@ -50,7 +64,10 @@ export async function makeStage(canvas: HTMLCanvasElement, asDrawing = false) {
       for (const m of a.person.meshes) for (const t of Object.values(m.material as MeshStandardMaterial)) if (t instanceof Texture) r.initTexture(t)
       await r.compileAsync(a.scene, cam)
       acts.set(name, a)
-    } catch (e) { asked.delete(name); throw e }
+      // Also if the page has moved on and never draws this one, or it would stay for ever.
+      if (who !== 'father' && !used.includes(name)) used.splice(1, 0, name)
+      tries.worked(name)
+    } catch (e) { asked.delete(name); tries.failed(name); throw e }
   }
   const cam = new PerspectiveCamera(24, 1, 0.1, 80)
   const floor = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ toneMapped: false }))
@@ -71,7 +88,11 @@ export async function makeStage(canvas: HTMLCanvasElement, asDrawing = false) {
       if (used[0] !== name) {
         // The older man is on most of the page, so he always stays. Building him again would hold up the scroll.
         const i = used.indexOf(name); if (i >= 0) used.splice(i, 1); if (who !== 'father') used.unshift(name)
-        for (const old of used.splice(4)) { acts.get(old)?.scene.traverse((o) => { if (o instanceof Mesh) o.geometry.dispose() }); acts.delete(old); asked.delete(old) }
+        for (const old of used.splice(4)) {
+          const gone = acts.get(old)
+          if (gone) { gone.scene.remove(floor, kolam.group); release(gone.scene) } // those two are everyone's
+          acts.delete(old); asked.delete(old)
+        }
       }
       last = a
       a.pose(s.k, s.k, still ? 0 : Math.sin((now * 2 * Math.PI) / 4200), false)

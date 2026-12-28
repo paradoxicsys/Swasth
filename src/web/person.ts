@@ -6,10 +6,15 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 export type Who = 'man' | 'woman' | 'father'
 
+/** Shapes worked out from a person's file, by the name of the mesh. They are the same every time, so they are worked out once. */
+interface Kept { [mesh: string]: { moves: Float32Array[]; turns: Float32Array[]; hem?: { move: Float32Array; low: Float32Array } } }
+const kept: Partial<Record<Who, Kept>> = {}
 const files: Partial<Record<Who, Promise<ArrayBuffer>>> = {}
 export async function loadPerson(who: Who): Promise<Group> {
   const data = await (files[who] ??= fetch(`/${who}.glb`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('no person')))).catch((e) => { delete files[who]; throw e }))
-  return readPerson(data)
+  const model = await readPerson(data)
+  model.userData.kept = kept[who] ??= {}
+  return model
 }
 export async function readPerson(data: ArrayBuffer): Promise<Group> {
   return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(data, '')).scene
@@ -60,49 +65,79 @@ function dress(material: MeshStandardMaterial) {
 function shoulderShape(mesh: SkinnedMesh, joints: Record<'L' | 'R', Vector3>, pose: (s: 'L' | 'R') => void) {
   const g = mesh.geometry, at = g.attributes.position!, normal = g.attributes.normal!, tri = g.index!, count = at.count
   const cloth = /top/.test((mesh.material as MeshStandardMaterial).name) // stays outside the skin under it
-  const names = { ...(mesh.morphTargetDictionary ?? {}) }, held = [...(mesh.morphTargetInfluences ?? [])], from = g.morphAttributes.position?.length ?? 0
-  const spots = new Map<string, number>(), spot = new Int32Array(count) // points that share a place move together
-  for (let v = 0; v < count; v++) { const key = `${at.getX(v).toFixed(5)},${at.getY(v).toFixed(5)},${at.getZ(v).toFixed(5)}`; if (!spots.has(key)) spots.set(key, spots.size); spot[v] = spots.get(key)! }
-  const near: Set<number>[] = Array.from({ length: spots.size }, () => new Set())
-  for (let t = 0; t < tri.count; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) { const i = spot[tri.getX(t + a)]!, j = spot[tri.getX(t + b)]!; if (i !== j) { near[i]!.add(j); near[j]!.add(i) } }
-  const shapes: BufferAttribute[] = [], turns: BufferAttribute[] = []
+  const spots = new Map<number, number>(), spot = new Int32Array(count) // points that share a place move together
+  const step = (x: number) => Math.round(x * 1e5) + 1e5 // the file's places lie between -1 and 1
+  for (let v = 0; v < count; v++) { const key = (step(at.getX(v)) * 200001 + step(at.getY(v))) * 200001 + step(at.getZ(v)); let i = spots.get(key); if (i === undefined) spots.set(key, (i = spots.size)); spot[v] = i }
+  const corners = Int32Array.from({ length: tri.count }, (_, n) => spot[tri.getX(n)]!)
+  const moves: Float32Array[] = [], turns: Float32Array[] = []
   for (const s of ['L', 'R'] as const) {
     pose(s)
-    const here = Array.from({ length: spots.size }, () => new Vector3()), weight = new Float32Array(spots.size), p = new Vector3()
-    for (let v = 0; v < count; v++) mesh.localToWorld(mesh.applyBoneTransform(v, here[spot[v]!]!.fromBufferAttribute(at, v)))
-    here.forEach((q, i) => { weight[i] = ramp(0.21, 0.10, q.distanceTo(joints[s])) })
-    // Normals before and after, so that the light no longer shows the fold.
-    const lie = (points: Vector3[]) => {
-      const out = points.map(() => new Vector3()), e = new Vector3(), f = new Vector3()
-      for (let t = 0; t < tri.count; t += 3) { const [a, b, c] = [0, 1, 2].map((n) => spot[tri.getX(t + n)]!) as [number, number, number]; if (!(weight[a]! + weight[b]! + weight[c]!)) continue; e.subVectors(points[b]!, points[a]!).cross(f.subVectors(points[c]!, points[a]!)); out[a]!.add(e); out[b]!.add(e); out[c]!.add(e) }
-      return out.map((n) => n.normalize())
+    const here = new Float64Array(spots.size * 3), weight = new Float32Array(spots.size), p = new Vector3()
+    for (let v = 0; v < count; v++) mesh.localToWorld(mesh.applyBoneTransform(v, p.fromBufferAttribute(at, v))).toArray(here, spot[v]! * 3)
+    for (let i = 0; i < spots.size; i++) weight[i] = ramp(0.21, 0.10, p.fromArray(here, i * 3).distanceTo(joints[s]))
+    // Only the points near the shoulder move, so only their neighbours matter.
+    const near = new Map<number, Set<number>>(), join = (i: number, j: number) => { if (i === j || !weight[i]) return; let n = near.get(i); if (!n) near.set(i, (n = new Set())); n.add(j) }
+    const by: number[] = [] // the triangles there
+    for (let t = 0; t < tri.count; t += 3) {
+      const a = corners[t]!, b = corners[t + 1]!, c = corners[t + 2]!
+      if (!(weight[a]! + weight[b]! + weight[c]!)) continue
+      by.push(t)
+      join(a, b); join(b, a); join(b, c); join(c, b); join(c, a); join(a, c)
     }
-    let soft = here.map((q) => q.clone())
+    // Normals before and after, so that the light no longer shows the fold.
+    const lie = (points: Float64Array) => {
+      const out = new Float64Array(points.length), e = new Vector3(), f = new Vector3(), o = new Vector3()
+      for (const t of by) {
+        o.fromArray(points, corners[t]! * 3)
+        e.fromArray(points, corners[t + 1]! * 3).sub(o).cross(f.fromArray(points, corners[t + 2]! * 3).sub(o))
+        for (let n = 0; n < 3; n++) { const i = corners[t + n]! * 3; out[i]! += e.x; out[i + 1]! += e.y; out[i + 2]! += e.z }
+      }
+      return out
+    }
+    // Plain lists of numbers, because this runs a million times: the neighbours of moving point `m` are at `ends[m]` to `ends[m + 1]`.
+    const moving = Int32Array.from(near.keys()), beside = Int32Array.from([...near.values()].flatMap((n) => [...n]), (j) => j * 3), ends = new Int32Array(near.size + 1)
+    let last = 0, m0 = 0
+    for (const n of near.values()) ends[++m0] = last += n.size
+    let soft = here.slice(), next = here.slice()
     // A step in, then a slightly larger step out: folds go, and the arm keeps its thickness.
-    for (let n = 0; n < 90; n++) soft = soft.map((q, i) => { if (!weight[i] || !near[i]!.size) return q; p.set(0, 0, 0); for (const j of near[i]!) p.add(soft[j]!); return q.clone().lerp(p.divideScalar(near[i]!.size), (n < 8 ? 0.5 : n % 2 ? -0.53 : 0.5) * weight[i]!) })
-    const after = lie(soft), move = new Float32Array(count * 3), tip = new Float32Array(count * 3)
-    const base = new Vector3(), col = [new Vector3(), new Vector3(), new Vector3()] as const, frame = new Matrix4(), back = new Matrix4(), n0 = new Vector3()
+    for (let n = 0; n < 90; n++) {
+      const much = n < 8 ? 0.5 : n % 2 ? -0.53 : 0.5
+      for (let m = 0; m < moving.length; m++) {
+        const from = ends[m]!, to = ends[m + 1]!
+        let x = 0, y = 0, z = 0
+        for (let e = from; e < to; e++) { const j = beside[e]!; x += soft[j]!; y += soft[j + 1]!; z += soft[j + 2]! }
+        const part = 1 / (to - from), k = moving[m]! * 3, w = much * weight[moving[m]!]!, x0 = soft[k]!, y0 = soft[k + 1]!, z0 = soft[k + 2]!
+        next[k] = x0 + (x * part - x0) * w; next[k + 1] = y0 + (y * part - y0) * w; next[k + 2] = z0 + (z * part - z0) * w
+      }
+      [soft, next] = [next, soft]
+    }
+    const flat = lie(soft), after = new Vector3(), move = new Float32Array(count * 3), tip = new Float32Array(count * 3)
+    const base = new Vector3(), col = [new Vector3(), new Vector3(), new Vector3()] as const, frame = new Matrix4(), back = new Matrix4(), n0 = new Vector3(), o = new Vector3(), d = new Vector3(), q = new Vector3()
     for (let v = 0; v < count; v++) {
       const i = spot[v]!
       if (!weight[i]) continue
       base.fromBufferAttribute(at, v)
-      const o = mesh.localToWorld(mesh.applyBoneTransform(v, base.clone()))
+      mesh.localToWorld(mesh.applyBoneTransform(v, o.copy(base)))
       col.forEach((c, n) => { c.copy(base).setComponent(n, base.getComponent(n) + 1); mesh.localToWorld(mesh.applyBoneTransform(v, c)).sub(o) })
       frame.makeBasis(...col)
       if (Math.abs(frame.determinant()) < 1e-9) continue
       back.copy(frame).invert()
-      const d = soft[i]!.clone().addScaledVector(after[i]!, (cloth ? 0.005 : -0.004) * weight[i]!).sub(here[i]!).clampLength(0, 0.075)
-      const q = d.applyMatrix4(back); q.toArray(move, v * 3)
+      after.fromArray(flat, i * 3).normalize()
+      d.fromArray(soft, i * 3).addScaledVector(after, (cloth ? 0.005 : -0.004) * weight[i]!).sub(q.fromArray(here, i * 3)).clampLength(0, 0.075).applyMatrix4(back).toArray(move, v * 3)
       // The light follows the smoothed surface, and further out the skin's own.
       n0.fromBufferAttribute(normal, v)
-      const turned = n0.clone().transformDirection(frame).lerp(after[i]!, Math.min(1, weight[i]! * 1.5)).transformDirection(back)
-      turned.sub(n0).toArray(tip, v * 3)
+      d.copy(n0).transformDirection(frame).lerp(after, Math.min(1, weight[i]! * 1.5)).transformDirection(back).sub(n0).toArray(tip, v * 3)
     }
-    shapes.push(new BufferAttribute(move, 3)); turns.push(new BufferAttribute(tip, 3))
+    moves.push(move); turns.push(tip)
   }
-  const still = () => new BufferAttribute(new Float32Array(count * 3), 3)
+  return { moves, turns }
+}
+/** Gives the mesh the two shapes of its raised shoulders. */
+function addShoulders(mesh: SkinnedMesh, { moves, turns }: { moves: Float32Array[]; turns: Float32Array[] }) {
+  const g = mesh.geometry, still = () => new BufferAttribute(new Float32Array(g.attributes.position!.count * 3), 3), own = (a: Float32Array) => new BufferAttribute(a, 3)
+  const names = { ...(mesh.morphTargetDictionary ?? {}) }, held = [...(mesh.morphTargetInfluences ?? [])], from = g.morphAttributes.position?.length ?? 0
   const old = g.morphAttributes.position ?? [], oldTurns = g.morphAttributes.normal ?? old.map(still)
-  g.morphAttributes.position = [...old, ...shapes]; g.morphAttributes.normal = [...oldTurns, ...turns]; g.morphTargetsRelative = true
+  g.morphAttributes.position = [...old, ...moves.map(own)]; g.morphAttributes.normal = [...oldTurns, ...turns.map(own)]; g.morphTargetsRelative = true
   mesh.updateMorphTargets()
   mesh.morphTargetDictionary = { ...names, RaiseL: from, RaiseR: from + 1 }
   mesh.morphTargetInfluences = [...held, 0, 0]
@@ -111,8 +146,7 @@ function shoulderShape(mesh: SkinnedMesh, joints: Record<'L' | 'R', Vector3>, po
 
 /** A shirt rides up when the hips fold. Without this its hem stands out like a tube. At rest, `waist` is where it stops moving. */
 function hemShape(mesh: SkinnedMesh, waist: number) {
-  const g = mesh.geometry, at = g.attributes.position!, count = at.count, move = new Float32Array(count * 3), low = new Float32Array(count), n = g.morphAttributes.position!.length
-  const names = { ...mesh.morphTargetDictionary }, held = [...mesh.morphTargetInfluences!], p = new Vector3(), q = new Vector3(), unit = new Vector3()
+  const at = mesh.geometry.attributes.position!, count = at.count, move = new Float32Array(count * 3), low = new Float32Array(count), p = new Vector3(), q = new Vector3(), unit = new Vector3()
   for (let v = 0; v < count; v++) {
     p.fromBufferAttribute(at, v)
     mesh.localToWorld(mesh.applyBoneTransform(v, q.copy(p)))
@@ -123,6 +157,10 @@ function hemShape(mesh: SkinnedMesh, waist: number) {
     const step = [0, 1, 2].map((a) => mesh.localToWorld(mesh.applyBoneTransform(v, unit.copy(p).setComponent(a, p.getComponent(a) + 1))).sub(q).clone()) as [Vector3, Vector3, Vector3]
     new Vector3(0, up, 0).applyMatrix4(new Matrix4().makeBasis(...step).invert()).toArray(move, v * 3)
   }
+  return { move, low }
+}
+function addHem(mesh: SkinnedMesh, { move, low }: { move: Float32Array; low: Float32Array }) {
+  const g = mesh.geometry, count = low.length, n = g.morphAttributes.position!.length, names = { ...mesh.morphTargetDictionary }, held = [...mesh.morphTargetInfluences!]
   g.morphAttributes.position!.push(new BufferAttribute(move, 3)); g.morphAttributes.normal!.push(new BufferAttribute(new Float32Array(count * 3), 3))
   mesh.updateMorphTargets()
   mesh.morphTargetDictionary = { ...names, Hem: n }
@@ -223,6 +261,8 @@ function softShoulders(model: Group, meshes: SkinnedMesh[]) {
       m.bind(new Skeleton([...m.skeleton.bones, half], [...m.skeleton.boneInverses, half.matrixWorld.clone().invert().multiply(rest)]), m.bindMatrix)
       const { skinIndex, skinWeight } = m.geometry.attributes
       for (let v = 0; v < skinIndex!.count; v++) {
+        // Most points, such as all the hair, do not follow this arm.
+        if (skinIndex!.getX(v) !== i && skinIndex!.getY(v) !== i && skinIndex!.getZ(v) !== i && skinIndex!.getW(v) !== i) continue
         const parts = [0, 1, 2, 3].map((j) => [skinIndex!.getComponent(v, j), skinWeight!.getComponent(v, j)] as [number, number]).filter((p) => p[1] > 0)
         const ours = parts.find((p) => p[0] === i)
         if (!ours || parts.some((p) => below.has(p[0]))) continue
@@ -492,7 +532,7 @@ export function makePerson(model: Group, working: string[]) {
     },
   }
   if (find('eye.L') >= 0) {
-    const joints = { L: new Vector3(), R: new Vector3() }
+    const kept: Kept = model.userData.kept ?? {}, joints = { L: new Vector3(), R: new Vector3() }
     const pose = (s: 'L' | 'R') => {
       const z = s === 'L' ? -1 : 1
       made.lift(s, 2.83)
@@ -500,11 +540,11 @@ export function makePerson(model: Group, working: string[]) {
       model.updateMatrixWorld(true)
       bones[find(`upperarm01.${s}`)]!.getWorldPosition(joints[s])
     }
-    for (const mesh of meshes) if (/_(head|top)$/.test((mesh.material as MeshStandardMaterial).name)) raised.push(shoulderShape(mesh, joints, pose))
+    for (const mesh of meshes) if (/_(head|top)$/.test((mesh.material as MeshStandardMaterial).name)) raised.push(addShoulders(mesh, (kept[mesh.name] ??= shoulderShape(mesh, joints, pose))))
     bones.forEach((b, i) => b.quaternion.copy(restLocal[i]!))
     raise('L', 0); raise('R', 0)
     model.updateMatrixWorld(true)
-    for (const { mesh } of raised) if (/_top$/.test((mesh.material as MeshStandardMaterial).name)) hems.push(hemShape(mesh, rest[find('upperleg01.R')]!.y + 0.16))
+    for (const { mesh } of raised) if (/_top$/.test((mesh.material as MeshStandardMaterial).name)) hems.push(addHem(mesh, (kept[mesh.name]!.hem ??= hemShape(mesh, rest[find('upperleg01.R')]!.y + 0.16))))
   }
   return made
 }

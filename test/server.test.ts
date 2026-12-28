@@ -1,6 +1,10 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { confidencesFor, withSheetConfidence, withSheetWarning } from '../src/server/extract.ts'
 import { buildApp, sniff } from '../src/server/app.ts'
+import welcome from '../vite.welcome.ts'
 
 const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0])
 const upload = (data: Buffer) => {
@@ -100,4 +104,18 @@ it('is only as sure of a joined warning as of its less sure line', () => {
   expect(withSheetConfidence(raw, notes, 0).precautions_text).toBe(0.9)
   expect(withSheetConfidence(raw, notes, 1).precautions_text).toBe(0.5)
   expect(withSheetConfidence(raw, {}, 0).precautions_text).toBeNull()
+})
+
+it('opens the page that introduces the app at /welcome and at /welcome.html', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'swasth-')), files = welcome.build!.assetsDir!
+  for (const d of ['samples', join('dist', files)]) mkdirSync(join(dir, d), { recursive: true })
+  writeFileSync(join(dir, 'dist/welcome.html'), 'hello')
+  writeFileSync(join(dir, 'dist', files, 'a.js'), '1')
+  const here = process.cwd()
+  process.chdir(dir)
+  try {
+    const app = await buildApp()
+    for (const url of ['/welcome', '/welcome.html']) expect((await app.inject(url)).body, url).toBe('hello')
+    expect((await app.inject(`/${files}/a.js`)).statusCode).toBe(200)
+  } finally { process.chdir(here); rmSync(dir, { recursive: true }) }
 })
