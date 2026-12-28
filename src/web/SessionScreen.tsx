@@ -17,7 +17,7 @@ import { MovePicture } from './Library.tsx'
 import { AskCamera, type MirrorWords } from './Mirror.tsx'
 import { Orb } from './Orb.tsx'
 import type { Who } from './person.ts'
-import { stageIn, type Label } from './stage.ts'
+import { stageIn, T, type Label } from './stage.ts'
 import { pageLang } from './words.ts'
 import { Watch } from './Watch.tsx'
 import { DEBUG, useSession, type Talk } from './useSession.ts'
@@ -92,6 +92,8 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
   // At the user's own speed only they know when the set is over, so Done takes the place of Pause.
   const own = working && !counted && !timed
   const stopped = s.phase === 'pain_stopped'
+  /** No native speaker has checked these languages yet, so the pain question is shown in English too. */
+  const english = s.asking_pain && isFar(lang)
   // What the large button does. When that changes, a quick second tap was meant for the old one.
   const main = practice !== 'off' ? 'try' : own ? 'done' : working ? 'pause' : 'start'
   const button = useRef<{ does: string; at: number | null }>({ does: main, at: null })
@@ -142,7 +144,8 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
   }
   const show = () => { if (!fixed) { setExtras(true); setTaps((n) => n + 1) } }
 
-  const asking = s.phase !== 'completed' && 'mediaDevices' in navigator && (broken ? !told : !answered && !working && (duo || practice === 'off'))
+  // Nothing about the camera may stand next to the question about pain.
+  const asking = !s.asking_pain && s.phase !== 'completed' && 'mediaDevices' in navigator && (broken ? !told : !answered && !working && (duo || practice === 'off'))
 
   // The panels change height with their words, so the picture is told how much room they leave.
   useLayoutEffect(() => {
@@ -175,7 +178,7 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
     : !seen ? null
     : seen.view !== 'ok' ? { tone: seen.view, text: info.check[seen.view] }
     : seen.live ? { tone: 'fix', text: info.live[seen.live] } : { tone: 'ok calm', text: info.following }
-  const reopen = (closed || broken) && !camera.view && !asking && practice === 'off'
+  const reopen = (closed || broken) && !camera.view && !asking && !s.asking_pain && practice === 'off'
   // A correction takes the place of the main word, so there is one thing to read and one place to look.
   const wrong = chip && !chip.tone.startsWith('ok') && chip.tone !== 'mirror' ? chip.text : null
   const fix = correctionLeads(s.phase, !!s.asking_pain) ? wrong : null
@@ -228,7 +231,7 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
   }
 
   return (
-    <main ref={stage} className={`stage ${s.phase} call ${duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''} ${fix ? 'fixing' : ''}`} onClick={touch} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
+    <main ref={stage} className={`stage ${s.phase} call ${duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''} ${fix ? 'fixing' : ''} ${s.asking_pain ? 'asks' : ''}`} onClick={touch} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
       <div className="top">
         <p className={`mic ${mic} ${camera.status === 'denied' || camera.status === 'lost' ? 'trouble' : ''}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>
         <p className="count" lang={infoLang} aria-label={info.of(s.index + 1, s.exercises.length)}>{s.index + 1} / {s.exercises.length}</p>
@@ -275,6 +278,10 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
           ) : (
             <>
               <div>
+              {s.asking_pain ? <>
+              <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{render({ kind: 'ask_pain' }, e, lang)}</p>
+              {english && <p className="small" lang="en">{render({ kind: 'ask_pain' }, e, 'en-IN')}</p>}
+              </> : <>
               <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{fix ?? (lesson === null ? word : `${info.learn} · ${lesson + 1}/${POINTS}`)}</p>
               {chip?.tone === 'mirror' && <p className="caption only" lang={infoLang}>{chip.text}</p>}
               {note && <p className="caption note" lang={infoLang}>{note}</p>}
@@ -286,6 +293,7 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
                 {!counted && !watched && !kept && e.repetitions && <span>{e.repetitions} {t.rep === 'Rep' ? (e.repetitions === 1 ? 'time' : 'times') : t.rep}</span>}
                 {e.sets && big === null && <span>{t.set} {s.set}/{e.sets}</span>}
               </p>
+              </>}
               </div>
             </>
           )}
@@ -297,8 +305,8 @@ export function SessionScreen({ plan, talk, lang, setLang, sarvam, withMic, with
         <div className="pad"><button className="wide" lang={infoLang} onClick={begin}>{info.skipTry}</button></div>
       ) : s.asking_pain ? (
         <div className="pad" lang={lang}>
-          <button className="danger wide" onClick={() => dispatch({ type: 'PAIN_ANSWER', pain: true, via: 'touch' })}>{t.yes}</button>
-          <button className="wide" onClick={() => dispatch({ type: 'PAIN_ANSWER', pain: false, via: 'touch' })}>{t.no}</button>
+          <button className="danger wide" onClick={() => dispatch({ type: 'PAIN_ANSWER', pain: true, via: 'touch' })}>{t.yes}{english && <small lang="en">{T['en-IN'].yes}</small>}</button>
+          <button className="wide" onClick={() => dispatch({ type: 'PAIN_ANSWER', pain: false, via: 'touch' })}>{t.no}{english && <small lang="en">{T['en-IN'].no}</small>}</button>
         </div>
       ) : ending && s.phase === 'paused' ? (
         <div className="pad" lang={lang}>

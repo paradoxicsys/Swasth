@@ -277,6 +277,8 @@ h1:focus, .phase:focus { outline: none; }
 .pad > button, .pad > .button { min-height: 4.6rem; font-size: 1.55rem; font-weight: 700; padding: .3rem .5rem; line-height: 1.15; }
 .stage:not(.pain_stopped) > .pad > button:not(.primary, .danger) { background: #eef4ee; }
 .pad .small { text-align: center; }
+.pad > button:has(> small) { flex-direction: column; }
+.pad > button > small { font-size: .95rem; font-weight: 500; }
 .wide { grid-column: 1 / -1; }
 .more { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .4rem; }
 .more button { min-height: 2.75rem; font-size: .92rem; line-height: 1.15; background: #eef4ee; border-radius: 1rem; padding: .25rem; }
@@ -947,3 +949,9 @@ dialog.ask:not([open]) { display: none; }
 .call:not(.duo) > .foot:not(:has(.try)) { justify-content: flex-end; align-self: stretch; }
 .words .say span { font: inherit; color: inherit; }
 .stack button > svg { margin-right: .5rem; }
+
+/* The question about pain stands alone, so on a small phone nothing can run into it. */
+.asks > .strip > :not(h1) { display: none; }
+.asks.asks.asks .foot .phase { font-size: 1.35rem; line-height: 1.35; white-space: normal; }
+/* "Paused" is one long word in Tamil, wider than the panel at the usual size. */
+html:lang(ta) .call:not(.lesson) .foot .phase { font-size: 1.6rem; }
