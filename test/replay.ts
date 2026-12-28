@@ -39,6 +39,12 @@ export function top(f: Figure) {
   return TOPS.get(f)!
 }
 
+/** Where in its repetition a figure is first (or, on the way back, last) this far out. The figures rest a little at both ends. */
+export function passes(f: Figure, share: number, back = false) {
+  const frames = drawn.moves[f] as number[][], far = frames.map((v) => Math.sqrt(v.reduce((a, x, c) => (c % 3 === 2 ? a : a + (x - frames[0]![c]!) ** 2), 0))), there = (x: number) => x >= share * Math.max(...far)
+  return (back ? far.findLastIndex(there) : far.findIndex(there)) / frames.length
+}
+
 export interface Reps { n?: number; /** How long each takes. A list is gone through in turn, and so is `share`. */ rep?: number | number[]; share?: number | number[]; lead?: number; tail?: number; /** Stops part of the way through every repetition. */ pause?: { at: number; ms: number }; /** At rest between two. */ between?: number }
 export function reps({ n = 6, rep = REP, share = 1, lead = LEAD, tail = TAIL, pause, between = 0 }: Reps = {}): { doing: Doing; until: number; ends: number[] } {
   const starts = [lead], ends: number[] = []
@@ -56,7 +62,7 @@ export const still: Doing = () => ({ at: 0 })
 const ARRIVE = 1500
 /** When the figure in a hold has arrived. */
 export const ARRIVED = LEAD + ARRIVE
-/** One hold after another, as large as `share`. `out(t, s)`: how far out they are, 0 to 1, `t` ms after they first arrived. */
+/** One hold after another, as large as `share`. `out(t, s)`: how far through the way out they are, 0 to 1, `t` ms after they first arrived. */
 export function holds(f: Figure, out: (t: number, s?: Session) => number | null, share = 1): Doing {
   return (t, s) => {
     const k = t < LEAD ? 0 : t < ARRIVED ? (t - LEAD) / ARRIVE : out(t - ARRIVED, s)
@@ -86,6 +92,8 @@ export interface Looks {
   start?: number
   /** The time between pictures varies by up to this share of `step`, both ways. */
   uneven?: number
+  /** No picture at all for `ms`, once in every `every` ms. */
+  freeze?: { every: number; ms: number }
   /** Shaking, as a share of the picture: 0.005 is half a percent. `from`: how much of it is carried over to the next picture. */
   size?: number
   from?: number
@@ -99,6 +107,8 @@ export interface Looks {
   aside?: (t: number) => number
   /** In this share of the pictures the model is unsure of a body point, each on its own. */
   flicker?: number
+  /** In this share of the pictures a body point is somewhere else, up to a fifth of the picture away. */
+  jump?: number
   /** Keep the body points too, as ?debug=1 does. */
   save?: boolean
 }
@@ -108,7 +118,7 @@ const SWAP = (j: number) => (j < 7 ? j : j % 2 ? j + 1 : j - 1)
 const empty = (visibility = 0): Point[] => Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility }))
 
 /** The picture part that does not depend on where the points come from. */
-function lens({ size = 0, from = 0, seed = 1, more, mirror, nearer, aside, flicker = 0 }: Looks) {
+function lens({ size = 0, from = 0, seed = 1, more, mirror, nearer, aside, flicker = 0, jump = 0 }: Looks) {
   const shake = shaker(seed, size, from), chance = dice(seed)
   return (v: readonly number[], joints: readonly number[], t: number, rest = 0): Point[] => {
     const ps = empty(rest)
@@ -119,15 +129,16 @@ function lens({ size = 0, from = 0, seed = 1, more, mirror, nearer, aside, flick
       if (aside) x += aside(t)
       if (mirror) x = 1 - x
       if (flicker && chance() < flicker) visibility = Math.min(visibility, 0.4)
+      if (jump && chance() < jump) { x += 0.4 * chance() - 0.2; y += 0.4 * chance() - 0.2 }
       ps[mirror === 'side' ? SWAP(j) : j] = { x, y, visibility }
     })
     return ps
   }
 }
 /** Every time a picture is taken, from `start` to `until`. */
-function* clock({ step = 77, start = 0, uneven = 0, seed = 1 }: Looks, until: number) {
+function* clock({ step = 77, start = 0, uneven = 0, seed = 1, freeze }: Looks, until: number) {
   const chance = dice(seed + 1)
-  for (let t = start; t < until; t += step * (1 + (uneven && uneven * (2 * chance() - 1)))) yield t
+  for (let t = start; t < until; t += step * (1 + (uneven && uneven * (2 * chance() - 1)))) if (!freeze || t % freeze.every < freeze.every - freeze.ms) yield t
 }
 /** What the camera sees of a figure. */
 function eye(f: Figure, looks: Looks) {
@@ -212,7 +223,7 @@ export function live(f: Figure, doing: Doing, until: number, looks: Looks = {}, 
   return play(session(move, whose, sheet), move, whose, drawn.aspect, clock(looks, until), (t, s) => { const w = doing(t, s); return { p: see(w, t), out: w && w.at / top(f) } }, { ready, speech, cues, save: !!looks.save })
 }
 
-function play(s: Session, move: Move, side: Side | null, aspect: number, times: Iterable<number>, picture: (t: number, s: Session) => { p: Point[] | null; out: number | null }, { ready, speech, cues, save }: { ready: number; speech: number; cues: boolean; save: boolean }): Live {
+function play(s: Session, move: Move, side: Side | null, aspect: number, times: Iterable<number>, picture: (t: number, s: Session) => { p: Point[] | null; out: number | null }, { ready, speech, cues, save, on = false }: { ready: number; speech: number; cues: boolean; save: boolean; /** Carries on by itself after a pause, as the person did. */ on?: boolean }): Live {
   const out = collect(), lines: Live['lines'] = [], held: Held[] = [], goal = s.exercises[0]!.hold_seconds! * 1000
   let t = 0, last: number | null = null, said = s.seq, quietAt = 0, now = null as { key: string; form: FormTracker } | null, going = false
   const go = (e: SessionEvent) => {
@@ -235,10 +246,12 @@ function play(s: Session, move: Move, side: Side | null, aspect: number, times: 
     if (last !== null) {
       const ms = t - last
       if (s.phase === 'holding' && pic.out !== null && pic.out > 0.8) held.at(-1)!.inPlace += ms
-      go({ type: 'TICK', ms })
+      // After a gap this long the app pauses, and the time does not count.
+      if (ms <= 2000) go({ type: 'TICK', ms })
     }
     last = t
     if (ready && t >= ready) start()
+    if (on && s.phase === 'paused') go({ type: 'INTENT', intent: 'resume', via: 'touch' })
     const talking = t < quietAt
     if (!talking) go({ type: 'SPEECH_DONE', seq: s.seq })
     if (!['ready', 'exercising', 'holding'].includes(s.phase)) { now = null; continue }
@@ -259,6 +272,7 @@ function play(s: Session, move: Move, side: Side | null, aspect: number, times: 
 
 /** A saved set through the rules and the session as they are now, as if the sheet asked for this. */
 export function again(frames: Frame[], sheet: Sheet): Live {
-  const { move, side, aspect } = frames[0]!, at = new Map(frames.map((f) => [f.t, f.p]))
-  return play(session(move, side, sheet), move, side, aspect, at.keys(), (t) => ({ p: at.get(t)?.map(([x, y, visibility]) => ({ x: x!, y: y!, visibility: visibility! })) ?? null, out: null }), { ready: 0, speech: 0, cues: true, save: false })
+  const { move, side, aspect } = frames[0]!, at = new Map(frames.map((f) => [f.t, f.p])), begin = frames.find((f) => f.phase !== 'ready')?.t ?? Infinity
+  const picture = (t: number) => ({ p: at.get(t)?.map(([x, y, visibility]) => ({ x: x!, y: y!, visibility: visibility! })) ?? null, out: null })
+  return play(session(move, side, sheet), move, side, aspect, at.keys(), picture, { ready: begin === frames[0]!.t ? 0 : begin, speech: 0, cues: true, save: false, on: true })
 }

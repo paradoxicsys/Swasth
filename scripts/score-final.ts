@@ -1,13 +1,14 @@
 // Scores the rules in form.ts, as they are, on seeds nobody tuned on. It reports and changes nothing.
-// npx tsx scripts/score-final.ts <part> [pictures a second...]     parts: reps, still, small, holds, pace, people
-// One part at one speed takes up to about a minute. --json prints every exercise on its own, one line each.
+// npx tsx scripts/score-final.ts <part> [pictures a second...] [--shake=0,0.3,0.5,0.8] [--json]
+// Parts: reps, still, small, holds, pace, people. Give one speed and one shake to stay near a minute.
+// --json prints every exercise on its own, one line each. Run at most three at once.
 // Our own figures with made-up shaking, and two people. This is not proof that it is right for patients.
 import { FIGURES, person, TRUTH } from '../test/replay.ts'
 import { GROUPS, interval, left, over, pace, part, rate, rest, SEEDS, steady, sum, whole, type Counts, type Tally } from '../test/measure.ts'
 
-const [what = '', ...rest_] = process.argv.slice(2).filter((a) => a !== '--json'), json = process.argv.includes('--json')
-const speeds = rest_.length ? rest_.map(Number) : [4, 6, 8, 13]
-const SHAKES: [number, number][] = [[0, 0], ...[0.003, 0.005, 0.008].flatMap((size) => [0, 0.7, 0.9].map((from): [number, number] => [size, from]))]
+const args = process.argv.slice(2), json = args.includes('--json'), [what = '', ...given] = args.filter((a) => !a.startsWith('--')), only = args.find((a) => a.startsWith('--shake='))?.slice(8).split(',').map(Number)
+const speeds = given.length ? given.map(Number) : [4, 6, 8, 13]
+const SHAKES = [[0, 0] as [number, number], ...[0.003, 0.005, 0.008].flatMap((size) => [0, 0.7, 0.9].map((from): [number, number] => [size, from]))].filter(([size]) => !only || only.includes(size * 100))
 const pct = (n: number, of: number) => { const [a, b] = interval(n, of); return `${n}/${of} (${(100 * a).toFixed(1)}-${(100 * b).toFixed(1)}%)` }
 const per = (n = 0, minutes: number) => { const [a, b] = rate(n, minutes); return `${((100 * n) / minutes).toFixed(1)} (${a.toFixed(1)}-${b.toFixed(1)})` }
 const cues = (c: Counts) => Object.entries(c).filter(([k]) => k.startsWith('cue ')).map(([k, n]) => `${k.slice(4)} ${n}`).join(', ') || 'none'
