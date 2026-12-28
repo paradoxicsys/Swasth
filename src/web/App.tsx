@@ -13,7 +13,7 @@ import { Confirm } from './Confirm.tsx'
 import { Figure } from './Figure.tsx'
 import { loadHistory } from './history.ts'
 import { AccountPage } from './Account.tsx'
-import { claimTab, finishLeaving, hasAccount, sync, tabIsStale, type Synced } from './account.ts'
+import { changedHands, finishLeaving, hasAccount, startTab, sync, type Synced } from './account.ts'
 import { MineCard } from './Mine.tsx'
 import { keepMine, keepPrefs, loadMine, loadPrefs, removeMine } from './saved.ts'
 import { Recent } from './Recent.tsx'
@@ -36,12 +36,7 @@ const READ_LIMIT_MS = 120_000
 const MISSED_CHECKS = 5 // in a row, before a reading is given up
 
 export function App() {
-  const [before] = useState(() => {
-    // Reopened after somebody else logged in here.
-    if (tabIsStale()) { keepNow(null); keepPicks([]) }
-    claimTab()
-    return loadNow()
-  })
+  const [before] = useState(() => { startTab(); return loadNow() })
   const now = useRef<Now>(before)
   const keep = useCallback((change: Partial<Now> | null) => { now.current = change ? { ...now.current, ...change } : {}; keepNow(change ? now.current : null) }, [])
   const reading = useRef<AbortController | null>(null)
@@ -88,16 +83,9 @@ export function App() {
     setMine(loadMine()); setUnsaved(false); setKept(loadHistory().on)
     hearLang((l) => LANGS.find((x) => x.id === p.lang)?.id ?? l); chooseWho((x) => (p.who === 'woman' || p.who === 'man' ? p.who : x))
   }, [])
-  /** Somebody else logged in or out in another tab. Nothing this tab holds may reach them. */
-  const changeHands = () => {
-    if (!tabIsStale()) return false
-    claimTab(); setName(hasAccount()); readPhone(); reset(); saveUp()
-    return true
-  }
-  const check = useRef(changeHands)
-  check.current = changeHands
   useEffect(() => {
-    const look = () => { check.current() }
+    // Another tab may log someone in or out. This one then starts afresh, so nobody sees or saves what is not theirs.
+    const look = () => { if (changedHands()) location.reload() }
     const on = [[window, 'storage'], [window, 'focus'], [window, 'pageshow'], [document, 'visibilitychange']] as const
     for (const [at, what] of on) at.addEventListener(what, look)
     void finishLeaving()
@@ -185,7 +173,7 @@ export function App() {
   const drawn = (plan: Plan) => plan.exercises.filter(moveFor).map((e) => e.id)
   /** The session opens inside this same tap, because a phone lets sound, microphone and camera start only then. */
   const launch = (plan: Plan, mic: boolean, figures = drawn(plan), camera = false) => {
-    if (changeHands()) return
+    if (changedHands()) return location.reload()
     // Only what the user has checked and started is remembered, and never our samples.
     if (plan.source !== 'sample') {
       const now = { plan, figures, mic, camera, at: Date.now() }
