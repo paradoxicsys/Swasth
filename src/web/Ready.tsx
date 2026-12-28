@@ -120,7 +120,7 @@ export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCa
           {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
         </select>
       </label>
-      {sarvam && <p className="small">{w(isTrial(lang) ? 'This language is new here and has not been checked by a native speaker.' : 'Speak Hindi, English or Kannada. It answers in the language you use.')}</p>}
+      {sarvam && isTrial(lang) && <p className="small">{w('This language is new here and has not been checked by a native speaker.')}</p>}
 
       <section>
         {active.some((e) => moveFor(e)) && (

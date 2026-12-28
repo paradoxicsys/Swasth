@@ -104,7 +104,7 @@ export const HINDI: Record<string, string> = {
   '{x}: repetitions must be a whole number from 1 to {m}.': '{x}: कितनी बार, यह 1 से {m} तक की पूरी संख्या हो।', '{x}: duration seconds must be a whole number from 1 to {m}.': '{x}: समय 1 से {m} सेकंड तक की पूरी संख्या हो।', '{x}: hold seconds must be a whole number from 1 to {m}.': '{x}: होल्ड 1 से {m} सेकंड तक की पूरी संख्या हो।',
   '{x}: sets must be a whole number from 1 to {m}.': '{x}: सेट 1 से {m} तक की पूरी संख्या हो।', '{x}: rest seconds must be a whole number from 1 to {m}.': '{x}: आराम 1 से {m} सेकंड तक की पूरी संख्या हो।',
   // Set up
-  'Your plan for today': 'आज की एक्सरसाइज़', 'Speak Hindi, English or Kannada. It answers in the language you use.': 'हिंदी, अंग्रेज़ी या कन्नड़ में बोलिए। जवाब उसी भाषा में मिलेगा।',
+  'Your plan for today': 'आज की एक्सरसाइज़',
   'If you speak Hindi:': 'अगर आप हिंदी में बोलें:', 'If you speak English:': 'अगर आप अंग्रेज़ी में बोलें:',
   Language: 'भाषा', 'Voice language': 'आवाज़ की भाषा', 'This language is new here and has not been checked by a native speaker.': 'यह भाषा यहाँ नई है। इसे अभी किसी मातृभाषी ने नहीं जाँचा है।', trial: 'परीक्षण', 'Who should show you the exercises?': 'एक्सरसाइज़ कौन करके दिखाए?', Man: 'पुरुष', Woman: 'महिला',
   'Writing this in your language': 'आपकी भाषा में लिखा जा रहा है', 'Some instructions could not be put into this language. They stay in the sheet’s own words.': 'कुछ निर्देश इस भाषा में नहीं लिखे जा सके। वे शीट के अपने शब्दों में ही रहेंगे।',
