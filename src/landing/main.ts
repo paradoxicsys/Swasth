@@ -284,7 +284,7 @@ function frame(now: number) {
   }
   if (P.end! > -0.05) {
     const p = clamp(P.end!), into = step(p, 0.12, 0.2), rise = step(p, 0.16, 0.88), s = $('#end')
-    if (p > 0.13) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: step(p, 0.2, 0.62), az: mix(0, 34, rise), el: mix(8, 56, rise), tall: mix(m ? 3.9 : 2.8, m ? 8.8 : 7.3, rise), feet: mix(0.86, m ? 0.53 : 0.555, rise), x: mix(0.5, m ? 0.5 : 0.5, rise), kolam: [1, step(p, 0.12, 0.36), step(p, 0.22, 0.58), step(p, 0.4, 0.76), step(p, 0.56, 0.95)], floor: css['--floor'], fade: into }
+    if (p > 0.13) shot = { act: 'side_arm_raise', side: 'right', who: FATHER, k: step(p, 0.2, 0.62), az: mix(0, 34, rise), el: mix(8, 56, rise), tall: mix(m ? 3.9 : 2.8, m ? 8.8 : innerHeight < 480 ? 10.2 : 7.3, rise), feet: mix(0.86, m ? 0.53 : 0.555, rise), x: mix(0.5, m ? 0.5 : 0.5, rise), kolam: [1, step(p, 0.12, 0.36), step(p, 0.22, 0.58), step(p, 0.4, 0.76), step(p, 0.56, 0.95)], floor: css['--floor'], fade: into }
     show($('h2', s), step(p, 0.55, 0.78)); show($('p', s), step(p, 0.66, 0.86)); show($('footer', s), step(p, 0.75, 0.95))
   }
 

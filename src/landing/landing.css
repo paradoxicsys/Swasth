@@ -150,7 +150,7 @@ a { color: inherit; }
 @media (max-height: 620px) and (min-width: 761px) { h1, h2 { font-size: 2.6rem; } #how li span { display: none; } .stop { width: 150px; height: 150px; margin-top: -60px; } .stop b { font-size: 3rem; } }
 @media (max-height: 700px) and (max-width: 760px) {
   #wheel h2 { font-size: 2.1rem; }
-  .paper { top: 162px; } .fold { height: 64px; padding: 6px 20px; font-size: 1rem; } .fold h3 { font-size: 1.4rem; line-height: 1; } .phone { top: 170px; height: 46vh; } #how ol { bottom: 0; }
+  .paper { top: 174px; } .fold { height: 61px; padding: 6px 20px; font-size: 1rem; } .fold h3 { font-size: 1.4rem; line-height: 1; } .phone { top: 170px; height: 46vh; } #how ol { bottom: 0; }
   .ask li:nth-child(1) { top: 67vh; } .ask li:nth-child(2) { top: 72vh; } .ask li:nth-child(3) { top: 80vh; }
   .tongue { top: 176px; } #end h2 { font-size: 2.2rem; }
 }
@@ -162,7 +162,7 @@ a { color: inherit; }
   .phone { height: calc(100vh - 100px); top: 86px; margin-top: 0; padding: 6px; border-radius: 26px; } .glass { border-radius: 21px; }
   .fold { padding-block: 6px; } .fold h3 { font-size: 1.5rem; margin: 0; } .fold p { margin: 0; font-size: .95rem; }
   .tongue { top: 100px; } .tongue b { font-size: 2rem; }
-  #honest ul { top: 122px; } #honest li { margin-top: 30px; padding: 24px 20px 16px; min-height: 0; } #honest b { font-size: 1.6rem; } #honest span { font-size: 1rem; }
+  #honest ul { top: 124px; } #honest li { margin-top: 26px; padding: 26px 20px 14px; min-height: 0; } #honest li::before { top: -26px; height: 38px; } #honest li::after { top: 6px; } #honest b { font-size: 1.6rem; } #honest span { font-size: 1rem; }
   .count { transform: translate(0, 6px); }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
