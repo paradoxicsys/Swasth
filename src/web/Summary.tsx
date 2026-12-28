@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Top } from './Top.tsx'
 import { cardPicture } from './card.ts'
 import { keepGone, keepSession, loadGone, stopKeeping } from './history.ts'
 import { Icon, type IconName } from './Icon.tsx'
@@ -139,6 +140,7 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
   return (
     <main className="summary">
       <p className="printonly">{w('Swasth: home exercise session')}</p>
+      <Top plain={!!pain} done={rows.filter((r) => r.outcome === 'completed').length / Math.max(1, rows.length)}>
       <h1>{w('Show this to your physio')}</h1>
       <p className="lead">{length}</p>
       {/* The switch stays as long as the microphone may be open. */}
@@ -146,6 +148,7 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
       {pain && <p className="notice bad">{w('You reported pain or a problem. Speak to your physio before you exercise again.')}</p>}
       <p className="tally"><b>{rows.filter((r) => r.outcome === 'completed').length}</b> {w('of {n} exercises completed', { n: rows.length })}</p>
       {best && <p className="lead">{best.kind === 'all' ? w('You finished every exercise in your plan.') : best.kind === 'sets' ? w('You finished all {n} sets of {name}.', { n: best.n, name: best.name }) : w('You finished {name}.', { name: best.name })}</p>}
+      </Top>
       <ol>
         {rows.map((r, i) => (
           <li key={i} className={r.outcome}>

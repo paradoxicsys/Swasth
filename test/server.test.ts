@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { confidencesFor, withSheetConfidence, withSheetWarning } from '../src/server/extract.ts'
 import { buildApp, sniff } from '../src/server/app.ts'
-import welcome from '../vite.welcome.ts'
+import landing from '../vite.landing.ts'
 
 const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0])
 const upload = (data: Buffer) => {
@@ -106,16 +106,18 @@ it('is only as sure of a joined warning as of its less sure line', () => {
   expect(withSheetConfidence(raw, {}, 0).precautions_text).toBeNull()
 })
 
-it('opens the page that introduces the app at /welcome and at /welcome.html', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'swasth-')), files = welcome.build!.assetsDir!
+it('opens the introducing page at / and the app at /app, and passes on the old addresses', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'swasth-')), files = landing.build!.assetsDir!
   for (const d of ['samples', join('dist', files)]) mkdirSync(join(dir, d), { recursive: true })
-  writeFileSync(join(dir, 'dist/welcome.html'), 'hello')
+  writeFileSync(join(dir, 'dist/index.html'), 'introduction')
+  writeFileSync(join(dir, 'dist/app.html'), 'app')
   writeFileSync(join(dir, 'dist', files, 'a.js'), '1')
   const here = process.cwd()
   process.chdir(dir)
   try {
     const app = await buildApp()
-    for (const url of ['/welcome', '/welcome.html']) expect((await app.inject(url)).body, url).toBe('hello')
+    for (const [url, body] of [['/', 'introduction'], ['/?look=studio', 'introduction'], ['/app', 'app'], ['/app?debug=1', 'app']] as const) expect((await app.inject(url)).body, url).toBe(body)
+    for (const [url, to] of [['/welcome', '/'], ['/welcome.html?look=studio', '/?look=studio'], ['/app/', '/app'], ['/app/?debug=1', '/app?debug=1']] as const) expect((await app.inject(url)).headers.location, url).toBe(to)
     expect((await app.inject(`/${files}/a.js`)).statusCode).toBe(200)
   } finally { process.chdir(here); rmSync(dir, { recursive: true }) }
 })

@@ -56,6 +56,8 @@ export function App() {
   const settingUp = useRef(false)
   const [error, setError] = useState<string | null>(null)
   const [accounts, setAccounts] = useState(false)
+  /** The account page opens on "Make an account" only from the button that says so. */
+  const fresh = useRef(false)
   const [name, setName] = useState(hasAccount)
   /** 'ok' only after the account has really answered. */
   const [synced, setSynced] = useState<Synced>('waiting')
@@ -279,14 +281,14 @@ export function App() {
   return (
     <>
       <header className="bar">
-        {page.at === 'setup' || page.at === 'session' ? <span className="brand">Swasth</span> : <button className="link back" onClick={back}><Icon name="back" />{w('Back')}</button>}
+        {page.at === 'setup' || page.at === 'session' ? <span className="brand" lang={lang === 'hi-IN' ? 'hi' : 'en'}><img src="/mark.svg" alt="" width="34" height="34" />{lang === 'hi-IN' ? 'स्वस्थ' : 'Swasth'}</span> : <button className="link back" onClick={back}><Icon name="back" />{w('Back')}</button>}
         {page.at !== 'session' && (
           <span className="lang"><Icon name="globe" /><span lang={lang}>{LANGS.find((l) => l.id === lang)?.name}</span><Icon name="down" />
           <select className="tongue" aria-label={w('Language')} value={choice} onChange={(e) => setLang(e.target.value as Lang)}>
             {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
           </select></span>
         )}
-        {accounts && page.at === 'setup' && <button className="me" onClick={() => go('account')}><Icon name="person" /><span>{name ? name.split(' ')[0] : w('Log in')}</span></button>}
+        {accounts && page.at === 'setup' && <button className="me" onClick={() => { fresh.current = false; go('account') }}><Icon name="person" /><span>{name ? name.split(' ')[0] : w('Log in')}</span></button>}
         {!['setup', 'session', 'account', 'add', 'pick'].includes(page.at) && !(over && !stays) && <button className="link" onClick={() => (over ? reset() : careful(reset))}>{leave}</button>}
         {STEPS[page.at] && <span className="steps" role="img" aria-label={w('Step {n} of 3', { n: STEPS[page.at]! })}>{[1, 2, 3].map((n) => <i key={n} className={n <= STEPS[page.at]! ? 'done' : ''} />)}</span>}
       </header>
@@ -297,7 +299,7 @@ export function App() {
             {!noFigure && <Figure key={who} move={HERO} who={who} at="demo" label={w('A figure sitting on a chair, slowly straightening the right knee')} onFail={() => setNoFigure(true)} />}
             <img className={noFigure ? 'alone' : ''} src={SAMPLE_IMAGE} alt={w('Sample home exercise sheet for a knee, with three exercises')} />
           </div>
-          {name && synced === 'expired' && <p className="notice">{w('You are logged out, so changes are saved only on this phone.')} <button className="link" onClick={() => go('account')}>{w('Log in')}</button></p>}
+          {name && synced === 'expired' && <p className="notice">{w('You are logged out, so changes are saved only on this phone.')} <button className="link" onClick={() => { fresh.current = false; go('account') }}>{w('Log in')}</button></p>}
           {underWay(now.current.session) && (
             <section className="notice paused">
               <p>{w('You have a paused session.')}</p>
@@ -317,7 +319,7 @@ export function App() {
           </div>
           <p className="small">{w('The demo and the squats are made-up samples, not a treatment plan.')} {sarvam && w('Your phone may ask for the microphone. If you say no, use the buttons.')} {w('Camera counting downloads about 10 MB the first time, and it can be wrong.')}</p>
 
-          <Peek who={who} w={w} onOpen={() => go('pick')} />
+          <Peek who={who} setWho={setWho} w={w} onAll={() => go('pick')} />
 
           <Recent key={`${synced}${name}`} lang={lang} onDelete={() => { setKept(false); saveUp() }} />
 
@@ -359,8 +361,8 @@ export function App() {
         <SessionScreen key={page.key} talk={{ on: chat, profile: about }} plan={now.current.plan!} lang={lang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} figures={now.current.start.figures} who={who}
           {...(underWay(now.current.session) && { earlier: now.current.session! })} onChange={follow} onDone={(session) => { keep({ session }); swap('summary') }} />
       ) : underWay(now.current.session) && <Resume session={now.current.session!} lang={lang} onContinue={takeUp} onEnd={endEarly} onLeave={reset} />)}
-      {page.at === 'account' && <AccountPage lang={lang} name={synced === 'expired' ? null : name} synced={synced} onRetry={saveUp} onChange={(n, cleared) => { setAbout(NO_PROFILE); setName(n); setSynced(n ? 'ok' : 'waiting'); readPhone(); if (cleared) reset(); else if (n && ended(now.current.session)) back(); else home() }} />}
-      {page.at === 'summary' && <Summary onAccount={accounts && !name && !sample ? () => go('account') : null} key={page.key} draft={now.current.notes ?? ''} onDraft={note} session={now.current.session!} sample={sample} kept={kept} setKept={setKept} saved={!sample && !!mine && !unsaved} lang={lang} who={who} sarvam={sarvam} onReset={reset} />}
+      {page.at === 'account' && <AccountPage fresh={fresh.current} lang={lang} name={synced === 'expired' ? null : name} synced={synced} onRetry={saveUp} onChange={(n, cleared) => { setAbout(NO_PROFILE); setName(n); setSynced(n ? 'ok' : 'waiting'); readPhone(); if (cleared) reset(); else if (n && ended(now.current.session)) back(); else home() }} />}
+      {page.at === 'summary' && <Summary onAccount={accounts && !name && !sample ? () => { fresh.current = true; go('account') } : null} key={page.key} draft={now.current.notes ?? ''} onDraft={note} session={now.current.session!} sample={sample} kept={kept} setKept={setKept} saved={!sample && !!mine && !unsaved} lang={lang} who={who} sarvam={sarvam} onReset={reset} />}
       <dialog className="show ask" ref={(d) => { if (d && losing && !d.open) d.showModal(); if (d?.open && !losing) d.close() }} aria-labelledby="losing" onClose={() => setLosing(null)}>
         {losing && (
           <div>

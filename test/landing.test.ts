@@ -16,25 +16,23 @@ describe('the page that introduces the app', () => {
   })
   it('says the right number of exercises', () => {
     expect(LIST).toHaveLength(50)
-    expect(readFileSync('welcome.html', 'utf8')).toContain('Fifty exercises.')
+    expect(readFileSync('index.html', 'utf8')).toContain('Fifty exercises.')
   })
-  it('opens on a first visit only, and its buttons lead into the app', () => {
-    const script = /<script>(.*?)<\/script>/s.exec(readFileSync('index.html', 'utf8'))![1]!
-    const goes = (search: string, kept: object, tab: object = {}, pathname = '/') => {
+  it('leads into the app at /app, and passes on links from when the app was at /', () => {
+    const page = readFileSync('index.html', 'utf8'), script = /<script>(.*?)<\/script>/s.exec(page)![1]!
+    const goes = (search: string, hash = '') => {
       let to = ''
-      new Function('location', 'localStorage', 'sessionStorage', script)({ pathname, search, hash: '', replace: (u: string) => { to = u } }, kept, tab)
+      new Function('location', script)({ search, hash, replace: (u: string) => { to = u } })
       return to
     }
-    expect(goes('', {})).toBe('/welcome.html')
-    expect(goes('', { other: '1' })).toBe('/welcome.html')
-    expect(goes('?app', {})).toBe('')
-    expect(goes('?debug', {})).toBe('')
-    expect(goes('', { 'swasth-exercises': '{}' })).toBe('')
-    expect(goes('', {}, { 'swasth-now': '{}' })).toBe('')
-    const page = readFileSync('welcome.html', 'utf8')
-    expect(page.match(/href="\/\?app"/g)).toHaveLength(3)
-    expect(page).not.toContain('href="/"')
-    expect(JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')).start_url).toBe('/?app')
+    expect(goes('')).toBe('')
+    expect(goes('?look=studio')).toBe('')
+    expect(goes('?app')).toBe('/app')
+    expect(goes('?app&debug=1')).toBe('/app?debug=1')
+    expect(goes('?debug=1', '#x')).toBe('/app?debug=1#x')
+    expect(page.match(/href="\/app"/g)).toHaveLength(3)
+    expect(readFileSync('app.html', 'utf8')).not.toContain('location.replace')
+    expect(JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')).start_url).toBe('/app')
   })
   it('shows every language of the app on the map, and marks the same ones as on trial', () => {
     const code = (id: string) => `${id === 'or' ? 'od' : id}-IN`

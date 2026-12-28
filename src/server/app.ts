@@ -150,6 +150,9 @@ export async function buildApp() {
   })
 
   await app.register(fastifyStatic, { root: resolve('samples'), prefix: '/samples/', decorateReply: false, allowedPath: (p) => p.endsWith('.png') })
+  // Addresses from before the introducing page moved to / and the app to /app.
+  const moved = (from: string, to: string) => app.get(from, (req, reply) => reply.redirect(to + (/\?.*/.exec(req.url)?.[0] ?? '')))
+  moved('/welcome', '/'); moved('/welcome.html', '/'); moved('/app/', '/app')
   if (existsSync('dist')) await app.register(fastifyStatic, { root: resolve('dist'), preCompressed: true, extensions: ['html'] })
   return app
 }
