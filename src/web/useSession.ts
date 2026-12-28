@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createSession, current, nextUp, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
-import { cameraMove, FormTracker, spineFor, ViewCheck, viewOf, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
+import { cameraMove, FormTracker, ViewCheck, viewOf, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
 import { contextOf, NO_PROFILE, TURNS, type Profile, type Turn } from '../shared/context.ts'
 import { byTouch, cuePrompts, placePrompts, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter } from '../shared/router.ts'
@@ -42,13 +42,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const tongue = useRef(lang)
   const [session, setSession] = useState(() => (earlier ? suspend(earlier) : createSession(plan, figures)))
   /** On a real sheet, only the user knows whether our figure is their exercise. Without a yes we neither teach it nor judge it. */
-  const noSpine = useRef(false)
-  const [spineLost, setSpineLost] = useState(false)
-  const follows = useCallback((s: Session) => {
-    const move = cameraMove(current(s), DEBUG, figures.includes(current(s).id))
-    // Without the second model these are only a mirror, as if they could not be followed at all.
-    return noSpine.current && spineFor(move) ? null : move
-  }, [figures])
+  const follows = useCallback((s: Session) => cameraMove(current(s), DEBUG, figures.includes(current(s).id)), [figures])
   const [mic, setMic] = useState<MicStatus>('off')
   /** False without a microphone: then no line may ask for a word to be said. */
   const voiced = useRef(false)
@@ -315,6 +309,9 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const wanted = !over && !!follows(session)
   const watching = wanted && cameraStatus === 'on'
   useEffect(() => { if (session.watching !== watching) dispatch({ type: 'CAMERA_FOLLOWS', on: watching }) }, [watching, session.watching, dispatch])
+  /** The camera is on, and this is an exercise it cannot check. */
+  const mirror = !over && cameraStatus === 'on' && !wanted
+  useEffect(() => { if (session.mirror !== mirror) dispatch({ type: 'CAMERA_MIRROR', on: mirror }) }, [mirror, session.mirror, dispatch])
   const { phase, index } = session
   useEffect(() => {
     if (cameraStatus === 'on' || cameraStatus === 'starting') return toPlace()
@@ -330,10 +327,6 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     const id = setInterval(() => { if (!talking.current && performance.now() - from >= GOOD_MS) dispatch({ type: 'PLACED' }) }, 250)
     return () => clearInterval(id)
   }, [dispatch, phase, seeing])
-  const spined = over || cameraStatus !== 'on' ? null : spineFor(follows(session))
-  useEffect(() => {
-    void camera.current?.addSpine(spined).then((ok) => { if (!ok) { noSpine.current = true; setSpineLost(true) } })
-  }, [spined])
   useEffect(() => {
     if (over) return closeCamera()
     const look = () => camera.current?.look(true, !document.hidden)
@@ -351,5 +344,5 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   }, [command])
 
   const showing = cameraStatus === 'on' || cameraStatus === 'starting'
-  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, noticing: wanted && cameraStatus === 'on' ? noticing : null, open: openCamera, place: () => toPlace(true), close: closeCamera, reading, points, spineLost }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, heard, pulse, begin, thinking }
+  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, noticing: wanted && cameraStatus === 'on' ? noticing : null, open: openCamera, place: () => toPlace(true), close: closeCamera, reading, points }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, heard, pulse, begin, thinking }
 }

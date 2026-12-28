@@ -47,13 +47,7 @@ export interface Point { x: number; y: number; visibility: number }
 const LEFT = { ear: 7, shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27, heel: 29, toe: 31 }
 type Joint = keyof typeof LEFT
 type Body = Record<Joint, Point>
-/** Points from the second model, SpinePose. They come after MediaPipe's 33 points, in this order. */
-interface Back { hip: Point; mid: Point; neck: Point; l: Pick<Body, 'hip' | 'knee' | 'ankle'>; r: Pick<Body, 'hip' | 'knee' | 'ankle'> }
-const FROM_SPINE = [19, 28, 18, 11, 13, 15, 12, 14, 16] // hip, middle of the back, neck, then hip, knee and ankle of each side
-export function withSpine(points: Point[], spine: ArrayLike<number>): Point[] {
-  return [...points.slice(0, 33), ...FROM_SPINE.map((i) => ({ x: spine[i * 3]!, y: spine[i * 3 + 1]!, visibility: spine[i * 3 + 2]! }))]
-}
-interface Both { l: Body; r: Body; nose: Point; back: Back | null }
+interface Both { l: Body; r: Body; nose: Point }
 /** What this person looks like between repetitions. */
 interface Rest { flat: number | null; wide: number | null }
 
@@ -80,11 +74,6 @@ const headTurn = ({ l, r, nose }: Both) => Math.abs(deg(Math.atan2(nose.x - (l.e
 const slope = (a: Point, b: Point) => deg(Math.atan2(a.y - b.y, Math.abs(a.x - b.x) || 1e-6))
 /** Hips above (minus) or below (plus) the line from shoulder to knee. */
 const hipBend = (b: Body) => angle(b.shoulder, b.hip, b.knee)
-/** Plus when the back is rounded upwards, minus when it hangs down. */
-const rounded = ({ hip, mid, neck }: Back) => {
-  const line = hip.y + ((mid.x - hip.x) / (neck.x - hip.x || 1e-6)) * (neck.y - hip.y)
-  return (180 - angle(hip, mid, neck)) * (mid.y < line ? 1 : -1)
-}
 const sag = (b: Body) => {
   const span = b.knee.x - b.shoulder.x
   const line = b.shoulder.y + (span ? ((b.hip.x - b.shoulder.x) / span) * (b.knee.y - b.shoulder.y) : 0)
@@ -93,8 +82,6 @@ const sag = (b: Body) => {
 
 /** Where the camera has to be. */
 export type View = 'side' | 'front' | 'head' | 'floor'
-/** How the person lies or kneels for the second model. */
-export type Spined = 'kneeling' | 'lying'
 interface Rule {
   /** The number that shows the movement. */
   read: (b: Body, both: Both) => number
@@ -108,8 +95,6 @@ interface Rule {
   /** `floor` is lying down or on hands and knees, seen from the side. */
   view: View
   needs: Joint[]
-  /** MediaPipe alone does not show this movement well enough, so SpinePose looks too. */
-  spine?: Spined
   /** Small movements are measured from where this person rests. `rest` and `work` are then differences. */
   relative?: true
   /** Leaning over is part of the movement. */
@@ -153,9 +138,6 @@ const RULES: Partial<Record<Move, Rule>> = {
   ankle_pump: { read: (b) => angle(b.knee, b.ankle, b.toe), rest: 117, work: 109, range: 29, quickest: 0.8, view: 'floor', needs: FOOT },
   leg_raise: { read: leg, rest: 93, work: 99, range: 22, quickest: 1, view: 'floor', needs: LEG, faults: [['knee_bent', (b) => knee(b) < 110]] },
   bridge: { read: (b) => angle(b.shoulder, b.hip, b.knee), rest: 138, work: 150, range: 48, quickest: 0.8, view: 'floor', needs: ['shoulder', 'hip', 'knee'] },
-  // On all fours, how far the middle of the back stands above a flat one, in degrees.
-  cat_camel: { read: (_, { back }) => rounded(back!), rest: 12, work: 18, range: 27, quickest: 0.9, view: 'floor', needs: ['shoulder', 'wrist', 'hip'], spine: 'kneeling' },
-  quad_set: { read: (b, { back, l }) => { const x = b === l ? back!.l : back!.r; return angle(x.hip, x.knee, x.ankle) }, rest: 3, work: 6, range: 11, quickest: 0.8, view: 'floor', needs: LEG, spine: 'lying', relative: true },
   pelvic_tilt: { read: (_, { l, r }) => (hipBend(l) + hipBend(r)) / 2, rest: 4, work: 7, range: 12, quickest: 0.8, view: 'floor', needs: ['shoulder', 'hip', 'knee'], relative: true },
   // The hands hide the knee, so this follows the hands from beside the hips up to the shin.
   // They start later than the knee and move faster.
@@ -171,17 +153,13 @@ const RULES: Partial<Record<Move, Rule>> = {
 }
 
 export const viewOf = (m: Move): View => RULES[m]!.view
-/** Whether the second model is needed. It is a separate download. */
-export const spineFor = (m: Move | null): Spined | null => (m && RULES[m]!.spine) || null
 
 // Shoulder width against trunk length: near 0 from the side, about 0.65 from the front.
 const SIDE_ON = 0.4 // turned further than this, repetitions are counted but form is not judged
 const FRONT_ON = 0.62 // and further than this, not even counted
 const FACING = 0.4 // for movements seen from the front
 const HEAD_ON = 0.8 // shoulder width against the height from shoulders to ears: about 1.7 from the front
-const SPINE_SEEN = 0.3 // the second model is less sure of itself, also when it is right
 const REST_MS = 40_000 // how far back to look for where this person rests
-const SPINE_GAP_MS = 1500 // the second model is slower
 const GAP_MS = 600 // unseen for longer than this, a repetition is not judged
 const VIEW_AFTER_MS = 4000
 const VIEW_EVERY_MS = 20_000
@@ -268,17 +246,16 @@ export class FormTracker {
     }
     if (view === 'ok') this.badSince = null
     const turn = view === 'sideways' && this.at !== 'moving' ? this.askView(view, t, mayCue) : null
-    if (this.lastGood !== null && t - this.lastGood > (rule.spine ? SPINE_GAP_MS : GAP_MS)) this.restart()
+    if (this.lastGood !== null && t - this.lastGood > GAP_MS) this.restart()
     this.lastGood = t
 
     const b = this.pick(both!)
-    // The middle of three drops a single wild reading. The second model gives too few pictures for that: there it
-    // would flatten a quick repetition, so a repetition has to show in at least two pictures instead.
+    // The middle of three drops a single wild reading.
     const read = rule.read(b, both!)
     this.readings = [...this.readings.slice(-39), read]
     this.raw = [...this.raw.slice(-2), this.fromRest(read, t)]
-    const now = rule.spine ? this.raw.at(-1)! : median(this.raw)
-    this.value = this.value === null || rule.spine ? now : (this.value + now) / 2
+    const now = median(this.raw)
+    this.value = this.value === null ? now : (this.value + now) / 2
     this.path = [...this.path.filter((p) => t - p.t <= SPEED_MS), { t, v: this.value }]
     const way = rule.work > rule.rest ? 1 : -1
     const judge = view === 'ok'
@@ -290,8 +267,6 @@ export class FormTracker {
       if (this.at === 'moving') {
         if (judge) raised = this.watch(b, both!, t)
         done = this.finish(judge, t)
-        // The second model sees too few pictures a second to catch the quick middle, so it goes by the whole repetition.
-        if (done && judge && rule.spine && t - this.left < 1200 * rule.quickest) raised.push('fast')
       }
       this.restedFrom ??= t
       if (this.at !== 'wait' || t - this.restedFrom >= (rule.relative ? SETTLE_SMALL_MS : SETTLE_MS)) this.at = 'top'
@@ -356,9 +331,7 @@ export class FormTracker {
     // Off the side of the picture is a guess, however sure the model sounds.
     const fix = (p: Point): Point => ({ x: p.x * aspect, y: p.y, visibility: p.x < -0.02 || p.x > 1.02 ? 0 : p.visibility })
     const body = (side: 0 | 1) => Object.fromEntries(Object.entries(LEFT).map(([j, i]) => [j, fix(points[i + side]!)])) as Body
-    const [hip, mid, neck, lh, lk, la, rh, rk, ra] = points.slice(33).map(fix)
-    const back = ra ? { hip: hip!, mid: mid!, neck: neck!, l: { hip: lh!, knee: lk!, ankle: la! }, r: { hip: rh!, knee: rk!, ankle: ra } } : null
-    return { l: body(0), r: body(1), nose: fix(points[0]!), back }
+    return { l: body(0), r: body(1), nose: fix(points[0]!) }
   }
   private enough(b: Body) { return this.rule.needs.every((j) => seen(b[j])) }
   private pick({ l, r }: Both): Body {
@@ -378,12 +351,6 @@ export class FormTracker {
     const b = this.pick(both)
     if (!this.enough(b)) return view === 'side' && (this.side === 'left' || this.side === 'right') && this.enough(b === l ? r : l) ? 'other_side' : 'not_seen'
     if (this.move === 'lunge' && ![l, r].every((x) => seen(x.knee) && seen(x.ankle))) return 'not_seen'
-    const { spine } = this.rule, { back } = both
-    if (spine) {
-      if (!back) return 'not_seen'
-      const x = b === l ? back.l : back.r
-      if (!(spine === 'kneeling' ? [back.hip, back.mid, back.neck] : [x.hip, x.knee, x.ankle]).every((p) => p.visibility >= SPINE_SEEN)) return 'not_seen'
-    }
     if (view === 'floor') return 'ok'
     // Judged between repetitions: bending changes how wide the shoulders look.
     if (this.at !== 'moving') {

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { correctionLeads, isSecondTap } from '../shared/screen.ts'
 import { current, nextUp, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
-import { cameraMove, spineFor, viewOf } from '../shared/form.ts'
+import { cameraMove, viewOf } from '../shared/form.ts'
 import { byTouch, isPlainCount, PRACTICE_WORD, render as line } from '../shared/lines.ts'
 import { ease, moveFor, moveWords } from '../shared/moves.ts'
 import { normalise } from '../shared/plan.ts'
@@ -175,12 +175,14 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
   }, [stopped, s.phase, waiting, duo, asking, broken])
 
   const swap = !duo ? () => setSwapped((l) => !l) : undefined
-  const drawn = cameraMove(e, DEBUG, figures.includes(e.id)), spot = camera.spineLost && spineFor(drawn) ? null : drawn
+  const spot = cameraMove(e, DEBUG, figures.includes(e.id))
   const seen = camera.noticing
   /** One short word over the picture, always up to date. The voice says the rest. */
   const chip = camera.check ? { tone: camera.check, text: info.check[camera.check] }
-    : !working || camera.status !== 'on' ? null
-    : !spot ? { tone: 'mirror', text: info.onlyMirror }
+    : camera.status !== 'on' ? null
+    // Said before the exercise too, so nobody waits for it to count.
+    : !spot && (working || s.phase === 'instructing' || s.phase === 'ready') ? { tone: 'mirror', text: info.onlyMirror }
+    : !working ? null
     : !seen ? null
     : seen.view !== 'ok' ? { tone: seen.view, text: info.check[seen.view] }
     : seen.live ? { tone: 'fix', text: info.live[seen.live] } : { tone: 'ok calm', text: info.following }

@@ -200,7 +200,6 @@
   "For: {list}": "இவற்றுக்கு: {list}",
   "Yes, use camera": "ஆமாம், கேமரா வேண்டும்",
   "No camera": "கேமரா வேண்டாம்",
-  "One of these exercises needs about 16 MB more.": "இவற்றில் ஒரு உடற்பயிற்சிக்கு இன்னும் சுமார் 16 MB தேவை.",
   "Getting the camera ready": "கேமரா தயாராகிறது",
   "Camera counting could not load. You can start without it.": "கேமரா எண்ணிக்கையைத் திறக்க முடியவில்லை. அது இல்லாமலே ஆரம்பிக்கலாம்.",
   "It counts and gives simple cues. It can be wrong, it cannot tell if an exercise is safe for you, and it does not replace your physio.": "இது எண்ணும், எளிய குறிப்புகள் தரும். இது தவறாக இருக்கலாம், ஒரு உடற்பயிற்சி உங்களுக்குப் பாதுகாப்பானதா என்று இதனால் சொல்ல முடியாது, இது உங்கள் பிசியோவுக்கு மாற்று அல்ல.",
@@ -843,6 +842,7 @@
   "cheer.more": "இன்னும் {n} மட்டும் தான்.",
   "cheer.last": "இன்னும் ஒரு முறை, இதுதான் கடைசி.",
   "cheer.praise": "அருமை! நீங்க செஞ்சுட்டீங்க.",
-  "cheer.watched": "{n} முறை, உங்க வேகத்துல. நான் எண்ணிச் சொல்றேன்."
+  "cheer.watched": "{n} முறை, உங்க வேகத்துல. நான் எண்ணிச் சொல்றேன்.",
+  "mirror": "இந்தப் பயிற்சிக்கு கேமரா ஒரு கண்ணாடி மட்டும்தான், அதனால் என் எண்ணிக்கையுடன் சேர்ந்து செய்யுங்கள்."
  }
 }

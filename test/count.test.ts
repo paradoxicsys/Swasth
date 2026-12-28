@@ -115,6 +115,11 @@ describe('without a camera', () => {
     expect(run(one, tick(MOVE_MS))).toMatchObject({ phase: 'holding' })
     expect(run(one, done, go).line).toEqual({ kind: 'count', n: 1 })
   })
+  it('says that the camera is only a mirror when it is on but cannot check this one', () => {
+    const s = kneeWith({ type: 'CAMERA_MIRROR', on: true })
+    expect(says(s)).toBe('The camera is only a mirror for this one, so please follow my count.')
+    expect(says(spoken(s))).toBe('1.')
+  })
   it('goes on even if the voice never finishes', () => expect(run(kneeWith(), tick(5000), tick(5000)).line).toEqual({ kind: 'count', n: 1 }))
   it('a camera that stops in the middle is said, and the repetition starts again', () => {
     const s = run(knee(), reached, tick(5000), rep, sees(false))

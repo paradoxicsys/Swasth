@@ -200,7 +200,6 @@
   "For: {list}": "এগুলোর জন্য: {list}",
   "Yes, use camera": "হ্যাঁ, ক্যামেরা চালান",
   "No camera": "ক্যামেরা নয়",
-  "One of these exercises needs about 16 MB more.": "এর মধ্যে একটা ব্যায়ামের জন্য আরও প্রায় 16 MB লাগবে।",
   "Getting the camera ready": "ক্যামেরা তৈরি হচ্ছে",
   "Camera counting could not load. You can start without it.": "ক্যামেরায় গোনা চালু করা যায়নি। এটা ছাড়াই শুরু করতে পারেন।",
   "It counts and gives simple cues. It can be wrong, it cannot tell if an exercise is safe for you, and it does not replace your physio.": "এটা গোনে আর সহজ কথায় ধরিয়ে দেয়। এতে ভুল হতে পারে। কোনো ব্যায়াম আপনার জন্য নিরাপদ কি না, তা এটা বলতে পারে না, আর এটা আপনার ফিজিওর বিকল্প নয়।",
@@ -843,6 +842,7 @@
   "cheer.more": "আর {n} টা বাকি।",
   "cheer.last": "আর একটা, এটাই শেষ।",
   "cheer.praise": "দারুণ! আপনি পেরেছেন।",
-  "cheer.watched": "{n} বার, আপনার নিজের গতিতে। আমি আপনার জন্য গুনব।"
+  "cheer.watched": "{n} বার, আপনার নিজের গতিতে। আমি আপনার জন্য গুনব।",
+  "mirror": "এই ব্যায়ামে ক্যামেরা শুধু আয়না, তাই আমার গোনার সঙ্গে করুন।"
  }
 }

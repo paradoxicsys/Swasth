@@ -200,7 +200,6 @@
   "For: {list}": "వీటికి: {list}",
   "Yes, use camera": "అవును, కెమెరా వాడండి",
   "No camera": "కెమెరా వద్దు",
-  "One of these exercises needs about 16 MB more.": "వీటిలో ఒక వ్యాయామానికి ఇంకా సుమారు 16 MB కావాలి.",
   "Getting the camera ready": "కెమెరా సిద్ధమవుతోంది",
   "Camera counting could not load. You can start without it.": "కెమెరా లెక్క తెరుచుకోలేదు. అది లేకుండా మొదలుపెట్టవచ్చు.",
   "It counts and gives simple cues. It can be wrong, it cannot tell if an exercise is safe for you, and it does not replace your physio.": "ఇది లెక్కపెట్టి, చిన్న సూచనలు ఇస్తుంది. ఇది తప్పు కావచ్చు. ఒక వ్యాయామం మీకు సురక్షితమో కాదో ఇది చెప్పలేదు, మీ ఫిజియో స్థానాన్ని తీసుకోదు.",
@@ -843,6 +842,7 @@
   "cheer.more": "ఇంకా {n} మాత్రమే మిగిలి ఉంది.",
   "cheer.last": "ఇంకా ఒక్కటి, చివరి రిప్.",
   "cheer.praise": "చాలా బాగుంది! మీరు సాధించారు.",
-  "cheer.watched": "{n} సార్లు, మీ సొంత వేగంతో. నేను మీ కోసం లెక్కిస్తాను."
+  "cheer.watched": "{n} సార్లు, మీ సొంత వేగంతో. నేను మీ కోసం లెక్కిస్తాను.",
+  "mirror": "ఈ వ్యాయామానికి కెమెరా అద్దం మాత్రమే, కాబట్టి నా లెక్కతో పాటు చేయండి."
  }
 }

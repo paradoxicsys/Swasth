@@ -200,7 +200,6 @@
   "For: {list}": "ഇവയ്ക്ക്: {list}",
   "Yes, use camera": "അതെ, ക്യാമറ വേണം",
   "No camera": "ക്യാമറ വേണ്ട",
-  "One of these exercises needs about 16 MB more.": "ഇതിൽ ഒരു വ്യായാമത്തിന് ഏകദേശം 16 MB കൂടി വേണം.",
   "Getting the camera ready": "ക്യാമറ തയ്യാറാക്കുന്നു",
   "Camera counting could not load. You can start without it.": "ക്യാമറ കൊണ്ടുള്ള എണ്ണൽ ലോഡ് ആയില്ല. അതില്ലാതെ തുടങ്ങാം.",
   "It counts and gives simple cues. It can be wrong, it cannot tell if an exercise is safe for you, and it does not replace your physio.": "ഇത് എണ്ണുകയും ചെറിയ നിർദ്ദേശങ്ങൾ തരുകയും ചെയ്യും. ഇതിന് തെറ്റു പറ്റാം. ഒരു വ്യായാമം നിങ്ങൾക്ക് സുരക്ഷിതമാണോ എന്ന് ഇതിന് പറയാൻ കഴിയില്ല. ഇത് ഫിസിയോയ്ക്ക് പകരമല്ല.",
@@ -843,6 +842,7 @@
   "cheer.more": "ഇനി {n} കൂടി മാത്രം.",
   "cheer.last": "ഒരെണ്ണം കൂടി, അവസാനത്തെ ആവർത്തനം.",
   "cheer.praise": "ഗംഭീരം! നിങ്ങൾ അത് ചെയ്തു.",
-  "cheer.watched": "{n} തവണ, നിങ്ങളുടെ സ്വന്തം വേഗതയിൽ. ഞാൻ നിങ്ങൾക്കായി എണ്ണാം."
+  "cheer.watched": "{n} തവണ, നിങ്ങളുടെ സ്വന്തം വേഗതയിൽ. ഞാൻ നിങ്ങൾക്കായി എണ്ണാം.",
+  "mirror": "ഈ വ്യായാമത്തിന് ക്യാമറ ഒരു കണ്ണാടി മാത്രമാണ്, അതുകൊണ്ട് എന്റെ എണ്ണത്തിനൊപ്പം ചെയ്യൂ."
  }
 }

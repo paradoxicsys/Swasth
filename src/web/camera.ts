@@ -1,6 +1,5 @@
 import type { NormalizedLandmark, PoseLandmarker } from '@mediapipe/tasks-vision'
-import { withSpine, type Point, type Spined } from '../shared/form.ts'
-import { loadSpine, type Spine } from './spine.ts'
+import type { Point } from '../shared/form.ts'
 
 // Pictures are read on this phone and thrown away. Nothing here sends or saves one.
 
@@ -41,18 +40,6 @@ export class Camera {
   private lastTime = -1
   /** Something needs attention now, so the lines over the body change colour. */
   fault = false
-  private spined: Spined | null = null
-  private spine: Spine | null = null
-  private back: Point[] = []
-
-  /** Some exercises need points along the back too. False when that model could not be loaded. */
-  async addSpine(how: Spined | null): Promise<boolean> {
-    this.spined = how
-    this.back = []
-    if (!how) return true
-    try { this.spine = await loadSpine(); return true } catch { return false }
-  }
-
   constructor(private onPoints: (p: Point[] | null, aspect: number, at: number, took: number) => void, private onStatus: (s: CameraStatus) => void) {}
 
   /** One request for both: on some phones a second one silences the first. */
@@ -98,8 +85,7 @@ export class Camera {
         const points = pose.detectForVideo(video, from).landmarks[0] ?? null
         this.failures = 0
         this.draw(points)
-        if (!this.spined || !points) this.onPoints(points, video.videoWidth / video.videoHeight, from, performance.now() - from)
-        else if (this.spine && !this.spine.busy && !this.asking) void this.addBack(points, this.spined, this.spine, from)
+        this.onPoints(points, video.videoWidth / video.videoHeight, from, performance.now() - from)
       } catch {
         if (++this.failures > 10) { this.stop(); return this.onStatus('lost') }
       }
@@ -107,25 +93,6 @@ export class Camera {
     // Always leave at least half the time free for the voice and the buttons.
     const took = performance.now() - from
     this.timer = setTimeout(() => this.loop(pose), Math.max(EVERY_MS - took, took, 15))
-  }
-
-  private asking = false
-  /** The second model is slower. It takes the newest picture whenever it is free, and both sets of points go on together. */
-  private async addBack(points: Point[], how: Spined, spine: Spine, from: number) {
-    this.asking = true
-    try {
-      const { videoWidth: w, videoHeight: h } = this.video
-      const xs = points.map((p) => p.x * w), ys = points.map((p) => p.y * h)
-      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
-      const picture = await createImageBitmap(this.video)
-      // Somebody lying down fills more of the model's upright picture when their head is turned up.
-      const turn = how === 'lying' ? (points[0]!.x < (points[23]!.x + points[24]!.x) / 2 ? 1 : -1) : 0
-      const found = await spine.find({ picture, box: { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 }, turn })
-      if (this.stopped || !this.looking || this.spined !== how || !found) return
-      const all = withSpine(points, found)
-      this.back = how === 'kneeling' ? all.slice(33, 36) : []
-      this.onPoints(all, w / h, from, performance.now() - from)
-    } catch { /* the next picture will do */ } finally { this.asking = false }
   }
 
   private draw(points: NormalizedLandmark[] | null) {
@@ -144,7 +111,6 @@ export class Camera {
       g.moveTo(p.x * c.width, p.y * c.height)
       g.lineTo(q.x * c.width, q.y * c.height)
     }
-    this.back.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, p.x * c.width, p.y * c.height))
     g.stroke()
   }
 

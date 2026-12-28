@@ -39,13 +39,15 @@ type Copy = {
   place: Record<View, string>
   waiting: string
   guided: string
+  /** The same, for an exercise that the camera cannot check. */
+  mirror: string
   /** Said along with the count. Languages without it hear only the numbers. */
   cheer?: { half: string; more: (n: number) => string; last: string; praise: string; watched: (n: number) => string }
   /** Swaps "your sheet" for "your plan" when the user typed or changed the value. */
   planNotSheet: [string, string]
 }
 
-export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'aside' | 'hands' | 'cue' | 'place' | 'waiting' | 'guided'> & { cue: Partial<Copy['cue']> } } = {
+export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'aside' | 'hands' | 'cue' | 'place' | 'waiting' | 'guided' | 'mirror'> & { cue: Partial<Copy['cue']> } } = {
   'en-IN': {
     side: { left: 'Left side.', right: 'Right side.', both: 'Both sides.' },
     reps: (n) => `${n} times.`, duration: (n) => `For ${n} seconds.`, hold: (n) => `Hold each one for ${n} seconds.`,
@@ -55,7 +57,7 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
       side: 'Stand your phone up, 2 to 3 metres away. Turn one side of your body towards it, so I can see all of you.', front: 'Stand your phone up, 2 to 3 metres away. Face it, so I can see all of you.',
       head: 'Stand your phone up in front of you. Sit facing it, so I can see your head and shoulders.', floor: 'Stand your phone up low down, 2 to 3 metres to your side, so I can see all of you when you are down.',
     },
-    waiting: 'Begin when you like. I count when I see you move.', guided: 'I cannot see you, so please follow my count.',
+    waiting: 'Begin when you like. I count when I see you move.', guided: 'I cannot see you, so please follow my count.', mirror: 'The camera is only a mirror for this one, so please follow my count.',
     cheer: { half: 'Halfway there.', more: (n) => `Just ${n} more to go.`, last: 'One more, the last rep.', praise: 'Excellent! You did it.', watched: (n) => `${n} times, at your own speed. I will count for you.` },
     doReps: (n) => `${n} times, at your own speed. Say done when you finish.`,
     sideAnswer: { left: 'Your sheet says the left side.', right: 'Your sheet says the right side.', both: 'Your sheet says both sides.' },
@@ -113,7 +115,7 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
       side: 'फ़ोन को 2 से 3 मीटर दूर खड़ा करके रखिए। शरीर की एक तरफ़ उसकी ओर कीजिए, ताकि मुझे आप पूरे दिखें।', front: 'फ़ोन को 2 से 3 मीटर दूर खड़ा करके रखिए। उसकी ओर मुँह कीजिए, ताकि मुझे आप पूरे दिखें।',
       head: 'फ़ोन को अपने सामने खड़ा करके रखिए। उसकी ओर मुँह करके बैठिए, ताकि मुझे सिर और कंधे दिखें।', floor: 'फ़ोन को अपनी बगल में, 2 से 3 मीटर दूर, नीचे खड़ा करके रखिए, ताकि नीचे आने पर भी मुझे आप पूरे दिखें।',
     },
-    waiting: 'जब चाहें तब कीजिए। आप हिलेंगे, तो मैं गिनूँगा।', guided: 'आप मुझे दिख नहीं रहे, इसलिए मेरी गिनती के साथ कीजिए।',
+    waiting: 'जब चाहें तब कीजिए। आप हिलेंगे, तो मैं गिनूँगा।', guided: 'आप मुझे दिख नहीं रहे, इसलिए मेरी गिनती के साथ कीजिए।', mirror: 'इस एक्सरसाइज़ में कैमरा सिर्फ़ आईना है, इसलिए मेरी गिनती के साथ कीजिए।',
     cheer: { half: 'आधा रास्ता पार।', more: (n) => `सिर्फ़ ${n} और।`, last: 'एक और, यह आख़िरी है।', praise: 'बहुत बढ़िया! आपने कर दिखाया।', watched: (n) => `${n} बार, अपनी रफ़्तार से। गिनती मैं करूँगा।` },
     doReps: (n) => `${n} बार, अपनी रफ़्तार से। पूरा होने पर बोलिए, हो गया।`,
     sideAnswer: { left: 'आपकी शीट पर बाईं तरफ़ लिखा है।', right: 'आपकी शीट पर दाईं तरफ़ लिखा है।', both: 'आपकी शीट पर दोनों तरफ़ लिखा है।' },
@@ -200,10 +202,10 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
 }
 
 // Where a language has no line of its own yet, the one from tongues.ts is used, and the English one if that is missing too.
-const { upcoming, why, aside, hands, cue, place, waiting, guided } = ALL['en-IN']
+const { upcoming, why, aside, hands, cue, place, waiting, guided, mirror } = ALL['en-IN']
 const WRITTEN: Record<Lang, Copy> = {
-  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, aside, hands, place, waiting, guided, cue: { ...cue, ...ALL['kn-IN'].cue } },
-  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, hands, place, waiting, guided, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
+  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, aside, hands, place, waiting, guided, mirror, cue: { ...cue, ...ALL['kn-IN'].cue } },
+  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, hands, place, waiting, guided, mirror, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
 }
 
 const complete = new WeakMap<Tongue, Copy>()
@@ -215,7 +217,7 @@ function copyIn(lang: Lang): Copy {
     const mapped = <K extends string>(at: string, lines: Record<K, string>, mine: Partial<Record<K, string>> = {}) => Object.fromEntries(Object.entries<string>(lines).map(([k, en]) => [k, mine[k as K] ?? own.say[`${at}.${k}`] ?? en])) as Record<K, string>
     const next = own.say.upcoming, last = own.say.last, kind = (k: string) => own.say[`cheer.${k}`], { half, more, last: end, praise, watched } = { half: kind('half'), more: kind('more'), last: kind('last'), praise: kind('praise'), watched: kind('watched') }
     all = {
-      ...c, why: mapped('why', why), aside: mapped('aside', aside), hands: mapped('hands', hands), place: mapped('place', place), waiting: own.say.waiting ?? waiting, guided: own.say.guided ?? guided,
+      ...c, why: mapped('why', why), aside: mapped('aside', aside), hands: mapped('hands', hands), place: mapped('place', place), waiting: own.say.waiting ?? waiting, guided: own.say.guided ?? guided, mirror: own.say.mirror ?? mirror,
       ...(half && more && end && praise && watched && { cheer: { half, last: end, praise, more: (n: number) => more.replace('{n}', `${n}`), watched: (n: number) => watched.replace('{n}', `${n}`) } }), cue: mapped('cue', cue, (lang === 'kn-IN' ? ALL['kn-IN'] : TRIAL_COPY[lang]).cue),
       upcoming: next && last ? (name) => (name ? next.replace('{name}', name) : last) : upcoming,
     }
@@ -259,7 +261,7 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
     }
     case 'place': return c.place[line.view]
     case 'waiting': return c.waiting
-    case 'guided': return c.guided
+    case 'guided': return line.mirror ? c.mirror : c.guided
     case 'form': return [teaching(moveFor(e)!.id, lang)[line.n], !line.more && c.whenReady].filter(Boolean).join(' ')
     case 'warning': return [
       from('precautions_text', c.warning), sentence(e.precautions_text!), !line.go && c.whenReady,
@@ -301,7 +303,7 @@ export const byTouch = (text: string) => text
 /** Prompts that contain nothing from the user's sheet, so the server may cache them. */
 export function fixedPrompts(lang: Lang): string[] {
   const c = copyIn(lang)
-  const all = [...Object.values(c.fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...Object.values(c.place), c.waiting, c.guided, ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  const all = [...Object.values(c.fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...Object.values(c.place), c.waiting, c.guided, c.mirror, ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
   return [...new Set([...all, ...all.map(byTouch)])]
 }
 
@@ -337,6 +339,6 @@ const whyPrompts = (lang: Lang) => Object.values(copyIn(lang).why).map((t) => `$
 /** What the report page says. */
 export const reportLine = (lang: Lang, k: Exclude<keyof Copy['hands'], 'offer' | 'which'>) => copyIn(lang).hands[k]
 const formPrompts = (id: MoveId, lang: Lang) => { const p = teaching(id, lang), brief = `${p[1]} ${p[2]}`; return [...p, p[2], brief, `${brief} ${copyIn(lang).whenReady}`, `${p[POINTS - 1]} ${copyIn(lang).whenReady}`] }
-export const placePrompts = (lang: Lang) => { const { place, waiting, guided } = copyIn(lang); return [...Object.values(place), waiting, guided] }
+export const placePrompts = (lang: Lang) => { const { place, waiting, guided, mirror } = copyIn(lang); return [...Object.values(place), waiting, guided, mirror] }
 export const cuePrompts = (lang: Lang) => Object.values(copyIn(lang).cue)
 export const urgentPrompts = (lang: Lang) => Object.values(copyIn(lang).fixed)

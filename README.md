@@ -71,17 +71,15 @@ The model never changes the session. It cannot speak during the pain question or
 
 The phone's camera follows the body all through a session. It counts repetitions, shows one short word the moment something needs attention, and says it gently ("Gently. Try taking a little more time."). MediaPipe Pose Landmarker Lite (`@mediapipe/tasks-vision`, Apache-2.0) finds body points on the phone. Plain rules in `form.ts` do the rest, and no AI model writes the advice.
 
-- Follows 22 of the 50 drawn exercises. For the others it is only a mirror and says so: a shoulder blade squeeze hardly shows from any side, and the 27 newest have not been tested with the camera. Lunges and push-ups appear only with `?debug=1`.
+- Follows 20 of the 50 drawn exercises. For the others it is only a mirror and says so: a shoulder blade squeeze, a quad set and a cat camel hardly show from any side, and the 27 newest have not been tested with the camera. Lunges and push-ups appear only with `?debug=1`.
 - On a real sheet it teaches and judges only after the user says that our figure is what their physio showed them.
-- Cat camel and quad set also use SpinePose small, which finds points along the back (`spine.worker.ts`). It runs on the phone in its own thread and is downloaded, about 16 MB, only for those two. If it cannot load, they are mirror-only.
-- **SpinePose's weights may not be used commercially** (CC BY-NC 4.0, `public/models/SPINEPOSE-LICENSE.txt`). Take them out before Swasth is sold.
-- Pelvic tilt and quad set are small movements, so they are measured from where each person rests. Knee to chest follows the hands, because they hide the knee: it cannot tell if the knee comes along.
+- A pelvic tilt is a small movement, so it is measured from where each person rests. Knee to chest follows the hands, because they hide the knee: it cannot tell if the knee comes along.
 - Most movements are done side-on. Neck rotation and hip abduction face the camera. It asks the user to turn or move if it cannot see enough.
 - A problem has to last about a third of a second. The voice then waits at least 4.5 seconds between cues, and repeats the same one at most three times in a set. The screen always shows it.
 - It never speaks during a pause, the pain question or after a pain stop. It never makes a hold longer.
 - **While the camera is on, only movement counts.** Time alone never counts a repetition. If nobody moves the app says there is no hurry, twice, and an exercise with a hold is paused after a minute. The seconds of a hold start when the user has reached the position.
 - It says each number, and something kind halfway, with three to go and at the last one. When all are counted the set ends by itself. "Done" still works at any time.
-- Without the camera, or for an exercise it cannot follow, a set with holds runs on the clock, and the app says first: "I cannot see you, so please follow my count."
+- Without the camera, or for an exercise it cannot follow, a set with holds runs on the clock, and the app says first: "I cannot see you, so please follow my count." If the camera is on but cannot check the exercise, it says that the camera is only a mirror.
 - Before the first exercise, and again when the next one needs another place, it shows where to put the phone (`Place.tsx`) and goes on by itself once it can see enough.
 - **The limits are the team's guesses.** They were set on our own 3D figures (`test/fixtures/figure-moves.json`). No physio has reviewed them, and they have not been tested on real phones or enough real people.
 - `?debug=1` shows the measured number and can save body points, never pictures, for tuning.

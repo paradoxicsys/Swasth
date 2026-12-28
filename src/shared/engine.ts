@@ -22,7 +22,7 @@ export type Line = { praise?: true } & (
   /** The camera is on, and nobody is moving yet. */
   | { kind: 'waiting' }
   /** Nobody can be seen, so the app keeps the time and says so. */
-  | { kind: 'guided' }
+  | { kind: 'guided'; /** The camera is on, and cannot check this exercise. */ mirror?: true }
   /** One point about how to do the movement. `more`: another point or the warning comes next. */
   | { kind: 'form'; n: number; more?: true }
   /** The movement in a sentence or two, which is all that is said the first time. */
@@ -117,6 +117,8 @@ export interface Session {
   seen: number
   /** The camera is on and can follow this exercise. Then only what the user does is counted, and time counts nothing. */
   watching: boolean
+  /** The camera is on, but only as a mirror: it cannot check this exercise. */
+  mirror: boolean
   /** How long nothing has been seen to happen in a set that the camera follows. */
   idle_ms: number
   /** The user has already come back from this hold. */
@@ -141,6 +143,7 @@ export type SessionEvent =
   /** The user has reached the position to hold. */
   | { type: 'CAMERA_REACHED' }
   | { type: 'CAMERA_FOLLOWS'; on: boolean }
+  | { type: 'CAMERA_MIRROR'; on: boolean }
   /** The camera needs another place for this exercise. PLACED: it sees enough, or the user does not want to wait. */
   | { type: 'PLACE'; view: View }
   | { type: 'PLACED' }
@@ -171,7 +174,7 @@ export function createSession(plan: Plan, teach: string[] = []): Session {
   if (!exercises.length || exercises.some((e) => e.needs_confirmation)) throw new Error('The plan still has details to check.')
   return {
     phase: 'ready', exercises, index: 0, set: 1, rep: 1, cue: 'move', remaining_ms: null, resume_to: null,
-    asking_pain: false, paused_for: null, warned: [], teach, pace: 1, seen: 0, watching: false, idle_ms: 0, returned: false, progress: Object.fromEntries(exercises.map((e) => [e.id, freshProgress()])),
+    asking_pain: false, paused_for: null, warned: [], teach, pace: 1, seen: 0, watching: false, mirror: false, idle_ms: 0, returned: false, progress: Object.fromEntries(exercises.map((e) => [e.id, freshProgress()])),
     log: [], seq: 0, line: null,
   }
 }
@@ -195,6 +198,7 @@ export type State = 'now' | 'done' | 'left_out' | 'later'
 export const stateOf = (s: Session, i: number): State =>
   i === s.index && s.offer == null ? 'now' : doneWith(s, i) === 'completed' ? 'done' : doneWith(s, i) === 'not_started' && i > s.index ? 'later' : 'left_out'
 
+const guided = (s: Session): Line => ({ kind: 'guided', ...(s.mirror && { mirror: true as const }) })
 const say = (s: Session, line: Line | null): Session => ({ ...s, line, seq: s.seq + 1 })
 const patch = (s: Session, p: Partial<Progress>): Session => {
   const id = current(s).id
@@ -243,7 +247,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     const base: Session = { ...x, phase: 'exercising', rep: 1, seen: 0, idle_ms: 0, returned: false, cue: 'move', remaining_ms: null, resume_to: null }
     if (e.duration_seconds) return say({ ...base, remaining_ms: e.duration_seconds * 1000 }, { kind: 'timed_start' })
     // Said once for each exercise, and before anything is timed.
-    if (e.repetitions && e.hold_seconds) return x.watching || x.set > 1 ? beginRep(base, 1) : say(base, { kind: 'guided' })
+    if (e.repetitions && e.hold_seconds) return x.watching || x.set > 1 ? beginRep(base, 1) : say(base, guided(x))
     if (e.repetitions) return say(base, { kind: 'do_reps', ...(x.watching && { watched: true as const }) })
     if (e.hold_seconds && x.watching) return say(base, { kind: 'timed_start' })
     if (e.hold_seconds) return say({ ...base, phase: 'holding', remaining_ms: e.hold_seconds * 1000 }, { kind: 'hold' })
@@ -390,8 +394,11 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       const n = { ...s, watching: ev.on, idle_ms: 0 }
       if (s.phase !== 'exercising' || !paced(s)) return n
       // From the camera to the clock, or back, in the middle of a repetition: that one starts again, and the change is said.
-      return ev.on ? { ...n, remaining_ms: null, cue: 'move', returned: false } : say({ ...n, remaining_ms: null, cue: 'move', returned: false }, { kind: 'guided' })
+      return ev.on ? { ...n, remaining_ms: null, cue: 'move', returned: false } : say({ ...n, remaining_ms: null, cue: 'move', returned: false }, guided(s))
     }
+
+    case 'CAMERA_MIRROR':
+      return s.mirror === ev.on ? s : { ...s, mirror: ev.on }
 
     case 'PLACE': {
       if (s.seq === 0 || s.asking_pain || !['instructing', 'ready', 'placing', 'paused'].includes(s.phase)) return s
