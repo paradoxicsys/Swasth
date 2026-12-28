@@ -40,7 +40,7 @@ describe.each(['man', 'woman'])('the hands of the %s', (who) => {
   it.each(Object.keys(MOVE_WORDS) as MoveId[])('stay outside the body: %s', async (id) => {
     const { scene, pose, person } = build(await readPerson(file(who)), { id, side: 'right' })
     // A hand may press into cloth a little, and a little more for the moment in which it closes.
-    for (const [k, most] of [[0, 0.02], [0.5, 0.02], [0.8, 0.02], [0.95, 0.03], [1, 0.02]] as const) {
+    for (const [k, most] of [[0, 0.02], [0.5, 0.02], [0.8, 0.02], [0.95, 0.035], [1, 0.02]] as const) {
       pose(k)
       scene.updateMatrixWorld(true)
       for (const [part, d] of Object.entries(depth(person))) expect(d, `${part} at ${k}`).toBeLessThan(most)

@@ -13,7 +13,7 @@ export interface Kit {
   side: 'left' | 'right' | 'both'
   /** The working side, or the right one when both work. */
   me: S
-  THIGH: number; SHANK: number; UPPER: number; FORE: number; ANKLE: number; SIT: number; LIE: number; HEEL: number; SHOULDER: number; HIP: number; RAIL: number
+  THIGH: number; SHANK: number; UPPER: number; FORE: number; ANKLE: number; SIT: number; LIE: number; HEEL: number; SHOULDER: number; HIP: number; RAIL: number; KNEE: number
   point(bone: string, next: string, way: Vector3, twist?: number): void
   palm(s: S, fingers: Vector3, facing: Vector3): void
   grip(s: S, to: Vector3, out: Vector3): void
@@ -34,7 +34,7 @@ const both = ['L', 'R'] as const
 export const ROLL = 0.075, PILLOW = 0.06
 /** Where the wall stands: an arm's length from this person's shoulders at the start. */
 export function wallAt(id: MoveId, { person, THIGH, SHANK, UPPER, FORE }: Kit): number | undefined {
-  const d = person.at('upperarm01.R').clone().sub(person.at('upperleg01.R')), shoulder = (hip: number, lean: number) => hip + d.y * Math.sin(lean) + d.x * Math.cos(lean) + (UPPER + FORE) * 0.975 + 0.03
+  const d = person.at('upperarm01.R').clone().sub(person.at('upperleg01.R')), shoulder = (hip: number, lean: number) => hip + d.y * Math.sin(lean) + d.x * Math.cos(lean) + (UPPER + FORE) * 0.975 + 0.065
   return id === 'wall_pushup' ? shoulder((THIGH + SHANK) * Math.sin(0.09), 0.09) : id === 'calf_stretch' ? shoulder(-0.32, 0.1) : undefined
 }
 /** How high the knee rests on the roll, and the thigh's angle there. */
@@ -44,7 +44,7 @@ export function onRoll({ person, THIGH, LIE }: Kit) {
 }
 
 export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
-  const { person, body, side, me, THIGH, SHANK, UPPER, FORE, ANKLE, SIT, LIE, HEEL, SHOULDER, HIP, RAIL, point, palm, grip, where, hang, sides, stand, onLap, hold } = kit
+  const { person, body, side, me, THIGH, SHANK, UPPER, FORE, ANKLE, SIT, LIE, HEEL, SHOULDER, HIP, RAIL, KNEE, point, palm, grip, where, hang, sides, stand, onLap, hold } = kit
   const ARM = UPPER + FORE, LEG = THIGH + SHANK - 0.002
   const works = (s: S) => side === 'both' || s === me
   const other: S = me === 'L' ? 'R' : 'L'
@@ -71,9 +71,9 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
   const seated = () => { upright(); for (const s of both) leg(s, 0, DOWN, 0) }
   /** Holds the edge of the seat beside the hip. */
   const seat = (s: S) => {
-    grip(s, V(0.02, SIT - 0.05, sign(s) * 0.25), V(-1, 0, sign(s) * 0.4))
+    grip(s, V(0.02, SIT - 0.05, sign(s) * 0.285), V(-1, 0, sign(s) * 0.4))
     palm(s, V(0.25, -1), V(0, 0, -sign(s)))
-    person.curl(s, 0.4)
+    person.curl(s, 0.15)
   }
   const onBack = () => { body.rotation.set(0, 0, Math.PI / 2); body.position.set(0, LIE, 0) }
   const FEET = 0.43
@@ -94,11 +94,13 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
   }
   const down = (up = 0) => Math.PI + Math.asin((PRONE + up - 0.06) / LEG)
 
+  const CHEST = person.depth(['Spine1', 'Spine2'], 'upperarm01.R', X) // how far the chest is in front of the shoulder joints
   /** On the side with the working leg on top, looking away from the usual camera side. */
   const lay = about(X, -sign(me) * Math.PI / 2)
+  const TILT = Math.max(0.12, Math.asin((SHOULDER + 0.055 - person.girth('upperleg01.R', 'lowerleg01.R', 0.1, Z) - HIP) / (person.at('upperarm01.R').y - person.at('upperleg01.R').y)))
   const onSide = () => {
     const z = sign(me), low = person.girth('upperleg01.R', 'lowerleg01.R', 0.1, Z) + HIP
-    body.quaternion.copy(about(Z, -0.12)).multiply(lay).multiply(about(Z, Math.PI / 2))
+    body.quaternion.copy(about(Z, -TILT)).multiply(lay).multiply(about(Z, Math.PI / 2))
     body.position.set(0, low, 0)
     // The head rests on the lower arm, and the upper hand is on the floor in front.
     place('head', about(Z, 0.06).multiply(lay).multiply(about(Z, Math.PI / 2)))
@@ -106,14 +108,15 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
     grip(other, V(shoulder.x - ARM * 0.93, 0.045, shoulder.z - z * 0.12), V(-0.2, 0, -z))
     palm(other, V(-1, 0, 0), V(0, 1))
     const top = where(`upperarm01.${me}`)
-    grip(me, V(top.x + 0.12, 0.05, -z * 0.3), V(0.7, 0.6, 0))
+    grip(me, V(top.x + 0.1, 0.055, top.z - z * Math.sqrt(Math.max(0, (ARM * 0.97) ** 2 - (top.y - 0.055) ** 2 - 0.01))), V(0.4, 0.3, -z))
     palm(me, V(-0.6, 0, -z), V(0, -1))
   }
-  const CHEST = person.depth(['Spine1', 'Spine2'], 'upperarm01.R', X) // how far the chest is in front of the shoulder joints
+  const SHIN = Math.max(...[0.1, 0.35].map((t) => person.girth('lowerleg01.R', 'foot.R', t, X)))
+  const CUFF = Math.max(...[0.3, 0.6].flatMap((t) => [Z, V(0, 0, -1)].map((way) => person.girth('lowerleg01.R', 'foot.R', t, way))))
   const HAM = person.girth('upperleg01.R', 'lowerleg01.R', 0.6, V(-1))
   const WIDE = Math.max(person.girth('upperleg01.R', 'lowerleg01.R', 0.6, Z), person.girth('upperleg01.R', 'lowerleg01.R', 0.6, V(0, 0, -1)))
   const HAND = ANKLE + LEG + (person.at('upperarm01.R').y - person.at('upperleg01.R').y) - 0.06 // palms on the wall, about as high as the shoulders
-  const facingWall = (id: MoveId) => wallAt(id, kit)! - 0.03
+  const facingWall = (id: MoveId) => wallAt(id, kit)! - 0.065
 
   return {
     /** Sits tall, holds the seat, and lifts one bent knee and then the other. */
@@ -146,8 +149,8 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
       const front = X.clone().applyAxisAngle(Y, a)
       for (const s of both) {
         const far = where(`upperarm01.${s === 'L' ? 'R' : 'L'}`), across = V(0, 0, -sign(s)).applyAxisAngle(Y, a)
-        const lift = s === 'R' ? 0.035 : 0
-        grip(s, far.addScaledVector(front, Math.max(0.1, CHEST) + 0.012 + lift).addScaledVector(across, -0.05).add(V(0, -0.045 - lift)), V(0, -0.45, 0).addScaledVector(front, 1))
+        const lift = s === 'R' ? 0.085 : 0
+        grip(s, far.addScaledVector(front, Math.max(0.1, CHEST) + 0.022 + lift).addScaledVector(across, s === 'R' ? -0.05 : -0.075).add(V(0, s === 'R' ? -0.005 : 0.01)), V(0, s === 'R' ? -0.55 : -0.9, 0).addScaledVector(front, 1))
         palm(s, V(0, 0.55, 0).addScaledVector(across, 0.8).addScaledVector(front, -0.45), front.clone().negate())
       }
     },
@@ -198,7 +201,7 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
     /** One arm goes across the chest. The other hand holds it above the elbow. */
     cross_arm(k) {
       upright(); stand(0.03, 0.02)
-      const z = sign(me), a = 0.4 + 0.5 * k, way = V(Math.cos(a), -0.04, -z * Math.sin(a))
+      const z = sign(me), a = 0.4 + 0.44 * k, way = V(Math.cos(a), -0.04, -z * Math.sin(a))
       const shoulder = where(`upperarm01.${me}`), front = V(Math.sin(a), 0, z * Math.cos(a))
       point(`upperarm01.${me}`, `lowerarm01.${me}`, way)
       point(`lowerarm01.${me}`, `wrist.${me}`, way, z * -0.6)
@@ -223,7 +226,7 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
       for (const s of both) {
         leg(s, DOWN - a, DOWN - a, 0)
         grip(s, V(facingWall('wall_pushup'), HAND, sign(s) * (SHOULDER + 0.03)), V(-0.5, -1, sign(s) * 0.35))
-        palm(s, V(0, 1), V(1))
+        palm(s, V(-0.12, 1), V(1))
       }
     },
     /** Hands on a chair, one foot off the floor, the hips level. */
@@ -244,7 +247,7 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
       leg(me, straight, straight, 0)
       for (const s of both) {
         grip(s, V(facingWall('calf_stretch'), HAND - 0.04, sign(s) * SHOULDER), V(-0.3, -1, sign(s) * 0.35))
-        palm(s, V(0, 1), V(1))
+        palm(s, V(-0.12, 1), V(1))
       }
     },
     /** Bends straight to the side. The hand slides down the thigh and nothing leans forward. */
@@ -253,7 +256,7 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
       const to = sign(side === 'both' ? turnOf(swap) : me), a = to * 0.42 * k
       place('spine01', about(X, a * 0.45)); place('spine02', about(X, a)); place('head', about(X, a * 1.1))
       for (const s of both) {
-        const z = sign(s) * (HIP + 0.125), shoulder = where(`upperarm01.${s}`)
+        const z = sign(s) * (HIP + 0.145), shoulder = where(`upperarm01.${s}`)
         grip(s, V(0.02, shoulder.y - Math.sqrt((ARM * 0.985) ** 2 - (z - shoulder.z) ** 2), z), V(-0.4, 0, sign(s)))
         palm(s, V(0.08, -1), V(0, 0, -sign(s)))
       }
@@ -262,14 +265,16 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
     both_knees(k) {
       onBack()
       sides()
-      const there = ease(Math.max(0, (k - 0.35) / 0.65))
+      const near = ease(Math.min(1, Math.max(0, (k - 0.25) / 0.55))), there = ease(Math.max(0, (k - 0.82) / 0.18)), shut = there
       for (const s of both) {
         const z = sign(s), [t0, c0] = bent(FEET, ANKLE - LIE)
-        const t = t0 + (2.4 - t0) * k, c = c0 + (-0.62 - c0) * k
-        leg(s, t, c, 0.7 * k, about(X, z * 0.1 * k))
+        const t = t0 + (2.34 - t0) * k, c = c0 + (-0.08 - c0) * k
+        leg(s, t, c, 1.15 * k, about(X, z * 0.1 * k))
         const from = where(`wrist.${s}`), d = V(Math.cos(c), Math.sin(c)), front = V(-d.y, d.x)
-        const to = where(`lowerleg01.${s}`).addScaledVector(d, 0.1).addScaledVector(front, 0.08 + 0.12 * (1 - k)).add(V(0, 0, z * 0.055))
-        grip(s, from.lerp(to, there).add(V(0, 0.04, z * 0.22).multiplyScalar(Math.sin(Math.PI * there))), V(-0.3, -0.5, z))
+        const to = where(`lowerleg01.${s}`).addScaledVector(d, 0.07).addScaledVector(front, SHIN + 0.045 + 0.06 * (1 - shut)).add(V(0, 0, z * 0.08))
+        // The hands wait beside the chest until the knees are within reach, then go over the top of them, never through a leg.
+        const over = where(`lowerleg01.${s}`).add(V(-0.17, 0.13, z * 0.08))
+        grip(s, from.lerp(over, near).add(V(-0.05, 0.04, z * 0.08).multiplyScalar(Math.sin(Math.PI * near))).lerp(to, there), V(-0.3, -0.5, z))
         palm(s, V(1 - there, 0, -z * there * 0.8).addScaledVector(front, there * 0.35), V(0, there - 1).addScaledVector(front, -there))
         person.curl(s, 0.35 * ease(Math.max(0, (k - 0.85) / 0.15)))
       }
@@ -295,16 +300,16 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
     },
     /** Both knees roll together to one side. The shoulders stay on the floor. */
     knee_rolls(k, _l, _b, swap) {
-      const to = sign(side === 'both' ? turnOf(swap) : me), a = to * 0.75 * k, hips = about(X, a * 0.3)
+      const to = sign(side === 'both' ? turnOf(swap) : me), a = to * 0.75 * k, hips = about(X, a * 0.55)
       onBack()
       body.quaternion.premultiply(hips)
       place('spine01', about(X, a * 0.12).multiply(about(Z, Math.PI / 2))); place('spine02', about(Z, Math.PI / 2))
       sides()
       for (const s of both) {
-        const hip = where(`upperleg01.${s}`), foot = V(FEET, ANKLE + (sign(s) === to ? 0.05 * k : 0), sign(s) * 0.055), line = foot.sub(hip)
+        const hip = where(`upperleg01.${s}`), foot = V(FEET, ANKLE + (sign(s) === to ? 0.05 : 0.04) * k, sign(s) * Math.max(0.065, CUFF * 0.92)), line = foot.sub(hip)
         const [t, c] = bent(Math.hypot(line.x, line.z), line.y)
         const yaw = about(Y, Math.atan2(-line.z, line.x)), axis = line.clone().normalize()
-        leg(s, t, c, 0, about(axis, a).multiply(yaw))
+        leg(s, t, c, 0, about(axis, a * (sign(s) === to ? 1.03 : 0.94)).multiply(yaw))
       }
     },
     /** A roll under the knee. The knee straightens and only the heel lifts. */
@@ -356,7 +361,7 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
       onSide()
       const z = sign(me)
       leg(other, 0.55, 0.55 - 1.35, 0.55 - 1.35 + Math.PI / 2 - 0.3, lay.clone().multiply(about(Y, -z * 0.05)))
-      leg(me, 0, 0, Math.PI / 2 - 0.1, lay.clone().multiply(about(Y, z * (0.13 - 0.78 * k))))
+      leg(me, 0, 0, Math.PI / 2 - 0.1, lay.clone().multiply(about(Y, z * (0.05 - 0.7 * k))))
     },
     /** On the side, knees bent and feet together. The top knee opens and the pelvis stays still. */
     clamshell(k) {
@@ -365,19 +370,21 @@ export function morePoses(kit: Kit): Partial<Record<MoveId, Pose>> {
       const axis = V(THIGH * Math.cos(t) + SHANK * Math.cos(c), THIGH * Math.sin(t) + SHANK * Math.sin(c)).normalize()
       leg(other, t, c, f, lay)
       // The top foot rests on the lower one, so the leg slopes down a little from the hip.
-      const slope = Math.asin((2 * HIP - 0.06) / V(THIGH * Math.cos(t) + SHANK * Math.cos(c), THIGH * Math.sin(t) + SHANK * Math.sin(c)).length())
+      const slope = Math.asin((2 * HIP - 0.115) / V(THIGH * Math.cos(t) + SHANK * Math.cos(c), THIGH * Math.sin(t) + SHANK * Math.sin(c)).length())
       const sloped = about(V(0, 0, 1).cross(axis), -sign(me) * -slope)
       leg(me, t, c, f, lay.clone().multiply(sloped).multiply(about(axis, sign(me) * 0.85 * k)))
+      // The feet stay together, sole beside sole.
+      place(`foot.${me}`, lay.clone().multiply(sloped).multiply(about(axis, sign(me) * 0.2 * k)).multiply(about(Z, f)))
     },
     /** From hands and knees the hips go back towards the heels. The hands stay where they are. */
     kneel_back(k) {
-      const KNEE = 0.06, WRIST = 0.055, f = 1.27 * k
+      const WRIST = 0.055, f = 1.17 * k
       const a = person.at('spine01').clone().sub(person.at('upperleg01.R')).setZ(0), b = person.at('spine02').clone().sub(person.at('spine01')).setZ(0), c = person.at('upperarm01.R').clone().sub(person.at('spine02')).setZ(0)
       const e1 = 0.03 - 0.42 * k, e2 = 0.03 - 0.36 * k
       const shoulder = (t: number) => a.clone().applyAxisAngle(Z, t).add(b.clone().applyAxisAngle(Z, t + e1)).add(c.clone().applyAxisAngle(Z, t + e1 + e2))
       const solve = (want: number, ea = 0.03) => { let lo = -Math.PI, hi = -0.3; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if ((ea ? shoulder(m).y : 0) < want) lo = m; else hi = m } return lo }
       const hip = V(-THIGH * Math.sin(f), KNEE + THIGH * Math.cos(f)), high = ARM - 0.02 + WRIST
-      const t = solve(high + (0.23 - high) * k - hip.y)
+      const t = solve(high + (0.255 - high) * k - hip.y)
       body.rotation.set(0, 0, t)
       body.position.copy(hip)
       person.bend('spine01', e1); person.bend('spine02', e2); person.bend('neck01', 0.05 - 0.1 * k)

@@ -1,4 +1,4 @@
-import { Bone, BufferAttribute, Group, Matrix4, MeshStandardMaterial, Quaternion, SkinnedMesh, Vector3 } from 'three'
+import { Skeleton, Bone, BufferAttribute, Group, Matrix4, MeshStandardMaterial, Quaternion, SkinnedMesh, Vector3 } from 'three'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
@@ -61,6 +61,35 @@ const onNeck = (x: number, y: number, z: number) => {
   return ramp(jaw + 0.008, jaw - 0.008, y) * ramp(collar - 0.01, collar + 0.01, y) * ramp(0.095, 0.07, Math.abs(z)) * ramp(-0.085, -0.07, x)
 }
 
+const TAIL = 'Bip01_Tail'
+/** Her ponytail is fixed to the head in the file, so it stood up or went through her back when she bent. This gives it a bone of its own. */
+function loosen(model: Group) {
+  const meshes: SkinnedMesh[] = []
+  model.traverse((o) => { if (o instanceof SkinnedMesh) meshes.push(o) })
+  if (!meshes.some((m) => (m.material as MeshStandardMaterial).name === 'f013_opacity') || model.getObjectByName(TAIL)) return
+  const head = model.getObjectByName('Bip01_Head') as Bone, base = head.getWorldPosition(new Vector3())
+  const tail = new Bone()
+  tail.name = TAIL
+  head.add(tail)
+  tail.position.copy(head.worldToLocal(base.clone().add(new Vector3(-0.1, -0.015, 0))))
+  tail.updateMatrixWorld(true)
+  for (const m of meshes) {
+    const i = m.skeleton.bones.indexOf(head)
+    if (i < 0) continue
+    const rest = head.matrixWorld.clone().multiply(m.skeleton.boneInverses[i]!), own = m.skeleton.bones.length
+    m.bind(new Skeleton([...m.skeleton.bones, tail], [...m.skeleton.boneInverses, tail.matrixWorld.clone().invert().multiply(rest)]), m.bindMatrix)
+    const { position, skinIndex, skinWeight } = m.geometry.attributes, p = new Vector3(), toRoom = rest.clone().multiply(m.bindMatrix)
+    for (let v = 0; v < position!.count; v++) {
+      p.fromBufferAttribute(position!, v).applyMatrix4(toRoom).sub(base)
+      if (p.x > -0.075 || p.y < -0.32) continue
+      const j = [0, 1, 2, 3].reduce((a, b) => (skinWeight!.getComponent(v, b) > skinWeight!.getComponent(v, a) ? b : a))
+      if (skinIndex!.getComponent(v, j) !== i) continue
+      const w = ramp(-0.01, -0.045, p.y) * ramp(-0.075, -0.09, p.x)
+      if (w > 0) { skinIndex!.setXYZW(v, own, i, 0, 0); skinWeight!.setXYZW(v, w, 1 - w, 0, 0) }
+    }
+  }
+}
+
 /** `working` names the bones whose part of the body is coloured. */
 export function makePerson(model: Group, working: string[]) {
   const root = new Group(), turned = new Group()
@@ -69,6 +98,7 @@ export function makePerson(model: Group, working: string[]) {
   root.add(turned)
   root.updateMatrixWorld(true)
 
+  loosen(model)
   const bones: Bone[] = [], meshes: SkinnedMesh[] = []
   model.traverse((o) => { if (o instanceof Bone) bones.push(o); if (o instanceof SkinnedMesh) meshes.push(o) })
   const index = new Map(bones.map((b, i) => [b.name.replace('Bip01_', ''), i]))
@@ -118,6 +148,7 @@ export function makePerson(model: Group, working: string[]) {
   /** Gives the bone a turn from its rest, in the person's own space. */
   const put = (i: number, delta: Quaternion) => { bones[i]!.quaternion.copy(facing(bones[i]!, parent).invert()).multiply(delta).multiply(restTurn[i]!) }
 
+  const shoe: Vector3[] = []
   return {
     root, bones, meshes, find, between, ground: 0,
     at: (name: string) => rest[find(name)]!,
@@ -169,6 +200,33 @@ export function makePerson(model: Group, working: string[]) {
       }
       return most
     },
+    /** How far the shoe reaches below the ankle with the foot turned by `pitch` in the side view. */
+    sole(pitch: number): number {
+      if (shoe.length) return Math.max(...shoe.map((p) => -(p.x * Math.sin(pitch) + p.y * Math.cos(pitch))))
+      const a = rest[find('foot.R')]!, own = ['R_Foot', 'R_Toe0'].map((n) => bones[index.get(n)!]!), p = new Vector3()
+      for (const mesh of meshes) {
+        const { position, skinIndex, skinWeight } = mesh.geometry.attributes
+        for (let v = 0; v < position!.count; v++) {
+          let w = 0
+          for (let j = 0; j < 4; j++) if (own.includes(mesh.skeleton.bones[skinIndex!.getComponent(v, j)]!)) w += skinWeight!.getComponent(v, j)
+          if (w > 0.7) shoe.push(p.fromBufferAttribute(position as BufferAttribute, v).applyMatrix4(atRest.get(mesh)!).sub(a).clone())
+        }
+      }
+      return this.sole(pitch)
+    },
+    /** Lets her ponytail hang along her back. `down` is the room's down in the person's own space. */
+    settle(down: Vector3) {
+      const i = index.get('Tail')
+      if (i === undefined) return
+      const turned = (b: number, out: Quaternion) => facing(bones[b]!, out).multiply(bones[b]!.quaternion).multiply(restTurn[b]!.clone().invert())
+      const chest = turned(index.get('Spine2')!, new Quaternion()), head = turned(index.get('Head')!, new Quaternion())
+      const back = new Vector3(-1, 0, 0).applyQuaternion(chest), way = down.clone().add(new Vector3(0, -0.6, 0).applyQuaternion(chest)), out = way.dot(back)
+      // Face down, it falls to one side of the neck.
+      if (out < -0.3) way.add(new Vector3(0, 0, 0.9).applyQuaternion(chest))
+      way.addScaledVector(back, (out > 0.7 ? 0.05 : out < -0.3 ? 0.12 : Math.min(0.45, Math.max(0.38, out))) - out).normalize()
+      const lies = new Vector3(-0.2, -0.98, 0).normalize().applyQuaternion(head)
+      put(i, new Quaternion().setFromUnitVectors(lies, way).multiply(head))
+    },
     /** How far the skin on these bones reaches from a joint, towards `way` at rest. */
     depth(names: string[], from: string, way: Vector3) {
       const a = rest[find(from)]!, p = new Vector3()
@@ -182,6 +240,11 @@ export function makePerson(model: Group, working: string[]) {
         }
       }
       return most
+    },
+    /** Moves a joint a little from where it rests, along (x, y, z) at rest. */
+    shift(name: string, x: number, y: number, z: number) {
+      const b = bones[find(name)]!, at = rest[find(name)]!.clone().add(new Vector3(x, y, z))
+      b.position.copy(b.parent!.worldToLocal(at))
     },
     /** Turns the bone to a fixed angle in the side view, whatever its parents do. */
     level(name: string, angle: number) { put(find(name), turn.setFromAxisAngle(side, angle)) },

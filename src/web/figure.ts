@@ -34,18 +34,23 @@ export function build(model: Group, { id, side }: Move) {
   const S = side === 'left' ? 'L' : 'R'
   const person = makePerson(model, COLOURED[id] ?? (side === 'both' ? ['L', 'R'] : [S]).flatMap((s) => (ARM.has(id) ? [`${s}_UpperArm`, `${s}_Forearm`] : [`${s}_Thigh`, `${s}_Calf`])))
   const { aim, level, bend, between } = person
-  for (const s of ['Left', 'Right']) person.face(`MouthSmile${s}`, 0.3)
+  // A warm smile. The amounts go past 1 because the head is small on a phone.
+  for (const s of ['Left', 'Right']) for (const [part, amount] of [['MouthSmile', 1.45], ['CheekSquint', 0.9], ['EyeSquint', 0.3], ['MouthDimple', 0.4], ['BrowOuterUp', 0.15]] as const) person.face(part + s, amount)
+  person.face('BrowInnerUp', 0.3)
 
   const flat = (a: string, b: string) => { const v = person.between(a, b); return Math.hypot(v.x, v.y, v.z) }
   const THIGH = flat('upperleg01.R', 'lowerleg01.R'), SHANK = flat('lowerleg01.R', 'foot.R')
   const ANKLE = person.at('foot.R').y - person.ground
   const hipAt = person.at('upperleg01.R')
   const SIT = SHANK + ANKLE
-  const LIE = 0.115 // from the floor to the hip joint, on the back
+  const LIE = Math.max(0.115, person.depth(['Pelvis', 'Spine', 'Spine1'], 'upperleg01.R', V(-1)) - 0.014) // from the floor to the hip joint, on the back
 
   // Standing exercises are done holding the back of a firm chair: in front, or beside the body where a knee comes up.
   const RAIL = 0.95
   const CHAIR = id === 'knee_raise' ? V(0.2, 0, -near * 0.42) : id === 'sit_to_stand' ? V(-0.07) : standing ? V(0.51) : V()
+
+  // Lying down, the head comes forward until it rests on the mat as high as the back does.
+  if (lying) person.shift('head', Math.max(0, person.depth(['Head'], 'upperleg01.R', V(-1)) - LIE - 0.012), 0, 0)
 
   // The whole body turns and moves about the hips.
   const body = at(new Group(), 0, lying ? LIE : SIT, 0)
@@ -162,9 +167,10 @@ export function build(model: Group, { id, side }: Move) {
   /** Both arms lie on the floor beside the body, palms down. */
   const sides = () => {
     for (const [s, z] of [['L', -1], ['R', 1]] as const) {
-      point(`upperarm01.${s}`, `lowerarm01.${s}`, V(1, -0.1, z * 0.32))
-      point(`lowerarm01.${s}`, `wrist.${s}`, V(1, 0.02, z * 0.14))
-      palm(s, V(1, -0.05, 0), V(0, -1, 0))
+      const slope = (0.055 - where(`upperarm01.${s}`).y) / (UPPER + FORE)
+      point(`upperarm01.${s}`, `lowerarm01.${s}`, V(1, slope, z * 0.32))
+      point(`lowerarm01.${s}`, `wrist.${s}`, V(1, slope, z * 0.14))
+      palm(s, V(1, -0.03, 0), V(0, -1, 0))
     }
   }
   const other = S === 'L' ? 'R' : 'L'
@@ -181,10 +187,10 @@ export function build(model: Group, { id, side }: Move) {
   /** The hands lie on top of the thighs, and go up and down with them. */
   const onLap = (s: 'L' | 'R', thigh: number) => {
     const z = s === 'L' ? -1 : 1, along = V(Math.cos(thigh), Math.sin(thigh)), top = V(-along.y, along.x)
-    grip(s, V(0, SIT, z * (Math.abs(hipAt.z) + 0.03)).addScaledVector(along, LAP * THIGH).addScaledVector(top, lap + 0.03), V(-1, 0, z * 0.9))
+    grip(s, V(0, SIT, z * (Math.abs(hipAt.z) + 0.03)).addScaledVector(along, LAP * THIGH).addScaledVector(top, lap + 0.042), V(-1, 0, z * 0.9))
     palm(s, along.clone().addScaledVector(top, -0.12), top.negate())
   }
-  const shinTop = person.girth('lowerleg01.R', 'foot.R', 0.25, FRONT), shinSide = person.girth('lowerleg01.R', 'foot.R', 0.1, new Vector3(0, 0, 1))
+  const shinTop = Math.max(...[0.15, 0.35].map((t) => person.girth('lowerleg01.R', 'foot.R', t, FRONT))), shinSide = Math.max(...[0.1, 0.3].map((t) => person.girth('lowerleg01.R', 'foot.R', t, new Vector3(0, 0, 1))))
   /** The hands leave the floor, go round the knee on both sides and close over the front of the shin, one below the other. */
   const clasp = (thigh: number, shank: number, t: number) => {
     const there = ease(Math.max(0, (t - 0.3) / 0.7)), shut = ease(Math.max(0, (t - 0.75) / 0.25)), open = 1 - shut
@@ -193,12 +199,12 @@ export function build(model: Group, { id, side }: Move) {
     sides()
     for (const [s, z] of [['L', -1], ['R', 1]] as const) {
       const from = where(`wrist.${s}`), low = s === S ? 0.15 : 0.06
-      const to = knee.clone().addScaledVector(down, low).addScaledVector(front, shinTop + 0.03 + 0.03 * open).add(V(0, 0, z * (shinSide + 0.02 + 0.1 * open)))
+      const to = knee.clone().addScaledVector(down, low).addScaledVector(front, shinTop + 0.055 + 0.1 * open).add(V(0, 0, z * (shinSide + 0.02 + 0.1 * open)))
       const way = Math.sin(Math.PI * there)
       grip(s, from.lerp(to, there).add(V(-0.05 * way, 0.05 * way, z * 0.1 * way)), V(-0.4, -0.6, z))
       // The fingers point along the shin while the hands come, and turn across it at the end.
-      palm(s, V(1 - there, 0, 0).addScaledVector(down, there * open).addScaledVector(front, there * (0.12 + 0.4 * open)).add(V(0, 0, -z * shut)), V(0, there - 1, 0).addScaledVector(front, -there).add(V(0, 0, -z * there * (0.2 + 0.8 * open))))
-      person.curl(s, 0.3 * shut)
+      palm(s, V(1 - there, 0, 0).addScaledVector(down, there * open).addScaledVector(front, there * (0.4 + 0.15 * open)).add(V(0, 0, -z * shut)), V(0, there - 1, 0).addScaledVector(front, -there).add(V(0, 0, -z * there * (0.2 + 0.8 * open))))
+      person.curl(s, 0.08 * shut)
     }
   }
   const FEET = 0.43 // how far the planted feet are from the hips
@@ -221,7 +227,7 @@ export function build(model: Group, { id, side }: Move) {
     }
   }
 
-  const KNEE = 0.06, WRIST = 0.055 // how high these joints are when they rest on the floor
+  const KNEE = Math.max(0.06, person.girth('lowerleg01.R', 'foot.R', 0.25, FRONT) - 0.006), WRIST = 0.055 // how high these joints are when they rest on the floor
   const spineA = fromHip('spine01'), spineB = person.at('spine02').clone().sub(person.at('spine01')).setZ(0), spineC = person.at('upperarm01.R').clone().sub(person.at('spine02')).setZ(0)
   /** On hands and knees. Rounds the back by `a` and `b` while the shoulders stay at the same height over the hands. */
   const arch = (a: number, b: number) => {
@@ -246,7 +252,7 @@ export function build(model: Group, { id, side }: Move) {
     bridge(k) {
       anchored('upperarm01.R', TOP * k)
       plant()
-      bend('neck01', -TOP * k)
+      bend('neck01', -TOP * 1.12 * k)
       sides()
     },
     cat_camel(k, late) {
@@ -281,7 +287,7 @@ export function build(model: Group, { id, side }: Move) {
       hang(other)
       const shoulder = where(`upperarm01.${S}`)
       grip(S, V(WALL - PALM, shoulder.y - 0.12 + (0.12 + Math.sqrt((0.985 * (UPPER + FORE)) ** 2 - (WALL - PALM - shoulder.x) ** 2)) * k, shoulder.z), V(-0.2, -1, near * 0.35))
-      palm(S, V(0.1, 1, 0), V(1, 0, 0))
+      palm(S, V(-0.06, 1, 0), V(1, 0, 0))
     },
     /** Arms by the sides. The blades come together and the shoulders do not rise. */
     blade_squeeze(k, late) {
@@ -308,6 +314,7 @@ export function build(model: Group, { id, side }: Move) {
     if (id === 'knee_raise') { hang(S); hold(other, CHAIR.x - 0.18, CHAIR.z + near * 0.1) }
     else for (const [s, z] of [['L', -1], ['R', 1]] as const) hold(s, CHAIR.x - 0.18, z * 0.15)
   }
+  const HEEL = person.sole(1.25) - 0.004 - LIE // the ankle's height from the hip when the leg rests on the floor
   const mine = legs.find((l) => l.s === S)!
   Object.assign(more, {
     /** Leans forward over the feet first, then rises. The feet do not move. */
@@ -413,10 +420,10 @@ export function build(model: Group, { id, side }: Move) {
       person.turn('head', UP, (side === 'left' || swap ? 1 : -1) * 0.95 * k)
     },
   } satisfies typeof more)
-  const kit = { person, body, side, me: S as 'L' | 'R', THIGH, SHANK, UPPER, FORE, ANKLE, SIT, LIE, HEEL: ANKLE * 0.75 - LIE, SHOULDER, HIP: Math.abs(hipAt.z), RAIL, point, palm, grip, where, hang, sides, stand, onLap, hold }
+  const kit = { person, body, side, me: S as 'L' | 'R', THIGH, SHANK, UPPER, FORE, ANKLE, SIT, LIE, HEEL, SHOULDER, HIP: Math.abs(hipAt.z), RAIL, KNEE, point, palm, grip, where, hang, sides, stand, onLap, hold }
   Object.assign(more, morePoses(kit))
 
-  const PALM = 0.03 // from the wall to the wrist, with the palm flat
+  const PALM = 0.065 // from the wall to the wrist, with the palm flat
   const TABLE = 0.76, WALL = Math.max(0, person.at('upperarm01.R').x - hipAt.x) + 0.33
   const wall = id === 'wall_walk' ? WALL : wallAt(id, kit)
   if (id === 'pendulum' || wall) {
@@ -434,17 +441,20 @@ export function build(model: Group, { id, side }: Move) {
 
   if (id === 'short_arc' || id === 'prone_hip_extension') {
     const roll = id === 'short_arc'
-    const m = at(new Mesh(roll ? new CylinderGeometry(ROLL, ROLL, 0.3, 28) : new CapsuleGeometry(PILLOW, 0.34, 8, 20), paint(roll ? '#f1ead9' : '#d5dfe8', 0.95)), roll ? onRoll(kit).x : 0.03, roll ? ROLL : PILLOW * 0.62, roll ? near * Math.abs(hipAt.z) : 0)
+    const m = at(new Mesh(roll ? new CylinderGeometry(ROLL, ROLL, 0.22, 28) : new CapsuleGeometry(PILLOW, 0.34, 8, 20), paint(roll ? '#f1ead9' : '#d5dfe8', 0.95)), roll ? onRoll(kit).x : 0.03, roll ? ROLL : PILLOW * 0.62, roll ? near * (Math.abs(hipAt.z) + 0.035) : 0)
     m.rotation.x = Math.PI / 2
     if (!roll) m.scale.set(2.9, 1.05, 0.72)
     m.castShadow = m.receiveShadow = true
     scene.add(m)
   }
 
-  const HEEL = ANKLE * 0.75 - LIE // the ankle's height from the hip when the leg rests on the floor
   const LIFT = 0.305 // how far the foot rises in a straight leg raise
   /** `late` trails a little behind `k`: the head, hands and feet of a real person never start with the limb that leads. `breath` is from -1 to 1. */
   const pose = (k: number, late = k, breath = 0, swap = false) => {
+    move(k, late, breath, swap)
+    person.settle(up(V(0, -1)))
+  }
+  const move = (k: number, late: number, breath: number, swap: boolean) => {
     bend('spine01', 0.014 * breath)
     const own = more[id]
     if (own) return own(k, late, breath, swap)
@@ -453,7 +463,10 @@ export function build(model: Group, { id, side }: Move) {
       // The eyes go to the working leg, and the back gives a little as it rises.
       bend('neck01', -0.05 - 0.13 * late - 0.008 * breath)
       body.rotation.z = id === 'knee_extension' ? 0.025 * late : 0
-    } else bend('neck01', (id === 'knee_to_chest' ? -0.16 : -0.05) * late)
+    } else {
+      bend('neck01', (id === 'knee_to_chest' ? -0.16 : -0.05) * late)
+      sides()
+    }
     if (id === 'knee_to_chest') {
       // The hips roll back a little as the knee comes in, and the chest stays down.
       anchored('spine01', 0.4 * k)
@@ -463,7 +476,7 @@ export function build(model: Group, { id, side }: Move) {
       const t = leg.works ? k : 0
       if (id === 'ankle_pump') {
         // From toes pointing away to toes pulled up. The legs do not move.
-        leg.reach(THIGH + SHANK - 0.004, HEEL, leg.works ? 1.05 + 0.8 * t : 1.25)
+        leg.reach(THIGH + SHANK - 0.004, person.sole(1.05) - 0.004 - LIE, leg.works ? 1.05 + 0.8 * t : 1.25)
         continue
       }
       if (id === 'leg_raise') {
@@ -475,8 +488,8 @@ export function build(model: Group, { id, side }: Move) {
       if (id === 'knee_to_chest') {
         const { thigh, shank } = leg.reach(0.46 - body.position.x, ANKLE - body.position.y, 0)
         if (!leg.works) continue
-        const up = thigh + (2.6 - thigh) * t, down = shank + (-0.5 - shank) * t
-        leg.set(up, down, 0.95 * t)
+        const up = thigh + (2.6 - thigh) * t, down = shank + (0.12 - shank) * t
+        leg.set(up, down, 1.35 * t)
         clasp(up, down, t)
         continue
       }
@@ -486,11 +499,12 @@ export function build(model: Group, { id, side }: Move) {
       } else if (id === 'heel_slide') {
         // The heel stays on the floor all the way.
         const far = THIGH + SHANK - 0.004
-        leg.reach(far - 0.4 * t, ANKLE * 0.75 - LIE, 1.25 - 1.0 * t)
+        leg.reach(far - 0.4 * t, person.sole(1.25 - t) - 0.004 - LIE, 1.25 - t)
       } else {
         // The ball of the foot stays where it is and the heel turns up around it.
         const a = -0.6 * t, c = Math.cos(a), n = Math.sin(a)
         onLap(leg.s, leg.reach(THIGH + ball.x - (ball.x * c - ball.y * n), -SIT + ANKLE + ball.y - (ball.x * n + ball.y * c), a).thigh)
+        level(`toe1-1.${leg.s}`, 0)
       }
     }
   }

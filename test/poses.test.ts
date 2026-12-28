@@ -137,7 +137,7 @@ describe.each(['man', 'woman'])('the later movements of the %s', (who) => {
     })
     it('clamshell: the feet stay together, the pelvis stays still and only the top knee opens', () => {
       const f = look('clamshell', side); still(f, [...FEET, `lowerleg01.${other}`, 'upperleg01.L', 'upperleg01.R', 'spine01'], 0.012)
-      expect(f.at('foot.L', 1).distanceTo(f.at('foot.R', 1))).toBeLessThan(0.075)
+      expect(f.at('foot.L', 1).distanceTo(f.at('foot.R', 1))).toBeLessThan(0.12) // one shoe on the other, not inside it
       for (const s of ['L', 'R']) for (const k of STEPS) between(f.knee(s, k), 80, 100)
       expect(f.at(`lowerleg01.${me}`, 1).y - f.at(`lowerleg01.${me}`, 0).y).toBeGreaterThan(0.15)
     })
