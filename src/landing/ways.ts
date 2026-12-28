@@ -4,15 +4,8 @@ const pc = (n: number) => `${n.toFixed(2)}%`
 type Way = (el: HTMLElement, t: number) => void
 const clip = (el: HTMLElement, shape: string) => { el.style.clipPath = shape }
 
-/** A flower, like a rangoli, that opens from a point. It turns a little as it grows. */
-const flower = (cx: number, cy: number, petals: number): Way => (el, t) => {
-  const w = innerWidth, h = innerHeight, far = Math.hypot(Math.max(cx, 1 - cx) * w, Math.max(cy, 1 - cy) * h) * 1.28, pts: string[] = []
-  for (let i = 0; i < 144; i++) {
-    const a = (i / 144) * 2 * Math.PI, r = far * t * (0.86 + 0.14 * Math.abs(Math.cos((petals / 2) * a + t * 1.6)) ** 0.7)
-    pts.push(`${(cx * w + r * Math.cos(a)).toFixed(1)}px ${(cy * h + r * Math.sin(a)).toFixed(1)}px`)
-  }
-  clip(el, `polygon(${pts.join(',')})`)
-}
+/** The new scene comes in from the right and pushes the old one out, like walking along. main.ts moves both. */
+export const SLIDES = ['trip']
 
 /** The paper turns over: a slanted edge with a curl of paper along it. */
 const turnPage: Way = (el, t) => {
@@ -60,18 +53,13 @@ const cloth: Way = (el, t) => {
   clip(el, `polygon(0% 0%, ${pts.join(',')}, 0% 100%)`)
 }
 
-/** The dots of a kolam, that grow until they meet. */
-const powder: Way = (el, t) => {
-  if (t >= 1) { el.style.maskImage = 'none'; return }
-  const cell = Math.max(34, innerWidth / 26), r = cell * 0.74 * t, r2 = Math.max(0, r * 1.5 - cell * 0.35)
-  const dot = (n: number) => `radial-gradient(circle at center, #000 ${n.toFixed(1)}px, transparent ${(n + 0.8).toFixed(1)}px)`
-  el.style.maskImage = `${dot(r)}, ${dot(r2)}`
-  el.style.maskSize = `${cell}px ${cell}px`
-  el.style.maskPosition = `50% 50%, calc(50% + ${cell / 2}px) calc(50% + ${cell / 2}px)`
+/** Mist that clears: the last scene comes through it soft at first, and then sharp. */
+const haze: Way = (el, t) => {
+  el.style.opacity = t >= 1 ? '' : Math.min(1, t * 1.35).toFixed(3)
+  el.style.filter = t >= 1 ? '' : `blur(${(18 * (1 - t)).toFixed(1)}px)`
 }
 
 export const WAYS: Record<string, Way> = {
-  trip: (el, t) => (t >= 1 ? clip(el, 'none') : flower(0.5, innerWidth < 760 ? 0.45 : 0.36, 12)(el, t)),
   how: (el, t) => { turnPage(el, t); if (t >= 1) clip(el, 'none') },
-  ruko: glass, wheel: blades, langs: strips, honest: cloth, end: powder,
+  ruko: glass, wheel: blades, langs: strips, honest: cloth, end: haze,
 }

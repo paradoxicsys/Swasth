@@ -7,7 +7,7 @@ import { ease, type MoveId } from '../shared/moves.ts'
 import type { Who } from '../web/person.ts'
 import { LIST } from './list.ts'
 import { flatKolam } from './kolam.ts'
-import { WAYS } from './ways.ts'
+import { SLIDES, WAYS } from './ways.ts'
 import { auto, far, front, mid, near } from './street.ts'
 import type { Shot, Stage } from './stage.ts'
 
@@ -140,7 +140,7 @@ const open = (id: string, i: number, t: number) => {
   const back = backs[i]!, home = t < 1 ? over : world
   if (back.parentElement !== home) home.append(back)
   scenes[i]!.style.zIndex = t < 1 || id === 'trip' ? '5' : ''
-  for (const el of [back, scenes[i]!]) if (still) el.style.opacity = String(t); else WAYS[id]!(el, t)
+  for (const el of [back, scenes[i]!]) if (still) el.style.opacity = String(t); else WAYS[id]?.(el, t)
 }
 
 let y = scrollY, before = performance.now(), sway = 0, swaySpeed = 0
@@ -162,6 +162,15 @@ function frame(now: number) {
   })
   let shot: Shot | null = null
   $('.curl').style.opacity = !still && P.how! > -0.02 && P.how! < OPENS.how! ? '1' : '0'
+  // Two scenes, and the person standing in the first, move sideways together.
+  let slid = 0
+  if (!still) scenes.forEach((s, i) => {
+    const into = (id?: string) => (id && SLIDES.includes(id) ? step(P[id]!, -0.02, OPENS[id]!) : null)
+    const a = into(s.id), b = into(scenes[i + 1]?.id), x = b ? -b : a === null ? 0 : 1 - a
+    if (b && b < 1) slid = b
+    s.style.translate = backs[i]!.style.translate = x ? `${(x * 100).toFixed(2)}vw 0` : ''
+  })
+  $('#stage').style.translate = slid ? `${(-slid * 100).toFixed(2)}vw 0` : ''
 
   if (P.hero! < 1.2) {
     const p = P.hero!, out = step(p, 0.45, 0.95), auto_ = now - mine > 5000
