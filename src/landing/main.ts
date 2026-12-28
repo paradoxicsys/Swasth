@@ -125,7 +125,7 @@ import('./stage.ts').then((m) => m.makeStage($<HTMLCanvasElement>('#stage') as u
   s.size(); await s.need('side_arm_raise', 'right', FATHER); stage = s; paint(); document.documentElement.classList.add('ready')
   void s.need('squat', 'both', FATHER)
 }).catch((e) => { console.warn('no 3D person', e); document.documentElement.classList.add('flat') })
-const FATHER: Who = 'man'
+const FATHER: Who = new URLSearchParams(location.search).get('who') === 'man' ? 'man' : 'father'
 let css: Record<string, string> = {}
 const paint = () => {
   const c = getComputedStyle(document.documentElement)

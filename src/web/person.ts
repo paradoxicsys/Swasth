@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 // The two people are from Microsoft Rocketbox (MIT, see public/LICENSE-ROCKETBOX.md). Facing +x, so the right side is +z.
 
-export type Who = 'man' | 'woman'
+export type Who = 'man' | 'woman' | 'father'
 
 const files: Partial<Record<Who, Promise<ArrayBuffer>>> = {}
 export async function loadPerson(who: Who): Promise<Group> {
@@ -24,6 +24,8 @@ for (const s of ['L', 'R']) Object.assign(NAMES, {
 
 /** A warmer skin tone and darker hair, and a colour on the working leg. The man's blue top becomes plain grey, as blue is that colour. */
 function dress(material: MeshStandardMaterial) {
+  // The father's colours are already right in his own pictures, so he only gets the highlight.
+  if (material.name.startsWith('father_')) return light(material)
   const blueTop = material.name === 'm026_body', head = material.name.endsWith('_head')
   material.customProgramCacheKey = () => `dress-${blueTop}-${head}`
   material.onBeforeCompile = (shader) => {
@@ -48,6 +50,19 @@ function dress(material: MeshStandardMaterial) {
         diffuseColor.rgb *= mix(1.0, mix(1.0, 0.11, smoothstep(0.12, 0.4, high)), cloth);
         float light = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.392, 1.0) * (0.35 + 1.1 * sqrt(light)), smoothstep(0.35, 0.9, vBusy.x) * 0.78${head ? ' * (1.0 - dark)' : ''});`)
+  }
+}
+
+/** Only the colour on the working part, for a person whose skin and clothes are already as they should be. */
+function light(material: MeshStandardMaterial) {
+  material.customProgramCacheKey = () => 'light'
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 busy; varying vec2 vBusy;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBusy = busy;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vBusy;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float light = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.392, 1.0) * (0.35 + 1.1 * sqrt(light)), smoothstep(0.35, 0.9, vBusy.x) * 0.78);`)
   }
 }
 

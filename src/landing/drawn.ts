@@ -28,8 +28,10 @@ function flatten(m: MeshStandardMaterial) {
       own = mix(own, ${TOP}, top);
       float legs = clamp(max(tights, cloth), 0.0, 1.0) * (1.0 - smoothstep(0.35, 0.9, vBusy.x) * 0.9) * (1.0 - top);
       own = mix(own, ${LEGS}, legs);` : ''
+    // His own skin picture is paler than the other two people's.
+    const father = m.name.startsWith('father_')
     // Chairs and mats have no skin, and no `vBusy` either.
-    const skin = /vBusy/.test(shader.fragmentShader) ? 'smoothstep(1.5, 2.6, own.r / max(own.b, 0.002)) * (1.0 - smoothstep(0.2, 0.6, vBusy.x))' : '0.0'
+    const skin = /vBusy/.test(shader.fragmentShader) ? 'smoothstep(1.5, 2.6, own.r / max(own.b, 0.002)) * smoothstep(1.1, 1.3, own.r / max(own.g, 0.002)) * (1.0 - smoothstep(0.2, 0.6, vBusy.x))' : '0.0'
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
       vec3 own = diffuseColor.rgb;${clothes}
       // One light, from the upper left of the page whichever way he turns, as in a drawing.
@@ -39,7 +41,7 @@ function flatten(m: MeshStandardMaterial) {
       float grey = dot(own, vec3(0.3, 0.6, 0.1));
       // Skin a little lighter and less orange than under the 3D lights.
       float skin = ${skin};
-      vec3 rich = max(vec3(0.0), mix(vec3(grey), own, mix(1.12, 0.84, skin))) * mix(1.55, 1.95, skin);
+      vec3 rich = max(vec3(0.0), mix(vec3(grey), own, mix(1.12, ${father ? '1.3' : '0.84'}, skin))) * mix(1.55, 1.95, skin)${father ? ' * mix(vec3(1.0), vec3(1.1, 0.97, 0.86), skin)' : ''};
       outgoingLight = rich * mix(vec3(0.62, 0.5, 0.62), vec3(1.0), day) * (1.0 + 0.1 * bright);
       #include <opaque_fragment>`)
   }
