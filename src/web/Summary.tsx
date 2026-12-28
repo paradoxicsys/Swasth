@@ -128,9 +128,12 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
   /** Like the printed page, it has the notes on it. */
   const savePdf = async () => { setNoPicture(false); save(await pictureAsPdf(await draw(true)), 'pdf') }
 
+  // Somebody who told the app a note expects it on the picture. They still see it, and can untick it, before it leaves the phone.
+  const dictated = useRef(false)
   const voice = useReportVoice(lang, session.exercises[session.index]!, {
     lines: () => [length, ...rows.map((r) => `${r.name}. ${w(OUTCOME[r.outcome])}. ${describe(r, w)}`), ...(notes.trim() ? [`${w('Patient’s notes')}. ${notes.trim().slice(0, 600)}`] : [])],
-    pdf: savePdf, print: () => window.print(), send: async () => { if (!(await preview(false))) throw new Error('picture') }, note: addNote,
+    pdf: savePdf, print: () => window.print(), send: async () => { if (!(await preview(dictated.current && !!notes.trim()))) throw new Error('picture') },
+    note: (text) => { dictated.current = true; addNote(text) },
   })
 
   return (
@@ -138,7 +141,8 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
       <p className="printonly">{w('Swasth: home exercise session')}</p>
       <h1>{w('Show this to your physio')}</h1>
       <p className="lead">{length}</p>
-      {voice.status === 'listening' && <div className="notice noprint" role="status"><p><Icon name="mic" /> {w('Listening. Ask me to read the report, save it as a PDF, write a note or send it.')}</p><button className="link" onClick={voice.stop}>{w('Turn off the microphone')}</button></div>}
+      {/* The switch stays as long as the microphone may be open. */}
+      {voice.status !== 'off' && voice.status !== 'denied' && <div className="notice noprint" role="status">{voice.status === 'listening' && <p><Icon name="mic" /> {w('Listening. Ask me to read the report, save it as a PDF, write a note or send it.')}</p>}<button className="link" onClick={voice.stop}>{w('Turn off the microphone')}</button></div>}
       {pain && <p className="notice bad">{w('You reported pain or a problem. Speak to your physio before you exercise again.')}</p>}
       <p className="tally"><b>{rows.filter((r) => r.outcome === 'completed').length}</b> {w('of {n} exercises completed', { n: rows.length })}</p>
       {best && <p className="lead">{best.kind === 'all' ? w('You finished every exercise in your plan.') : best.kind === 'sets' ? w('You finished all {n} sets of {name}.', { n: best.n, name: best.name }) : w('You finished {name}.', { name: best.name })}</p>}

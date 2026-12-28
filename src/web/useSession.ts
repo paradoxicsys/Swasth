@@ -7,7 +7,7 @@ import { isTrial } from '../shared/trial.ts'
 import { contextOf, NO_PROFILE, TURNS, type Profile, type Turn } from '../shared/context.ts'
 import { byTouch, cuePrompts, placePrompts, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter, type Routed } from '../shared/router.ts'
-import { phraseFor } from '../shared/safety.ts'
+import { phraseFor, type PainReply } from '../shared/safety.ts'
 import { choose, clearlyTheirs, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, MIC_SOUND, Speaker, type MicStatus } from './audio.ts'
@@ -30,8 +30,9 @@ const KEEP = 1500
 const post = <T,>(path: string, body: unknown): Promise<T> =>
   fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) })
     .then((r) => (r.ok ? (r.json() as Promise<T>) : Promise.reject(new Error())))
-const meaningOf = (text: string, s?: Session, lang: Lang = 'en-IN') => post<Classification>('/api/classify', {
-  text, moment: s && ['exercising', 'holding', 'instructing'].includes(s.phase) ? 'moving' : 'waiting', ...(s && { exercises: s.exercises.map((e, i) => { const own = agreedName(e, lang, s.teach); return { name: [e.name, own !== e.name && own].filter(Boolean).join(', ').slice(0, 200), state: stateOf(s, i) } }) }),
+const momentOf = (s: Session) => (s.offer != null ? 'offered' : ['exercising', 'holding', 'instructing'].includes(s.phase) ? 'moving' : 'waiting')
+const meaningOf = (text: string, s: Session, lang: Lang, moment: string) => post<Classification>('/api/classify', {
+  text, moment, exercises: s.exercises.slice(0, 40).map((e, i) => { const own = agreedName(e, lang, s.teach); return { name: [e.name, own !== e.name && own].filter(Boolean).join(', ').slice(0, 200), state: stateOf(s, i) } }),
 })
 /** Answers worth remembering in a conversation. Counts and cues are not. */
 const TOLD = new Set(['reply', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'upcoming', 'why'])
@@ -150,13 +151,18 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     toPlace()
   }, [dispatch])
 
+  const painReplies = useRef(0)
+  const spokenIn = useRef<{ utterance: number; moment: string } | null>(null)
   /** `typed`: from the debug box, so there was no voice to hear. */
   const hear = useCallback((m: SttMessage, typed = false) => {
+    if (m.type === 'ready') spokenIn.current = null
     if (m.type === 'speech_start') utteranceFrom.current = performance.now()
     const sp = speaker.current
     // People answer "are you in pain?" at once, in the question's own words. Only what is sounding now can be its echo.
     const asking = live.current.asking_pain
     const out = router.current.route(m, (asking ? sp?.text : sp?.echo) ?? null, live.current, bargeIn.current.someone, asking ? null : sp?.before)
+    // A halting word pauses at once, but the sentence was said in the middle of whatever went on before it.
+    if ('utterance' in m && spokenIn.current?.utterance !== m.utterance) spokenIn.current = { utterance: m.utterance, moment: momentOf(live.current) }
     const note = (result: string) => {
       if (!DEBUG || !('text' in m)) return
       const ms = utteranceFrom.current === null ? null : Math.round(performance.now() - utteranceFrom.current)
@@ -185,21 +191,25 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     if ('pain' in out) {
       turn.current++
       follow(out.by)
-      const answered = (answer: boolean | 'severe' | null) => {
+      const mine = ++painReplies.current
+      const answered = (answer: PainReply) => {
         note(`pain: ${answer}`)
         // "It is my chest" matters even if a button was pressed meanwhile.
         if (answer === 'severe') return command('severe_symptom', 'model')
-        if (!live.current.asking_pain) return
+        // "No, I'm fine. Actually, it does hurt" can arrive as two replies. Pain always counts, a "no" only if nothing was said after it.
+        if (answer === true && !live.current.asking_pain) return command('pain_or_problem', 'model')
+        if (!live.current.asking_pain || (answer !== true && mine !== painReplies.current)) return
+        if (answer === 'stop') return command('stop', 'model')
         if (answer === null) return talking.current ? undefined : command('repeat', 'model')
         dispatch({ type: 'PAIN_ANSWER', pain: answer, via: 'voice' })
       }
-      const byWords = out.answer === null ? null : out.answer === 'yes'
+      const byWords: PainReply = out.answer === 'yes' ? true : out.answer === 'no' ? false : out.answer
       if (!sarvam) return answered(byWords)
-      void post<{ answer: boolean | 'severe' | null }>('/api/pain-reply', { text: out.pain }).then((r) => r.answer, () => byWords).then(answered)
+      void post<{ answer: PainReply }>('/api/pain-reply', { text: out.pain }).then((r) => r.answer, () => byWords).then(answered)
       return
     }
     // It has halted already. Now find out if the sentence said more, such as where it hurts.
-    const heardAll: Extract<Routed, { classify: string }> = 'event' in out ? { classify: out.ask!, word: out.word, halted: true, ...(out.by && { by: out.by }) } : out
+    const heardAll: Extract<Routed, { classify: string }> = 'event' in out ? { classify: out.ask!, word: out.word, halted: true, ...(out.safetyOnly && { safetyOnly: true as const }), ...(out.by && { by: out.by }) } : out
     if (!sarvam) {
       if (heardAll.word) follow(heardAll.by)
       if (heardAll.word) command(heardAll.word, 'voice')
@@ -207,7 +217,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     }
     const now = live.current
     const then: Moment = { turn: ++turn.current, index: now.index, set: now.set }
-    const asked = performance.now()
+    const asked = performance.now(), moment = spokenIn.current?.moment ?? momentOf(now)
     // Our own count can sound just as they finish, which hides that they spoke. So look at the whole sentence.
     const theirs = (typed || voiceAt.current >= (utteranceFrom.current ?? Infinity)) && clearlyTheirs(heardAll.classify, lately.current)
     const by = heardAll.by ?? (theirs ? heardAll.classify : undefined)
@@ -216,7 +226,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
     setThinking(true)
     const late = () => { const is = !stillWanted(then, turn.current, live.current); if (is) note('too late'); return is }
     void (async () => {
-      const c = await meaningOf(heardAll.classify, now, tongue.current).catch(() => null)
+      const c = await meaningOf(heardAll.classify, now, tongue.current, moment).catch(() => null)
       note(c ? `Prism: ${c.intent} ${JSON.stringify(c.probabilities)}` : 'Prism unavailable')
       const what = choose(c, talkRef.current.on && TALKS.includes((!isTrial(tongue.current) && by && languageOf(by)) || tongue.current), !!heardAll.safetyOnly, heardAll.word, theirs)
       if (!what) return note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
@@ -230,7 +240,7 @@ export function useSession(plan: Plan, lang: Lang, onLang: (l: Lang) => void, sa
       const { reply: text, refer } = await post<{ reply: string | null; refer: boolean }>('/api/chat', { text: heardAll.classify, lang: tongue.current, context: contextOf(now, tongue.current), profile: talkRef.current.profile, turns: before, refer: what.refer }).catch(() => ({ reply: null, refer: false }))
       if (late()) return
       if (text) dispatch({ type: 'REPLY', text, refer })
-      else if (what.otherwise) command(what.otherwise, 'model')
+      else if (what.otherwise) command(what.otherwise, 'model', what.otherwise === 'question' && c?.topic ? phraseFor(c.topic) : undefined)
       note(text ? `answered in ${Math.round(performance.now() - asked)} ms` : 'no reply could be spoken')
     })().finally(() => { if (turn.current === then.turn) setThinking(false) })
   }, [begin, command, dispatch, follow, sarvam])

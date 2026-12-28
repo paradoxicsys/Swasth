@@ -12,7 +12,7 @@ import { withoutWarning } from './warning.ts'
  * `handled`: already acted on, but the next words may show the language better than the first ones did.
  * `word`: the command one word of the sentence suggests. If the model is unsure or cannot be reached, the app pauses.
  */
-export type Routed = { event: SessionEvent; by?: string; ask?: string; word?: Intent } | { classify: string; by?: string; safetyOnly?: true; word?: Intent; halted?: true } | { pain: string; answer: 'yes' | 'no' | null; by?: string } | { handled: true; by: string } | null
+export type Routed = { event: SessionEvent; by?: string; ask?: string; word?: Intent; safetyOnly?: true } | { classify: string; by?: string; safetyOnly?: true; word?: Intent; halted?: true } | { pain: string; answer: 'yes' | 'no' | 'stop' | null; by?: string } | { handled: true; by: string } | null
 
 const RANK: Partial<Record<Intent, number>> = { pause: 1, possible_pain: 2, stop: 3, pain_or_problem: 4, severe_symptom: 5 }
 
@@ -63,13 +63,15 @@ export class VoiceRouter {
       return null
     }
 
-    if (s.asking_pain && hit?.intent !== 'severe_symptom' && hit?.intent !== 'stop') {
+    // "End session" is obeyed. In a longer sentence, such as "stop, it hurts", the pain comes first.
+    if (s.asking_pain && hit?.intent !== 'severe_symptom' && !(hit?.intent === 'stop' && final && !haltsAndMore(text, 'stop'))) {
       // An echo of the question itself is not an answer.
       if (text === m.text && u.speaking && hit?.intent === 'possible_pain' && painAnswer(text) !== 'no') return null
       // Everything is already halted, so hear the sentence out: "ਕੋਈ ਦਰਦ" is "any pain", and "no" may come last.
       if (!final) return null
-      const answer = painAnswer(text)
+      const answer = painAnswer(text) ?? (hit?.intent === 'stop' ? 'stop' : null)
       if (heardWords(text).length > 2 && (theirs || someone) && !u.rank) return { pain: text.trim().slice(0, 300), answer, ...by }
+      if (answer === 'stop') return { pain: text.trim().slice(0, 300), answer, ...by }
       if (answer) return { event: { type: 'PAIN_ANSWER', pain: answer === 'yes', via: 'voice' }, ...by }
       // Anything else, such as "skip it", gets the question again. Silence would leave someone across the room stuck.
       // Not the sentence that made us ask, and not while the question is still being spoken.
@@ -81,7 +83,8 @@ export class VoiceRouter {
     // "Do you want to do the one you left out?" may be answered with a plain yes or no, also while it is still being asked.
     if (!hit && final && theirs && s.offer != null && heardWords(text).length < 4) {
       const answer = painAnswer(text)
-      if (answer) return { event: { type: 'INTENT', intent: answer === 'yes' ? 'resume' : 'next', via: 'voice' }, ...by }
+      // "Why not" and "no problem" hold a "no" and mean yes, so only a bare one counts. The model reads the rest.
+      if (answer === 'yes' || (answer && heardWords(text).length === 1)) return { event: { type: 'INTENT', intent: answer === 'yes' ? 'resume' : 'next', via: 'voice' }, ...by }
     }
     if (!hit) return final ? { classify: text.trim().slice(0, 300), ...(doubtful ? { safetyOnly: true as const } : by) } : null
 
@@ -90,12 +93,12 @@ export class VoiceRouter {
     if (!final && intent === 'pain_or_problem' && m.text.trim().split(/\s+/).length < 3) intent = 'possible_pain'
     const own = u.said.size ? withoutOurs(text, said) : text.trim()
     // The first words of "close the door" can end a session. Halt on them, and end only when all of it has been heard.
-    const more = final && !doubtful && haltsAndMore(own, intent)
+    const more = final && haltsAndMore(own, intent)
     const whole = own.slice(0, 300)
-    if (intent === 'stop' && (more || (!final && !doubtful))) intent = 'pause'
+    if (intent === 'stop' && (more || !final)) intent = 'pause'
     const rank = RANK[intent] ?? 0
     if (rank ? rank <= u.rank : !final || u.rank > 0) {
-      if (more && u.rank === RANK.pause) return { classify: whole, word: hit.intent, halted: true, ...by }
+      if (more && u.rank === RANK.pause) return { classify: whole, word: hit.intent, halted: true, ...(doubtful ? { safetyOnly: true as const } : by) }
       // A sentence shows its language once. After that, our reply in it may be what we hear.
       if (u.told || !u.rank || !by.by || !showsLanguage(by.by)) return null
       u.told = true
@@ -104,7 +107,7 @@ export class VoiceRouter {
     if (!rank && saysMore(text, intent)) return { classify: text.trim().slice(0, 300), word: intent, ...(doubtful ? { safetyOnly: true as const } : by) }
     u.rank = rank
     u.told ||= !!by.by && showsLanguage(by.by)
-    return { event: { type: 'INTENT', intent, via: 'voice', phrase: hit.phrase }, ...by, ...(more && { ask: whole, word: hit.intent }) }
+    return { event: { type: 'INTENT', intent, via: 'voice', phrase: hit.phrase }, ...by, ...(more && { ask: whole, word: hit.intent, ...(doubtful && { safetyOnly: true as const }) }) }
   }
 
   /**

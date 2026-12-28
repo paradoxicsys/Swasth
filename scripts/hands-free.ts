@@ -13,7 +13,7 @@ async function meaning(said: string, wish: boolean, tries = 0): Promise<string> 
   try {
     if (wish) return `wish:${(await wishFor(said)).wish}`
     const { top, which, ...p } = await classify(said, LIST)
-    const { intent, target } = aim(decide(p, top), top, which)
+    const { intent, target } = aim(decide(p, top), top, which, { now: 2, to_app: p.to_app })
     return target === null ? intent : String(target + 1)
   } catch (e) {
     if (!(e instanceof SarvamError) || e.status !== 429 || tries > 4) throw e

@@ -81,12 +81,13 @@ type Meaning = keyof typeof MEANINGS
 /** In a break, "let's do the next one" is mostly the next set. */
 const WAITING = { resume: 'Is ready to carry on: with this exercise, its next set, the next part or the rest of the session', next: 'Wants to leave this exercise and go to a different one' }
 type Asked = Topic | 'upcoming'
+const OFFERED = { resume: 'Agrees to do the exercise that was left out', next: 'Does not want to do it, or says no to it' }
 /** Meanings that lead to the same thing. Together they may be sure when neither is alone. */
 const FAMILY: Partial<Record<Meaning, Meaning>> = { skip: 'next', ask_left: 'question', ask_side: 'question', ask_upcoming: 'question' }
 const familyOf = (m: Meaning) => FAMILY[m] ?? m
 /** What was happening when they spoke. The same sentence can mean another thing in a break. */
-export type Moment = 'moving' | 'waiting'
-const SCENE: Record<Moment, string> = { moving: 'The app is guiding an exercise and counting.', waiting: 'The session is paused, and the app is waiting for the patient to be ready.' }
+export type Moment = 'moving' | 'waiting' | 'offered'
+const SCENE: Record<Moment, string> = { moving: 'The app is guiding an exercise and counting.', waiting: 'The session is paused, and the app is waiting for the patient to be ready.', offered: 'The app has just asked if the patient wants to do an exercise that was left out earlier, and waits for the answer.' }
 const HEARD = 'This is what the microphone heard, at home. It may be Hindi, Hinglish, English or another Indian language, spoken in any everyday way, with words misheard.'
 /** The user's list, so that "the one I skipped" and "the third one" can be found. Told only to the question about it. */
 export interface Listed { name: string; state: State }
@@ -100,7 +101,7 @@ export async function classify(transcript: string, list: Listed[] = [], moment: 
     model: MODELS.prism,
     state: { situation: `A patient is doing home exercises, guided by a voice app. ${SCENE[moment]} ${HEARD}`, heard: transcript },
     questions: {
-      intent: { type: 'choice', instructions: 'What does the speaker want, whatever words they use for it?', criteria: { ...MEANINGS, ...(moment === 'waiting' && WAITING) } },
+      intent: { type: 'choice', instructions: 'What does the speaker want, whatever words they use for it?', criteria: { ...MEANINGS, ...(moment === 'waiting' && WAITING), ...(moment === 'offered' && OFFERED) } },
       ...(moment === 'moving' && { done: { type: 'noul', instructions: 'Does the speaker say that they have finished this set or this exercise?' } }),
       ...(list.length > 1 && { which: { type: 'choice', instructions: 'Which exercise on their list does the speaker want to do now?', criteria: listed(list) } }),
       pain: { type: 'noul', instructions: 'Is the speaker reporting pain, discomfort, dizziness or another physical problem?' },
@@ -127,9 +128,9 @@ export async function classify(transcript: string, list: Listed[] = [], moment: 
   }
 }
 
-const REPLIES = { hurts: 'Something hurts or feels wrong, even a little', fine: 'Nothing hurts, they are fine', else: 'Neither: they say something else, or talk to somebody else' } as const
+const REPLIES = { hurts: 'Something hurts or feels wrong, even a little', fine: 'Nothing hurts, they are fine', end: 'They say nothing about pain, and want to end the session', else: 'Neither: they say something else, or talk to somebody else' } as const
 /** The reply to "Are you in pain?", by its meaning. The app has already halted, so there is time to hear all of it. */
-export async function painReply(transcript: string): Promise<{ hurts: number; fine: number; severe: number }> {
+export async function painReply(transcript: string): Promise<{ hurts: number; fine: number; end: number; severe: number }> {
   const res = await call('Prism', '/v2/systemone', json({
     model: MODELS.prism,
     state: { situation: `A patient is doing home exercises, guided by a voice app. The app has stopped and asked: "Are you in pain?" ${HEARD}`, heard: transcript },
@@ -141,7 +142,7 @@ export async function painReply(transcript: string): Promise<{ hurts: number; fi
   const { answers: a } = (await res.json()) as { answers: Record<string, { noul?: number; probabilities?: Record<string, number> }> }
   const p = a.reply?.probabilities
   if (!p || a.severe?.noul === undefined) throw new SarvamError('Prism', 502, 'unexpected reply')
-  return { hurts: p.hurts ?? 0, fine: p.fine ?? 0, severe: a.severe.noul }
+  return { hurts: p.hurts ?? 0, fine: p.fine ?? 0, end: p.end ?? 0, severe: a.severe.noul }
 }
 
 const WISHES: Record<Wish, string> = {

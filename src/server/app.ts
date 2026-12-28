@@ -8,7 +8,7 @@ import Fastify from 'fastify'
 import { z } from 'zod'
 import { fixedPrompts } from '../shared/lines.ts'
 import { learnAll } from './tongues.ts'
-import { aim, decide, painMeant, THRESHOLDS } from '../shared/safety.ts'
+import { aim, decide, painMeant, THRESHOLDS, type PainReply } from '../shared/safety.ts'
 import type { Classification, ExtractStatus, Lang } from '../shared/types.ts'
 import { accountRoutes, accounts } from './account.ts'
 import { plainWording, viaExtract, viaParse } from './extract.ts'
@@ -109,13 +109,13 @@ export async function buildApp() {
   })
 
   app.post('/api/classify', async (req): Promise<Classification> => {
-    const { text, exercises, moment } = z.object({ text: z.string().trim().min(1).max(300), exercises: z.array(z.object({ name: z.string().max(200), state: z.enum(['now', 'done', 'left_out', 'later']) })).max(40).default([]), moment: z.enum(['moving', 'waiting']).default('moving') }).parse(req.body)
+    const { text, exercises, moment } = z.object({ text: z.string().trim().min(1).max(300), exercises: z.array(z.object({ name: z.string().max(200), state: z.enum(['now', 'done', 'left_out', 'later']) })).max(40).default([]), moment: z.enum(['moving', 'waiting', 'offered']).default('moving') }).parse(req.body)
     spend('model', req.ip)
     const { top, which, topic, ...probabilities } = await classify(text, exercises, moment)
-    return { topic, aside: top === 'other' && probabilities.intent >= THRESHOLDS.intent && probabilities.to_app < 0.5, ...aim(decide(probabilities, top), top, which), probabilities, thresholds: THRESHOLDS, ...meantFor(probabilities, top) }
+    return { topic, aside: top === 'other' && probabilities.intent >= THRESHOLDS.intent && probabilities.to_app < 0.5, ...aim(decide(probabilities, top), top, which, { now: exercises.findIndex((e) => e.state === 'now'), to_app: probabilities.to_app }), probabilities, thresholds: THRESHOLDS, ...meantFor(probabilities, top) }
   })
 
-  app.post('/api/pain-reply', async (req): Promise<{ answer: boolean | 'severe' | null }> => {
+  app.post('/api/pain-reply', async (req): Promise<{ answer: PainReply }> => {
     const { text } = z.object({ text: z.string().trim().min(1).max(300) }).parse(req.body)
     spend('model', req.ip)
     return { answer: painMeant(await painReply(text)) }

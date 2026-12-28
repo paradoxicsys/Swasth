@@ -106,3 +106,26 @@ it('answers a question asked while the app is talking, but takes no command that
   expect(choose(c('question'), false, true, undefined, false)).toBeNull()
   expect(choose(c('next'), false, true, undefined, true)).toBeNull()
 })
+
+it('shows 112 for a sure emergency, even when they also want to rest', () => {
+  expect(decide({ unclear: 0, pain: 0.5, severe: 0.95, intent: 0.85, to_app: 0.9 }, 'pause')).toBe('severe_symptom')
+})
+it('lets the session be ended while it asks about pain, but not before looking for pain in the sentence', () => {
+  expect(hear('end session', asking)).toMatchObject({ event: { intent: 'stop' } })
+  for (const text of ['I want to end the session now', 'बंद करो मुझे घर जाना है']) expect(hear(text, asking), text).toMatchObject({ pain: text, answer: 'stop' })
+  expect(painMeant({ hurts: 0.05, fine: 0.05, end: 0.85, severe: 0.03 })).toBe('stop')
+  expect(painMeant({ hurts: 0.35, fine: 0.05, end: 0.6, severe: 0.03 })).toBeNull()
+})
+it('does not end the session on "close the door" while the app is talking either', () => {
+  const ours = '10 बार, अपनी रफ़्तार से। पूरा होने पर बोलिए, हो गया।', r = new VoiceRouter()
+  expect(r.route({ type: 'partial', text: 'बंद करो', utterance: 1 }, ours, moving)).toMatchObject({ event: { intent: 'pause' } })
+  expect(r.route({ type: 'final', text: 'बंद करो वो दरवाज़ा बेटा', utterance: 1 }, ours, moving)).toMatchObject({ word: 'stop', halted: true, safetyOnly: true })
+  // If it was surely the user, the meaning decides. If not, it stays a pause.
+  expect(choose({ intent: 'stop', talk: false, refer: false }, false, true, 'stop', true)).toEqual({ intent: 'stop' })
+  expect(choose({ intent: 'stop', talk: false, refer: false }, false, true, 'stop', false)).toEqual({ intent: 'pause' })
+})
+it('tells the model when a left-out exercise has just been offered', async () => {
+  const fetch = prism({ resume: 0.9 })
+  await classify('why not', [], 'offered')
+  expect(String(fetch.mock.calls[0]![1].body)).toContain('Agrees to do the exercise that was left out')
+})

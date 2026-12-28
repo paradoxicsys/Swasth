@@ -31,7 +31,7 @@ async function heard(text: string, at: Session): Promise<string> {
   if (!out || 'handled' in out) return 'none'
   if ('pain' in out) {
     const answer = painMeant(await patient(() => painReply(out.pain)))
-    return answer === null ? 'asked again' : answer ? 'pain:yes' : 'pain:no'
+    return answer === null ? 'asked again' : answer === 'stop' ? 'stop' : answer ? 'pain:yes' : 'pain:no'
   }
   if ('event' in out && out.ask === undefined) {
     const e = out.event
@@ -39,7 +39,7 @@ async function heard(text: string, at: Session): Promise<string> {
   }
   const sentence = 'event' in out ? out.ask! : out.classify
   const { top, which, topic: _, ...p } = await patient(() => classify(sentence, list, at.phase === 'paused' ? 'waiting' : 'moving'))
-  const meant = aim(decide(p, top), top, which)
+  const meant = aim(decide(p, top), top, which, { now: list.findIndex((e) => e.state === 'now'), to_app: p.to_app })
   const what = choose({ intent: meant.intent, talk: false, refer: false, aside: top === 'other' && p.intent >= THRESHOLDS.intent && p.to_app < 0.5 }, false, 'safetyOnly' in out && !!out.safetyOnly, out.word, true)
   if (!what || !('intent' in what)) return 'none'
   return what.intent === 'go_to' && meant.target !== null ? String(meant.target + 1) : what.intent

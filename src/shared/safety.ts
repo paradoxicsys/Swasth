@@ -252,6 +252,8 @@ export function settle(meaning: Intent, maybeOurs: boolean, word?: Intent, aside
 }
 
 export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, faint_pain: 0.15, pain_in_halt: 0.4, intent: 0.6, gentle: 0.45, to_app: 0.3, halt: 0.35 }
+/** From here on, no wish to rest makes it milder. */
+const SURELY_SEVERE = 0.9
 /** Easy to undo, so they need less proof, but only when the app was spoken to: "the TV is too quiet" is not for us. */
 const GENTLE = new Set<Intent>(['repeat', 'slower', 'louder', 'quieter', 'question', 'go_to', 'completed', 'resume'])
 
@@ -262,7 +264,7 @@ const GENTLE = new Set<Intent>(['repeat', 'slower', 'louder', 'quieter', 'questi
 export function decide(p: { pain: number; severe: number; unclear: number; intent: number; halt?: number; to_app?: number }, top: Intent): Intent {
   // "Let me catch my breath" is what everybody says between sets. It halts and asks, and only a report of trouble shows 112.
   // Measured on 28 Dec 2026: such sentences had pain at 0.55 or less, and 17 real emergencies at 0.70 or more.
-  if (top === 'pause' && p.intent >= 0.8 && p.pain < THRESHOLDS.pain && p.severe >= THRESHOLDS.severe) return 'possible_pain'
+  if (top === 'pause' && p.intent >= 0.8 && p.pain < THRESHOLDS.pain && p.severe >= THRESHOLDS.severe && p.severe < SURELY_SEVERE) return 'possible_pain'
   if (p.severe >= THRESHOLDS.severe) return p.severe >= 0.6 || p.pain >= THRESHOLDS.pain ? 'severe_symptom' : 'possible_pain'
   if (p.pain >= THRESHOLDS.pain) return 'pain_or_problem'
   // "I need a short rest" has a trace of pain in it. A clear wish to halt is obeyed as it is, because that already stops everything.
@@ -284,8 +286,12 @@ const MOVES = new Set<Intent>(['go_to', 'next', 'previous', 'resume'])
 /** "Let's carry on" hints at an exercise too, so there it must be plain which one. */
 const WHICH = { move: 0.5, resume: 0.85 }
 /** Measured on 28 Dec 2026 with samples/hands-free.tsv. `which`: the exercise it thinks was meant, or null for none in particular. */
-export function aim(intent: Intent, top: Intent, which: { index: number | null; p: number } | null): { intent: Intent; target: number | null } {
+export function aim(intent: Intent, top: Intent, which: { index: number | null; p: number } | null, at: { now?: number; to_app?: number } = {}): { intent: Intent; target: number | null } {
   if (isSafetyIntent(intent) || !MOVES.has(top) || !which || which.index === null || which.p < (top === 'resume' ? WHICH.resume : WHICH.move)) return { intent, target: null }
+  // A weak guess counts only if they were talking to the app, and not to a child in the room.
+  if (intent === 'other' && (at.to_app ?? 1) < THRESHOLDS.to_app) return { intent, target: null }
+  // "Let's carry on with this one" goes on from where it was. Going to it would begin it again.
+  if (top === 'resume' && which.index === at.now) return { intent, target: null }
   return { intent: 'go_to', target: which.index }
 }
 
@@ -295,9 +301,11 @@ const MARATHI_YES = /^हो( हो)*$/u
 const NO_PAIN = /(no pain|not (in )?pain|not hurting|dard (nahi|nahin|nhi)|(nahi|nahin|nhi) dard|दर्द (नहीं|नही)|(नहीं|नही) दर्द|ನೋವು ಇಲ್ಲ|ನೋವಿಲ್ಲ|novu illa)/u
 
 /** The reply to "Are you in pain?" by its meaning. true: it hurts. null: that was no answer, so ask again. "No" needs the most proof. */
-export function painMeant(p: { hurts: number; fine: number; severe: number }): boolean | 'severe' | null {
+export type PainReply = boolean | 'severe' | 'stop' | null
+export function painMeant(p: { hurts: number; fine: number; end?: number; severe: number }): PainReply {
   if (p.severe >= 0.6) return 'severe'
   if (p.hurts >= 0.5 || p.severe >= THRESHOLDS.severe) return true
+  if ((p.end ?? 0) >= 0.6 && p.hurts < 0.2) return 'stop'
   return p.fine >= 0.7 ? false : null
 }
 

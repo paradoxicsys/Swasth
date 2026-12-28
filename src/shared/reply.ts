@@ -90,7 +90,7 @@ const ANSWERS = new Set<Intent>(['question', 'repeat', 'slower', 'louder', 'quie
  * That is enough to answer a question, but a command needs more, so that the app never obeys itself.
  */
 export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer' | 'aside'> | null, chatting: boolean, maybeOurs: boolean, word?: Intent, theirs = false): Decision {
-  const settled = c ? settle(c.intent, maybeOurs && !(theirs && ANSWERS.has(c.intent)), word, c.aside) : word === 'stop' ? 'stop' : word ? 'pause' : null
+  const settled = c ? settle(c.intent, maybeOurs && !(theirs && (ANSWERS.has(c.intent) || word === 'stop' || word === 'pause')), word, c.aside) : word === 'stop' ? 'stop' : word ? 'pause' : null
   const intent = settled === 'other' ? null : settled
   if (c && chatting && (!maybeOurs || theirs) && c.talk && (c.intent === 'question' || c.intent === 'other')) return { talk: true, refer: c.refer, otherwise: c.intent === 'question' ? 'question' : intent }
   return intent && { intent }
