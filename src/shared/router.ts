@@ -66,6 +66,9 @@ export class VoiceRouter {
       if (text === m.text && u.speaking && hit?.intent === 'possible_pain' && painAnswer(text) !== 'no') return null
       const answer = painAnswer(text)
       if (answer === 'yes' || (answer === 'no' && final)) return { event: { type: 'PAIN_ANSWER', pain: answer === 'yes', via: 'voice' }, ...by }
+      // Anything else, such as "skip it", gets the question again. Silence would leave someone across the room stuck.
+      // Not the sentence that made us ask, and not while the question is still being spoken.
+      if (final && !speaking && !u.rank && theirs) return { event: { type: 'INTENT', intent: 'repeat', via: 'voice' } }
       return null
     }
     // Our own "Heel slides", heard back in Hindi letters, looks like "next" to the model.

@@ -196,6 +196,8 @@ The user can ask for an exercise by name, by number or as "the one I skipped", a
 
 - `npm run handsfree`: 62 of 66 sentences did what was expected, in 11 languages. The sentences are ours, not from native speakers. Three ways of saying "skip" first asked "are you in pain?", and "that's all, thank you" opened the report for sending.
 - Adding the new choices changed the meaning of none of 99 older command and safety phrases, a quarter of that set.
-- With a computer voice in a browser, a whole session was run in English, Hindi, Tamil and Gujarati with nothing tapped after the start: skip, jump to the last exercise, accept the one left out, end, hear the report, add a note, save the PDF, open it for sending.
-- Not tested: a person's voice, a phone, and the other seven languages from start to end.
+- With a computer voice in a browser, a whole session was run in all 11 languages with nothing tapped after the start: skip, jump to the last exercise, accept the one left out, end, hear the report, add a note, save the PDF, open it for sending. Some commands needed a second try.
+- In Kannada, "I don't want this exercise, skip it" was taken as possible pain, so the app asked. It then said nothing when "skip" was repeated. It now asks again until it hears yes or no.
+- The limit for asking about pain was left as it is. Of 17 sentences that ask to skip and hint at pain, all 17 were caught. Of 15 plain ones, 3 were asked about pain without need, and one was not understood.
+- Not tested: a person's voice, and a phone.
 - A web page may not open the phone's share menu without a tap, so sending needs one.

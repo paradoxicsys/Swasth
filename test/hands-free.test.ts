@@ -100,3 +100,17 @@ it('writes a PDF whose table points at its objects', async () => {
   expect(text.slice(at, at + 4)).toBe('xref')
   text.slice(at).match(/^\d{10} 00000 n/gm)!.forEach((row, i) => expect(text.slice(Number(row.slice(0, 10)))).toMatch(new RegExp(`^${i + 1} 0 obj`)))
 })
+
+it('asks about pain again when the answer was something else, and never moves on without one', () => {
+  const asked = run(four(), START, say('possible_pain')), router = new VoiceRouter()
+  const out = router.route({ type: 'final', text: 'skip it', utterance: 1 }, null, asked)
+  expect(out).toEqual({ event: { type: 'INTENT', intent: 'repeat', via: 'voice' } })
+  const again = run(asked, (out as { event: SessionEvent }).event)
+  expect(again).toMatchObject({ phase: 'paused', asking_pain: true, index: 0, line: { kind: 'ask_pain' } })
+  expect(again.seq).toBeGreaterThan(asked.seq)
+  // Not while it is being asked, and not for the end of the sentence that made us ask.
+  expect(router.route({ type: 'final', text: 'skip it', utterance: 2 }, render({ kind: 'ask_pain' }, asked.exercises[0]!, 'en-IN'), asked)).toBeNull()
+  const same = new VoiceRouter()
+  same.route({ type: 'partial', text: 'lag gaya', utterance: 3 }, null, run(four(), START))
+  expect(same.route({ type: 'final', text: 'lag gaya bhai', utterance: 3 }, null, asked)).toBeNull()
+})
