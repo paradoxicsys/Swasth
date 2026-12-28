@@ -209,7 +209,13 @@ const WAKES = 0.15, TURNS = 1.75
 const PAN = 1.15
 let stage: Stage | null = null
 import('./stage.ts').then((m) => m.makeStage($<HTMLCanvasElement>('#stage') as unknown as HTMLCanvasElement, DRAWN)).then(async (s) => {
-  s.size(); await s.need('side_arm_raise', 'right', FATHER); stage = s; paint(); document.documentElement.classList.add('ready')
+  // A phone can take the 3D view away, for example after switching apps. The still picture stands in until it is given back.
+  const canvas = $('#stage'), page = document.documentElement.classList
+  let lost = false, built = false
+  const show3d = () => { const on = built && !lost; stage = on ? s : null; if (on) { s.size(); paint() } else s.clear(); page.toggle('ready', on); page.toggle('flat', lost) }
+  canvas.addEventListener('webglcontextlost', () => { lost = true; show3d() })
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; show3d() })
+  s.size(); await s.need('side_arm_raise', 'right', FATHER); built = true; show3d()
   void s.need('squat', 'both', FATHER)
 }).catch((e) => { console.warn('no 3D person', e); document.documentElement.classList.add('flat') })
 const FATHER: Who = new URLSearchParams(location.search).get('who') === 'man' ? 'man' : 'father'
