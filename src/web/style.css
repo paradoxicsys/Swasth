@@ -112,7 +112,7 @@ textarea { resize: vertical; display: block; }
 .tick input { width: 1.5rem; height: 1.5rem; min-height: 0; accent-color: var(--brand); }
 .show .hero { height: min(46dvh, 22rem); overflow: hidden; }
 .show .hero .figure { inset: 1rem 0 0; height: calc(100% - 1rem); }
-.show .who { margin: .6rem 0; }
+.show .who { margin: .6rem 0; } .show > div > .stack > button { box-shadow: inset 0 0 0 1.5px #a5808f99; }
 .terms { border-top: 1px solid var(--line); padding-top: 1.1rem; font-size: .9rem; color: var(--quiet); }
 .terms p { display: flex; gap: .7rem; }
 .terms .icon { margin-top: .05em; color: var(--brand); }
@@ -1058,7 +1058,7 @@ html:is(:lang(ta), :lang(ml)):not(:lang(en), :lang(hi)) .halt .phase { font-size
 /* The account pages. */
 .account .finish { min-height: 0; padding-bottom: 3.6rem; } .account .pattern { opacity: .55; } .account .finish > :is(h1, .lead) { max-width: 26rem; } .account > .card { position: relative; z-index: 1; padding: 1.4rem 1.2rem; border-radius: 1.8rem; box-shadow: 0 24px 50px -34px #33142699; }
 .account input { border-radius: 1rem; padding-inline: 1rem; background: #fff; } .account form .primary { min-height: 3.8rem; font-size: 1.2rem; margin-top: .3rem; }
-.account > button, .account .stack > button { background: var(--paper); box-shadow: 0 12px 26px -20px #33142699; }
+.account .stack > .erase.erase { justify-self: center; width: auto; margin-top: 1.2rem; padding: .5rem 1rem; background: none; box-shadow: none; color: var(--stop); font-size: 1rem; } .account > button, .account .stack > button { background: var(--paper); box-shadow: 0 12px 26px -20px #33142699; }
 /* With accounts on, the name, the language and "Log in" share one row on every phone. The least needed parts go first: the globe, the person, then the written name. */
 @media (max-width: 27rem) {
   .bar:has(.me) { flex-wrap: nowrap; } .bar:has(.me) .lang .icon:first-child { display: none; } .bar:has(.me) :is(.lang, .me) { padding-inline: .8rem; }

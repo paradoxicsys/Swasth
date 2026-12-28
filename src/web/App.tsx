@@ -319,7 +319,7 @@ export function App() {
           </div>
           <p className="small">{w('The demo and the squats are made-up samples, not a treatment plan.')} {sarvam && w('Your phone may ask for the microphone. If you say no, use the buttons.')} {w('Camera counting downloads about 10 MB the first time, and it can be wrong.')}</p>
 
-          <Peek who={who} w={w} onOpen={() => go('pick')} />
+          <Peek who={who} setWho={setWho} w={w} onAll={() => go('pick')} />
 
           <Recent key={`${synced}${name}`} lang={lang} onDelete={() => { setKept(false); saveUp() }} />
 

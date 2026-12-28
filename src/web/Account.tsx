@@ -102,7 +102,7 @@ export function AccountPage({ lang, fresh: start, name, synced, onRetry, onChang
           <div className="stack">
             <p className="small">{w(unsaved ? 'The latest changes could not be saved to your account. If you log out now, they are lost.' : 'Logging out takes your exercises off this phone. They stay in your account.')}</p>
             <button disabled={busy} onClick={() => void run(async () => { if (await leave(unsaved)) onChange(null, true); else setSure('unsaved') })}>{w(unsaved ? 'Log out anyway' : 'Log out')}</button>
-            <button disabled={busy} onClick={() => setSure('delete')}>{w('Delete my account')}</button>
+            <button className="link erase" disabled={busy} onClick={() => setSure('delete')}>{w('Delete my account')}</button>
           </div>
         )}
       </main>
@@ -113,7 +113,7 @@ export function AccountPage({ lang, fresh: start, name, synced, onRetry, onChang
     <main className="account">
       <Top>
         <h1>{w(fresh ? 'Make an account' : 'Log in')}</h1>
-        <p className="lead">{w('See your exercises on any phone. You can also use the app without an account.')}</p>
+        <p className="lead">{w(fresh ? 'See your exercises on any phone. You can also use the app without an account.' : 'Your exercises are saved in your account.')}</p>
       </Top>
       <form className="card" onSubmit={submit}>
         {fresh && <label>{w('Your name')}<input required maxLength={60} autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>}
@@ -128,7 +128,7 @@ export function AccountPage({ lang, fresh: start, name, synced, onRetry, onChang
         {error}
         <button className="primary" disabled={busy}>{w(busy ? 'One moment' : fresh ? 'Make an account' : 'Log in')}</button>
       </form>
-      <button onClick={() => { setHow(fresh ? 'login' : 'signup'); setBad(null) }}>{w(fresh ? 'I already have an account' : 'I am new here')}</button>
+      <button onClick={() => { setHow(fresh ? 'login' : 'signup'); setBad(null) }}>{fresh ? w('I already have an account') : `${w('New here?')} ${w('Make an account')}`}</button>
       {!name && hasAccount() && (sure === 'here' ? (
         <section className="card sure">
           <p>{w('Changes not yet saved to your account are lost. What is in your account stays there.')}</p>
