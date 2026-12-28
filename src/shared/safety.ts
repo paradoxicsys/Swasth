@@ -47,6 +47,8 @@ function isWholeQuestion(t: string, phrase: string): boolean {
   const more = [...QUESTIONS.upcoming, ...QUESTIONS.why].some((p) => normalise(p) === phrase)
   return rest.split(' ').every((w) => !w || FILLER.has(w) || (more && ALSO.has(w)))
 }
+/** The engine finds the topic from the words, so this gives it plain ones. */
+export const phraseFor = (topic: Question): string => normalise(QUESTIONS[topic][0]!)
 export const topicOf = (phrase?: string): Question | null =>
   (['side', 'left', 'upcoming', 'why'] as const).find((t) => QUESTIONS[t].some((p) => normalise(p) === phrase)) ?? null
 
@@ -154,17 +156,22 @@ export function matchKeyword(transcript: string): { intent: Intent; phrase: stri
 
 // Commands that are only a word or two. Inside a longer sentence the same word can mean something else:
 // "चलो अब ख़त्म करते हैं" is not "start", and "I am done for today" is not "this set is done".
-const ORDINARY = new Set<Intent>(['repeat', 'skip', 'previous', 'completed', 'next', 'resume'])
-const POLITE = new Set(('a one ones exercise again me my karo kare karein kijiye do dijiye de batao bataiye bolo boliye yeh ye ise isko wapas phir fir idu heli maadi '
+const ORDINARY = new Set<Intent>(['repeat', 'skip', 'previous', 'completed', 'next', 'resume', 'slower', 'louder', 'quieter'])
+const POLITE = new Set(('thoda zara jara थोड़ा थोडा ज़रा जरा a one ones exercise again me my karo kare karein kijiye do dijiye de batao bataiye bolo boliye yeh ye ise isko wapas phir fir idu heli maadi '
   + 'करो करें कीजिए दो दीजिए दे बताओ बताइए बोलो बोलिए यह ये इसे इसको वापस फिर व्यायाम एक्सरसाइज एक ಹೇಳಿ ಮಾಡಿ ಇದು ವ್ಯಾಯಾಮ').split(' ').concat(trialWords('polite')).map(normalise))
 
 /** True when an ordinary command word sits in a sentence that says more, so the meaning has to be checked. */
 export function saysMore(transcript: string, intent: Intent): boolean {
-  if (!ORDINARY.has(intent)) return false
+  return ORDINARY.has(intent) && leaves(transcript, intent)
+}
+/** True when a halting word sits in such a sentence. The halt never waits for this. */
+export const haltsAndMore = (transcript: string, intent: Intent): boolean => (intent === 'pause' || intent === 'stop') && leaves(transcript, intent)
+function leaves(transcript: string, intent: Intent): boolean {
   let t = ` ${normalise(transcript)} `
   const phrases = COMPILED.filter(([i]) => i === intent).flatMap(([, p]) => p).sort((a, b) => b.length - a.length)
   for (const p of phrases) t = t.replaceAll(` ${p} `, '  ')
-  return t.split(' ').some((w) => w && !FILLER.has(w) && !POLITE.has(w))
+  const suffixed = (w: string) => phrases.some((p) => p.length > 3 && /[\u0900-\u0dff]/.test(p) && w.startsWith(p))
+  return t.split(' ').some((w) => w && !FILLER.has(w) && !POLITE.has(w) && !(HARD.has(intent) && suffixed(w)))
 }
 
 /**
@@ -233,26 +240,39 @@ export function withoutOurs(transcript: string, prompts: string[]): string {
  * What to do with the model's reading of a sentence. Null means do nothing.
  * `maybeOurs`: it may be our own voice misheard. `word`: it also holds an ordinary command word.
  */
-export function settle(meaning: Intent, maybeOurs: boolean, word?: Intent): Intent | null {
+export function settle(meaning: Intent, maybeOurs: boolean, word?: Intent, aside = false): Intent | null {
   if (isSafetyIntent(meaning)) return meaning === 'stop' && maybeOurs ? 'pause' : meaning
+  // A halting word has already halted. The meaning may add to that, but it never sets anyone moving again.
+  if (word === 'pause' || word === 'stop') return maybeOurs || meaning === 'other' || meaning === 'resume' ? 'pause' : meaning
+  // "The phone is ringing again" holds the word "again", and is clearly for somebody else.
+  if (word && aside && meaning === 'other') return null
   // They did ask for something. If it is not clear what, pausing is safer than carrying on.
   if (word) return meaning === 'other' ? 'pause' : meaning
   return maybeOurs ? null : meaning
 }
 
-export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, faint_pain: 0.15, intent: 0.6, halt: 0.35 }
+export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, faint_pain: 0.15, pain_in_halt: 0.4, intent: 0.6, gentle: 0.45, to_app: 0.3, halt: 0.35 }
+/** Easy to undo, so they need less proof, but only when the app was spoken to: "the TV is too quiet" is not for us. */
+const GENTLE = new Set<Intent>(['repeat', 'slower', 'louder', 'quieter', 'question', 'go_to', 'completed', 'resume'])
 
 /**
  * Pain outranks whatever else the classifier thinks was said.
  * `halt`: how likely it is that they want to stop or pause, whichever of the two it is.
  */
-export function decide(p: { pain: number; severe: number; unclear: number; intent: number; halt?: number }, top: Intent): Intent {
+export function decide(p: { pain: number; severe: number; unclear: number; intent: number; halt?: number; to_app?: number }, top: Intent): Intent {
+  // "Let me catch my breath" is what everybody says between sets. It halts and asks, and only a report of trouble shows 112.
+  // Measured on 28 Dec 2026: such sentences had pain at 0.55 or less, and 17 real emergencies at 0.70 or more.
+  if (top === 'pause' && p.intent >= 0.8 && p.pain < THRESHOLDS.pain && p.severe >= THRESHOLDS.severe) return 'possible_pain'
   if (p.severe >= THRESHOLDS.severe) return p.severe >= 0.6 || p.pain >= THRESHOLDS.pain ? 'severe_symptom' : 'possible_pain'
   if (p.pain >= THRESHOLDS.pain) return 'pain_or_problem'
-  if (p.pain >= THRESHOLDS.possible_pain) return 'possible_pain'
+  // "I need a short rest" has a trace of pain in it. A clear wish to halt is obeyed as it is, because that already stops everything.
+  const halting = (top === 'pause' || top === 'stop') && p.intent >= THRESHOLDS.intent
+  if (p.pain >= (halting ? THRESHOLDS.pain_in_halt : THRESHOLDS.possible_pain)) return 'possible_pain'
   // "I have no problem" is about problems too, but then the pain answer is next to nothing.
   if (top === 'pain_or_problem' && p.pain >= THRESHOLDS.faint_pain) return 'possible_pain'
+  if ((top === 'louder' || top === 'quieter') && (p.to_app ?? 1) < THRESHOLDS.to_app) return 'other'
   if (top !== 'pain_or_problem' && p.intent >= THRESHOLDS.intent) return top
+  if (GENTLE.has(top) && p.intent >= THRESHOLDS.gentle && (top === 'slower' || (p.to_app ?? 0) >= THRESHOLDS.to_app)) return top
   // Probably "stop", but not surely. A pause is easy to undo, and carrying on is not.
   // "That's enough now" is part stop and part pause, so neither may look likely on its own.
   const halt = p.halt ?? (top === 'stop' || top === 'pause' ? p.intent : 0)
@@ -261,9 +281,11 @@ export function decide(p: { pain: number; severe: number; unclear: number; inten
 
 /** What the model may turn into "that exercise". Halting, pain, skipping and finishing are never overruled. */
 const MOVES = new Set<Intent>(['go_to', 'next', 'previous', 'resume'])
+/** "Let's carry on" hints at an exercise too, so there it must be plain which one. */
+const WHICH = { move: 0.5, resume: 0.85 }
 /** Measured on 28 Dec 2026 with samples/hands-free.tsv. `which`: the exercise it thinks was meant, or null for none in particular. */
 export function aim(intent: Intent, top: Intent, which: { index: number | null; p: number } | null): { intent: Intent; target: number | null } {
-  if (isSafetyIntent(intent) || !MOVES.has(top) || !which || which.index === null || which.p < 0.5) return { intent, target: null }
+  if (isSafetyIntent(intent) || !MOVES.has(top) || !which || which.index === null || which.p < (top === 'resume' ? WHICH.resume : WHICH.move)) return { intent, target: null }
   return { intent: 'go_to', target: which.index }
 }
 
@@ -271,6 +293,13 @@ const YES = [...trialWords('yes').map(normalise), 'yes', 'yeah', 'yep', 'haan', 
 /** Marathi for yes. In Hindi it is part of "ठीक हो गया", so it counts only on its own. */
 const MARATHI_YES = /^हो( हो)*$/u
 const NO_PAIN = /(no pain|not (in )?pain|not hurting|dard (nahi|nahin|nhi)|(nahi|nahin|nhi) dard|दर्द (नहीं|नही)|(नहीं|नही) दर्द|ನೋವು ಇಲ್ಲ|ನೋವಿಲ್ಲ|novu illa)/u
+
+/** The reply to "Are you in pain?" by its meaning. true: it hurts. null: that was no answer, so ask again. "No" needs the most proof. */
+export function painMeant(p: { hurts: number; fine: number; severe: number }): boolean | 'severe' | null {
+  if (p.severe >= 0.6) return 'severe'
+  if (p.hurts >= 0.5 || p.severe >= THRESHOLDS.severe) return true
+  return p.fine >= 0.7 ? false : null
+}
 
 /** Reads the reply to "Are you in pain?". Any remaining mention of pain counts as yes. */
 export function painAnswer(transcript: string): 'yes' | 'no' | null {

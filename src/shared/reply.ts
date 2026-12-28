@@ -81,14 +81,16 @@ export function clearlyTheirs(text: string, lately: string[]): boolean {
 /** `otherwise`: what to do if no reply can be spoken after all. */
 export type Decision = { intent: Intent } | { talk: true; refer: boolean; otherwise: Intent | null } | null
 
+/** They move nothing on, so they need less proof that it was not our own voice. */
+const ANSWERS = new Set<Intent>(['question', 'repeat', 'slower', 'louder', 'quieter'])
 /**
  * What to do with Prism's reading of a sentence. null: it could not be reached, and then nobody talks,
  * because nobody has checked the sentence for pain. Commands and safety always come before conversation.
  * `maybeOurs`: the router could not rule out our own voice. `theirs`: a voice was heard, and the words are not ours.
  * That is enough to answer a question, but a command needs more, so that the app never obeys itself.
  */
-export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer'> | null, chatting: boolean, maybeOurs: boolean, word?: Intent, theirs = false): Decision {
-  const settled = c ? settle(c.intent, maybeOurs, word) : word ? 'pause' : null
+export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer' | 'aside'> | null, chatting: boolean, maybeOurs: boolean, word?: Intent, theirs = false): Decision {
+  const settled = c ? settle(c.intent, maybeOurs && !(theirs && ANSWERS.has(c.intent)), word, c.aside) : word === 'stop' ? 'stop' : word ? 'pause' : null
   const intent = settled === 'other' ? null : settled
   if (c && chatting && (!maybeOurs || theirs) && c.talk && (c.intent === 'question' || c.intent === 'other')) return { talk: true, refer: c.refer, otherwise: c.intent === 'question' ? 'question' : intent }
   return intent && { intent }

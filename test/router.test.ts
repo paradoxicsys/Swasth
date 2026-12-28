@@ -21,7 +21,9 @@ function hear(s: Session, texts: string[], speaking: string | null = null, r = n
 }
 
 it('pauses on the first partial, once', () => {
-  expect(hear(session(), ['ruko', 'ruko', 'ruko zara']).events).toEqual(['pause'])
+  expect(hear(session(), ['ruko', 'ruko', 'ruko']).events).toEqual(['pause'])
+  // The rest of a longer sentence is read too, in case it says why.
+  expect(hear(session(), ['ruko', 'ruko', 'ruko phone baj raha hai']).events).toEqual(['pause', 'classify'])
 })
 it('moves on once per command', () => {
   const { s, events } = hear(session(), ['ag', 'agla', 'agla'])

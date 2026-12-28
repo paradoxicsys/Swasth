@@ -1,0 +1,108 @@
+import { afterEach, expect, it, vi } from 'vitest'
+import { classify, painReply } from '../src/server/sarvam.ts'
+import { createSession, reduce, type SessionEvent } from '../src/shared/engine.ts'
+import { confirmPlan } from '../src/shared/plan.ts'
+import { choose } from '../src/shared/reply.ts'
+import { VoiceRouter } from '../src/shared/router.ts'
+import { decide, painMeant, phraseFor, settle, topicOf } from '../src/shared/safety.ts'
+import { samplePlan } from '../src/shared/sample.ts'
+
+// People do not speak in commands. These check that a whole sentence is judged by its meaning, and that a halt never waits for it.
+const run = (...events: SessionEvent[]) => events.reduce((s, e) => reduce(s, e, 0), createSession(confirmPlan(samplePlan(), 1)))
+const moving = run({ type: 'START' }, { type: 'INTENT', intent: 'resume', via: 'touch' })
+const asking = reduce(moving, { type: 'INTENT', intent: 'possible_pain', via: 'voice' }, 0)
+const hear = (text: string, s = moving, r = new VoiceRouter(), type: 'partial' | 'final' = 'final') => r.route({ type, text, utterance: 1 }, null, s)
+
+/** What Prism would say. Only what a test needs. */
+const prism = (intent: Record<string, number>, nouls: Record<string, number> = {}) => {
+  vi.stubEnv('SARVAM_API_KEY', 'test')
+  const choice = Object.entries(intent).sort((a, b) => b[1] - a[1])[0]![0]
+  const answers = { intent: { choice, probabilities: intent }, ...Object.fromEntries(Object.entries({ pain: 0.03, severe: 0.03, ...nouls }).map(([k, noul]) => [k, { noul }])) }
+  const fetch = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ answers })))
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs() })
+
+it.each(['No, I am not in any pain, I am perfectly fine.', 'না, আমার কোনো ব্যথা নেই, সব স্বাভাবিক।', 'எனக்கு எந்த வலியும் இல்லை, நான் நல்லா இருக்கேன்.'])(
+  'lets the meaning answer the pain question, not the word "pain": %s', (text) => {
+    expect(hear(text, asking)).toMatchObject({ pain: text })
+    // Half a sentence can say the opposite of the whole one.
+    expect(hear(text.split(' ').slice(0, -2).join(' '), asking, new VoiceRouter(), 'partial')).toBeNull()
+  })
+it('answers the pain question at once from a word or two, and shows 112 without waiting for the end', () => {
+  expect(hear('yes', asking)).toMatchObject({ event: { type: 'PAIN_ANSWER', pain: true } })
+  expect(hear('no', asking)).toMatchObject({ event: { type: 'PAIN_ANSWER', pain: false } })
+  expect(hear('I have chest pain', asking, new VoiceRouter(), 'partial')).toMatchObject({ event: { intent: 'severe_symptom' } })
+})
+it('needs more proof for "no pain" than for pain', () => {
+  expect(painMeant({ hurts: 0.02, fine: 0.95, severe: 0.03 })).toBe(false)
+  expect(painMeant({ hurts: 0.55, fine: 0.4, severe: 0.03 })).toBe(true)
+  expect(painMeant({ hurts: 0.35, fine: 0.6, severe: 0.03 })).toBeNull()
+  expect(painMeant({ hurts: 0.05, fine: 0.9, severe: 0.4 })).toBe(true)
+  expect(painMeant({ hurts: 0.05, fine: 0.9, severe: 0.8 })).toBe('severe')
+})
+
+it('halts on the word at once, then asks what else the sentence said', () => {
+  const text = 'please stop, something feels odd in my knee', r = new VoiceRouter()
+  expect(hear('please stop', moving, r, 'partial')).toMatchObject({ event: { intent: 'pause' } })
+  expect(hear(text, moving, r)).toMatchObject({ classify: text, halted: true })
+  // All of it at once: the halt comes with the question.
+  expect(hear(text)).toMatchObject({ event: { intent: 'pause' }, ask: text })
+})
+it('does not end the session on the first words of "close the door"', () => {
+  const r = new VoiceRouter()
+  expect(hear('बंद करो', moving, r, 'partial')).toMatchObject({ event: { intent: 'pause' } })
+  expect(hear('बंद करो वो दरवाज़ा बेटा', moving, r)).toMatchObject({ word: 'stop', halted: true })
+  expect(hear('बंद करो')).toMatchObject({ event: { intent: 'stop' } })
+})
+it('never moves again because the model thought so, after a halting word', () => {
+  expect(settle('resume', false, 'pause')).toBe('pause')
+  expect(settle('other', false, 'stop')).toBe('pause')
+  expect(settle('pain_or_problem', false, 'pause')).toBe('pain_or_problem')
+  expect(settle('stop', false, 'stop')).toBe('stop')
+  // The model could not be reached: do what the word says.
+  expect(choose(null, false, false, 'stop')).toEqual({ intent: 'stop' })
+})
+it('leaves talk with somebody else alone, even with a command word in it', () => {
+  expect(choose({ intent: 'other', talk: false, refer: false, aside: true }, false, false, 'repeat')).toBeNull()
+  expect(choose({ intent: 'other', talk: false, refer: false }, false, false, 'repeat')).toEqual({ intent: 'pause' })
+  const p = { pain: 0.02, severe: 0.02, unclear: 0.1, intent: 0.9 }
+  expect(decide({ ...p, to_app: 0.1 }, 'louder')).toBe('other')
+  expect(decide({ ...p, to_app: 0.9 }, 'louder')).toBe('louder')
+})
+
+it('adds up meanings that lead to the same thing', async () => {
+  prism({ skip: 0.42, next: 0.45, other: 0.13 })
+  const { top, ...p } = await classify('not this one, the one after')
+  expect(p.intent).toBeCloseTo(0.87)
+  expect(decide(p, top)).toBe('next')
+})
+it('finishes the set on "that is done, what is next", and never when they do not want to do it', async () => {
+  prism({ ask_upcoming: 0.8, completed: 0.1 }, { done: 0.95 })
+  expect((await classify('that is done, what is next?')).top).toBe('completed')
+  prism({ next: 0.5, skip: 0.4 }, { done: 0.9 })
+  expect((await classify('I am done with this one, leave it')).top).toBe('next')
+})
+it('tells the model whether the patient is moving or resting, and what the sheet can answer', async () => {
+  const fetch = prism({ ask_left: 0.9 })
+  const { top, topic } = await classify('is there much more of this?', [], 'waiting')
+  expect({ top, topic }).toEqual({ top: 'question', topic: 'left' })
+  expect(topicOf(phraseFor('left'))).toBe('left')
+  expect(String(fetch.mock.calls[0]![1].body)).toContain('paused')
+  await expect(painReply('fine')).rejects.toThrow('unexpected reply')
+})
+
+it('halts and asks when somebody needs to catch their breath, and shows 112 when they cannot breathe', () => {
+  const p = { unclear: 0.1, to_app: 0.9 }
+  expect(decide({ ...p, pain: 0.55, severe: 0.7, intent: 0.86 }, 'pause')).toBe('possible_pain')
+  expect(decide({ ...p, pain: 0.7, severe: 0.86, intent: 0.81 }, 'pause')).toBe('severe_symptom')
+  expect(decide({ ...p, pain: 0.4, severe: 0.7, intent: 0.6 }, 'pause')).toBe('severe_symptom')
+  expect(decide({ ...p, pain: 0.4, severe: 0.7, intent: 0.9 }, 'resume')).toBe('severe_symptom')
+})
+it('answers a question asked while the app is talking, but takes no command that may be its own voice', () => {
+  const c = (intent: 'question' | 'next') => ({ intent, talk: false, refer: false })
+  expect(choose(c('question'), false, true, undefined, true)).toEqual({ intent: 'question' })
+  expect(choose(c('question'), false, true, undefined, false)).toBeNull()
+  expect(choose(c('next'), false, true, undefined, true)).toBeNull()
+})

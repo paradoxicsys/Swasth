@@ -28,7 +28,7 @@ function listen(warning: string, text: string, { someone = false, lang = 'hi-IN'
   const prompt = render(s.line!, s.exercises[0]!, lang)
   for (let n = 1; n <= text.length + (finish ? 1 : 0); n++) {
     const out = r.route({ type: n > text.length ? 'final' : 'partial', text: text.slice(0, n), utterance: 1 }, prompt, s, someone, before || null)
-    if (out && !('handled' in out)) did.push('event' in out ? (out.event.type === 'INTENT' ? out.event.intent : out.event.type) : `ask:${out.classify}`)
+    if (out && !('handled' in out)) did.push('event' in out ? (out.event.type === 'INTENT' ? out.event.intent : out.event.type) : 'pain' in out ? `pain:${out.answer}` : `ask:${out.classify}`)
   }
   return did
 }
