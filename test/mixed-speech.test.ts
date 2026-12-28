@@ -29,7 +29,7 @@ describe('the user’s words joined to our prompt', () => {
   it.each([
     ['i have paused yes a lot', 'en-IN'], ['i have paused are you in pain yes or no yes it does', 'en-IN'], ['मैंने रोक दिया है हाँ बहुत ज़्यादा', 'hi-IN'],
   ] as const)('hears yes to the pain question: %s', (text, lang) => {
-    expect(hear(text, prompt('ask_pain', lang), asking)).toMatchObject({ event: { type: 'PAIN_ANSWER', pain: true } })
+    expect(hear(text, prompt('ask_pain', lang), asking)).toMatchObject({ answer: 'yes' })
   })
   it('never answers its own pain question', () => {
     for (const lang of ['hi-IN', 'en-IN', 'kn-IN'] as const) {

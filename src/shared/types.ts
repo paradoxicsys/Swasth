@@ -80,6 +80,10 @@ export interface Classification {
   refer: boolean
   /** With 'go_to': the place in the list of the exercise they mean. null: they did not say which one clearly. */
   target: number | null
+  /** With 'question': what they asked, when the sheet can answer it. */
+  topic?: 'side' | 'left' | 'upcoming' | null
+  /** Clearly said to somebody else. */
+  aside?: boolean
 }
 
 export type ExtractStatus =
