@@ -56,7 +56,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 
 The phone's camera follows the body all through a session. It counts repetitions, shows one short word the moment something needs attention, and says it gently ("Gently. Try taking a little more time."). MediaPipe Pose Landmarker Lite (`@mediapipe/tasks-vision`, Apache-2.0) finds body points on the phone. Plain rules in `form.ts` do the rest, and no AI model writes the advice.
 
-- Follows 22 of the 23 drawn exercises. A shoulder blade squeeze hardly shows from any side, so there it is only a mirror and says so. Lunges and push-ups appear only with `?debug=1`.
+- Follows 22 of the 50 drawn exercises. For the others it is only a mirror and says so: a shoulder blade squeeze hardly shows from any side, and the 27 newest have not been tested with the camera. Lunges and push-ups appear only with `?debug=1`.
 - On a real sheet it teaches and judges only after the user says that our figure is what their physio showed them.
 - Cat camel and quad set also use SpinePose small, which finds points along the back (`spine.worker.ts`). It runs on the phone in its own thread and is downloaded, about 16 MB, only for those two. If it cannot load, they are mirror-only.
 - **SpinePose's weights may not be used commercially** (CC BY-NC 4.0, `public/models/SPINEPOSE-LICENSE.txt`). Take them out before Swasth is sold.

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { MOVE_MS } from '../shared/engine.ts'
 import { cameraMove } from '../shared/form.ts'
-import { render } from '../shared/lines.ts'
+import { byTouch, render } from '../shared/lines.ts'
 import { moveFor } from '../shared/moves.ts'
 import { sameNumbers } from '../shared/plan.ts'
 import { isTrial, TRIAL, TRIAL_WORDS, type Trial } from '../shared/trial.ts'
@@ -9,6 +9,7 @@ import type { Lang, Plan } from '../shared/types.ts'
 import { sidesFor } from './Amounts.tsx'
 import { loadPose } from './camera.ts'
 import { Stills } from './Figure.tsx'
+import { hindiName } from './Library.tsx'
 import { Icon } from './Icon.tsx'
 import type { Who } from './person.ts'
 import { DEBUG } from './useSession.ts'
@@ -30,7 +31,9 @@ const WORDS: Record<Lang, [string, string][]> = {
 /** After this the sheet's own words are used, so a stuck service cannot block the session. */
 const WORDING_LIMIT_MS = 25_000
 
-export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLang, who, setWho, sarvam, onBack, onStart }: {
+export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLang, who, setWho, sarvam, onBack, onSave, onStart }: {
+  /** Left out for our own samples. */
+  onSave?: (p: Plan, figures: string[], camera: boolean) => void;
   /** Exercises whose picture was already approved, and which have not changed since. */
   shown: string[]; onDraft: (p: Plan, figures: string[]) => void; plan: Plan; withCamera: boolean; lang: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean) => void
 }) {
@@ -79,7 +82,8 @@ export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLa
 
   const changedNumbers = active.filter((e) => e.instruction_text && e.spoken[lang] !== undefined && !sameNumbers(e.instruction_text, e.spoken[lang]!))
   const usesHoldPacing = active.some((e) => e.repetitions && e.hold_seconds && !e.duration_seconds)
-  const begin = (mic: boolean) => onStart(plan, mic, active.filter((e) => same[e.id] && moveFor(e)).map((e) => e.id), camera === 'on')
+  const agreed = () => active.filter((e) => same[e.id] && moveFor(e)).map((e) => e.id)
+  const begin = (mic: boolean) => onStart(plan, mic, agreed(), camera === 'on')
   const watched = 'mediaDevices' in navigator ? active.filter((e) => cameraMove(e, DEBUG, same[e.id] === true)) : []
   const useCamera = (on: boolean) => {
     chosen.current = on
@@ -91,22 +95,24 @@ export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLa
   useEffect(() => { if (withCamera) useCamera(true) }, [])
   const unanswered = active.filter((e) => moveFor(e) && same[e.id] === undefined)
   /** A picture left unanswered would quietly turn into words, so Start leads to the question first. */
-  const go = (mic: boolean) => {
-    if (!unanswered.length) return begin(mic)
+  const go = (then: () => void) => {
+    if (!unanswered.length) return then()
     const ask = document.getElementById(`${unanswered[0]!.id}-same`)
-    ask?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    ask?.scrollIntoView({ block: innerHeight < 620 ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     ask?.parentElement?.querySelector('button')?.focus({ preventScroll: true })
   }
+  /** With no microphone there is nobody to say "start" to. */
+  const tapped = (line: string) => (sarvam ? line : byTouch(line))
   const blocked = camera === 'loading' || wording === 'loading' || changedNumbers.length > 0
 
   return (
     <main className="ready">
       <h1>{w('Your plan for today')}</h1>
-      <div className="langs" role="group" aria-label={w('Voice language')}>
-        {LANGS.map((l) => (
-          <button key={l.id} aria-pressed={lang === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{w(l.note)}</small>}</button>
-        ))}
-      </div>
+      <label className="voice"><b>{w('Voice language')}</b>
+        <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+          {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
+        </select>
+      </label>
       {sarvam && <p className="small">{w(isTrial(lang) ? 'This language is new here and has not been checked by a native speaker. The screen stays in English.' : 'Speak Hindi, English or Kannada. It answers in the language you use.')}</p>}
 
       <section>
@@ -139,8 +145,8 @@ export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLa
             )
             return (
               <li key={e.id}>
-                <h2>{e.name}</h2>
-                <p className="amount" lang={lang}>{render({ kind: 'instruction' }, { ...e, name: null, instruction_text: null, spoken: {} }, lang)}</p>
+                <h2>{hindiName(e, lang) ?? e.name}{hindiName(e, lang) && <small lang="und">{e.name}</small>}</h2>
+                <p className="amount" lang={lang}>{tapped(render({ kind: 'instruction' }, { ...e, name: null, instruction_text: null, spoken: {} }, lang))}</p>
                 {move && <Stills move={move} who={who} label={w('{name}: start and end position', { name: e.name! })} />}
                 {!move && !e.side && sidesFor(e).length > 1 && <p className="small">{w('To see a figure, tap “Change the plan” and choose the side.')}</p>}
                 {/* On a real sheet only the user knows what they were shown, so the question is never tucked away. */}
@@ -164,7 +170,7 @@ export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLa
       {watched.length > 0 && (
         <section className="who">
           <h2 id="count">{w('Should the camera follow your form?')}</h2>
-          <p className="small">{w('For: {list}', { list: watched.map((e) => e.name).join(', ') })}</p>
+          <p className="small">{w('For: {list}', { list: watched.map((e) => hindiName(e, lang) ?? e.name).join(', ') })}</p>
           <div className="yesno" role="group" aria-labelledby="count">
             <button aria-pressed={camera === 'on' || camera === 'loading'} onClick={() => useCamera(true)}>{w('Yes, use camera')}</button>
             <button aria-pressed={camera === 'off' || camera === 'failed'} onClick={() => useCamera(false)}>{w('No camera')}</button>
@@ -183,9 +189,10 @@ export function Ready({ plan: confirmed, shown, onDraft, withCamera, lang, setLa
 
       <div className="dock">
         {unanswered.length > 0 && <p role="status">{w('Is each picture what your physio showed you? Left to answer: {n}.', { n: unanswered.length })}</p>}
-        <button className="primary" disabled={blocked} onClick={() => go(sarvam)}>{w(sarvam ? 'Turn on microphone and start' : 'Start with buttons')}</button>
+        <button className="primary" disabled={blocked} onClick={() => go(() => begin(sarvam))}>{w(sarvam ? 'Turn on microphone and start' : 'Start with buttons')}</button>
         <div className="row">
-          {sarvam && <button className="link" disabled={blocked} onClick={() => go(false)}>{w('Start without microphone')}</button>}
+          {sarvam && <button className="link" disabled={blocked} onClick={() => go(() => begin(false))}>{w('Start without microphone')}</button>}
+          {onSave && <button className="link" disabled={blocked} onClick={() => go(() => onSave(plan, agreed(), camera === 'on'))}>{w('Save for later')}</button>}
           <button className="link" onClick={() => onBack(plan)}>{w('Change the plan')}</button>
         </div>
       </div>

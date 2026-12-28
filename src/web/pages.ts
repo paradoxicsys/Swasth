@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '../shared/engine.ts'
 import type { Plan } from '../shared/types.ts'
 
-export type At = 'setup' | 'reading' | 'confirm' | 'amounts' | 'ready' | 'session' | 'summary' | 'account'
+export type At = 'setup' | 'reading' | 'confirm' | 'amounts' | 'ready' | 'session' | 'summary' | 'account' | 'add' | 'pick'
 /** One step in the browser's own history, so its Back button and a reload work. It holds no health details. */
 export interface Page { at: At; index: number; depth: number; key: string; y: number }
 /** What the user is working on. Kept in this tab only, so a reload does not lose it. Closing the tab does. */
@@ -32,14 +32,14 @@ const ENDED = new Set<Session['phase']>(['pain_stopped', 'completed', 'summary']
 export const underWay = (s?: Session) => !!s && s.seq > 0 && !ENDED.has(s.phase)
 export const ended = (s?: Session) => !!s && s.seq > 0 && ENDED.has(s.phase)
 
-const PAGES: At[] = ['setup', 'reading', 'confirm', 'amounts', 'ready', 'session', 'summary', 'account']
+const PAGES: At[] = ['setup', 'reading', 'confirm', 'amounts', 'ready', 'session', 'summary', 'account', 'add', 'pick']
 /** A step whose work is gone, or that we cannot read, leads home and never to a broken page. */
 export function readPage(raw: unknown, now: Now): Page {
   const p = (raw as { swasth?: Partial<Page> } | null)?.swasth
   const home: Page = { at: 'setup', index: 0, depth: typeof p?.depth === 'number' ? p.depth : 0, key: 'home', y: 0 }
   if (!p || !PAGES.includes(p.at!) || typeof p.index !== 'number' || typeof p.key !== 'string') return home
   const page = { ...home, ...p, y: p.y ?? 0 } as Page
-  const needs = page.at === 'summary' ? ended(now.session) : page.at === 'session' ? !!now.session && !!now.start && !!now.plan : page.at === 'setup' || page.at === 'reading' || page.at === 'account' || !!now.plan?.exercises?.length
+  const needs = page.at === 'summary' ? ended(now.session) : page.at === 'session' ? !!now.session && !!now.start && !!now.plan : page.at === 'setup' || page.at === 'reading' || page.at === 'account' || page.at === 'add' || page.at === 'pick' || !!now.plan?.exercises?.length
   return needs ? page : home
 }
 

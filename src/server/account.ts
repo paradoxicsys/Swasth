@@ -148,7 +148,9 @@ export async function accountRoutes(app: FastifyInstance) {
     // The same words for a wrong number and a wrong password.
     if (r.status >= 400 && r.status < 500) throw new AccountError(401, 'The number or password is not right.')
     if (!r.ok) throw new AccountError(502, DOWN)
+    // Only wrong tries count, or a clinic on one connection would be shut out.
     tries.delete(`n:${phone}`)
+    tries.set(`ip:${req.ip}`, (tries.get(`ip:${req.ip}`) ?? 1) - 1)
     return open(remember(reply, r.body))
   })
   app.get('/api/account', async (req, reply) => open(own(req, await token(req, reply))))

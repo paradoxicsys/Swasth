@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cardPicture } from './card.ts'
 import { keepGone, keepSession, loadGone, stopKeeping } from './history.ts'
 import { Icon, type IconName } from './Icon.tsx'
-import { MovePicture } from './Library.tsx'
+import { hindiName, MovePicture } from './Library.tsx'
 import type { Who } from './person.ts'
 import type { FormCue } from '../shared/form.ts'
 import type { Lang } from '../shared/types.ts'
@@ -45,7 +45,10 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
   const [notes, setNotes] = useState(draft)
   useEffect(() => { onDraft(notes) }, [notes, onDraft])
   const [sendFailed, setSendFailed] = useState(false)
-  const rows = summarise(session)
+  // The physio knows an exercise by the name on the sheet, so a Hindi name never replaces it.
+  const inWords = (i: number) => hindiName(session.exercises[i]!, lang)
+  const rows = summarise(session).map((r, i) => ({ ...r, name: inWords(i) ? `${inWords(i)} (${r.name})` : r.name }))
+  const [sure, setSure] = useState(false)
   const began = new Date(session.log[0]?.at ?? Date.now())
   const minutes = Math.max(1, Math.round(((session.log.at(-1)?.at ?? began.getTime()) - began.getTime()) / 60_000))
   const when = began.toLocaleString(inHindi(lang) ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' })
@@ -74,7 +77,7 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
     setKept(ok ? on : !on)
   }
   // Already turned on: this session joins the others without asking again.
-  useEffect(() => { if (kept) keep(true) }, [])
+  useEffect(() => { if (kept && !loadGone().includes(+began)) keep(true) }, [])
 
   const [picture, setPicture] = useState<{ file: File; url: string } | null>(null)
   const [withNotes, setWithNotes] = useState(false)
@@ -156,7 +159,12 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
         <button onClick={() => void preview(false)}><Icon name="camera" />{w('Make a picture to share')}</button>
         {noPicture && <p className="notice bad" role="alert">{w('The picture could not be made. Print it or download it instead.')}</p>}
         <button onClick={download}>{w('Download as text')}</button>
-        <button className="link" onClick={onReset}>{w(kept ? 'Back to home' : 'Delete this record')}</button>
+        {kept ? <button className="link" onClick={onReset}>{w('Back to home')}</button> : sure ? (
+          <div className="sure">
+            <p role="alert">{w('Delete this record?')}</p>
+            <div className="yesno"><button onClick={() => setSure(false)}>{w('Go back')}</button><button className="danger" onClick={onReset}>{w('Yes, delete')}</button></div>
+          </div>
+        ) : <button className="remove" onClick={() => setSure(true)}>{w('Delete this record')}</button>}
       </div>
       {onAccount && (
         <section className="card noprint">

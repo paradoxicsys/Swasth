@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { buildApp } from '../src/server/app.ts'
-import { join, merge, mustChoose, nothing, pack, phoneNumber, readKept, unpack, type Kept } from '../src/shared/account.ts'
+import { join, merge, seenIn, mustChoose, nothing, pack, phoneNumber, readKept, unpack, type Kept } from '../src/shared/account.ts'
 import { confirmPlan, editField, emptyExercise } from '../src/shared/plan.ts'
 
 const mine = (name: string) => ({ plan: confirmPlan({ source: 'manual', confirmed_at: null, exercises: [editField(emptyExercise('ex1'), 'name', name)] }, 5), figures: [], mic: false, camera: false, at: 6 })
@@ -8,7 +8,7 @@ const past = (at: number) => ({ at, sample: false, rows: [{ name: 'Squats', outc
 const kept = (x: Partial<Kept>): Kept => ({ ...nothing(), ...x })
 
 it('reads Indian numbers however they are typed, and refuses the rest', () => {
-  for (const t of ['98765 43210', '098765-43210', '919876543210', '+91 98765 43210']) expect(phoneNumber(t), t).toBe('+919876543210')
+  for (const t of ['९८७६५४३२१०', '\u202a98765 43210\u202c', '+91 098765 43210', '98765 43210', '098765-43210', '919876543210', '+91 98765 43210']) expect(phoneNumber(t), t).toBe('+919876543210')
   expect(phoneNumber('+44 7700 900123')).toBe('+447700900123')
   for (const t of ['', '12345', '1234567890', '98765 4321', '+91 12345 67890', 'abc9876543210', '9876543210@x']) expect(phoneNumber(t), t).toBeNull()
 })
@@ -18,6 +18,19 @@ describe('putting a phone and an account together', () => {
     expect(merge(a, b).mine?.plan.exercises[0]!.name).toBe('Bridge')
     expect(merge(b, a).mine?.plan.exercises[0]!.name).toBe('Bridge')
     expect(merge(kept({ mineAt: 3 }), b).mine).toBeNull()
+  })
+  it('keeps an exercise added on each of two phones, and brings back nothing that was removed', () => {
+    const list = (...names: string[]) => { const m = mine('x'); return { ...m, plan: { ...m.plan, exercises: names.map((n) => editField(emptyExercise(`id-${n}`), 'name', n)) } } }
+    const names = (k: Kept) => k.mine?.plan.exercises.map((e) => e.name)
+    const seen = seenIn(list('Squats', 'Clamshell'))
+    // This phone took Clamshell out and added Bridge. The other one added Heel slides a little earlier.
+    const all = merge(kept({ mine: list('Squats', 'Bridge'), mineAt: 9 }), kept({ mine: list('Squats', 'Clamshell', 'Heel slides'), mineAt: 8 }), seen)
+    expect(names(all)).toEqual(['Squats', 'Bridge', 'Heel slides']); expect(all.mineAt).toBeGreaterThan(9)
+    // Everything removed here, and nothing new there: it stays removed.
+    expect(merge(kept({ mineAt: 9 }), kept({ mine: list('Squats'), mineAt: 8 }), seen).mine).toBeNull()
+    // The same id was used for two different exercises.
+    const twice = merge(kept({ mine: mine('Squats'), mineAt: 2 }), kept({ mine: mine('Bridge'), mineAt: 1 }), [])
+    expect(names(twice)).toEqual(['Squats', 'Bridge']); expect(new Set(twice.mine!.plan.exercises.map((e) => e.id)).size).toBe(2)
   })
   it('joins past sessions once each, and a deleted one stays deleted', () => {
     expect(merge(kept({ past: [past(3), past(1)] }), kept({ past: [past(2), past(1)], gone: [3] }))).toMatchObject({ past: [past(2), past(1)], gone: [3] })

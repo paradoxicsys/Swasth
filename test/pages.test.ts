@@ -22,6 +22,7 @@ it('returns to the same page after a reload, with the work that was in the tab',
 })
 it('goes home when the work is gone or the entry is not ours', () => {
   for (const at of ['confirm', 'amounts', 'ready', 'session', 'summary']) expect(readPage(page(at), {})).toMatchObject({ at: 'setup', depth: 2 })
+  for (const at of ['add', 'pick']) expect(readPage(page(at), {}).at).toBe(at) // a reload stays there
   for (const odd of [null, 5, {}, page('nowhere'), page('ready', { index: 'x' })]) expect(readPage(odd, { plan }).at).toBe('setup')
   expect(readPage(page('summary'), { plan, session: moving }).at).toBe('setup')
   const t = tab(); t.setItem('swasth-now', '{'); t.setItem('swasth-picks', '{"a":1}')
