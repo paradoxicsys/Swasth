@@ -190,3 +190,12 @@ Each stage of 24 readings of three handwritten pages was timed, sent about 2 sec
 
 A second reading now starts if there is no answer after 20 seconds, and a third after 40. The first answer wins. With this, 18 of 18 readings finished: median 18 seconds, slowest 38, using 23 readings from Sarvam.
 
+### Everything by voice, 28 Dec
+
+The user can ask for an exercise by name, by number or as "the one I skipped", and can use the report without touching the phone. Prism is given the list of exercises for that one question only.
+
+- `npm run handsfree`: 62 of 66 sentences did what was expected, in 11 languages. The sentences are ours, not from native speakers. Three ways of saying "skip" first asked "are you in pain?", and "that's all, thank you" opened the report for sending.
+- Adding the new choices changed the meaning of none of 99 older command and safety phrases, a quarter of that set.
+- With a computer voice in a browser, a whole session was run in English, Hindi, Tamil and Gujarati with nothing tapped after the start: skip, jump to the last exercise, accept the one left out, end, hear the report, add a note, save the PDF, open it for sending.
+- Not tested: a person's voice, a phone, and the other seven languages from start to end.
+- A web page may not open the phone's share menu without a tap, so sending needs one.

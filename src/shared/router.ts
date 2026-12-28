@@ -70,6 +70,11 @@ export class VoiceRouter {
     }
     // Our own "Heel slides", heard back in Hindi letters, looks like "next" to the model.
     const doubtful = text !== m.text || (u.said.size > 0 && !someone)
+    // "Do you want to do the one you left out?" may be answered with a plain yes or no, also while it is still being asked.
+    if (!hit && final && theirs && s.offer != null && heardWords(text).length < 4) {
+      const answer = painAnswer(text)
+      if (answer) return { event: { type: 'INTENT', intent: answer === 'yes' ? 'resume' : 'next', via: 'voice' }, ...by }
+    }
     if (!hit) return final ? { classify: text.trim().slice(0, 300), ...(doubtful ? { safetyOnly: true as const } : by) } : null
 
     let intent = hit.intent

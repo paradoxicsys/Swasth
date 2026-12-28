@@ -259,6 +259,14 @@ export function decide(p: { pain: number; severe: number; unclear: number; inten
   return halt >= THRESHOLDS.halt ? 'pause' : 'other'
 }
 
+/** What the model may turn into "that exercise". Halting, pain, skipping and finishing are never overruled. */
+const MOVES = new Set<Intent>(['go_to', 'next', 'previous', 'resume'])
+/** Measured on 28 Dec 2026 with samples/hands-free.tsv. `which`: the exercise it thinks was meant, or null for none in particular. */
+export function aim(intent: Intent, top: Intent, which: { index: number | null; p: number } | null): { intent: Intent; target: number | null } {
+  if (isSafetyIntent(intent) || !MOVES.has(top) || !which || which.index === null || which.p < 0.5) return { intent, target: null }
+  return { intent: 'go_to', target: which.index }
+}
+
 const YES = [...trialWords('yes').map(normalise), 'yes', 'yeah', 'yep', 'haan', 'han', 'ha', 'haa', 'ji', 'हाँ', 'हां', 'हा', 'जी', 'ಹೌದು', 'haudu', 'houdu']
 /** Marathi for yes. In Hindi it is part of "ठीक हो गया", so it counts only on its own. */
 const MARATHI_YES = /^हो( हो)*$/u

@@ -46,6 +46,10 @@ export type Line =
   | { kind: 'cue'; cue: Cue }
   /** `why`: the user asked why we stopped. */
   | { kind: 'pain' | 'severe'; why?: true }
+  /** Which exercise do you mean? */
+  | { kind: 'which' }
+  /** The last exercise is over, but this one was left out. */
+  | { kind: 'offer'; next: Exercise }
   | { kind: 'finished' }
   | { kind: 'ended' }
 
@@ -89,6 +93,10 @@ export interface Session {
   paused_for: Reason | null
   /** Exercises whose warning has been spoken. Once is enough. */
   warned: string[]
+  /** After the last exercise: the place of one that was left out, while we ask about it. */
+  offer?: number | null
+  /** Each one is asked about once. */
+  offered?: string[]
   /** Exercises whose movement we can teach: the ones shown with a figure. */
   teach: string[]
   pace: number
@@ -107,6 +115,7 @@ export type SessionEvent =
   | { type: 'SPEECH_DONE'; seq: number }
   | { type: 'INTENT'; intent: Intent; via: Via; phrase?: string }
   | { type: 'PAIN_ANSWER'; pain: boolean; via: Via }
+  | { type: 'GO_TO'; index: number; via: Via }
   /** `refer`: only the physio can answer, so it goes in the summary. */
   | { type: 'REPLY'; text: string; refer: boolean }
   | { type: 'CAMERA_REP' }
@@ -144,6 +153,18 @@ export const current = (s: Session): Exercise => s.exercises[s.index]!
 const ACTIVE = new Set<Phase>(['instructing', 'ready', 'exercising', 'holding', 'resting'])
 export const isActive = (s: Session) => ACTIVE.has(s.phase)
 
+/** The best that was done with an exercise, over every try. */
+const doneWith = (s: Session, i: number): Outcome => furthest(s.progress[s.exercises[i]!.id]!).outcome
+/** What comes after this one. What is already finished is not done again. null: this is the last. */
+export function nextUp(s: Session): number | null {
+  const i = s.exercises.findIndex((_, n) => n > s.index && doneWith(s, n) !== 'completed')
+  return i < 0 ? null : i
+}
+export type State = 'now' | 'done' | 'left_out' | 'later'
+/** The list as the user knows it, so that "the one I skipped" can be found. */
+export const stateOf = (s: Session, i: number): State =>
+  i === s.index && s.offer == null ? 'now' : doneWith(s, i) === 'completed' ? 'done' : doneWith(s, i) === 'not_started' && i > s.index ? 'later' : 'left_out'
+
 const say = (s: Session, line: Line | null): Session => ({ ...s, line, seq: s.seq + 1 })
 const patch = (s: Session, p: Partial<Progress>): Session => {
   const id = current(s).id
@@ -161,16 +182,26 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
 
   const teaches = (x: Session): boolean => x.teach.includes(current(x).id)
   const instruct = (x: Session): Session =>
-    say({ ...patch(x, { outcome: 'started', partial_reps: 0 }), phase: 'instructing', rep: 1, seen: 0, cue: 'move', remaining_ms: null, resume_to: null, asking_pain: false }, { kind: 'instruction', ...((toWarn(x) || teaches(x)) && { more: true as const }) })
+    say({ ...patch(x, { outcome: 'started', partial_reps: 0 }), phase: 'instructing', rep: 1, seen: 0, cue: 'move', remaining_ms: null, resume_to: null, asking_pain: false, offer: null }, { kind: 'instruction', ...((toWarn(x) || teaches(x)) && { more: true as const }) })
 
   const goTo = (x: Session, index: number): Session => {
-    if (index >= x.exercises.length) {
-      return say(log({ ...x, phase: 'completed', remaining_ms: null }, 'done', 'app'), { kind: 'finished' })
-    }
     let n: Session = { ...x, index: Math.max(0, index), set: 1, rep: 1 }
     const before = n.progress[current(n).id]!
     n = patch(n, { ...freshProgress(), ...(before.outcome !== 'not_started' && { earlier: furthest(before) }) })
     return instruct(log(n, 'exercise', 'app'))
+  }
+
+  const finish = (x: Session, kind: 'finished' | 'ended'): Session =>
+    say(log({ ...x, phase: 'completed', remaining_ms: null, offer: null }, 'done', 'app'), { kind })
+
+  /** On to what is not finished yet. At the end, ask once about anything left out before the exercise just now. */
+  const onward = (x: Session): Session => {
+    const next = nextUp(x)
+    if (next !== null) return goTo(x, next)
+    const left = x.exercises.findIndex((e, i) => i !== x.index && doneWith(x, i) !== 'completed' && !x.offered?.includes(e.id))
+    if (left < 0) return finish(x, 'finished')
+    const e = x.exercises[left]!
+    return say({ ...x, phase: 'paused', paused_for: 'question', resume_to: null, remaining_ms: null, offer: left, offered: [...(x.offered ?? []), e.id] }, { kind: 'offer', next: e })
   }
 
   const beginSet = (x: Session): Session => {
@@ -190,7 +221,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     const p = x.progress[e.id]!
     let n = patch(x, { sets_done: p.sets_done + 1, partial_reps: 0, self_reported: p.self_reported || selfReported })
     n = log(n, 'set_done', selfReported ? 'voice' : 'app')
-    if (x.set >= (e.sets ?? 1)) return goTo(patch(n, { outcome: 'completed' }), x.index + 1)
+    if (x.set >= (e.sets ?? 1)) return onward(patch(n, { outcome: 'completed' }))
     n = { ...n, phase: 'resting', set: x.set + 1, rep: 1, remaining_ms: e.rest_seconds ? e.rest_seconds * 1000 : null }
     return say(n, { kind: e.rest_seconds ? 'rest_timed' : 'rest_open' })
   }
@@ -241,7 +272,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   const answer = (x: Session, topic: Question | null): Line => {
     const e = current(x)
     if (!topic) return { kind: 'cannot_answer' }
-    if (topic === 'upcoming') return { kind: 'upcoming', next: x.exercises[x.index + 1] ?? null }
+    if (topic === 'upcoming') return { kind: 'upcoming', next: x.exercises[nextUp(x) ?? -1] ?? null }
     if (topic === 'why') return { kind: 'why', reason: x.phase === 'paused' ? x.paused_for ?? 'heard' : x.phase === 'resting' ? 'rest' : x.phase === 'ready' ? 'ready' : 'going' }
     if (topic === 'side') return e.side ? { kind: 'side' } : { kind: 'not_on_sheet', topic }
     const doing = x.phase === 'paused' ? x.resume_to : x.phase
@@ -299,6 +330,11 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       if (!s.asking_pain) return s
       return ev.pain ? painStop(s, false, ev.via) : pause(s, { kind: 'paused' }, 'check')
 
+    case 'GO_TO': {
+      if (s.seq === 0 || s.asking_pain || (!isActive(s) && s.phase !== 'paused') || !s.exercises[ev.index]) return s
+      return ev.index === s.index && s.offer == null ? instruct(s) : goTo(s, ev.index)
+    }
+
     // The model only talks. It cannot speak before the start, over the pain question or after a pain stop.
     case 'REPLY': {
       if (s.seq === 0 || s.asking_pain || (!isActive(s) && s.phase !== 'paused')) return s
@@ -316,14 +352,19 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
         // Nothing restarts guidance after a pain report.
         if (intent === 'repeat') return say(s, s.line)
         if (intent === 'question' && topicOf(phrase) === 'why' && (s.line?.kind === 'pain' || s.line?.kind === 'severe')) return say(s, { ...s.line, why: true })
-        return intent === 'stop' || intent === 'completed' ? say({ ...s, phase: 'summary' }, null) : s
+        return intent === 'stop' || intent === 'completed' || intent === 'report' ? say({ ...s, phase: 'summary' }, null) : s
       }
       if (intent === 'pain_or_problem') return painStop(s, false, via, phrase)
       if (s.phase === 'completed') return s
       if (intent === 'possible_pain') return pause(log(s, 'asked_pain', via, phrase), { kind: 'ask_pain' }, 'check', true)
+      if (s.offer != null && !s.asking_pain) {
+        if (intent === 'resume') return goTo(s, s.offer)
+        if (intent === 'repeat') return say(s, { kind: 'offer', next: s.exercises[s.offer]! })
+        if (['stop', 'completed', 'next', 'skip', 'report'].includes(intent)) return finish(s, 'ended')
+      }
       if (intent === 'stop') {
         const n = log(patch(s, { outcome: 'stopped_user' }), 'stop', via, phrase)
-        return say({ ...n, phase: 'completed', remaining_ms: null, asking_pain: false }, { kind: 'ended' })
+        return say({ ...n, phase: 'completed', remaining_ms: null, asking_pain: false, offer: null }, { kind: 'ended' })
       }
       // The pain question has to be answered before anything can move on.
       if (s.asking_pain) return intent === 'other' || intent === 'pause' ? s : say(s, { kind: 'ask_pain' })
@@ -344,9 +385,15 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
           return s.phase === 'resting' ? beginSet(s) : s
         case 'next':
         case 'skip':
-          return goTo(log(patch(s, { outcome: 'skipped' }), 'skip', via, phrase), s.index + 1)
+          return onward(log(patch(s, { outcome: 'skipped' }), 'skip', via, phrase))
         case 'previous':
           return goTo(s, s.index - 1)
+        // They want an exercise, but which one was not clear.
+        case 'go_to':
+          return pause(s, { kind: 'which' }, 'question')
+        // The report comes at the end, so in the middle of an exercise only stop and say how to finish.
+        case 'report':
+          return pause(s, { kind: 'paused' }, 'heard')
         case 'slower':
           return aside({ ...s, pace: Math.min(2.5, s.pace + 0.5) }, current(s).repetitions && current(s).hold_seconds && !current(s).duration_seconds ? 'slower' : 'own_pace')
         // iPhones do not let a web page change the volume.

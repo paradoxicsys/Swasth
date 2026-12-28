@@ -31,13 +31,15 @@ type Copy = {
   why: Record<Reason | 'rest' | 'ready' | 'going', string>
   told: Record<'pain' | 'severe', string>
   aside: Record<'slower' | 'own_pace' | 'volume', string>
+  /** For doing everything by voice, up to the report. */
+  hands: Record<'offer' | 'which' | 'ready' | 'saved' | 'tap' | 'note' | 'noted' | 'failed', string>
   /** From the camera. Always "seems", never "wrong", and never told to push further. */
   cue: Record<Cue, string>
   /** Swaps "your sheet" for "your plan" when the user typed or changed the value. */
   planNotSheet: [string, string]
 }
 
-export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'aside' | 'cue'> & { cue: Partial<Copy['cue']> } } = {
+export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'aside' | 'hands' | 'cue'> & { cue: Partial<Copy['cue']> } } = {
   'en-IN': {
     side: { left: 'Left side.', right: 'Right side.', both: 'Both sides.' },
     reps: (n) => `${n} times.`, duration: (n) => `For ${n} seconds.`, hold: (n) => `Hold each one for ${n} seconds.`,
@@ -53,6 +55,7 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
       check: 'I was checking that you are all right.', question: 'I was answering your question.', rest: 'That set is over. This is your rest.', ready: 'I am ready when you are.', going: 'The exercise was still going when you asked.',
     },
     told: { pain: 'You told me about pain or a problem.', severe: 'You told me about a serious symptom.' },
+    hands: { offer: 'You have not finished {name}. We can do it now.', which: 'Which exercise? Say its name or its number.', ready: 'Your report is ready. I can read it aloud, save it as a PDF, write a note, or open it to send.', saved: 'The PDF is saved on this phone.', tap: 'Your report is open. To send it, the phone needs one tap on the green button.', note: 'Tell me your note now.', noted: 'I have added it to your report.', failed: 'That did not work. Please use the buttons on the screen.' },
     aside: { slower: 'Okay, I will count more slowly.', own_pace: 'Take your time. This one goes at your own speed.', volume: 'Please use the volume buttons on your phone.' },
     cue: {
       heels: 'Your heels seem to lift. Try keeping them down, if that is comfortable.',
@@ -105,6 +108,7 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
       check: 'मैं देख रहा था कि आप ठीक हैं या नहीं।', question: 'मैं आपके सवाल का जवाब दे रहा था।', rest: 'सेट पूरा हुआ। यह आराम का समय है।', ready: 'आप तैयार हों, तो मैं भी तैयार हूँ।', going: 'आपके पूछने तक एक्सरसाइज़ चल रही थी।',
     },
     told: { pain: 'आपने दर्द या परेशानी बताई थी।', severe: 'आपने एक गंभीर लक्षण बताया था।' },
+    hands: { offer: '{name} अभी पूरी नहीं हुई है। हम इसे अब कर सकते हैं।', which: 'कौन सी एक्सरसाइज़? उसका नाम या नंबर बोलिए।', ready: 'आपकी रिपोर्ट तैयार है। मैं इसे पढ़कर सुना सकती हूँ, PDF में सेव कर सकती हूँ, नोट लिख सकती हूँ, या भेजने के लिए खोल सकती हूँ।', saved: 'PDF इस फ़ोन पर सेव हो गई है।', tap: 'रिपोर्ट खुल गई है। भेजने के लिए फ़ोन पर हरा बटन एक बार दबाना होगा।', note: 'अब अपना नोट बोलिए।', noted: 'मैंने इसे रिपोर्ट में जोड़ दिया है।', failed: 'यह नहीं हो पाया। स्क्रीन के बटन इस्तेमाल कीजिए।' },
     aside: { slower: 'ठीक है, मैं धीरे गिनूँगा।', own_pace: 'आराम से कीजिए। यह आपकी अपनी रफ़्तार से होता है।', volume: 'फ़ोन के वॉल्यूम बटन से आवाज़ बदलिए।' },
     cue: {
       heels: 'लगता है एड़ियाँ उठ रही हैं। आराम से हो सके, तो उन्हें ज़मीन पर रखिए।',
@@ -181,10 +185,10 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
 }
 
 // Where a language has no line of its own yet, the one from tongues.ts is used, and the English one if that is missing too.
-const { upcoming, why, aside, cue } = ALL['en-IN']
+const { upcoming, why, aside, hands, cue } = ALL['en-IN']
 const WRITTEN: Record<Lang, Copy> = {
-  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, aside, cue: { ...cue, ...ALL['kn-IN'].cue } },
-  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
+  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, aside, hands, cue: { ...cue, ...ALL['kn-IN'].cue } },
+  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, hands, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
 }
 
 const complete = new WeakMap<Tongue, Copy>()
@@ -196,7 +200,7 @@ function copyIn(lang: Lang): Copy {
     const mapped = <K extends string>(at: string, lines: Record<K, string>, mine: Partial<Record<K, string>> = {}) => Object.fromEntries(Object.entries<string>(lines).map(([k, en]) => [k, mine[k as K] ?? own.say[`${at}.${k}`] ?? en])) as Record<K, string>
     const next = own.say.upcoming, last = own.say.last
     all = {
-      ...c, why: mapped('why', why), aside: mapped('aside', aside), cue: mapped('cue', cue, (lang === 'kn-IN' ? ALL['kn-IN'] : TRIAL_COPY[lang]).cue),
+      ...c, why: mapped('why', why), aside: mapped('aside', aside), hands: mapped('hands', hands), cue: mapped('cue', cue, (lang === 'kn-IN' ? ALL['kn-IN'] : TRIAL_COPY[lang]).cue),
       upcoming: next && last ? (name) => (name ? next.replace('{name}', name) : last) : upcoming,
     }
     complete.set(own, all)
@@ -232,6 +236,9 @@ export function render(line: Line, e: Exercise, lang: Lang, shown: readonly stri
     case 'pain':
     case 'severe': return line.why ? `${c.told[line.kind]} ${c.fixed[line.kind]}` : c.fixed[line.kind]
     case 'cue': return c.cue[line.cue]
+    case 'which': return c.hands.which
+    // The paused line ends with how to go on and how to finish, which is just what is asked here.
+    case 'offer': return `${c.hands.offer.replace('{name}', agreedName(line.next, lang, shown) ?? line.next.name ?? '')} ${c.fixed.paused.replace(/^[^.।]+[.।]\s*/u, '')}`
     case 'count': return `${line.n}.`
     case 'do_reps': return c.doReps(e.repetitions!)
     case 'rest_timed': return c.rest(e.rest_seconds!)
@@ -255,7 +262,7 @@ export const byTouch = (text: string) => text
 /** Prompts that contain nothing from the user's sheet, so the server may cache them. */
 export function fixedPrompts(lang: Lang): string[] {
   const c = copyIn(lang)
-  const all = [...Object.values(c.fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  const all = [...Object.values(c.fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
   return [...new Set([...all, ...all.map(byTouch)])]
 }
 
@@ -283,5 +290,7 @@ export const PRACTICE_WORD: Record<Lang, string> = {
 const whyPrompts = (lang: Lang) => Object.values(copyIn(lang).why).map((t) => `${t} ${copyIn(lang).goOn}`)
 /** The last point is followed by "say start", unless the sheet has a warning to read first. */
 const formPrompts = (id: MoveId, lang: Lang) => { const p = teaching(id, lang); return [...p, `${p[POINTS - 1]} ${copyIn(lang).whenReady}`] }
+/** What the report page says. */
+export const reportLine = (lang: Lang, k: Exclude<keyof Copy['hands'], 'offer' | 'which'>) => copyIn(lang).hands[k]
 export const cuePrompts = (lang: Lang) => Object.values(copyIn(lang).cue)
 export const urgentPrompts = (lang: Lang) => Object.values(copyIn(lang).fixed)

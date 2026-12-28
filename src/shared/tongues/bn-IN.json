@@ -441,7 +441,10 @@
   "Sore": "গা ব্যথা",
   "What you wrote can be an emergency. If you have it now, do not exercise. Get medical help.": "আপনি যা লিখেছেন তা জরুরি অবস্থা হতে পারে। এখন যদি এমন হয়, ব্যায়াম করবেন না। চিকিৎসা সাহায্য নিন।",
   "If you do not have it now, take it out to carry on.": "এখন যদি এমন না হয়, এগিয়ে যেতে ওটা মুছে দিন।",
-  "You can also just ask, for example “Why am I doing this one?”": "সোজাসুজি জিজ্ঞেসও করতে পারেন, যেমন “এটা কেন করছি?”"
+  "You can also just ask, for example “Why am I doing this one?”": "সোজাসুজি জিজ্ঞেসও করতে পারেন, যেমন “এটা কেন করছি?”",
+  "Listening. Ask me to read the report, save it as a PDF, write a note or send it.": "শুনছে। রিপোর্ট পড়তে, PDF সেভ করতে, নোট লিখতে বা পাঠাতে বলুন।",
+  "Turn off the microphone": "মাইক অফ করুন",
+  "Save as PDF": "PDF সেভ করুন"
  },
  "stage": {
   "cam": "ক্যামেরা",
@@ -816,6 +819,14 @@
   "last": "এটাই শেষ ব্যায়াম।",
   "aside.slower": "ঠিক আছে, আমি ধীরে গুনব।",
   "aside.own_pace": "সময় নিয়ে করুন। এটা আপনার নিজের গতিতে চলে।",
-  "aside.volume": "আওয়াজ কমাতে বা বাড়াতে ফোনের ভলিউম বোতাম ব্যবহার করুন।"
+  "aside.volume": "আওয়াজ কমাতে বা বাড়াতে ফোনের ভলিউম বোতাম ব্যবহার করুন।",
+  "hands.offer": "{name} এখনও শেষ হয়নি। আমরা এটা এখন করতে পারি।",
+  "hands.which": "কোন ব্যায়াম? তার নাম বা নম্বর বলুন।",
+  "hands.ready": "আপনার রিপোর্ট তৈরি। আমি এটা পড়ে শোনাতে পারি, PDF হিসেবে সেভ করতে পারি, নোট লিখতে পারি, বা পাঠানোর জন্য খুলতে পারি।",
+  "hands.saved": "PDF এই ফোনে সেভ হয়েছে।",
+  "hands.tap": "রিপোর্ট খোলা আছে। পাঠাতে হলে ফোনে সবুজ বোতামটা একবার টিপতে হবে।",
+  "hands.note": "এখন আপনার নোট বলুন।",
+  "hands.noted": "আমি এটা রিপোর্টে যোগ করেছি।",
+  "hands.failed": "এটা কাজ করল না। স্ক্রিনের বোতাম ব্যবহার করুন।"
  }
 }

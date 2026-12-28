@@ -441,7 +441,10 @@
   "Sore": "શરીર દુખે છે",
   "What you wrote can be an emergency. If you have it now, do not exercise. Get medical help.": "તમે જે લખ્યું તે ઇમરજન્સી હોઈ શકે. અત્યારે એવું થતું હોય, તો કસરત ન કરો. ડૉક્ટરી મદદ લો.",
   "If you do not have it now, take it out to carry on.": "અત્યારે એવું ન થતું હોય, તો આગળ વધવા માટે તે કાઢી નાખો.",
-  "You can also just ask, for example “Why am I doing this one?”": "તમે સીધું પૂછી પણ શકો છો, જેમ કે “આ હું કેમ કરું છું?”"
+  "You can also just ask, for example “Why am I doing this one?”": "તમે સીધું પૂછી પણ શકો છો, જેમ કે “આ હું કેમ કરું છું?”",
+  "Listening. Ask me to read the report, save it as a PDF, write a note or send it.": "સાંભળે છે. રિપોર્ટ વાંચવા, PDF સેવ કરવા, નોંધ લખવા કે મોકલવા માટે બોલો.",
+  "Turn off the microphone": "માઇક ઑફ કરો",
+  "Save as PDF": "PDF સેવ કરો"
  },
  "stage": {
   "cam": "કેમેરા",
@@ -816,6 +819,14 @@
   "last": "આ છેલ્લી કસરત છે.",
   "aside.slower": "ઠીક છે, હું ધીમે ગણીશ.",
   "aside.own_pace": "નિરાંતે કરો. આ તમારી પોતાની ઝડપે થાય છે.",
-  "aside.volume": "અવાજ બદલવા માટે ફોનનાં વૉલ્યૂમ બટન વાપરો."
+  "aside.volume": "અવાજ બદલવા માટે ફોનનાં વૉલ્યૂમ બટન વાપરો.",
+  "hands.offer": "{name} હજી પૂરી થઈ નથી. આપણે તે હવે કરી શકીએ.",
+  "hands.which": "કઈ કસરત? તેનું નામ કે નંબર બોલો.",
+  "hands.ready": "તમારો રિપોર્ટ તૈયાર છે. હું તે વાંચી સંભળાવી શકું, PDF તરીકે સેવ કરી શકું, નોંધ લખી શકું, અથવા મોકલવા માટે ખોલી શકું.",
+  "hands.saved": "PDF આ ફોનમાં સેવ થઈ ગઈ છે.",
+  "hands.tap": "રિપોર્ટ ખુલ્લો છે. મોકલવા માટે ફોનમાં લીલું બટન એક વાર દબાવવું પડશે.",
+  "hands.note": "હવે તમારી નોંધ બોલો.",
+  "hands.noted": "મેં તે રિપોર્ટમાં ઉમેરી દીધી છે.",
+  "hands.failed": "તે થઈ શક્યું નહીં. સ્ક્રીન પરનાં બટન વાપરો."
  }
 }

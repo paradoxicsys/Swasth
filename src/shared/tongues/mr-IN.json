@@ -441,7 +441,10 @@
   "Sore": "अंग दुखतंय",
   "What you wrote can be an emergency. If you have it now, do not exercise. Get medical help.": "तुम्ही जे लिहिलं ते तातडीचं असू शकतं. आत्ता तसं होत असेल, तर व्यायाम करू नका. वैद्यकीय मदत घ्या.",
   "If you do not have it now, take it out to carry on.": "आत्ता तसं होत नसेल, तर पुढे जाण्यासाठी ते काढून टाका.",
-  "You can also just ask, for example “Why am I doing this one?”": "तुम्ही थेट विचारूही शकता, उदाहरणार्थ “हे मी का करतोय?”"
+  "You can also just ask, for example “Why am I doing this one?”": "तुम्ही थेट विचारूही शकता, उदाहरणार्थ “हे मी का करतोय?”",
+  "Listening. Ask me to read the report, save it as a PDF, write a note or send it.": "ऐकत आहे. रिपोर्ट वाचायला, PDF सेव्ह करायला, नोट लिहायला किंवा पाठवायला सांगा.",
+  "Turn off the microphone": "माइक ऑफ करा",
+  "Save as PDF": "PDF सेव्ह करा"
  },
  "stage": {
   "cam": "कॅमेरा",
@@ -816,6 +819,14 @@
   "last": "हा शेवटचा व्यायाम आहे.",
   "aside.slower": "ठीक आहे, मी हळू मोजेन.",
   "aside.own_pace": "सावकाश करा. हे तुमच्या स्वतःच्या वेगाने होतं.",
-  "aside.volume": "आवाज बदलण्यासाठी फोनची व्हॉल्यूम बटणं वापरा."
+  "aside.volume": "आवाज बदलण्यासाठी फोनची व्हॉल्यूम बटणं वापरा.",
+  "hands.offer": "{name} अजून पूर्ण झालेला नाही. आपण तो आता करू शकतो.",
+  "hands.which": "कोणता व्यायाम? त्याचं नाव किंवा नंबर सांगा.",
+  "hands.ready": "तुमचा रिपोर्ट तयार आहे. मी तो वाचून दाखवू शकते, PDF म्हणून सेव्ह करू शकते, नोट लिहू शकते, किंवा पाठवण्यासाठी उघडू शकते.",
+  "hands.saved": "PDF या फोनवर सेव्ह झाली आहे.",
+  "hands.tap": "रिपोर्ट उघडला आहे. पाठवण्यासाठी फोनवर हिरवं बटण एकदा दाबावं लागेल.",
+  "hands.note": "आता तुमची नोट सांगा.",
+  "hands.noted": "मी ती रिपोर्टमध्ये जोडली आहे.",
+  "hands.failed": "ते जमलं नाही. स्क्रीनवरची बटणं वापरा."
  }
 }
