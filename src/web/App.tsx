@@ -42,7 +42,7 @@ const MISSED_CHECKS = 5 // in a row, before a reading is given up
 export function App() {
   const [before] = useState(() => { startTab(); return loadNow() })
   const now = useRef<Now>(before)
-  const keep = useCallback((change: Partial<Now> | null) => { now.current = change ? { ...now.current, ...change } : {}; keepNow(change ? now.current : null) }, [])
+  const keep = useCallback((change: Partial<Now> | null) => { now.current = change ? { ...now.current, unopened: false, ...change } : {}; keepNow(change ? now.current : null) }, [])
   const reading = useRef<AbortController | null>(null)
   const { page, live, go, swap, home, back } = usePages(now, (from, playing) => {
     reading.current?.abort()
@@ -158,6 +158,7 @@ export function App() {
     setError(null)
     setFound(null)
     settingUp.current = false
+    keep({})
     const abort = (reading.current = new AbortController())
     go('reading')
     const limit = setTimeout(() => abort.abort('timeout'), READ_LIMIT_MS)
@@ -182,7 +183,7 @@ export function App() {
           if (++missed >= MISSED_CHECKS) throw new TypeError()
           continue
         }
-        if (s.state === 'done') { keep({ plan: s.plan, approved: undefined, session: undefined, notes: '' }); if (settingUp.current) setFound(s.plan.exercises.length); else swap('confirm'); break }
+        if (s.state === 'done') { keep({ plan: s.plan, approved: undefined, session: undefined, notes: '', unopened: true }); if (settingUp.current) setFound(s.plan.exercises.length); else swap('confirm'); break }
         if (s.state !== 'processing') throw new Error(s.message)
       }
     } catch (e) {
