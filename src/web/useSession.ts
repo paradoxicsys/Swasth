@@ -199,7 +199,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     void (async () => {
       const c = await meaningOf(heardAll.classify, now, tongue.current, moment).catch(() => null)
       note(c ? `Prism: ${c.intent} ${JSON.stringify(c.probabilities)}` : 'Prism unavailable')
-      const what = choose(c, talkRef.current.on && TALKS.includes(tongue.current), !!heardAll.safetyOnly, heardAll.word, theirs)
+      const what = choose(c, talkRef.current.on && TALKS.includes(tongue.current), !!heardAll.safetyOnly, heardAll.word, theirs, moment === 'waiting')
       if (!what) return note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
       // A slow answer to anything but pain is out of date once the user or the session has moved on.
       const pain = 'intent' in what && (what.intent === 'severe_symptom' || what.intent === 'pain_or_problem' || what.intent === 'possible_pain')

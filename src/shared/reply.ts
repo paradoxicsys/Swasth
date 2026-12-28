@@ -89,8 +89,8 @@ const ANSWERS = new Set<Intent>(['question', 'repeat', 'slower', 'louder', 'quie
  * `maybeOurs`: the router could not rule out our own voice. `theirs`: a voice was heard, and the words are not ours.
  * That is enough to answer a question, but a command needs more, so that the app never obeys itself.
  */
-export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer' | 'aside'> | null, chatting: boolean, maybeOurs: boolean, word?: Intent, theirs = false): Decision {
-  const settled = c ? settle(c.intent, maybeOurs && !(theirs && (ANSWERS.has(c.intent) || word === 'stop' || word === 'pause')), word, c.aside) : word === 'stop' && !maybeOurs ? 'stop' : word ? 'pause' : null
+export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer' | 'aside'> | null, chatting: boolean, maybeOurs: boolean, word?: Intent, theirs = false, waiting = false): Decision {
+  const settled = c ? settle(c.intent, maybeOurs && !(theirs && (ANSWERS.has(c.intent) || word === 'stop' || word === 'pause')), word, c.aside, waiting) : word === 'stop' && !maybeOurs ? 'stop' : word ? 'pause' : null
   const intent = settled === 'other' ? null : settled
   if (c && chatting && (!maybeOurs || theirs) && c.talk && (c.intent === 'question' || c.intent === 'other')) return { talk: true, refer: c.refer, otherwise: c.intent === 'question' ? 'question' : intent }
   return intent && { intent }

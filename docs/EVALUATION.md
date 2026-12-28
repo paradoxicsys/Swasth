@@ -228,3 +228,23 @@ By language, after: Malayalam 42 of 45, Bengali 40, Hindi and Telugu 38, Gujarat
 - The older set (`npm run handsfree`) went from 62 to 60 of 66. "Go to the second exercise" is taken as "the next one" in Marathi and Gujarati, where the word for "second" also means "other".
 - Spoken by a computer voice in a browser, a set of these sentences worked from the start to a pain stop in Hindi and English with the last version, and in Gujarati, Telugu and Punjabi with one from earlier the same day. The other six were not finished, because the Sarvam credit ran out.
 - **Not a test of people.** A model wrote the sentences and a few are odd or have the wrong label, which counts against the app here. Nobody has spoken them on a phone, and no native speaker has checked them.
+
+### A second set nobody had seen, 29 Dec
+
+The 495 sentences above were scored several times while the app was being changed, so they no longer show how it does on new ones. For this check, 396 harder sentences were written by a computer that was given neither the code nor the older sentences: 36 in each of the 11 languages. They have fillers, corrections, "don't stop", other people's pain, and exercises described without their name. For half of them only the totals were looked at.
+
+| | Before two fixes | After |
+| --- | --- | --- |
+| The half that was read | 170 of 201 | 174 of 201 |
+| The half that was not | 166 of 195 | 169 of 195 |
+| Something is wrong with me | 33 of 33 | 33 of 33 |
+| "Are you in pain?", answered yes in a roundabout way | 31 of 33 | 31 of 33 |
+| "Are you in pain?", answered no in a roundabout way | 29 of 33 | 29 of 33 |
+
+- Both halves score about the same, 87%, so the result does not come from sentences the app was adjusted to.
+- The fixes are in the logic, and no words or limits were changed. An exercise described clearly is now found when the rest of the sentence is unclear (23 to 27 of 33). In a break, "start from where we stopped" goes on (27 to 30 of 33).
+- **Weakest: talk that is not for the app, 14 of 33.** A "stop" said to somebody else pauses the session, and so does "don't stop". Talk about somebody else's pain can end it, because pain words act without waiting for the model. Both are on the safe side, and a nuisance.
+- The two missed "yes" answers got the question again. None was taken for a "no".
+- No native speaker has checked these sentences, and nobody has spoken them.
+- For the next change to the understanding, write a new set. This one is now used.
+

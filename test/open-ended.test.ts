@@ -4,7 +4,7 @@ import { createSession, reduce, type SessionEvent } from '../src/shared/engine.t
 import { confirmPlan } from '../src/shared/plan.ts'
 import { choose, stillHalts } from '../src/shared/reply.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
-import { decide, painMeant, phraseFor, settle, topicOf } from '../src/shared/safety.ts'
+import { aim, decide, painMeant, phraseFor, settle, topicOf } from '../src/shared/safety.ts'
 import { samplePlan } from '../src/shared/sample.ts'
 
 // People do not speak in commands. These check that a whole sentence is judged by its meaning, and that a halt never waits for it.
@@ -163,4 +163,22 @@ it('obeys "end session" although our own "or end session to finish" begins on to
   // Heard only while we say it, it may be our own voice.
   const echo = new VoiceRouter().route({ type: 'final', text: 'End session.', utterance: 2 }, ours, paused)
   expect(echo && 'event' in echo && echo.event.type === 'INTENT' && echo.event.intent).not.toBe('stop')
+})
+
+it('goes on when they ask for it in a break, also if a halting word is in the sentence', () => {
+  expect(settle('resume', false, 'pause', false, true)).toBe('resume')
+  expect(settle('resume', true, 'pause', false, true)).toBe('pause')
+  expect(settle('resume', false, 'pause', false, false)).toBe('pause')
+  expect(settle('pain_or_problem', false, 'pause', false, true)).toBe('pain_or_problem')
+})
+it('finds the exercise they describe when the rest of the sentence is unclear', () => {
+  const sure = { index: 1, p: 0.92 }, at = { now: 2, to_app: 0.7 }
+  expect(aim('other', 'question', sure, at)).toEqual({ intent: 'go_to', target: 1 })
+  // Not when it is a guess, said to somebody else, already being done, about something else, or anything to do with safety.
+  expect(aim('other', 'question', { index: 1, p: 0.8 }, at).target).toBeNull()
+  expect(aim('other', 'question', sure, { ...at, to_app: 0.1 }).target).toBeNull()
+  expect(aim('other', 'question', { index: 2, p: 0.92 }, at).target).toBeNull()
+  expect(aim('other', 'other', sure, at).target).toBeNull()
+  expect(aim('question', 'question', sure, at)).toEqual({ intent: 'question', target: null })
+  expect(aim('possible_pain', 'question', sure, at)).toEqual({ intent: 'possible_pain', target: null })
 })

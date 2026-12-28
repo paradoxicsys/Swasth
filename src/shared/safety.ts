@@ -239,9 +239,12 @@ export function withoutOurs(transcript: string, prompts: string[]): string {
 /**
  * What to do with the model's reading of a sentence. Null means do nothing.
  * `maybeOurs`: it may be our own voice misheard. `word`: it also holds an ordinary command word.
+ * `waiting`: the app was paused before they spoke.
  */
-export function settle(meaning: Intent, maybeOurs: boolean, word?: Intent, aside = false): Intent | null {
+export function settle(meaning: Intent, maybeOurs: boolean, word?: Intent, aside = false, waiting = false): Intent | null {
   if (isSafetyIntent(meaning)) return meaning === 'stop' && maybeOurs ? 'pause' : meaning
+  // "Start from where we stopped", said in a break. The halting word halted nothing, so they mean what they say.
+  if (waiting && !maybeOurs && meaning === 'resume') return meaning
   // A halting word has already halted. The meaning may add to that, but it never sets anyone moving again.
   if (word === 'pause' || word === 'stop') return maybeOurs || meaning === 'other' || meaning === 'resume' ? 'pause' : meaning
   // "The phone is ringing again" holds the word "again", and is clearly for somebody else.
@@ -280,10 +283,14 @@ export function decide(p: { pain: number; severe: number; unclear: number; inten
 /** What the model may turn into "that exercise". Halting, pain, skipping and finishing are never overruled. */
 const MOVES = new Set<Intent>(['go_to', 'next', 'previous', 'resume'])
 /** "Let's carry on" hints at an exercise too, so there it must be plain which one. */
-const WHICH = { move: 0.5, resume: 0.85 }
+const WHICH = { move: 0.5, sure: 0.85 }
 /** Measured on 28 Dec 2026 with samples/hands-free.tsv. `which`: the exercise it thinks was meant, or null for none in particular. */
 export function aim(intent: Intent, top: Intent, which: { index: number | null; p: number } | null, at: { now?: number; to_app?: number } = {}): { intent: Intent; target: number | null } {
-  if (isSafetyIntent(intent) || !MOVES.has(top) || !which || which.index === null || which.p < (top === 'resume' ? WHICH.resume : WHICH.move)) return { intent, target: null }
+  if (isSafetyIntent(intent) || !which || which.index === null) return { intent, target: null }
+  // "The one where I slide my heel" may not say what they want with it. If nothing else was understood, a sure exercise is the answer.
+  const described = intent === 'other' && !MOVES.has(top) && top !== 'other' && which.index !== at.now
+  if (!described && !MOVES.has(top)) return { intent, target: null }
+  if (which.p < (described || top === 'resume' ? WHICH.sure : WHICH.move)) return { intent, target: null }
   // A weak guess counts only if they were talking to the app, and not to a child in the room.
   if (intent === 'other' && (at.to_app ?? 1) < THRESHOLDS.to_app) return { intent, target: null }
   // "Let's carry on with this one" goes on from where it was. Going to it would begin it again.
