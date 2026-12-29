@@ -77,6 +77,12 @@ describe('server, with Sarvam faked from its documented replies', () => {
     expect(r.json().texts).toEqual([null, 'Slide your left heel towards you'])
   })
 
+  it('English handed back is no translation', async () => {
+    vi.stubGlobal('fetch', async () => reply({ choices: [{ message: { content: JSON.stringify({ texts: ['Roll your shoulders back', 'ଧୀରେ ବସ'] }) } }] }))
+    const r = await (await buildApp()).inject({ method: 'POST', url: '/api/wording', payload: { texts: ['Roll your shoulders back', 'Sit down slowly'], lang: 'od-IN' } })
+    expect(r.json().texts).toEqual([null, 'ଧୀରେ ବସ'])
+  })
+
   it('a bad answer while the sheet is being read does not lose the reading', async () => {
     let asked = 0
     vi.stubGlobal('fetch', async (url: string) => {
