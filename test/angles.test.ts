@@ -68,10 +68,11 @@ test('it says nothing over the pain question or after a pain stop', () => {
   for (const intent of ['possible_pain', 'pain_or_problem', 'severe_symptom'] as const) { const s = run([...begun, { type: 'INTENT', intent, via: 'voice' }]); expect(reduce(s, { type: 'ANGLE', seen: 'front' }, 9000)).toBe(s) }
 })
 test.each([
-  'should I look to the right side', "I can't see my left side", 'look at my right side, is this right', 'should my knee look like this from the side', 'is the knee angle right', 'should I hold my knee at a different angle', 'can you see me from the side', 'show me the other side', 'क्या मुझे दाईं साइड देखना है',
+  'should I look to the right side', "I can't see my left side", 'look at my right side, is this right', 'should my knee look like this from the side', 'is the knee angle right', 'should I hold my knee at a different angle', 'can you see me from the side', 'show me the other side', 'dusri side dikhao', 'दूसरी साइड दिखाओ', 'साइड दिखाई नहीं दे रही', 'क्या मुझे दाईं साइड देखना है',
   'ಮೊಣಕಾಲಿನ ಆಂಗಲ್ ಸರಿ ಇದೆಯಾ', 'गुडघ्याचा अँगल बरोबर आहे का', 'முழங்கால் ஆங்கிள் சரியா',
 ])('a question is not an angle: %s', (said) => { expect(angleAsked(said)).toBeNull() })
-test.each([['let me see it from the side', 'side'], ['side view', 'side'], ['view from the front', 'front'], ['different angle please', 'other'], ['show me the front', 'front'], ['साइड व्यू दिखाओ', 'side'], ['अँगल बदला', 'other'], ['ಆಂಗಲ್ ಬದಲಿಸಿ', 'other']])('still an angle: %s', (said, wish) => { expect(angleAsked(said)).toBe(wish) })
+test.each([['let me see it from the side', 'side'], ['side view', 'side'], ['view from the front', 'front'],
+  ['साइड दिखाओ', 'side'], ['साइड दिखा दो', 'side'], ['फ्रंट दिखाओ', 'front'], ['front side dikhao', 'front'], ['show me the back side', 'behind'], ['दूसरा एंगल', 'other'], ['how does it look from the side', 'side'], ['how does it look from the front', 'front'], ['what does it look like from behind', 'behind'], ['different angle please', 'other'], ['show me the front', 'front'], ['साइड व्यू दिखाओ', 'side'], ['अँगल बदला', 'other'], ['ಆಂಗಲ್ ಬದಲಿಸಿ', 'other']])('still an angle: %s', (said, wish) => { expect(angleAsked(said)).toBe(wish) })
 test('a wish to leave the exercise comes before the angle, and "aage se" is no such wish', () => {
   for (const said of ['skip this one, show me the front', 'skip karo, saamne se dikhao', 'show me the next exercise from the front', 'अगला वाला सामने से दिखाओ']) expect(angleAsked(said)).toBeNull()
   for (const said of ['aage se dikhao', "don't skip this one, show me from the front", 'skip mat karo, saamne se dikhao', 'मुझे आगे से दिखाओ', 'ಮುಂದಿನಿಂದ ತೋರಿಸಿ']) expect(angleAsked(said)).toBe('front')
