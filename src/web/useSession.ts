@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { moveFor } from '../shared/moves.ts'
-import { alsoLost, angleAsked, type AngleWish, turnsTo } from '../shared/angles.ts'
+import { alsoLost, type Angle, angleAsked, angleOf, type AngleWish, turnsTo } from '../shared/angles.ts'
 import { asksHow, createSession, current, greeting, hasHurt, nextUp, restOffered, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, cuesOf, FormTracker, limitsOf, VIEW_CUES, ViewCheck, viewOf, type Cue, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
@@ -33,6 +33,8 @@ const WAITS_MS = 3500
 const BLIND_MS = 1500
 /** After the rest has been announced. */
 const CHECK_IN_MS = 1500
+/** "आगे से दिखाओ" holds the word for "next". Together with an angle, none of these moves on. */
+const STAYS = new Set<Intent>(['repeat', 'next', 'previous'])
 /** How long the word about a small movement stays, to be read. */
 const NEAR_MS = 2000
 /** They have been asked to move into the picture. After this long the voice guides them where they are, and does not ask again. */
@@ -195,11 +197,12 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   /** The exercise whose figure is seen from its second angle. Every exercise begins with the usual one. */
   const [turnedAt, setTurnedAt] = useState<number | null>(null)
   const turnedNow = useRef<number | null>(null)
-  const seeFrom = useCallback((wish: AngleWish): boolean => {
+  const seeFrom = useCallback((wish: AngleWish): Angle | null => {
     const s = live.current, move = figures.includes(current(s).id) ? moveFor(current(s)) : null
-    if (!move) return false
-    setTurnedAt((turnedNow.current = turnsTo(move.id, wish, turnedNow.current === s.index) ? s.index : null))
-    return true
+    if (!move) return null
+    const on = turnsTo(move.id, wish, turnedNow.current === s.index)
+    setTurnedAt((turnedNow.current = on ? s.index : null))
+    return angleOf(move.id, on)
   }, [figures])
 
   const painReplies = useRef(0)
@@ -225,10 +228,17 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     const plainYes = m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && out.event.intent === 'resume')) && restOffered(live.current, Date.now()) && onlyYes(m.text)
     if (plainYes) { turn.current++; acted.current++; setHeard(m.text); note('yes to a rest'); return command('pause', 'voice') }
     // "समझ नहीं आ रहा, साइड से दिखाओ": the figure turns at once. The sentence is still read for pain below, and for nothing else.
-    const wish = m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && out.event.intent === 'repeat')) ? angleAsked(m.text) : null
-    const turned = wish !== null && seeFrom(wish)
-    if (turned && 'text' in m) { setHeard(m.text); note(`angle: ${wish}`) }
-    if ('event' in out) {
+    const wish = m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && STAYS.has(out.event.intent))) ? angleAsked(m.text) : null
+    const seen = wish && seeFrom(wish)
+    if (seen && 'text' in m) {
+      setHeard(m.text)
+      note(`angle: ${wish}`)
+      turn.current++
+      acted.current++
+      dispatch({ type: 'ANGLE', seen, lost: ('event' in out && out.event.type === 'INTENT' && out.event.intent === 'repeat') || ('word' in out && out.word === 'repeat') || (!('safetyOnly' in out) && alsoLost(m.text)) })
+      if ('event' in out && out.ask === undefined) return
+    }
+    if ('event' in out && !seen) {
       turn.current++
       acted.current++
       setThinking(false)
@@ -277,12 +287,9 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       return
     }
     // It has halted already. Now find out if the sentence said more, such as where it hurts.
-    if (turned && !('event' in out)) {
-      acted.current++
-      if (!out.safetyOnly && alsoLost(out.classify)) command('repeat', 'voice')
-    }
-    const heardAll: Extract<Routed, { classify: string }> = turned && !('event' in out) ? { classify: out.classify, safetyOnly: true, ...(out.by && { by: out.by }) } : 'event' in out ? { classify: out.ask!, word: out.word, halted: true, ...(out.safetyOnly && { safetyOnly: true as const }), ...(out.by && { by: out.by }) } : out
+    const heardAll: Extract<Routed, { classify: string }> = 'event' in out ? { classify: out.ask!, word: out.word, halted: true, ...(out.safetyOnly && { safetyOnly: true as const }), ...(out.by && { by: out.by }) } : out
     if (!sarvam) {
+      if (seen) return
       if (heardAll.word) command(heardAll.word, 'voice')
       return note(heardAll.word ?? 'no keyword')
     }
@@ -300,7 +307,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     void (async () => {
       const c = await meaningOf(heardAll.classify, now, tongue.current, moment).catch(() => null)
       note(c ? `Prism: ${c.intent} ${JSON.stringify(c.probabilities)}` : 'Prism unavailable')
-      const what = choose(c, talkRef.current.on && TALKS.includes(tongue.current), !!heardAll.safetyOnly, heardAll.word, theirs, paused)
+      // The angle has been answered already. What is left to find in that sentence is pain, or a wish to pause.
+      const what = seen ? choose(c, false, true) : choose(c, talkRef.current.on && TALKS.includes(tongue.current), !!heardAll.safetyOnly, heardAll.word, theirs, paused)
       // "I will carry on in half an hour": the app keeps the time.
       const rest = moment === 'paused' && live.current.phase === 'paused' && !heardAll.safetyOnly ? breakFor(what && 'intent' in what ? what.intent : null, c?.minutes) : null
       if (rest) { if (late()) return; acted.current++; return dispatch({ type: 'BREAK', minutes: rest, via: 'voice' }) }
@@ -310,11 +318,11 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       // Pain counts however late it is known. A command or a question in the same sentence comes before small talk.
       if (how === 'severe') return command('severe_symptom', 'model')
       if (how === 'pain' && !serious) return command('pain_or_problem', 'model')
-      if (how && how !== 'pain' && (c?.probabilities.to_app ?? 0) >= FEELS_TO_APP && onlyFeels(how, what, heardAll.classify, heardAll.word)) { if (late()) return; acted.current++; return dispatch({ type: 'FEELS', how }) }
+      if (how && how !== 'pain' && !seen && (c?.probabilities.to_app ?? 0) >= FEELS_TO_APP && onlyFeels(how, what, heardAll.classify, heardAll.word)) { if (late()) return; acted.current++; return dispatch({ type: 'FEELS', how }) }
       if (!what) {
         note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
         // It sounded as if it was for us. Say once that it was not understood, instead of nothing.
-        if (c?.talk && !heardAll.safetyOnly && !late()) dispatch({ type: 'UNCLEAR' })
+        if (c?.talk && !seen && !heardAll.safetyOnly && !late()) dispatch({ type: 'UNCLEAR' })
         return
       }
       // A slow answer to anything but pain is out of date once the user or the session has moved on.

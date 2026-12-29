@@ -14,11 +14,16 @@ export const OTHER_ANGLE = {
   ...all('head', ['prone_leg_raise', 'prone_hip_extension', 'press_up']),
 } as Record<MoveId, Angle>
 
-/** What they asked to see. `other`: just not this one. */
-export type AngleWish = 'side' | 'front' | 'other'
+/** Where the usual view really is, so that the reply never names a wrong one. */
+const usual: Partial<Record<MoveId, Angle>> = { blade_squeeze: 'behind', hip_abduction: 'behind', leg_slide_out: 'feet', knee_rolls: 'feet' }
+export const angleOf = (id: MoveId, turned: boolean): Angle => (turned ? OTHER_ANGLE[id] : usual[id] ?? (OTHER_ANGLE[id] === 'side' ? 'front' : 'side'))
 
-/** Is the second angle the one they mean? There are two for each exercise, so "from the front" may get the view from behind. */
-export const turnsTo = (id: MoveId, wish: AngleWish, turned: boolean): boolean => (wish === 'other' ? !turned : (OTHER_ANGLE[id] === 'side') === (wish === 'side'))
+/** What they asked to see. `other`: just not this one. */
+export type AngleWish = 'side' | 'front' | 'behind' | 'other'
+
+/** Is the second angle the one they mean? There are two for each exercise, so "from the front" may get the view from behind. The reply says which one it is. */
+export const turnsTo = (id: MoveId, wish: AngleWish, turned: boolean): boolean =>
+  wish === 'other' ? !turned : angleOf(id, false) === wish ? false : OTHER_ANGLE[id] === wish || angleOf(id, false) === 'side'
 
 const list = (s: string) => s.split('|').map(normalise)
 // No native speaker has checked the words of the nine languages after Hindi yet.
@@ -26,6 +31,7 @@ const SHOW = list('show|see|look|view|angle|profile|dikha|dikhao|dikhado|dikhana
   + '|ತೋರಿಸ|ಆಂಗಲ್|காட்ட|காமி|ஆங்கிள்|చూపి|యాంగిల్|দেখা|অ্যাঙ্গেল|দেখান|दाखव|अँगल|બતાવ|એંગલ|കാണിക്ക|ആംഗിൾ|ਦਿਖਾ|ਵਿਖਾ|ਐਂਗਲ|ଦେଖା|ଆଙ୍ଗଲ')
 const FRONT = list('from the front|from front|front view|front angle|front side|front profile|the front|front se|saamne se|samne se|aage se|सामने से|आगे से|फ्रंट से|फ्रंट'
   + '|ಮುಂದಿನಿಂದ|ಮುಂಭಾಗ|ಫ್ರಂಟ್|முன்னால|முன்பக்க|ஃப்ரண்ட்|ముందు నుం|ఫ్రంట్|সামনে থেকে|ফ্রন্ট|समोरून|पुढून|સામેથી|આગળથી|ફ્રન્ટ|മുന്നിൽ|മുൻവശ|ഫ്രണ്ട്|ਸਾਹਮਣੇ ਤੋਂ|ਅੱਗੇ ਤੋਂ|ਫਰੰਟ|ସାମ୍ନାରୁ|ଆଗରୁ|ଫ୍ରଣ୍ଟ')
+const BEHIND = list('from behind|from the back|back view|back angle|back side|peeche se|piche se|pichhe se|पीछे से|बैक से|ಹಿಂದಿನಿಂದ|ಹಿಂಭಾಗ|பின்னால|பின்பக்க|వెనక నుం|వెనుక నుం|পিছন থেকে|পেছন থেকে|मागून|પાછળથી|പിന്നിൽ|ਪਿੱਛੇ ਤੋਂ|ପଛରୁ')
 const SIDE = list('from the side|from side|from the left|from the right|side view|side angle|side profile|left profile|right profile|left side|right side|the side|side se|side ka|bagal se|left se|right se|baayein se|dayein se|साइड|बगल से|बाजू से|बाईं तरफ से|दाईं तरफ से|बाएं से|दाएं से|लेफ्ट से|राइट से|राइट प्रोफाइल|लेफ्ट प्रोफाइल'
   + '|ಪಕ್ಕದಿಂದ|ಸೈಡ್|பக்கவாட்ட|சைடு|పక్క నుం|సైడ్|পাশ থেকে|সাইড|बाजूने|साईड|બાજુથી|બાજુએથી|સાઇડ|સાઈડ|വശത്ത|സൈഡ്|ਪਾਸੇ ਤੋਂ|ਸਾਈਡ|ପାଖରୁ|କଡ଼ରୁ|ସାଇଡ')
 const OTHER = list('another angle|other angle|different angle|change the angle|change angle|angle change|angle badlo|angle badal|dusre angle|doosre angle|dusra angle|doosra angle|alag angle|other side|dusri taraf se|doosri taraf se|turn it around|turn around|ghuma ke|ghumake|ghumakar'
@@ -41,7 +47,7 @@ export function angleAsked(transcript: string): AngleWish | null {
   if (!has(SHOW)) return null
   // "Which side?" and "show me the other leg" are about the exercise.
   if (/ (which|kaun\S*|kis|कौन\S*|किस) /u.test(t)) return null
-  return has(FRONT) ? 'front' : has(OTHER) ? 'other' : has(SIDE) ? 'side' : null
+  return has(FRONT) ? 'front' : has(BEHIND) ? 'behind' : has(OTHER) ? 'other' : has(SIDE) ? 'side' : null
 }
 
 /** "I did not understand", together with an angle: then the instruction is said again too. */
