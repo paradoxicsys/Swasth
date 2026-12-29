@@ -253,7 +253,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 - After a pain stop, no command restarts guidance. Pain is always in the report, also when the user went on.
 - An exercise that hurt is not offered again at the end. If the user comes back to it, it asks how it feels before it starts.
 - "Enough for today" gets at most two questions: rest or finish, and why. Asking to end a second time is never argued with.
-- A break can be 2 minutes to an hour. The app says when it is over, twice. This needs the app to stay open: there are no notifications.
+- A break can be 2 minutes to an hour. Until it is over, the app stays quiet about anything else said in the room, and hears only pain, a wish to go on, finish or skip, and a wish for more time. It says when the break is over, twice. This needs the app to stay open: there are no notifications.
 - "No pain" pauses and asks. It is never ignored.
 - A translated instruction that changes a number is rejected.
 - The only timing the app adds is a 3-second gap around holds, and the app tells the user so.

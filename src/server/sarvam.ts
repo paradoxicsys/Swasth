@@ -91,12 +91,17 @@ type Meaning = keyof typeof ALL_MEANINGS
 const WAITING = { resume: 'Is ready to carry on: with this exercise, its next set, the next part or the rest of the session', next: 'Wants to leave this exercise and go to a different one' }
 type Asked = Topic | 'upcoming'
 const OFFERED = { resume: 'Agrees to do the exercise that was left out', next: 'Does not want to do it, or says no to it' }
+/** In a break that the app is timing nothing was asked, so "okay" and "thank you" are not a wish to begin. */
+const RESTING = {
+  pause: 'Goes on resting, or agrees with the break', later: 'Asks for more time to rest, or for a longer break',
+  resume: 'Has rested enough: is ready, or wants to start, restart or carry on with the exercises now. Only saying okay, yes, hello or thank you is NOT this',
+}
 /** Meanings that lead to the same thing. Together they may be sure when neither is alone. */
 const FAMILY: Partial<Record<Meaning, Meaning>> = { skip: 'next', ask_left: 'question', ask_side: 'question', ask_upcoming: 'question' }
 const familyOf = (m: Meaning) => FAMILY[m] ?? m
 /** What was happening when they spoke. The same sentence can mean another thing in a break. */
-export type Moment = 'moving' | 'waiting' | 'paused' | 'offered'
-const SCENE: Record<Moment, string> = { moving: 'The app is guiding an exercise and counting.', waiting: 'The session is paused, and the app is waiting for the patient to be ready.', paused: 'The session is paused. The app has asked if they want to go on in a moment, rest for longer, leave out this set, or finish for today.', offered: 'The app has just asked if the patient wants to do an exercise that was left out earlier, and waits for the answer.' }
+export type Moment = 'moving' | 'waiting' | 'paused' | 'offered' | 'resting'
+const SCENE: Record<Moment, string> = { moving: 'The app is guiding an exercise and counting.', waiting: 'The session is paused, and the app is waiting for the patient to be ready.', paused: 'The session is paused. The app has asked if they want to go on in a moment, rest for longer, leave out this set, or finish for today.', offered: 'The app has just asked if the patient wants to do an exercise that was left out earlier, and waits for the answer.', resting: 'The patient is resting in a break that the app is timing. The app has asked nothing. They can say at any time that they are ready to begin again, that they need longer, or that they are done for today.' }
 const HEARD = 'This is what the microphone heard, at home. It may be Hindi, Hinglish, English or another Indian language, spoken in any everyday way, with words misheard.'
 /** The user's list, so that "the one I skipped" and "the third one" can be found. Told only to the question about it. */
 export interface Listed { name: string; state: State }
@@ -110,10 +115,10 @@ export async function classify(transcript: string, list: Listed[] = [], moment: 
     model: MODELS.prism,
     state: { situation: `A patient is doing home exercises, guided by a voice app. ${SCENE[moment]} ${HEARD}`, heard: transcript },
     questions: {
-      intent: { type: 'choice', instructions: 'What does the speaker want, whatever words they use for it?', criteria: { ...MEANINGS, ...((moment === 'waiting' || moment === 'paused') && WAITING), ...(moment === 'paused' && PAUSED), ...(moment === 'offered' && OFFERED) } },
+      intent: { type: 'choice', instructions: 'What does the speaker want, whatever words they use for it?', criteria: { ...MEANINGS, ...((moment === 'waiting' || moment === 'paused') && WAITING), ...((moment === 'paused' || moment === 'resting') && PAUSED), ...(moment === 'resting' && RESTING), ...(moment === 'offered' && OFFERED) } },
       ...(moment === 'moving' && { done: { type: 'noul', instructions: 'Does the speaker say that they have finished this set or this exercise?' } }),
       ...(list.length > 1 && { which: { type: 'choice', instructions: 'Which exercise on their list does the speaker want to do now?', criteria: listed(list) } }),
-      ...(moment === 'paused' && { length: LENGTH }),
+      ...(moment !== 'offered' && { length: LENGTH }),
       pain: { type: 'noul', instructions: 'Is the speaker reporting pain, discomfort, dizziness or another physical problem?' },
       severe: { type: 'noul', instructions: 'Is the speaker reporting chest pain, breathlessness, a fall, fainting, dizziness, or new numbness or weakness?' },
       unclear: { type: 'noul', instructions: 'Is it unclear what the speaker wants?' },

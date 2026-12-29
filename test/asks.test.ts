@@ -2,14 +2,15 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { learnAll } from '../src/server/tongues.ts'
 import { TRIAL, TRIAL_WORDS } from '../src/shared/trial.ts'
 import { askAnswer, askMeant, ASKS, type Ask, type AskAnswer } from '../src/shared/asks.ts'
-import { createSession, current, isActive, MOVE_MS, NO_ANSWER_MS, reduce, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
+import { breakOver, createSession, current, inBreak, isActive, MOVE_MS, NO_ANSWER_MS, reduce, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
 import { fixedPrompts, render, urgentPrompts } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
-import { breakFor, stillHalts, stillWanted } from '../src/shared/reply.ts'
+import { breakFor, firstBreak, fromBreak, moreBreak, nextBreak, spokenAt, stillHalts, stillWanted } from '../src/shared/reply.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
 import { samplePlan } from '../src/shared/sample.ts'
+import { decide } from '../src/shared/safety.ts'
 import { FAR } from '../src/shared/tongues.ts'
-import type { Intent, Lang } from '../src/shared/types.ts'
+import type { Classification, Intent, Lang } from '../src/shared/types.ts'
 import { describe as told } from '../src/web/Summary.tsx'
 import { words } from '../src/web/words.ts'
 
@@ -179,10 +180,70 @@ describe('"pause"', () => {
     const s = run(moving(), say('pain_or_problem'), rest(30))
     expect(s).toMatchObject({ phase: 'paused', ask: null, hurting: true })
     expect(later(s, 30 * MIN)).toMatchObject({ phase: 'paused', ask: 'feel' })
-    for (const i of ['resume', 'repeat', 'completed', 'skip_set'] as const) expect(run(s, say(i)), i).toMatchObject({ phase: 'paused', ask: 'feel' })
+    for (const i of ['resume', 'skip_set', 'pain_or_problem'] as const) expect(run(s, say(i)), i).toMatchObject({ phase: 'paused', ask: 'feel' })
     expect(run(s, { type: 'GO_TO', index: 0, via: 'model' })).toMatchObject({ ask: 'feel' })
     expect(run(s, say('resume'), answer('feel', 'go_on'))).toMatchObject({ phase: 'exercising', hurting: false })
     expect(run(s, say('stop'), answer('end', 'go_on'))).toMatchObject({ phase: 'paused', ask: 'feel' })
+  })
+  it('says nothing about talk in the room, and keeps the time', () => {
+    for (const s of [run(moving(), rest(5)), run(moving(), say('pain_or_problem'), rest(5))]) {
+      const talk: SessionEvent[] = [{ type: 'UNCLEAR' }, { type: 'REPLY', text: 'Hello', refer: false }, { type: 'FIXED', kind: 'off_topic' }, { type: 'ANGLE', seen: 'side', lost: false }]
+      for (const e of talk) expect(run(s, e), e.type).toBe(s)
+      for (const i of ['pause', 'repeat', 'question', 'slower', 'louder', 'quieter', 'later', 'completed', 'report', 'other'] as const) expect(run(s, say(i)), i).toBe(s)
+      const over = later(s, 5 * MIN)
+      expect(over.seq).toBe(s.seq + 1)
+    }
+    const s = run(moving(), rest(5))
+    expect(run(s, say('repeat', 'touch'))).not.toBe(s)
+  })
+  it('still hears pain, ending and starting in a break', () => {
+    const s = run(moving(), rest(5))
+    expect(run(s, say('severe_symptom'))).toMatchObject({ phase: 'pain_stopped', line: { kind: 'severe' } })
+    expect(run(s, say('pain_or_problem'))).toMatchObject({ ask: 'feel' })
+    expect(run(s, say('possible_pain'))).toMatchObject({ asking_pain: true })
+    expect(run(s, say('stop'))).toMatchObject({ ask: 'end' })
+    expect(run(s, say('resume'))).toMatchObject({ phase: 'exercising', break_until: null })
+  })
+  it('is a pause like any other once the time is over, so "yes" goes on', () => {
+    const s = run(moving(), rest(5)), once = later(s, 5 * MIN), twice = later(once, 6 * MIN)
+    expect(twice.break_until).toBeNull()
+    for (const over of [once, twice]) {
+      expect(over.line).toMatchObject({ kind: 'break_over' })
+      expect([inBreak(over), breakOver(over), breakOver(run(over, say('stop')))]).toEqual([false, true, false])
+      expect(spokenAt(over).moment).toBe('paused')
+      // What Prism gave for "yes" and "haan" then. The limit for ending a running break would drop the second.
+      for (const intent of [0.9, 0.69]) {
+        const meant = decide({ pain: 0, severe: 0, unclear: 0, intent, to_app: 0.7 }, 'resume')
+        expect(run(over, say(meant))).toMatchObject({ phase: 'exercising', break_until: null })
+      }
+      expect(run(over, say('repeat'))).not.toBe(over)
+    }
+    // A question that came up after the first reminder is not cut off by the second.
+    expect(later(run(once, say('stop')), 6 * MIN)).toMatchObject({ ask: 'end' })
+    expect([nextBreak('later', 5), nextBreak('pause', 5), nextBreak('other', 30), nextBreak(null, 10)]).toEqual([5, 5, null, null])
+  })
+  it('asks about a weak sign of pain too, also in a rest because of pain', () => {
+    expect(run(moving(), say('pain_or_problem'), rest(30), say('possible_pain'))).toMatchObject({ ask: 'feel' })
+  })
+  it('keeps the break through a question that came up in it', () => {
+    const s = run(moving(), rest(5)), asked = run(s, say('possible_pain')), ending = run(s, say('stop'))
+    for (const q of [asked, ending]) expect(run(q, say('repeat'))).toBe(q)
+    expect(run(asked, { type: 'PAIN_ANSWER', pain: false, via: 'voice' })).toMatchObject({ phase: 'paused', break_until: s.break_until })
+    // Nobody said whether it hurts, so that is what they are asked when the time is over.
+    expect(later(asked, 5 * MIN)).toMatchObject({ asking_pain: true, line: { kind: 'ask_pain' }, break_until: null })
+    expect(later(ending, 5 * MIN)).toMatchObject({ ask: null, line: { kind: 'break_over' } })
+  })
+  it('needs more than "yes, okay" to end a break, and a wish for more time to make it longer', () => {
+    const c = (intent: number, to_app: number) => ({ probabilities: { intent, to_app } as Classification['probabilities'] })
+    expect(fromBreak({ intent: 'resume' }, c(0.61, 0.9))).toBeNull()
+    expect(fromBreak({ intent: 'resume' }, c(0.76, 0.9))).toEqual({ intent: 'resume' })
+    expect([fromBreak({ talk: true, otherwise: null }, c(1, 1)), fromBreak({ fixed: 'off_topic' }, c(1, 1)), fromBreak({ intent: 'question' }, c(1, 1))]).toEqual([null, null, null])
+    expect(fromBreak({ intent: 'possible_pain' }, c(0.5, 0.13))).toBeNull()
+    for (const intent of ['pain_or_problem', 'severe_symptom'] as const) expect(fromBreak({ intent }, c(0, 0))).toEqual({ intent })
+    expect([moreBreak('later', 10, c(1, 0.9)), moreBreak('other', 10, c(1, 0.9)), moreBreak('pause', 2, c(1, 0.9)), moreBreak(null, 10, null)]).toEqual([10, null, null, null])
+    expect([firstBreak('pause', 5), firstBreak('later', 30), firstBreak('pause', 2), firstBreak('other', 10), firstBreak('resume', 5), firstBreak('pause', null)]).toEqual([5, 30, null, null, null, null])
+    expect(spokenAt(run(moving(), rest(5))).moment).toBe('resting')
+    expect(spokenAt(run(moving(), say('pause'))).moment).toBe('paused')
   })
   it('has asked once already when the choices were heard, so finishing gets only one more question', () => {
     const s = run(moving(), say('pause')), told = run(s, { type: 'SPEECH_DONE', seq: s.seq })

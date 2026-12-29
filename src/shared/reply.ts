@@ -1,9 +1,9 @@
 import type { TalkContext } from './context.ts'
-import type { Feels, Session } from './engine.ts'
+import { inBreak, type Feels, type Session } from './engine.ts'
 import { asHeard, languageOf } from './language.ts'
 import { foldScript, numbersOnSheet } from './numbers.ts'
 import { normalise } from './plan.ts'
-import { heardWords, isSafetyIntent, matchKeyword, settle, wantsWords, withoutOurs } from './safety.ts'
+import { heardWords, isSafetyIntent, matchKeyword, settle, THRESHOLDS, wantsWords, withoutOurs } from './safety.ts'
 import type { Classification, Intent, Lang } from './types.ts'
 
 // Checks on what the conversation model wrote, before it is spoken, and what to do with it.
@@ -133,12 +133,35 @@ const LIKE_FEELING = new Set<Intent>(['resume', 'completed', 'slower', 'question
 export const breakFor = (intent: Intent | null, minutes: number | null | undefined): number | null =>
   minutes && (intent === 'later' || intent === 'pause' || (minutes >= 5 && (intent === null || intent === 'other'))) ? minutes : null
 
+/** "I need a break of five minutes", in the middle of an exercise. "Wait a moment" is only a pause. */
+export const firstBreak = (intent: Intent | null, minutes: number | null | undefined): number | null =>
+  minutes && minutes >= 5 && (intent === 'pause' || intent === 'later') ? minutes : null
+/** In a timed break the room is full of talk that is not for us. Moving on or ending needs to be said to the app, and nothing else is answered. Pain counts as always. */
+export const fromBreak = (what: Decision, c: Pick<Classification, 'probabilities'> | null): Decision => {
+  if (!what || !('intent' in what)) return null
+  // They have halted already, so a faint guess about talk in the room can wait. A clear one never does.
+  if (what.intent === 'possible_pain') return (c?.probabilities.to_app ?? 1) >= THRESHOLDS.to_app ? what : null
+  if (what.intent !== 'stop' && isSafetyIntent(what.intent)) return what
+  const sure = what.intent === 'stop' || (c?.probabilities.intent ?? 0) >= BREAK.sure
+  return LEAVES_BREAK.has(what.intent) && sure && (c?.probabilities.to_app ?? 0) >= BREAK.to_app ? what : null
+}
+const LEAVES_BREAK = new Set<Intent>(['resume', 'stop', 'next', 'skip', 'skip_set', 'previous', 'go_to'])
+/** `sure`: "yes" and "haan, theek hai" come to 0.61 at most as a wish to begin, and seven real ones to 0.76 at least, 29 Dec 2026. */
+const BREAK = { sure: 0.7, to_app: 0.1 }
+/** "The food is ready in ten minutes" does not start the break again. Asking for more time does. */
+export const moreBreak = (intent: Intent | null, minutes: number | null | undefined, c: Pick<Classification, 'probabilities'> | null): number | null =>
+  intent === 'later' && minutes && (c?.probabilities.to_app ?? 0) >= BREAK.to_app ? minutes : null
+
+/** The break is over, and they were asked if they want to go on. More time has to be asked for: talk in the room names times too. */
+export const nextBreak = (intent: Intent | null, minutes: number | null | undefined): number | null =>
+  intent === 'later' || intent === 'pause' ? breakFor(intent, minutes) : null
+
 /** A slow "stop" or "pause" still counts, unless the user has done something newer or everything has halted already. */
 export const stillHalts = (then: number, acted: number, s: Session): boolean =>
   then === acted && !s.asking_pain && !s.ask && !['pain_stopped', 'completed', 'summary'].includes(s.phase)
 /** What was going on when a sentence began, before any word in it halted the session. */
-export const spokenAt = (s: Session): { moment: 'offered' | 'moving' | 'waiting' | 'paused'; paused: boolean } =>
-  ({ moment: s.offer != null ? 'offered' : ['exercising', 'holding', 'instructing'].includes(s.phase) ? 'moving' : s.phase === 'paused' ? 'paused' : 'waiting', paused: s.phase === 'paused' })
+export const spokenAt = (s: Session): { moment: 'offered' | 'moving' | 'waiting' | 'paused' | 'resting'; paused: boolean } =>
+  ({ moment: s.offer != null ? 'offered' : ['exercising', 'holding', 'instructing'].includes(s.phase) ? 'moving' : inBreak(s) ? 'resting' : s.phase === 'paused' ? 'paused' : 'waiting', paused: s.phase === 'paused' })
 /** What the user was doing when they spoke. `turn` counts everything they have said or tapped. */
 export interface Moment { turn: number; index: number; set: number }
 /** Counting on does not make an answer late. A newer word or tap, another set or a pain report does. */
