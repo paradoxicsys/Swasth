@@ -1,5 +1,7 @@
 import type { MoveId } from './moves.ts'
 import { normalise } from './plan.ts'
+import { matchKeyword } from './safety.ts'
+import type { Intent } from './types.ts'
 
 /** Where the figure is seen from. */
 export type Angle = 'side' | 'front' | 'behind' | 'feet' | 'head'
@@ -27,27 +29,42 @@ export const turnsTo = (id: MoveId, wish: AngleWish, turned: boolean): boolean =
 
 const list = (s: string) => s.split('|').map(normalise)
 // No native speaker has checked the words of the nine languages after Hindi yet.
-const SHOW = list('show|see|look|view|angle|profile|dikha|dikhao|dikhado|dikhana|dikhaye|dikhaiye|dikhayein|dikhaen|dekhna|dekhao|दिखा|दिखाओ|दिखाइए|दिखाइये|दिखाना|दिखाएं|देखना|एंगल|ऐंगल|व्यू|प्रोफाइल|प्रोफ़ाइल'
-  + '|ತೋರಿಸ|ಆಂಗಲ್|காட்ட|காமி|ஆங்கிள்|చూపి|యాంగిల్|দেখা|অ্যাঙ্গেল|দেখান|दाखव|अँगल|બતાવ|એંગલ|കാണിക്ക|ആംഗിൾ|ਦਿਖਾ|ਵਿਖਾ|ਐਂਗਲ|ଦେଖା|ଆଙ୍ଗଲ')
-const FRONT = list('from the front|from front|front view|front angle|front side|front profile|the front|front se|saamne se|samne se|aage se|सामने से|आगे से|फ्रंट से|फ्रंट'
+const SHOW = list('show|view from|let me see|let me look|can i see|could i see|want to see|like to see|dikha|dikhao|dikhado|dikhana|dikhaye|dikhaiye|dikhayein|dikhaen|dekhna|dekhao|दिखा|दिखाओ|दिखाइए|दिखाइये|दिखाना|दिखाएं|देखना'
+  + '|ತೋರಿಸ|காட்ட|காமி|చూపి|দেখা|দেখান|दाखव|બતાવ|കാണിക്ക|ਦਿਖਾ|ਵਿਖਾ|ଦେଖା')
+/** These name a view, or a change of it, so they need no "show". The word for "angle" alone is no wish: "is the angle of my knee right?" */
+const NAMED = list('different angle|side view|side angle|side profile|left profile|right profile|front view|front angle|front profile|back view|back angle|another angle|other angle|change the angle|change angle|angle change|angle badlo|angle badal|साइड व्यू|साइड एंगल|राइट प्रोफाइल|लेफ्ट प्रोफाइल|फ्रंट व्यू|फ्रंट एंगल|एंगल बदल')
+const CHANGE = list('बदल|ಬದಲ|மாற்ற|మార్చ|বদল|બદલ|മാറ്റ|ਬਦਲ|ବଦଳ')
+const FRONT = list('from the front|from front|front view|front angle|front profile|show me the front|show the front|see the front|front se|saamne se|samne se|aage se|सामने से|आगे से|फ्रंट से|फ्रंट व्यू|फ्रंट एंगल'
   + '|ಮುಂದಿನಿಂದ|ಮುಂಭಾಗ|ಫ್ರಂಟ್|முன்னால|முன்பக்க|ஃப்ரண்ட்|ముందు నుం|ఫ్రంట్|সামনে থেকে|ফ্রন্ট|समोरून|पुढून|સામેથી|આગળથી|ફ્રન્ટ|മുന്നിൽ|മുൻവശ|ഫ്രണ്ട്|ਸਾਹਮਣੇ ਤੋਂ|ਅੱਗੇ ਤੋਂ|ਫਰੰਟ|ସାମ୍ନାରୁ|ଆଗରୁ|ଫ୍ରଣ୍ଟ')
-const BEHIND = list('from behind|from the back|back view|back angle|back side|peeche se|piche se|pichhe se|पीछे से|बैक से|ಹಿಂದಿನಿಂದ|ಹಿಂಭಾಗ|பின்னால|பின்பக்க|వెనక నుం|వెనుక నుం|পিছন থেকে|পেছন থেকে|मागून|પાછળથી|പിന്നിൽ|ਪਿੱਛੇ ਤੋਂ|ପଛରୁ')
-const SIDE = list('from the side|from side|from the left|from the right|side view|side angle|side profile|left profile|right profile|left side|right side|the side|side se|side ka|bagal se|left se|right se|baayein se|dayein se|साइड|बगल से|बाजू से|बाईं तरफ से|दाईं तरफ से|बाएं से|दाएं से|लेफ्ट से|राइट से|राइट प्रोफाइल|लेफ्ट प्रोफाइल'
+const BEHIND = list('from behind|from the back|back view|back angle|peeche se|piche se|pichhe se|पीछे से|बैक से|ಹಿಂದಿನಿಂದ|ಹಿಂಭಾಗ|பின்னால|பின்பக்க|వెనక నుం|వెనుక నుం|পিছন থেকে|পেছন থেকে|मागून|પાછળથી|പിന്നിൽ|ਪਿੱਛੇ ਤੋਂ|ପଛରୁ')
+const SIDE = list('from the side|from side|from the left|from the right|side view|side angle|side profile|left profile|right profile|show me the side|show the side|see the side|side se|side ka|bagal se|left se|right se|baayein se|dayein se|साइड से|साइड का|साइड वाला|साइड व्यू|साइड एंगल|बगल से|बाजू से|बाईं तरफ से|दाईं तरफ से|बाएं से|दाएं से|लेफ्ट से|राइट से|राइट प्रोफाइल|लेफ्ट प्रोफाइल'
   + '|ಪಕ್ಕದಿಂದ|ಸೈಡ್|பக்கவாட்ட|சைடு|పక్క నుం|సైడ్|পাশ থেকে|সাইড|बाजूने|साईड|બાજુથી|બાજુએથી|સાઇડ|સાઈડ|വശത്ത|സൈഡ്|ਪਾਸੇ ਤੋਂ|ਸਾਈਡ|ପାଖରୁ|କଡ଼ରୁ|ସାଇଡ')
-const OTHER = list('another angle|other angle|different angle|change the angle|change angle|angle change|angle badlo|angle badal|dusre angle|doosre angle|dusra angle|doosra angle|alag angle|other side|dusri taraf se|doosri taraf se|turn it around|turn around|ghuma ke|ghumake|ghumakar'
+const OTHER = list('another angle|other angle|different angle|change the angle|change angle|angle change|angle badlo|angle badal|dusre angle|doosre angle|dusra angle|doosra angle|alag angle|dusri taraf se|doosri taraf se|turn it around|turn around|ghuma ke|ghumake|ghumakar'
   + '|दूसरे एंगल|दूसरा एंगल|अलग एंगल|एंगल बदल|दूसरी तरफ से|घुमा के|घुमाकर|घुमा कर|दुसऱ्या अँगल|ಆಂಗಲ್|ஆங்கிள்|యాంగిల్|অ্যাঙ্গেল|अँगल|એંગલ|ആംഗിൾ|ਐਂਗਲ|ଆଙ୍ଗଲ')
 
+/** "Skip this one, show me the front": they want to leave it, not to see it. */
+const LEAVES = new Set<Intent>(['skip', 'next', 'previous'])
+const STAYS = / (not|dont|don t) skip | (skip|स्किप) (mat|nahi|nahin|मत|नहीं) /u
+
 /**
- * "समझ नहीं आ रहा, साइड से दिखाओ". Both a direction and "show" have to be there, because a side alone is mostly about a leg or an arm.
+ * "समझ नहीं आ रहा, साइड से दिखाओ". Both a direction and "show" have to be there, because a side alone is mostly about a leg or an arm,
+ * and "should I look to the right side?" is a question that needs an answer.
  * In Indian letters a word may go on: "दिखा" is also "दिखाओ". In Latin letters it may not, or "see" is also "seedha".
  */
 export function angleAsked(transcript: string): AngleWish | null {
   const t = ` ${normalise(transcript)} `
-  const has = (words: string[]) => words.some((w) => t.includes(/[a-z]$/.test(w) ? ` ${w} ` : ` ${w}`))
-  if (!has(SHOW)) return null
-  // "Which side?" and "show me the other leg" are about the exercise.
-  if (/ (which|kaun\S*|kis|कौन\S*|किस) /u.test(t)) return null
-  return has(FRONT) ? 'front' : has(BEHIND) ? 'behind' : has(OTHER) ? 'other' : has(SIDE) ? 'side' : null
+  const at = (w: string) => t.indexOf(/[a-z]$/.test(w) ? ` ${w} ` : ` ${w}`)
+  const has = (words: string[]) => words.some((w) => at(w) >= 0)
+  const shows = has(SHOW) || has(NAMED)
+  if (!shows && !has(CHANGE)) return null
+  // "Which side?" and "show me the other leg" are about the exercise. So is "should I hold it at another angle?"
+  if (/ (which|should|kaun\S*|kis|कौन\S*|किस) /u.test(t)) return null
+  const said = ([['front', FRONT], ['behind', BEHIND], ['other', OTHER], ['side', SIDE]] as const).find(([wish, words]) => (shows || wish === 'other') && has(words))
+  if (!said) return null
+  // "आगे से" holds the word for "next", so the direction is taken out before looking for a command.
+  const rest = said[1].filter((w) => at(w) >= 0).reduce((r, w) => r.replace(/[a-z]$/.test(w) ? ` ${w} ` : new RegExp(` ${w}\\S*`, 'u'), ' '), t)
+  const command = matchKeyword(rest)
+  return command && LEAVES.has(command.intent) && !STAYS.test(t) ? null : said[0]
 }
 
 /** "I did not understand", together with an angle: then the instruction is said again too. */
