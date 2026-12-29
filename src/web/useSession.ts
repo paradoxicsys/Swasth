@@ -12,7 +12,7 @@ import { byTouch, cueClips, placePrompts, promptsFor, render, urgentPrompts } fr
 import { VoiceRouter, type Routed } from '../shared/router.ts'
 import { minutesIn, type AskReply, type FeelsReply } from '../shared/asks.ts'
 import { isSafetyIntent, phraseFor, type PainReply } from '../shared/safety.ts'
-import { breakFor, choose, clearlyTheirs, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
+import { breakFor, choose, clearlyTheirs, onlyFeels, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, MIC_SOUND, Speaker, type MicStatus } from './audio.ts'
 import { Camera, type CameraStatus } from './camera.ts'
@@ -262,7 +262,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     // What came before this sentence. It becomes part of the conversation only if it was meant for us.
     const before = turns.current
     // They may be answering "how did that one feel?". Both are asked at once, so that a question or a command is still understood.
-    const feels = asksHow(now) && !heardAll.halted && !heardAll.safetyOnly ? post<{ answer: FeelsReply }>('/api/feels', { text: heardAll.classify }).then((r) => r.answer, () => null) : null
+    const feels = asksHow(now) && !heardAll.halted ? post<{ answer: FeelsReply }>('/api/feels', { text: heardAll.classify }).then((r) => r.answer, () => null) : null
     setThinking(true)
     const late = () => { const is = !stillWanted(then, turn.current, live.current); if (is) note('too late'); return is }
     void (async () => {
@@ -278,7 +278,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       // Pain counts however late it is known. A command or a question in the same sentence comes before small talk.
       if (how === 'severe') return command('severe_symptom', 'model')
       if (how === 'pain' && !serious) return command('pain_or_problem', 'model')
-      if (how && how !== 'pain' && (!what || ('talk' in what && what.otherwise !== 'question'))) { if (late()) return; acted.current++; return dispatch({ type: 'FEELS', how }) }
+      if (how && how !== 'pain' && onlyFeels(what, heardAll.classify, heardAll.word)) { if (late()) return; acted.current++; return dispatch({ type: 'FEELS', how }) }
       if (!what) {
         note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
         // It sounded as if it was for us. Say once that it was not understood, instead of nothing.

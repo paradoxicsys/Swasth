@@ -4,6 +4,7 @@ import { createSession, current, HINT_TIMES, reduce, type Session, type SessionE
 import { ALL, promptsFor, render, talkPrompts } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { decide, matchKeyword, painAnswer } from '../src/shared/safety.ts'
+import { onlyFeels } from '../src/shared/reply.ts'
 import { samplePlan, workoutPlan } from '../src/shared/sample.ts'
 import { learnTongue, FAR } from '../src/shared/tongues.ts'
 import type { Intent, Lang } from '../src/shared/types.ts'
@@ -152,4 +153,11 @@ describe('a question is not a command', () => {
     expect(decide(p(0.99, 0.3), 'question')).toBe('possible_pain')
     expect(decide({ ...p(0.99), severe: 0.7 }, 'next')).toBe('severe_symptom')
   })
+})
+it('"I am good" is an answer, and "good, start" is a start', () => {
+  expect(onlyFeels({ intent: 'resume' }, 'I am good')).toBe(true)
+  expect(onlyFeels({ intent: 'resume' }, 'good, start', 'resume')).toBe(false)
+  expect(onlyFeels({ talk: true, refer: false, otherwise: 'question' }, 'a bit tired')).toBe(true)
+  expect(onlyFeels({ talk: true, refer: false, otherwise: 'question' }, 'good, but why do I have to do this one')).toBe(false)
+  for (const intent of ['pause', 'stop', 'possible_pain', 'pain_or_problem', 'severe_symptom', 'skip', 'next'] as const) expect(onlyFeels({ intent }, 'tired')).toBe(false)
 })

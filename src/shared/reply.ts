@@ -96,6 +96,10 @@ export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer' | 'as
   return intent && { intent }
 }
 
+/** "I am good" sounds like being ready, and "a bit tired" like a wish for a break. Asked how it felt, they are only the answer. A command word, a wish to stop, or a longer sentence with a question in it is more than that. */
+export const onlyFeels = (what: Decision, text: string, word?: Intent): boolean =>
+  !what || (!word && ('talk' in what ? what.otherwise !== 'question' || heardWords(text).length <= 6 : what.intent === 'resume' || what.intent === 'completed' || what.intent === 'slower'))
+
 /** While paused, "in half an hour" is an answer whatever else is in the sentence. A shorter time is one only for somebody who asked to wait. */
 export const breakFor = (intent: Intent | null, minutes: number | null | undefined): number | null =>
   minutes && (intent === 'later' || intent === 'pause' || (minutes >= 5 && (intent === null || intent === 'other'))) ? minutes : null

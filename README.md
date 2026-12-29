@@ -61,6 +61,12 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 - A translated instruction that changes a number is rejected.
 - The only timing the app adds is a 3-second gap around holds, and the app tells the user so.
 
+## Talking with people
+
+- The app asks a short question in quiet moments: "How are you feeling today?" before the first exercise, and "How did that one feel?" once for each exercise. It never asks while somebody moves, in a pause, or about an exercise that hurt, and it does not wait for an answer.
+- "Good", "hard" and "tired" get a fixed reply in all 11 languages. "Hard" also makes the app go slower. Pain in the answer halts everything, as always.
+- It avoids repeating itself: "say start" is spoken twice and then left to the button, later sets are announced in a few words, praise has three wordings, and after a pause it goes on instead of explaining everything again. Pain, 112 and the sheet's warning are always said in full.
+
 ## Conversation (off unless `CHAT=on`)
 
 With `CHAT=on`, people can ask the voice anything in English or Hindi: "why am I doing this one?", then "and can I do it on my bed?". It knows the current exercise, the count, the last few things said, and what the user chose to write about themselves.
@@ -76,7 +82,7 @@ The model never changes the session. It cannot speak during the pain question or
 
 The phone's camera follows the body all through a session. It counts repetitions, shows one short word the moment something needs attention, and says it gently ("Gently. Try taking a little more time."). MediaPipe Pose Landmarker Lite (`@mediapipe/tasks-vision`, Apache-2.0) finds body points on the phone. Plain rules in `form.ts` do the rest, and no AI model writes the advice.
 
-- Follows 15 of the 50 drawn exercises. For the others it is only a mirror and says so: a shoulder blade squeeze, a quad set and a cat camel hardly show from any side, a pelvic tilt is too small to count reliably, a heel raise, a calf raise, an ankle pump and a neck rotation are measured on a foot or a head, which drifts so much in the picture that somebody sitting still was counted, and the 27 newest have not been tested with the camera. Those last four, lunges and push-ups are followed only with `/app?debug=1`.
+- Follows 15 of the 50 drawn exercises. For the others the figure is shown large, the voice guides, and the picture is only there to look at. The list marks the ones it can count. The reasons: a shoulder blade squeeze, a quad set and a cat camel hardly show from any side, a pelvic tilt is too small to count reliably, a heel raise, a calf raise, an ankle pump and a neck rotation are measured on a foot or a head, which drifts so much in the picture that somebody sitting still was counted, and the 27 newest have not been tested with the camera. Those last four, lunges and push-ups are followed only with `/app?debug=1`.
 - On a real sheet it teaches and judges only after the user says that our figure is what their physio showed them.
 - Knee to chest follows the hands, because they hide the knee: it cannot tell if the knee comes along.
 - Most movements are done side-on. Hip abduction faces the camera. It asks the user to turn or move if it cannot see enough.
@@ -89,7 +95,7 @@ The phone's camera follows the body all through a session. It counts repetitions
 - **While the camera is on, only movement counts.** Time alone never counts a repetition. If nobody moves the app says there is no hurry, twice, and an exercise with a hold is paused after a minute. The seconds of a hold start when the user has reached the position. If they leave it for more than half a second the time stands still, and carries on when they are back. This is said once for each hold, and shown every time. After about 4 seconds away that hold is over. It uses up one repetition, and the report tells full and shorter holds apart. Out of the picture the time runs on, the app says so, and it waits before the next one.
 - A movement too small to count is answered with "Nearly" on the screen, and with a soft sound for exercises on the floor. The voice waits for two within 20 seconds, then says that smaller is fine, then offers a rest, each once in a set and never after the coach has offered one. It never counts them.
 - It says each number, and something kind halfway, with three to go and at the last one. When all are counted the set ends by itself. "Done" still works at any time.
-- Without the camera, or for an exercise it cannot follow, a set with holds runs on the clock, and the app says first: "I cannot see you, so please follow my count." If the camera is on but cannot check the exercise, it says that the camera is only a mirror.
+- Without the camera, or for an exercise it cannot follow, a set with holds runs on the clock, and the app says first: "I cannot see you, so please follow my count." If the camera is on but cannot check the exercise, it says: "For this one, watch the figure and follow my count."
 - Before the first exercise, and again when the next one needs another place, it shows where to put the phone (`Place.tsx`) and goes on by itself once it can see enough.
 - **The limits are the team's guesses.** They were set on our own 3D figures (`test/fixtures/figure-moves.json`). No physio has reviewed them, and they have not been tested on real phones or enough real people.
 - `/app?debug=1` shows the measured number and can save body points, never pictures, for tuning. They are saved before smoothing, so `replay` in `record.ts` can play the last two minutes through a later version of the rules.
