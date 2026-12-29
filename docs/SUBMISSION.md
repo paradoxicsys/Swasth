@@ -33,9 +33,9 @@ A physiotherapist told us on a call on 29 Dec that it looks good overall, and gu
 ### What we built
 A mobile-first installable PWA with:
 - Sheet upload and editable confirmation cards. It also reads how often, and for how many weeks, each exercise should be done.
-- Voice guidance and hands-free controls in Hindi/Hinglish, English, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia.
+- Voice guidance and hands-free controls in Hindi/Hinglish, English, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. The nine languages after Hindi and English were tested with typed text and a computer voice. No native speaker has checked them yet.
 - Moving pictures of 50 exercises.
-- An optional camera that counts repetitions for 22 of them. The picture stays on the phone.
+- An optional camera that counts repetitions for 15 of them. The picture stays on the phone.
 - A session summary that can be read aloud, printed or saved as a PDF. The patient can add a note by voice.
 - An optional account, to see the same exercises on another phone.
 
@@ -92,7 +92,7 @@ Each detail is shown with the words it came from. Uncertain details are highligh
 Guidance halts immediately and the event is logged. The app asks if they feel able to go on, and never tells them to or judges whether the pain is normal. A "no", no answer, or pain again in the same exercise ends the session. A serious symptom shows 112 at once.
 
 **Does the camera check form?**  
-Only as an optional extra, for 22 of the 50 exercises. It counts repetitions, and for some exercises gives gentle cues such as "Your heels seem to lift". Video stays on the phone. It can be wrong, it never says an exercise is safe or done correctly, and it does not replace the physiotherapist.
+Only as an optional extra, for 15 of the 50 exercises. It counts repetitions, and for some exercises gives gentle cues such as "Your heels seem to lift". Video stays on the phone. It can be wrong, it never says an exercise is safe or done correctly, and it does not replace the physiotherapist.
 
 **Why a PWA instead of a native app?**  
 A patient or judge can open one link/QR code with no install friction. The core engine is platform-independent, so a native wrapper can come later for reminders and deeper OS integration.

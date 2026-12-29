@@ -58,7 +58,7 @@ The paper says "Hold 5 sec?", so the 5 is yellow. Each detail sits next to the w
 
 ![The app speaks the instruction, hears "start", counts the hold, and shows Papa in the camera with lines over his body.](docs/media/exercise.webp)
 
-A 3D figure shows the movement, the voice counts, and you answer by talking. The camera is optional. It follows the body on the phone itself, and the video never leaves it.
+A 3D figure shows the movement, the voice counts, and you answer by talking. The camera is optional. It can count some of the exercises. In this clip it is only a mirror. The video never leaves the phone.
 
 ### It stops when it hurts
 
@@ -149,6 +149,7 @@ flowchart TD
   D -- no --> P["Prism: what did they mean?"]
   P -- "pain or stop" --> H
   P -- "a command" --> E
+  P -- "a health question" --> K["Ask your physio,<br/>and note it in the report"]
   P -- "talking to someone else" --> I["Carry on"]
   P -- "not sure" --> Q["Pause or ask again"]
   H --> F{"Serious symptom?"}
@@ -179,6 +180,7 @@ The models read, hear and speak. Plain code decides, and you confirm.
 | Is the plan right? | You | [`Confirm.tsx`](src/web/Confirm.tsx) |
 | What happens next in a session? | A state machine, with no model in it | [`engine.ts`](src/shared/engine.ts) |
 | Did someone say "pain" or "stop"? | A word list first, then Prism for everything else | [`safety.ts`](src/shared/safety.ts), [`router.ts`](src/shared/router.ts) |
+| Is this exercise safe for me? | Your physio. The app says so in a fixed sentence, and no model answers | [`reply.ts`](src/shared/reply.ts) |
 | May they go on after pain? | They do, and only a clear yes counts | [`asks.ts`](src/shared/asks.ts) |
 | What does the report say? | Code, from the log of what happened | [`Summary.tsx`](src/web/Summary.tsx) |
 
@@ -254,13 +256,13 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 
 ## Conversation (off unless `CHAT=on`)
 
-With `CHAT=on`, people can ask the voice anything in English or Hindi: "why am I doing this one?", then "and can I do it on my bed?". It knows the current exercise, the count, the last few things said, and what the user chose to write about themselves.
+With `CHAT=on`, people can ask the voice anything in English or Hindi: "why am I doing this one?", then "and can I do it on my bed?". It knows the current exercise, the count, the last few things said, and the wish the user typed about themselves. A note about their health is not passed on.
 
 1. Pain and stop words act first, on partial transcripts, with no model.
 2. Prism reads every other sentence. Pain, stop and commands act as before. It also judges whether the app was being spoken to, and whether only a physio can answer.
-3. Questions about health go to the physio: the app says so in its own words, and the report says that a question was asked. Anything that has nothing to do with the exercises gets "I can only help with your exercises". No model is asked in either case.
+3. Questions about health go to the physio, and so does "can I do this?": the app says so in its own words, and the report says that a question was asked. Anything that has nothing to do with the exercises gets "I can only help with your exercises". No model is asked in either case.
 4. Only then does `sarvam-105b-conversations` write a reply of one or two sentences, about the exercise and the session. If Prism cannot be reached, nobody has checked the sentence for pain, so there is no reply.
-5. Prism reads that reply before it is spoken. Health advice, or saying that something is safe for them, is never spoken. The screen says that a computer answered.
+5. Prism reads that reply before it is spoken. Health advice, a permission, or saying that something is safe for them, is never spoken. The screen says that a computer answered.
 6. `reply.ts` refuses a reply with a number that is not on the sheet, a word that would halt the session by echo, or the wrong language. After two refusals the app uses its own sentences.
 
 The model never changes the session. It cannot speak during the pain question or after a pain stop. **Code cannot check whether advice is right, and no physio has read the replies yet.** The project owner has decided to try it on the live site (29 Dec 2026). `CHAT=off` turns it off again without a new version. See `docs/EVALUATION.md`, and give a physio the output of `npm run converse`.
@@ -326,14 +328,14 @@ Everything here was measured by the team from 26 to 29 December. **None of it is
 | Does "stop" halt it? | 12 of 20 | Same test. The missed phrases were then added |
 | How fast does it halt? | Median 0.7 s after the phrase ends | Same test |
 | Does it understand new sentences? | 342 of 396 (86%) | Typed text, 11 languages. Weakest on talk meant for somebody else, 14 of 33 |
-| Do the automated checks pass? | 2,249 tests, no key or network needed | `npm test`, 29 Dec |
+| Do the automated checks pass? | 2,843 tests, no key or network needed | `npm test`, 29 Dec |
 
 ## Limits
 
 - **It is not a medical device.** A physiotherapist told us on a call on 29 December 2026 that it looks good overall, and guided us to add more guardrails. Since that call, questions about health are sent to the physio instead of being answered, and a second check stops any spoken reply that gives medical advice or calls something safe. This was informal advice, not a clinical approval.
 - It has not been tested with patients or with a real patient's sheet.
-- No native speaker has checked the nine languages other than Hindi and English.
-- The camera counts and gives gentle hints for 22 of the 50 drawn exercises. It cannot tell whether a movement is right for you.
+- The nine languages after Hindi and English were tested with typed text and a computer voice. No native speaker has checked them yet.
+- The camera counts and gives gentle hints for 15 of the 50 drawn exercises. It cannot tell whether a movement is right for you.
 - Sheets are sent to Sarvam for reading, and Sarvam may keep them under its own policy. Use the sample if you do not want to upload a real one.
 
 ## Privacy
