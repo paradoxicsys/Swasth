@@ -283,6 +283,8 @@ export class FormTracker {
   private lastView = -Infinity
   private viewsSaid = 0
   private turned: number | null = null
+  /** The same from the hips, for when the shoulders are not seen. */
+  private hips: number | null = null
   private depth: number | null = null
 
   /** `before`: the same person, watched while they got ready. If they were at rest then, their first repetition counts. */
@@ -485,12 +487,20 @@ export class FormTracker {
     }
     const b = this.pick(both)
     if (!this.enough(b)) return view === 'side' && (this.side === 'left' || this.side === 'right') && this.enough(b === l ? r : l) ? 'other_side' : 'not_seen'
+    // The far leg is only a guess, however sure it is, when the other side is clearly the near one.
+    const other = b === l ? r : l, sure = (x: Body) => this.rule.needs.reduce((n, j) => n + x[j].visibility, 0) / this.rule.needs.length
+    if (view === 'side' && (this.side === 'left' || this.side === 'right') && !seen(b.shoulder) && whole(other.shoulder) && this.enough(other) && sure(other) - sure(b) > 0.2) return 'other_side'
     if (this.move === 'lunge' && ![l, r].every((x) => seen(x.knee) && seen(x.ankle))) return 'not_seen'
     if (view === 'floor') return 'ok'
     // Judged between repetitions: bending changes how wide the shoulders look.
-    // Without both shoulders nobody can tell which way they face, so nothing is asked. Somebody who turns side-on hides the
-    // far one, and what was measured while they faced the phone is out of date.
-    if (this.at !== 'moving' && !(whole(l.shoulder) && whole(r.shoulder))) this.turned = null
+    // Somebody who turns side-on hides the far shoulder, and what was measured while they faced the phone is out of date.
+    if (this.at !== 'moving' && !(whole(l.shoulder) && whole(r.shoulder))) {
+      // The hips still show it: about half as far apart as the shoulders, next to the lower leg. One odd picture decides nothing.
+      const wide = seen(l.hip) && seen(r.hip) ? (2 * Math.abs(l.hip.x - r.hip.x)) / (dist(b.knee, b.ankle) || 1) : null
+      if (wide !== null) this.hips = this.hips === null ? wide : this.hips * 0.8 + wide * 0.2
+      // For somebody who should face the phone, narrow hips mean that they stand side-on. In the other exercises, wide ones that they face it.
+      this.turned = this.hips !== null && (view === 'front' ? this.hips < FACING : this.hips > FRONT_ON) ? this.hips : null
+    }
     else if (this.at !== 'moving') {
       const front = Math.abs(l.shoulder.x - r.shoulder.x) / (dist(b.shoulder, b.hip) || 1)
       this.turned = this.turned === null ? front : this.turned * 0.8 + front * 0.2

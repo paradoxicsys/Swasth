@@ -94,4 +94,48 @@ describe('somebody who is partly out of the picture', () => {
     expect(at(0.95)).toEqual(['sideways', false])
     expect(at(0.1)).toEqual(['ok', true])
   })
+  // From the second review: the app has to ask them to move, and not stay silent or count a guess.
+  const ABDUCTION = names.filter((n) => /\bhip_abduction\b/.test(n)), said = (cues: Set<string>) => (r: ReturnType<FormTracker['frame']>) => { if (r.cue) cues.add(r.cue) }
+  it('somebody side-on, in an exercise that is seen from the front, is asked to face the phone', () => {
+    expect(ABDUCTION).toHaveLength(2)
+    for (const name of ABDUCTION) {
+      const cues = new Set<string>()
+      expect(changed(name, (ps) => {
+        for (const [a, b] of [[11, 12], [23, 24]] as const) { const mid = (ps[a]!.x + ps[b]!.x) / 2; for (const j of [a, b]) ps[j] = { ...ps[j]!, x: mid + (ps[j]!.x - mid) * 0.15 } }
+        ps[11] = { ...ps[11]!, visibility: 0.3 }
+      }, said(cues)), name).toBe(0)
+      expect([...cues], name).toEqual(['face_me'])
+    }
+  })
+  it('somebody who does face the phone is counted, also with one shoulder unsure or hidden', () => {
+    for (const name of ABDUCTION) for (const often of [5, 1]) {
+      const cues = new Set<string>()
+      expect(changed(name, (ps, t) => { if (Math.round(t / 77) % often === 0) ps[11] = { ...ps[11]!, visibility: 0.3 } }, said(cues)), name).toBe(3)
+      expect([...cues], name).not.toContain('face_me')
+    }
+  })
+  it('somebody who faces the phone with the shoulders out of the picture is asked to turn', () => {
+    for (const name of names.filter((n) => /\b(squat|knee_extension)\b/.test(n))) {
+      const cues = new Set<string>()
+      expect(changed(name, (ps) => {
+        const mid = (ps[23]!.x + ps[24]!.x) / 2
+        for (const j of [11, 12]) ps[j] = { ...ps[j]!, visibility: 0.1 }
+        for (const [l, r] of [[23, 24], [25, 26], [27, 28]] as const) { ps[l] = { ...ps[l]!, x: mid + 0.09, visibility: 0.9 }; ps[r] = { ...ps[r]!, x: mid - 0.09, visibility: 0.9 } }
+      }, said(cues)), name).toBe(0)
+      expect([...cues], name).toEqual(['sideways'])
+    }
+  })
+  it('side-on without shoulders, a hip that jumps now and then stops nothing', () => {
+    for (const name of names.filter((n) => /\b(squat|knee_extension)\b/.test(n))) expect(changed(name, (ps, t) => {
+      for (const j of [11, 12]) ps[j] = { ...ps[j]!, visibility: 0.1 }
+      ps[23] = { ...ps[23]!, x: ps[23]!.x + (Math.round(t / 77) % 7 ? 0.02 : 0.08) }
+    }), name).toBe(3)
+  })
+  it('with the other side to the phone, the far leg is not counted from a guess', () => {
+    for (const name of names.filter((n) => /\bknee_extension\b/.test(n))) {
+      const cues = new Set<string>()
+      expect(changed(name, (ps) => { for (const j of [11, 13, 15, 23, 25, 27, 29, 31]) { ps[j] = { ...ps[j + 1]!, visibility: 0.95 }; ps[j + 1] = { ...ps[j + 1]!, visibility: j === 11 ? 0.3 : 0.55 } } }, said(cues)), name).toBe(0)
+      expect([...cues], name).toEqual(['other_side'])
+    }
+  })
 })
