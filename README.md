@@ -4,9 +4,9 @@
 
 Your physio's sheet, spoken in your language.
 
-[![A son's story: Papa once carried him on his shoulders. Now Papa's shoulder will not lift, and the physio's sheet is just paper. Swasth reads it, speaks it, and stops when it hurts.](docs/media/trailer.webp)](https://youtu.be/XIfqDpKAIFs)
+[![A son's story: Papa once carried him on his shoulders. Now Papa's shoulder will not lift, and the physio's sheet is just paper. Swasth reads it, speaks it, and stops when it hurts.](docs/media/trailer.webp)](https://youtu.be/dDFoawqbpFc)
 
-**[▶ Try the demo](https://swasth.xabyzx6pmnkem.ap-south-1.cs.amazonlightsail.com/app)** &nbsp;·&nbsp; **[Watch the film](https://youtu.be/XIfqDpKAIFs)** &nbsp;·&nbsp; **[See the website](https://swasth.xabyzx6pmnkem.ap-south-1.cs.amazonlightsail.com)**
+**[▶ Try the demo](https://swasth.xabyzx6pmnkem.ap-south-1.cs.amazonlightsail.com/app)** &nbsp;·&nbsp; **[Watch the film](https://youtu.be/dDFoawqbpFc)** &nbsp;·&nbsp; **[See the website](https://swasth.xabyzx6pmnkem.ap-south-1.cs.amazonlightsail.com)**
 
 [![Tests](https://github.com/paradoxicsys/Swasth/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/paradoxicsys/Swasth/actions/workflows/deploy.yml) ![11 languages](https://img.shields.io/badge/languages-11-7a2560) ![Built with Sarvam AI](https://img.shields.io/badge/built%20with-Sarvam%20AI-f28c28) ![No account needed](https://img.shields.io/badge/account-not%20needed-3b1a2b)
 
