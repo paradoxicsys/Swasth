@@ -281,6 +281,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
       <div className="strip">
         {plan.source === 'sample' && <span className="pill" lang={infoLang}>{info.sample}</span>}
         <h1>{hindi ?? e.name}{hindi && <small lang="und">{e.name}</small>}{s.exercises.length > 1 && <span className="nth" aria-hidden="true">{s.index + 1}/{s.exercises.length}</span>}</h1>
+        {move?.example && <p className="example" lang={infoLang}>{words(lang)('This is an example. Follow the side on your sheet.')}</p>}
         {!waiting && plain.length > 0 && (
           <div className="words-on-sheet" ref={strip} onScroll={more} tabIndex={0} role="group" aria-label={info.sheet}>
             <p lang="und">{plain.map((p, i) => <Fragment key={i}>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.text.trimEnd()}{' '}</Fragment>)}</p>
@@ -305,7 +306,6 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
         ? <Figure key={move.id + move.side} move={move} who={who} at={at} pace={s.pace} filled={matDone} turned={turned} label={`${hindi ?? e.name}, ${word}`} onFail={() => setNoFigure(true)} />
         : <div className="figure words"><p className="say" lang={lang}>{e.spoken[lang] ?? e.instruction_text ?? <span lang={infoLang}>{info.noPicture}</span>}</p></div>}
         {duo && angle}
-        {move?.example && <p className="example" lang={infoLang}>{words(lang)('This is an example. Follow the side on your sheet.')}</p>}
         {!camera.view && upNext}
         {large && swap && <button className="swap guide" aria-label={info.camera.shrink} lang={infoLang} onClick={swap} />}
       </div>
