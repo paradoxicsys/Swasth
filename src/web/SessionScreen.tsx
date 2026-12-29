@@ -47,14 +47,14 @@ function useWide() {
 /** Lines the figure, the number or the big word already shows. */
 const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start', 'place'])
 
-export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, figures, who, earlier, onChange, onDone }: { talk: Talk; earlier?: Session; onChange: (s: Session) => void; plan: Plan; lang: Lang; sarvam: boolean; withMic: boolean; withCamera: boolean; figures: string[]; who: Who; onDone: (s: Session) => void }) {
+export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, asked, figures, who, earlier, onChange, onDone }: { talk: Talk; earlier?: Session; onChange: (s: Session) => void; plan: Plan; lang: Lang; sarvam: boolean; withMic: boolean; withCamera: boolean; asked: boolean; figures: string[]; who: Who; onDone: (s: Session) => void }) {
   const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, heard, pulse, begin, thinking } = useSession(plan, lang, sarvam, figures, earlier, talk)
   // The tap that opened this screen is still under way, and that is what lets the phone play sound and open the microphone.
   useLayoutEffect(() => { start(withMic, withCamera) }, [])
   const [noFigure, setNoFigure] = useState(false)
   const [swapped, setSwapped] = useState(false)
   // Asked for once, before moving. Those who came for camera counting have answered already.
-  const [answered, setAnswered] = useState(withCamera)
+  const [answered, setAnswered] = useState(withCamera || asked)
   // Closing the camera is not a no to it: a button stays where the picture was.
   const [closed, setClosed] = useState(false)
   // Each time the camera fails it is said once.
@@ -162,7 +162,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
   const show = () => { if (!fixed) { setExtras(true); setTaps((n) => n + 1) } }
 
   // Nothing about the camera may stand next to the question about pain.
-  const asking = !s.asking_pain && s.phase !== 'completed' && 'mediaDevices' in navigator && (broken ? !told : !answered && !working && !waiting)
+  const asking = !s.asking_pain && s.phase !== 'completed' && 'mediaDevices' in navigator && (broken ? !told : !answered && !working && !waiting && s.phase !== 'paused')
 
   // The panels change height with their words, so the picture is told how much room they leave.
   useLayoutEffect(() => {
@@ -278,7 +278,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
       <div className="scene">
         <div className="glow" style={{ transform: `scale(${left})` }} />
         {camera.view
-        ? <div className="side"><Watch view={camera.view} ready={camera.status === 'on'} tag={null} words={info.camera} lang={infoLang} large={large} onSwap={swap} onClose={() => { setAnswered(true); setClosed(true); camera.close() }} />{upNext}</div>
+        ? <div className="side"><Watch view={camera.view} ready={camera.status === 'on'} tag={null} words={info.camera} lang={infoLang} large={large} whole={!!spot && viewOf(spot) === 'floor'} onSwap={swap} onClose={() => { setAnswered(true); setClosed(true); camera.close() }} />{upNext}</div>
         : asking && <AskCamera words={info.camera} lang={infoLang} failed={broken} lost={camera.status === 'lost'} onOpen={() => { setAnswered(true); camera.open() }} onNo={() => { setAnswered(true); setTold(true) }} />}
         {reopen && <button className="reopen" lang={infoLang} onClick={camera.open}><Icon name="camera" />{info.camera.on}</button>}
         {move

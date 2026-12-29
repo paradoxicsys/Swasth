@@ -121,7 +121,7 @@ function Card({ e, n, manual, live, lang, who, w, change }: { e: Exercise; n: nu
           {said && <p lang={lang}>{said}</p>}
           {has('instruction_text') && <p className={`${said ? 'small' : ''} ${mark('instruction_text')}`} lang="und">{e.instruction_text}</p>}
           {counts.length > 0 && <dl className="counts">{counts.map(([f, unit]) => <div key={f} className={mark(f)}><dt>{w(unit)}</dt><dd>{e[f]}</dd></div>)}</dl>}
-          {often && <p className={`often ${SCHEDULE_FIELDS.some(mark) || mark('frequency_text') ? 'unsure' : ''}`}><span>{w('How often')}</span><b>{often}</b>{has('frequency_text') && <small lang="und">{e.frequency_text}</small>}</p>}
+          {often && <p className={`often ${SCHEDULE_FIELDS.some(mark) || mark('frequency_text') ? 'unsure' : ''}`}><span>{w('How often')}</span><b>{often}</b>{has('frequency_text') && e.frequency_text!.trim().toLowerCase() !== often.toLowerCase() && <small lang="und">{e.frequency_text}</small>}</p>}
           {has('frequency_text') && !often && <p className={`small ${mark('frequency_text')}`}>{w('How often')}: {e.frequency_text}</p>}
           {has('precautions_text') && <p className="warn">{e.precautions_text}</p>}
           {doubtful.length > 0 && <ul className="tocheck">{doubtful.map((f) => <li key={f}><b>{w(LABEL[f])}</b> {w(e.fields[f].reason ?? 'Please check')}</li>)}</ul>}
@@ -135,7 +135,7 @@ function Card({ e, n, manual, live, lang, who, w, change }: { e: Exercise; n: nu
       )}
       {editing && shown.map((f) => <Field key={f} e={e} f={f} manual={manual} w={w} change={change} />)}
       {!editing && missing.length > 0 && <p className="small">{w('Not found on your sheet, so it will not be spoken: {list}.', { list: missing.map((f) => w(LABEL[f].replace(' (seconds)', '')).toLowerCase()).join(', ') })}</p>}
-      {!editing && <button className="link" onClick={() => setEditing(true)}>{w('Edit details')}</button>}
+      {!editing && <button className="link edit" onClick={() => setEditing(true)}>{w('Edit details')}</button>}
       {editing && missing.length > 0 && !more && <button className="add" onClick={() => { setMore(true); setOpened((o) => [...o, 'hold_seconds', 'rest_seconds', 'instruction_text']) }}><Icon name="plus" />{w('Add hold, rest, warnings or notes')}</button>}
       {editing && missing.length > 0 && more && (
         <div className="missing">
