@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { fitting, merge, MOST_PAST, nothing, readKept, type PastRow } from '../src/shared/account.ts'
 import { emptyExercise } from '../src/shared/plan.ts'
 import { readMine, type Mine } from '../src/shared/saved.ts'
-import { beginning, byDay, bySheet, hurtIn, lastDay, monthOf, plannedOn, shared, shareOf, spanOf, stateOf, tally, timesOf, weekOf, whole } from '../src/web/days.ts'
+import { beginning, byDay, bySheet, hurtIn, lastDay, monthOf, plannedOn, shared, shareOf, spanOf, stateOf, tally, weekOf, whole } from '../src/web/days.ts'
 import { dayOf } from '../src/web/done.ts'
 
 const at = (d: number, h = 9) => +new Date(2026, 11, d, h)
@@ -106,12 +106,13 @@ it('never calls a day good when pain was reported, also after going on and finis
   expect(stateOf([p])).toBe('hurt'); expect(hurtIn(p)).toEqual(['a'])
   expect(readKept({ ...nothing(), past: [p] })!.past[0]!.rows[0]).toEqual({ name: 'a', outcome: 'completed', hurt: true })
 })
-it('waits for as many sessions as the sheet asks for in a day', () => {
-  const sheet = [{ ...emptyExercise('1'), name: 'a', times_per_day: 2 }, { ...emptyExercise('2'), name: 'b', times_per_day: null }], times = timesOf(sheet)
-  const one = held(at(1), ['completed', 'completed'], ['a', 'b']), two = held(at(1, 18), ['completed', 'skipped'], ['a', 'b'])
-  expect(stateOf([one], times)).toBe('part'); expect(shareOf([one], times)).toBeCloseTo(2 / 3)
-  expect(stateOf([one, two], times)).toBe('done'); expect(shareOf([one, two], times)).toBe(1)
-  expect(stateOf([one])).toBe('done')
+it('waits for as many sessions as the sheet asked for on that day', () => {
+  const day = (h: number, outcomes: Outcome[], times?: number) => { const p = held(at(1, h), outcomes, ['a', 'b']); return { ...p, rows: p.rows.map((r) => ({ ...r, ...(r.name === 'a' && times && { times }) })) } }
+  const one = day(9, ['completed', 'completed'], 2), two = day(18, ['completed', 'skipped'], 2)
+  expect(stateOf([one])).toBe('part'); expect(shareOf([one])).toBeCloseTo(2 / 3)
+  expect(stateOf([one, two])).toBe('done'); expect(shareOf([one, two])).toBe(1)
+  expect(stateOf([day(9, ['completed', 'completed'])])).toBe('done') // kept when the sheet still said once
+  expect(readKept({ ...nothing(), past: [one] })!.past[0]!.rows[0]).toEqual({ name: 'a', outcome: 'completed', times: 2 })
 })
 it('counts new days from today when the old ones are over or there were none', () => {
   const old = { from: at(1), days: 7 }

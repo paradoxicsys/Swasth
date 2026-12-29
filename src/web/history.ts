@@ -2,7 +2,7 @@ import { MOST_PAST } from '../shared/account.ts'
 import type { Outcome, SummaryRow } from '../shared/engine.ts'
 
 /** A past session: when, which exercises, and how each one ended. Never the sheet, the user's notes, words, sound or picture. */
-export interface Past { at: number; sample: boolean; rows: { name: string; outcome: Outcome; /** Pain was reported, also when the exercise was finished after it. */ hurt?: boolean }[] }
+export interface Past { at: number; sample: boolean; rows: { name: string; outcome: Outcome; /** Pain was reported, also when the exercise was finished after it. */ hurt?: boolean; /** How often a day the sheet asked for it then, so that a new sheet does not change the past. */ times?: number }[] }
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 const KEY = 'swasth-history'
@@ -30,14 +30,16 @@ function write(on: boolean, past: Past[], to: Store | null): boolean {
   try { to.setItem(KEY, JSON.stringify({ on, past })); return true } catch { return false }
 }
 /** `rows` with the names on the sheet, so that a day in another language is still the same exercise. */
-export function keepSession(at: number, rows: SummaryRow[], sample: boolean, to = store()): boolean {
-  const one: Past = { at, sample, rows: rows.map(({ name, outcome, pain_at }) => ({ name, outcome, ...(pain_at && { hurt: true }) })) }
+export function keepSession(at: number, rows: (SummaryRow & { times?: number | null })[], sample: boolean, to = store()): boolean {
+  const one: Past = { at, sample, rows: rows.map(({ name, outcome, pain_at, times }) => ({ name, outcome, ...(pain_at && { hurt: true }), ...(times && { times }) })) }
   return write(true, [one, ...loadHistory(to).past.filter((p) => p.at !== at)].slice(0, MOST_PAST), to)
 }
 /** Nobody has turned it on or off yet. A choice once made is never changed for the user. */
 export const undecided = (from = store()) => { try { return !!from && from.getItem(KEY) === null } catch { return false } }
 /** Turned on before there is anything to keep. */
 export const startKeeping = (to = store()) => write(true, loadHistory(to).past, to)
+/** A "no", with the older sessions left as they are. */
+export const turnOff = (to = store()) => write(false, loadHistory(to).past, to)
 /** Turns it off and takes this session back out. Older ones stay until the user deletes them. */
 export function stopKeeping(at: number, to = store()): boolean {
   return write(false, loadHistory(to).past.filter((p) => p.at !== at), to)

@@ -4,7 +4,7 @@ import { moveFor } from '../shared/moves.ts'
 import type { Mine } from '../shared/saved.ts'
 import type { Exercise, Lang } from '../shared/types.ts'
 import { hasAccount } from './account.ts'
-import { byDay, bySheet, hurtIn, lastDay, monthOf, plannedOn, shared, shareOf as shareOfDay, spanOf, stateOf as stateOfDay, tally, timesOf, weekOf, whole, type DayState } from './days.ts'
+import { byDay, bySheet, hurtIn, lastDay, monthOf, plannedOn, shared, shareOf, spanOf, stateOf, tally, weekOf, whole, type DayState } from './days.ts'
 import { dayOf, keyOf } from './done.ts'
 import { loadHistory, startKeeping } from './history.ts'
 import { Icon } from './Icon.tsx'
@@ -25,13 +25,13 @@ export function Today({ mine, done, lang }: { mine: Mine | null; done: string[];
   const now = Date.now(), w = words(lang), active = mine?.plan.exercises.filter((e) => !e.excluded) ?? []
   const left = active.filter((e) => !done.includes(keyOf(e))).length
   // What was finished today is known even when no sessions are kept.
-  const held = byDay(bySheet(loadHistory().past, active)).get(dayOf(now)), times = timesOf(active), known = stateOfDay(held, times)
+  const held = byDay(bySheet(loadHistory().past, active)).get(dayOf(now)), known = stateOf(held)
   // Without them, once is known and twice is not.
-  const is = known ?? (active.length && !left && active.every((e) => times(e.name!) === 1) ? 'done' : left < active.length ? 'part' : null), part = left ? 1 - left / active.length : .5
+  const is = known ?? (active.length && !left && active.every((e) => (e.times_per_day ?? 1) === 1) ? 'done' : left < active.length ? 'part' : null), part = left ? 1 - left / active.length : .5
   if (!active.length && !is) return null
   return (
     <button className="date" aria-label={`${w('Today')}: ${w(is ? NAMES[is] : 'Not done yet')}`} onClick={() => document.getElementById('calendar')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}>
-      <span className="leaf" aria-hidden="true"><b>{new Date(now).getDate()}</b></span>{is && <Round is={is} share={known ? shareOfDay(held, times) : part} />}
+      <span className="leaf" aria-hidden="true"><b>{new Date(now).getDate()}</b></span>{is && <Round is={is} share={known ? shareOf(held) : part} />}
     </button>
   )
 }
@@ -50,8 +50,7 @@ export function Calendar({ mine, lang, who, onDays, onKeep }: { mine: Mine | nul
   const w = words(lang)
 
   if (!all.length && !mine) return null
-  const exercises = mine?.plan.exercises ?? [], times = timesOf(exercises), past = bySheet(all, exercises)
-  const stateOf = (held?: typeof past) => stateOfDay(held, times), shareOf = (held?: typeof past) => shareOfDay(held, times)
+  const exercises = mine?.plan.exercises ?? [], past = bySheet(all, exercises)
   const days = byDay(past), own = past.filter((p) => !p.sample)
   const week = weekOf(now), shown = monthOf(month.y, month.m), blank = (7 - (shown.length % 7)) % 7
   const doneIn = (list: (Date | null)[], is: DayState) => list.filter((d) => d && stateOf(days.get(dayOf(+d))) === is).length

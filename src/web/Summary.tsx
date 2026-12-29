@@ -87,7 +87,7 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
   const keep = (on: boolean) => {
     if (!on) keepGone([...loadGone(), +began])
     else keepGone(loadGone().filter((x) => x !== +began))
-    const ok = on ? keepSession(+began, plain, sample) : stopKeeping(+began)
+    const ok = on ? keepSession(+began, plain.map((r, i) => ({ ...r, times: session.exercises[i]!.times_per_day })), sample) : stopKeeping(+began)
     setNotKept(!ok)
     setKept(ok ? on : !on)
   }
