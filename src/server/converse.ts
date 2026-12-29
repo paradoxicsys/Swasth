@@ -4,7 +4,7 @@ import { faultIn, TALKS, type Fault } from '../shared/reply.ts'
 import type { Lang } from '../shared/types.ts'
 import { chatJson, healthNote, MODELS, replyRisk } from './sarvam.ts'
 
-// General conversation during a session. Off unless CHAT=on: see docs/EVALUATION.md before turning it on.
+// General conversation during a session. Off unless CHAT=on.
 
 const text = (n: number) => z.string().trim().max(n)
 const num = z.number().int().min(0).max(100_000).nullable()
