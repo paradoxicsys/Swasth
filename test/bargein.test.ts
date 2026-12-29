@@ -33,3 +33,23 @@ it('cannot stutter one prompt for ever, or stay quiet for ever', () => {
   expect(acts.indexOf('release') - acts.indexOf('hold')).toBeLessThanOrEqual(40)
 })
 it('measures loudness', () => { expect(loudness(new Int16Array([300, -300]))).toBe(300); expect(loudness(new Int16Array())).toBe(0) })
+it('a knock turns it down only for a moment, a voice until the voice is over', () => {
+  const back = (loud: number) => { const b = learned(); return feed(b, [...flat(3000, loud), ...flat(20, 30)]).indexOf('release') - loud }
+  expect(back(1)).toBeLessThan(5)
+  expect(back(8)).toBeGreaterThan(9)
+})
+it('where it can only fall silent, a knock does not stop it, and a voice does', () => {
+  const b = learned()
+  expect([...flat(3000, 2), ...flat(20, 5), 3000, 20, 3000, 20].map((l) => b.frame(l, 1, true, 3)).some(Boolean)).toBe(false)
+  expect(flat(3000, 3).map((l) => b.frame(l, 1, true, 3))).toEqual([null, null, 'hold'])
+})
+it('one bang does not make it deaf to a voice', () => {
+  const b = learned()
+  feed(b, [20_000, ...flat(20, 10)])
+  expect(b.frame(1500, 1)).toBe('hold')
+})
+it('a television turns it down once in a sentence, not again and again', () => {
+  const b = learned()
+  expect(feed(b, flat(3000, 200)).filter((a) => a === 'hold').length).toBe(1)
+  expect(feed(b, flat(3000, 20), 2).filter((a) => a === 'hold').length).toBe(1)
+})

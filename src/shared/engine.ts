@@ -36,7 +36,7 @@ export type Line = { praise?: true } & (
   | { kind: 'hold' }
   | { kind: 'release' }
   /** `watched`: the camera counts, so nobody has to say done. */
-  | { kind: 'do_reps'; watched?: true }
+  | { kind: 'do_reps'; watched?: true; /** How many of them are still to be done. */ left?: number }
   | { kind: 'timed_start' }
   | { kind: 'open_start' }
   | { kind: 'rest_timed' }
@@ -148,7 +148,8 @@ export interface Session {
 
 export type SessionEvent =
   | { type: 'START' }
-  | { type: 'TICK'; ms: number }
+  /** `unseen`: the camera does not see enough, so standing still means nothing. */
+  | { type: 'TICK'; ms: number; unseen?: boolean }
   | { type: 'SPEECH_DONE'; seq: number }
   | { type: 'INTENT'; intent: Intent; via: Via; phrase?: string }
   | { type: 'PAIN_ANSWER'; pain: boolean; via: Via }
@@ -159,7 +160,8 @@ export type SessionEvent =
   | { type: 'GO_TO'; index: number; via: Via }
   /** `refer`: only the physio can answer, so it goes in the summary. */
   | { type: 'REPLY'; text: string; refer: boolean }
-  | { type: 'CAMERA_REP' }
+  /** `quiet`: a sentence is being spoken. It is counted, and the number is only shown. */
+  | { type: 'CAMERA_REP'; quiet?: boolean }
   /** The user has reached the position to hold. */
   | { type: 'CAMERA_REACHED' }
   | { type: 'CAMERA_FOLLOWS'; on: boolean }
@@ -391,7 +393,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       }
       if (s.phase === 'exercising' && s.remaining_ms === null) {
         if (s.line?.kind === 'guided') return s.idle_ms + ev.ms >= VOICE_MS ? beginRep(s, s.rep) : { ...s, idle_ms: s.idle_ms + ev.ms }
-        if (!s.watching) return s
+        if (!s.watching || ev.unseen) return s
         // Time alone never counts anything here.
         const idle = s.idle_ms + ev.ms, n = { ...s, idle_ms: idle }
         if (NUDGES_MS.some((at) => s.idle_ms < at && idle >= at)) return say(n, { kind: 'waiting' })
@@ -432,10 +434,10 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       if (s.phase !== 'exercising') return s
       const n = log({ ...s, seen: s.seen + 1, idle_ms: 0 }, 'camera_rep', 'app')
       if (e.duration_seconds) return n
-      if (!e.repetitions) return s.line?.kind === 'cue' ? n : say(n, { kind: 'tally', n: n.seen })
+      if (!e.repetitions) return ev.quiet || s.line?.kind === 'cue' ? n : say(n, { kind: 'tally', n: n.seen })
       const x = patch(n, { partial_reps: n.seen })
       if (n.seen >= e.repetitions) return endSet(x, false)
-      return s.line?.kind === 'cue' ? x : say(x, { kind: 'tally', n: n.seen })
+      return ev.quiet || s.line?.kind === 'cue' ? x : say(x, { kind: 'tally', n: n.seen })
     }
 
     case 'CAMERA_REACHED':
@@ -444,6 +446,9 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     case 'CAMERA_FOLLOWS': {
       if (s.watching === ev.on) return s
       const n = { ...s, watching: ev.on, idle_ms: 0 }
+      // They were told that the camera counts. Now they have to say when they are done.
+      const e = current(s)
+      if (s.phase === 'exercising' && !ev.on && e.repetitions && !e.hold_seconds && !e.duration_seconds) return say(n, { kind: 'do_reps', ...(s.seen && { left: Math.max(1, e.repetitions - s.seen) }) })
       if (s.phase !== 'exercising' || !paced(s)) return n
       // From the camera to the clock, or back, in the middle of a repetition: that one starts again, and the change is said.
       return ev.on ? { ...n, remaining_ms: null, cue: 'move', returned: false } : say({ ...n, remaining_ms: null, cue: 'move', returned: false }, { kind: 'guided' })

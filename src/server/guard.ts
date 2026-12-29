@@ -11,7 +11,7 @@ const CAPS = {
   stt_minutes: cap('MAX_STT_MINUTES_PER_DAY', 1200),
 }
 export type Kind = keyof typeof CAPS
-const PER_MINUTE: Record<Kind, number> = { extract: 6, tts: 150, chat: 20, model: 40, stt_minutes: 20 }
+const PER_MINUTE: Record<Kind, number> = { extract: 6, /** Everybody on one Wi-Fi shares this, and a session starts with about 60. */ tts: 400, chat: 20, model: 40, stt_minutes: 20 }
 
 let day = ''
 let used: Record<Kind, number> = { extract: 0, tts: 0, chat: 0, model: 0, stt_minutes: 0 }

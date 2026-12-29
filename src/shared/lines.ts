@@ -305,7 +305,7 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
     // Said as the repetition begins, so this one is still to do.
     case 'count': return counted(line.n, e.repetitions! - line.n + 1, e, c)
     case 'tally': return counted(line.n, (e.repetitions ?? 0) - line.n, e, c)
-    case 'do_reps': return line.watched && c.cheer ? c.cheer.watched(e.repetitions!) : c.doReps(e.repetitions!)
+    case 'do_reps': return line.watched && c.cheer ? c.cheer.watched(e.repetitions!) : c.doReps(line.left ?? e.repetitions!)
     case 'rest_timed': return c.rest(e.rest_seconds!)
     case 'side': return `${from('side', c.sideAnswer[e.side!])} ${c.goOn}`
     case 'not_on_sheet': return from(line.topic === 'side' ? 'side' : 'repetitions', c.fixed.not_on_sheet)

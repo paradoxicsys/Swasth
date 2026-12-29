@@ -6,16 +6,29 @@ const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+A
 // Measured with real speech, 27 Dec 2026: our echo is reported as a prompt ends, a quick "shuru" no sooner than 780 ms after.
 const ECHO_MS = 500
 const BEFORE_MS = 2500
+/** How loud it goes on speaking while somebody else talks. */
+const HUSHED = 0.3
+/** Longest wait for Sarvam's voice before the phone's own takes over. A pain message cannot wait. */
+const LATE_MS = { urgent: 2500, usual: 6000 }
+/** After the voice service has failed, the phone's voice stays for this long. Two voices taking turns sound like two people. */
+const PHONE_MS = 30_000
+/** Clips fetched ahead at the same time. More than this and Sarvam refuses some. */
+const AHEAD = 3
 
 /** Plays one prompt at a time through a single element, which iOS unlocks on the first tap. */
 export class Speaker {
+  /** The one that may be heard. Another page or a slow answer must never speak over it. */
+  private static sole: Speaker | null = null
   private el = new Audio()
   private clips = new Map<string, Promise<string>>()
   private cut: (() => void) | null = null
   private heldAt = 0
   private id = 0
   private sounding = false
-  private slow = false
+  private gone = false
+  private phoneUntil = 0
+  private fetching = 0
+  private queue: (() => void)[] = []
   private rate = 1
   private words: string | null = null
   private last: { words: string; at: number } | null = null
@@ -33,7 +46,13 @@ export class Speaker {
   onFallback: (() => void) | null = null
 
   /** `lang` changes when the user changes language. */
-  constructor(public lang: Lang, private useSarvam: boolean) {}
+  constructor(public lang: Lang, private useSarvam: boolean) {
+    this.el.volume = HUSHED
+    this.ducks = this.el.volume < 1
+    this.el.volume = 1
+  }
+  /** iPhones do not let a page change the volume. There it can only fall silent. */
+  readonly ducks: boolean
 
   /** 1 is the usual speed. `pace` 1.5, 2 and 2.5 are clearly slower, and still sound like speech. */
   pace(pace: number) { this.rate = 1 / (1 + (pace - 1) * 0.25) }
@@ -44,12 +63,12 @@ export class Speaker {
     if ('speechSynthesis' in window) speechSynthesis.getVoices()
   }
 
-  private clip(text: string, lang: Lang): Promise<string> {
+  private clip(text: string, lang: Lang, ahead = false): Promise<string> {
     const key = `${lang}:${text}`
     let c = this.clips.get(key)
     if (!c) {
       c = fetch('/api/tts', {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang }), signal: AbortSignal.timeout(9000),
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang, ...(ahead && { ahead }) }), signal: AbortSignal.timeout(9000),
       }).then(async (r) => {
         if (!r.ok) throw new Error('tts')
         return URL.createObjectURL(await r.blob())
@@ -60,36 +79,51 @@ export class Speaker {
     return c
   }
 
-  /** A late voice is worse than the phone's own, above all for a pain message. Once it has been late, hardly wait. */
-  private async clipSoon(text: string, lang: Lang): Promise<string> {
+  /** Tries a second time when it is refused, but never waits past the limit. */
+  private async clipSoon(text: string, lang: Lang, urgent: boolean): Promise<string> {
     let timer: ReturnType<typeof setTimeout> | undefined
-    const late = new Promise<never>((_, rej) => {
-      timer = setTimeout(() => { this.slow = true; rej(new Error('late')) }, this.slow ? 300 : 3500)
-    })
+    const late = new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error('late')), LATE_MS[urgent ? 'urgent' : 'usual']) })
+    const again = async () => { await new Promise((r) => setTimeout(r, 300)); return this.clip(text, lang) }
     try {
-      const url = await Promise.race([this.clip(text, lang), late])
-      this.slow = false
-      return url
+      return await Promise.race([this.clip(text, lang).catch(again), late])
+    } catch (e) {
+      this.phoneUntil = performance.now() + PHONE_MS
+      throw e
     } finally { clearTimeout(timer) }
   }
+
+  /** What was asked for last is needed first. */
+  private async turn() {
+    if (this.fetching >= AHEAD) await new Promise<void>((r) => { this.queue.push(r) })
+    else this.fetching++
+  }
+  private pass() { const next = this.queue.pop(); if (next) next(); else this.fetching-- }
 
   /** Fetches ahead, a few at a time. Failures are retried when the prompt is needed. */
   async prepare(texts: string[], lang = this.lang) {
     if (!this.useSarvam) return
-    const queue = [...new Set(texts)].filter((t) => !this.clips.has(`${lang}:${t}`))
-    await Promise.all([0, 1, 2, 3].map(async () => { for (let t = queue.shift(); t; t = queue.shift()) await this.clip(t, lang).catch(() => {}) }))
+    // The queue is taken from the end, so the first text goes in last.
+    await Promise.all([...new Set(texts)].reverse().map(async (t) => {
+      if (this.clips.has(`${lang}:${t}`)) return
+      await this.turn()
+      if (!this.gone) await this.clip(t, lang, true).catch(() => {})
+      this.pass()
+    }))
   }
 
   /** Resolves true when the prompt was finished, false when it was interrupted. */
-  async say(text: string): Promise<boolean> {
+  async say(text: string, urgent = false): Promise<boolean> {
+    if (this.gone) return false
+    if (Speaker.sole !== this) Speaker.sole?.stop()
+    Speaker.sole = this
     const lang = this.lang
     this.stop()
     let live = true
     const cut = new Promise<false>((res) => { this.cut = () => { live = false; res(false) } })
     const play = async (): Promise<true> => {
-      if (this.useSarvam) {
+      if (this.useSarvam && performance.now() >= this.phoneUntil) {
         try {
-          const url = await this.clipSoon(text, lang)
+          const url = await this.clipSoon(text, lang, urgent)
           if (live) await this.playClip(url, text)
           return true
         } catch { this.sounding = false; if (live) this.onFallback?.() }
@@ -142,12 +176,14 @@ export class Speaker {
   get playing(): number | null { return this.text !== null && this.sounding ? this.id : null }
   /** False while it is holding its breath for someone else. */
   get speaking() { return this.text !== null && !(this.sounding && this.el.paused) }
-  /** Go quiet for a moment, then carry on from just before that point. */
+  /** Somebody else is talking: go on more softly. Where that cannot be done, fall silent and carry on from just before that point. */
   hold() {
+    if (this.ducks) { this.el.volume = HUSHED; return }
     this.heldAt = this.el.currentTime
     this.el.pause()
   }
   release() {
+    if (this.ducks) { this.el.volume = 1; return }
     if (this.playing === null) return
     const id = this.id
     // Step back a little: browsers can lose the last part of a word when they pause.
@@ -163,11 +199,15 @@ export class Speaker {
     this.sounding = false
     this.el.onended = this.el.onerror = null
     this.el.pause()
+    if (this.ducks) this.el.volume = 1
     if ('speechSynthesis' in window) speechSynthesis.cancel()
   }
 
+  /** For good: an answer that comes after the page has gone is not spoken. */
   dispose() {
+    this.gone = true
     this.stop()
+    if (Speaker.sole === this) Speaker.sole = null
     for (const c of this.clips.values()) c.then((u) => URL.revokeObjectURL(u), () => {})
     this.clips.clear()
   }
