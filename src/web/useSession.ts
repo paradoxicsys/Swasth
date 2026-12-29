@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createSession, current, nextUp, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
-import { cameraMove, FormTracker, spineFor, ViewCheck, viewOf, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
+import { cameraMove, FormTracker, spineFor, VIEW_CUES, ViewCheck, viewOf, type Cue, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
 import { contextOf, NO_PROFILE, TURNS, type Profile, type Turn } from '../shared/context.ts'
 import { byTouch, cuePrompts, placePrompts, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter, type Routed } from '../shared/router.ts'
@@ -20,6 +20,12 @@ const URGENT = new Set(['pain', 'severe'])
 const SEES = new Set<Session['phase']>(['ready', 'exercising', 'holding'])
 /** The view has to stay good this long before the exercise is explained. */
 const GOOD_MS = 1500
+/** They have been asked to move into the picture. After this long the voice guides them where they are, and does not ask again. */
+const STAYS_MS = 9000
+/** One good picture is not yet being seen. */
+const SETTLED_MS = 2000
+/** The app's own pauses wait this long for a sentence to end. */
+const FINISH_MS = 5000
 /** Longest wait for the answer about the microphone. The buttons work meanwhile. */
 const MIC_MS = 10_000
 const TIMED = new Set<Session['phase']>(['exercising', 'holding', 'resting'])
@@ -34,6 +40,9 @@ const meaningOf = (text: string, s: Session, lang: Lang, moment: string) => post
 })
 /** Answers worth remembering in a conversation. Counts and cues are not. */
 const TOLD = new Set(['reply', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'upcoming', 'why'])
+/** The next number may take its place. Anything longer is said to the end. */
+const NUMBER = /^\S{1,12}$/u
+const isViewCue = (cue: Cue) => (VIEW_CUES as readonly string[]).includes(cue)
 /** `on`: the server lets the voice hold a conversation. */
 export interface Talk { on: boolean; profile: Profile }
 export interface DebugRow { heard: string; result: string; ms: number | null }
@@ -91,6 +100,12 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const [seeing, setSeeing] = useState<Seen['view'] | null>(null)
   const [noticing, setNoticing] = useState<{ view: Seen['view']; live: FormCue | null } | null>(null)
   const talking = useRef(false)
+  /** The exercise in which the camera has asked them to move, and since when they have been badly or well seen. Once for each exercise. */
+  const placeAsked = useRef<{ index: number; bad: number | null; good: number | null } | null>(null)
+  /** The exercise that goes on without the camera, because they stayed where they are. */
+  const [blind, setBlind] = useState<number | null>(null)
+  const unseen = useRef(false)
+  const waited = useRef(0)
   const points = useRef<unknown[]>([])
   const [reading, setReading] = useState('')
 
@@ -107,7 +122,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     speaker.current?.pace(next.pace)
     lately.current = [...lately.current, aloud(render(line, current(next), tongue.current, next.teach))].slice(-4)
     if (TOLD.has(line.kind)) remember('app', render(line, current(next), tongue.current, next.teach))
-    void speaker.current?.say(aloud(render(line, current(next), tongue.current, next.teach))).then((finished) => {
+    void speaker.current?.say(aloud(render(line, current(next), tongue.current, next.teach)), URGENT.has(line.kind) || line.kind === 'feel').then((finished) => {
       if (live.current.seq === seq && finished) talking.current = false
       if (finished) dispatch({ type: 'SPEECH_DONE', seq })
     })
@@ -248,7 +263,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     loud.current = now
     const sp = speaker.current
     if (bargeIn.current.someone) voiceAt.current = performance.now()
-    const act = bargeIn.current.frame(now, sp?.playing ?? null, !URGENT.has(live.current.line?.kind ?? ''))
+    const act = bargeIn.current.frame(now, sp?.playing ?? null, !URGENT.has(live.current.line?.kind ?? ''), sp?.ducks === false ? 3 : 1)
     if (act === 'hold') sp?.hold()
     if (act === 'release') sp?.release()
   }, [])
@@ -274,15 +289,24 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       if (checker.current?.index !== s.index) checker.current = { index: s.index, check: new ViewCheck(move, side) }
       setSeeing(checker.current.check.frame(p, aspect, at))
     } else if (checker.current) { checker.current = null; setSeeing(null) }
+    unseen.current = false
     if (!move || !SEES.has(s.phase) || s.seq === 0) { tracker.current = null; if (camera.current) camera.current.fault = false; return setNoticing(null) }
     // Moving and holding are one set, so nothing is forgotten between them.
     const key = `${s.index}:${s.set}:${s.phase === 'ready'}`
     if (tracker.current?.key !== key) tracker.current = { key, form: new FormTracker(move, side, tracker.current?.form) }
     const out = tracker.current.form.frame(p, aspect, at, !talking.current && !bargeIn.current.someone)
     note(out.view, s.phase === 'ready' ? null : out.live)
+    unseen.current = out.view !== 'ok'
+    const once = placeAsked.current?.index === s.index ? placeAsked.current : null
+    if (once && out.view === 'ok') { once.good ??= at; if (at - once.good >= SETTLED_MS) once.bad = null }
+    else if (once) { once.good = null; once.bad ??= at; if (at - once.bad >= STAYS_MS && !talking.current) setBlind(s.index) }
+    // Guided by the voice alone, so the camera neither counts nor asks. The screen still shows what it needs.
+    if (!s.watching) return
     if (out.reached) dispatch({ type: 'CAMERA_REACHED' })
-    if (out.rep) dispatch({ type: 'CAMERA_REP' })
-    if (out.cue) dispatch({ type: 'CAMERA_CUE', cue: out.cue })
+    if (out.rep) dispatch({ type: 'CAMERA_REP', quiet: talking.current && !NUMBER.test(lately.current.at(-1) ?? '') })
+    if (out.cue && isViewCue(out.cue)) {
+      if (!once) { placeAsked.current = { index: s.index, bad: at, good: null }; dispatch({ type: 'CAMERA_CUE', cue: out.cue }) }
+    } else if (out.cue) dispatch({ type: 'CAMERA_CUE', cue: out.cue })
     if (!DEBUG) return
     setReading(`${move} ${out.view} ${out.angle === null ? '-' : Math.round(out.angle)}° ${Math.round(took)} ms`)
     if (out.rep) setDebug((d) => [{ heard: `camera: rep ${live.current.seen}`, result: out.faults?.join(', ') || 'nothing noticed', ms: null }, ...d].slice(0, 30))
@@ -306,7 +330,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     sp.onFallback = () => setBackupVoice(true)
     sp.unlock()
     // A pain message must be ready at once.
-    void sp.prepare(urgentPrompts(tongue.current).map(aloud))
+    void sp.prepare(urgentPrompts(tongue.current).map(aloud), tongue.current, true)
     let request: Promise<MediaStream> | undefined
     if (withCamera) {
       void sp.prepare([...placePrompts(tongue.current), ...cuePrompts(tongue.current)])
@@ -339,7 +363,12 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       last = now
       // The phone slept or froze: time that nobody was guided through must not count.
       // While it is still explaining nothing is being timed, and loading the figure or camera may freeze a slow phone.
-      if (ms <= 2000) dispatch({ type: 'TICK', ms })
+      const s = live.current
+      // The gap before "hold" and the rest between sets are over only when the sentence is.
+      const ending = s.remaining_ms !== null && s.remaining_ms <= ms && !current(s).duration_seconds && (s.phase === 'exercising' || s.phase === 'resting')
+      if (ending && talking.current && ms <= 2000 && waited.current < FINISH_MS) { waited.current += ms; return }
+      waited.current = 0
+      if (ms <= 2000) dispatch({ type: 'TICK', ms, unseen: unseen.current })
       else if (TIMED.has(live.current.phase)) command('pause', 'app')
     }, 100)
     return () => clearInterval(id)
@@ -373,7 +402,10 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     speaker.current?.dispose()
   }, [])
 
-  const wanted = !over && !!follows(session)
+  // Between sets they may have moved into the picture, and then the camera counts again. Never in the middle of one.
+  const seenAgain = blind !== null && (blind !== session.index || seeing === 'ok')
+  useEffect(() => { if (seenAgain) setBlind(null) }, [seenAgain])
+  const wanted = !over && !!follows(session) && blind !== session.index
   const watching = wanted && cameraStatus === 'on'
   useEffect(() => { if (session.watching !== watching) dispatch({ type: 'CAMERA_FOLLOWS', on: watching }) }, [watching, session.watching, dispatch])
   const { phase, index } = session

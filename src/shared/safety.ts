@@ -236,12 +236,22 @@ export function withoutOurs(transcript: string, prompts: string[]): string {
   return kept.join(' ')
 }
 
+/** Commands that only change what is being done. "The next question, after this break", on the television, must not be one. */
+const STEPS = new Set<Intent>(['next', 'previous', 'skip', 'skip_set', 'completed', 'go_to', 'repeat', 'slower', 'louder', 'quieter'])
+/**
+ * Said to somebody else in the room. Never decides about stopping, pausing or pain: people say those without turning to the app.
+ * On 29 Dec 2026 talk in a room had at most 0.11 for `to_app` in 34 of 35 sentences, and requests to the app at least 0.4.
+ */
+export const forTheRoom = (p: { intent: number; to_app: number }, top: Intent): boolean =>
+  (top === 'other' && p.intent >= THRESHOLDS.intent && p.to_app < 0.5) || ((top === 'other' || STEPS.has(top)) && p.to_app < 0.15)
+
 /**
  * What to do with the model's reading of a sentence. Null means do nothing.
  * `maybeOurs`: it may be our own voice misheard. `word`: it also holds an ordinary command word.
  * `paused`: the app was paused before they spoke. A rest or a countdown is not a pause: there, "wait" does halt something.
  */
-export function settle(meaning: Intent, maybeOurs: boolean, word?: Intent, aside = false, paused = false): Intent | null {
+export function settle(heard: Intent, maybeOurs: boolean, word?: Intent, aside = false, paused = false): Intent | null {
+  const meaning = aside && STEPS.has(heard) ? 'other' : heard
   if (isSafetyIntent(meaning)) return meaning === 'stop' && maybeOurs ? 'pause' : meaning
   // "Start from where we stopped", said in a break. The halting word halted nothing, so they mean what they say.
   if (paused && !maybeOurs && meaning === 'resume') return meaning

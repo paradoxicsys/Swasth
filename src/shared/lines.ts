@@ -305,7 +305,7 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
     // Said as the repetition begins, so this one is still to do.
     case 'count': return counted(line.n, e.repetitions! - line.n + 1, e, c)
     case 'tally': return counted(line.n, (e.repetitions ?? 0) - line.n, e, c)
-    case 'do_reps': return line.watched && c.cheer ? c.cheer.watched(e.repetitions!) : c.doReps(e.repetitions!)
+    case 'do_reps': return line.watched && c.cheer ? c.cheer.watched(e.repetitions!) : c.doReps(line.left ?? e.repetitions!)
     case 'rest_timed': return c.rest(e.rest_seconds!)
     case 'side': return `${from('side', c.sideAnswer[e.side!])} ${c.goOn}`
     case 'not_on_sheet': return from(line.topic === 'side' ? 'side' : 'repetitions', c.fixed.not_on_sheet)
@@ -365,5 +365,6 @@ export const reportLine = (lang: Lang, k: Exclude<keyof Copy['hands'], 'offer' |
 const formPrompts = (id: MoveId, lang: Lang) => { const p = teaching(id, lang), brief = `${p[1]} ${p[2]}`; return [...p, p[2], brief, `${brief} ${copyIn(lang).whenReady}`, `${p[POINTS - 1]} ${copyIn(lang).whenReady}`] }
 export const placePrompts = (lang: Lang) => { const { place, waiting, guided } = copyIn(lang); return [...Object.values(place), waiting, guided] }
 export const cuePrompts = (lang: Lang) => Object.values(copyIn(lang).cue)
-export const urgentPrompts = (lang: Lang) => [...Object.values(copyIn(lang).fixed), ...askPrompts(lang)]
+/** The ones that matter most come first. */
+export const urgentPrompts = (lang: Lang) => { const { fixed, ask } = copyIn(lang); return [...new Set([fixed.severe, fixed.pain, ask.feel, fixed.ask_pain, ...Object.values(fixed), ...askPrompts(lang)])] }
 const askPrompts = (lang: Lang) => { const { break: rest, ...asks } = copyIn(lang).ask; return [...Object.values(asks), ...BREAKS.map((n) => rest.replace('{n}', `${n}`))] }

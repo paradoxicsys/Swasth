@@ -141,7 +141,7 @@ export function useReportVoice(lang: Lang, e: Exercise, act: ReportActions) {
     const { mic, speaker } = own.current
     speaker.lang = now.current.lang
     mic.hand((m) => void hear(m), setStatus, (level) => {
-      const what = barge.current.frame(level, speaker.playing, !urgent.current)
+      const what = barge.current.frame(level, speaker.playing, !urgent.current, speaker.ducks ? 1 : 3)
       if (what === 'hold') speaker.hold()
       if (what === 'release') speaker.release()
     })
