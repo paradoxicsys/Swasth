@@ -247,6 +247,15 @@ describe('health is for the physio, and the talk stays with the exercises', () =
     expect(meantFor({ to_app: 0.8, physio: 0.2, health: 0.1, elsewhere: 0.95 }, 'question')).toMatchObject({ refer: false, elsewhere: true })
     expect(meantFor({ to_app: 0.2, physio: 0, health: 0, elsewhere: 0.97 }, 'other').elsewhere).toBeUndefined()
   })
+  it('"may I do this?" is for the physio, even if it sounds like a wish to skip', () => {
+    expect(meantFor({ to_app: 0.8, physio: 0.2, health: 0.1, allowed: 0.9 }, 'question', 'side')).toMatchObject({ refer: true, allowed: true })
+    expect(meantFor({ to_app: 0.8, physio: 0.2, health: 0.1, allowed: 0.35 }, 'question').refer).toBe(false)
+    expect(meantFor({ to_app: 0.1, physio: 0, health: 0, allowed: 0.9 }, 'question').refer).toBe(false)
+    const may = { refer: true, allowed: true }
+    for (const chat of [true, false]) for (const intent of ['question', 'other', 'skip', 'next', 'resume'] as const) expect(choose(c({ ...may, intent }), chat, false)).toEqual({ fixed: 'ask_physio' })
+    for (const intent of ['possible_pain', 'pain_or_problem', 'severe_symptom', 'stop', 'pause', 'go_to'] as const) expect(choose(c({ ...may, intent }), true, false)).toEqual({ intent })
+    expect(choose(c({ ...may, intent: 'skip' }), true, true)).toBeNull()
+  })
   it('halts, tells them to ask the physio, and puts it in the report', () => {
     const p = plan(); p.exercises[0]!.rest_seconds = 30
     const moving = run(start(), go), resting = whole(ready(run(createSession(p), { type: 'START' }, sees)))
