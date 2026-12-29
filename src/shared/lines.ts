@@ -5,7 +5,7 @@ import { WAYS, type Feels, type Line, type Reason } from './engine.ts'
 import { STEPS } from './coach.ts'
 import { FORM_CUES, VIEW_CUES, type Cue, type View } from './form.ts'
 import { agreedName } from './library.ts'
-import { MOVE_WORDS, moveFor, type MoveId } from './moves.ts'
+import { MOVE_WORDS, demoFor, type MoveId } from './moves.ts'
 import { POINTS, teaching } from './teach.ts'
 import { isFar, tongueOf, type Tongue } from './tongues.ts'
 import { TRIAL, TRIAL_COPY, TRIAL_WORDS, type Trial } from './trial.ts'
@@ -291,6 +291,8 @@ export const isPlainCount = (text: string) => /^\d+\.$/.test(text)
 /** `shown`: the exercises whose picture the user has said yes to. Only those get our name for the movement. */
 export function render(line: Line, e: Exercise, lang: Lang, shown: readonly string[] = []): string {
   const { praise, ...rest } = line, { cheer, ways } = copyIn(lang), text = words(rest as Line, e, lang, shown).trim()
+  // Praise says by itself that the set is over.
+  if (praise && cheer && line.kind === 'rest_open' && line.quiet) return ways.praise[(line.way ?? 0) - 1] ?? cheer.praise
   return praise && cheer ? `${ways.praise[(line.way ?? 0) - 1] ?? cheer.praise} ${text}` : text
 }
 /** Without its last sentence, which is the one about how to go on. */
@@ -308,7 +310,7 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
       ].filter(Boolean).join(' ')
     }
     case 'brief': {
-      const [, how, watch] = teaching(moveFor(e)!.id, lang)
+      const [, how, watch] = teaching(demoFor(e)!.id, lang)
       // Where the sheet says how to do it, that has just been read out, so only the thing to watch is left to say.
       return [!(e.spoken[lang] ?? e.instruction_text) && how, watch, !line.more && c.whenReady].filter(Boolean).join(' ')
     }
@@ -330,7 +332,7 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
     case 'hold_back': return c.held.back
     case 'unseen': return line.lost ? `${c.held.unseen} ${c.held.return} ${c.goOn}` : c.held.unseen
     case 'guided': return line.mirror ? c.mirror : c.guided
-    case 'form': return [teaching(moveFor(e)!.id, lang)[line.n], !line.more && c.whenReady].filter(Boolean).join(' ')
+    case 'form': return [teaching(demoFor(e)!.id, lang)[line.n], !line.more && c.whenReady].filter(Boolean).join(' ')
     case 'warning': return [
       from('precautions_text', c.warning), sentence(e.precautions_text!), !line.go && c.whenReady,
     ].filter(Boolean).join(' ')
@@ -358,7 +360,7 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
     case 'count': return counted(line.n, e.repetitions! - line.n + 1, e, c, line.way)
     case 'tally': return counted(line.n, (e.repetitions ?? 0) - line.n, e, c, line.way)
     // They know by now who counts, and that they say when they have finished.
-    case 'do_reps': return line.set && e.sets ? `${c.setOf(line.set, e.sets)} ${c.reps(e.repetitions!)}` : line.watched && c.cheer ? c.cheer.watched(e.repetitions!) : c.doReps(line.left ?? e.repetitions!)
+    case 'do_reps': return line.set && e.sets ? (line.set > 2 ? c.setOf(line.set, e.sets) : `${c.setOf(line.set, e.sets)} ${c.reps(e.repetitions!)}`) : line.watched && c.cheer ? c.cheer.watched(e.repetitions!) : c.doReps(line.left ?? e.repetitions!)
     case 'rest_timed': return c.rest(e.rest_seconds!)
     case 'side': return `${from('side', c.sideAnswer[e.side!])} ${c.goOn}`
     case 'not_on_sheet': return from(line.topic === 'side' ? 'side' : 'repetitions', line.quiet ? short(c.fixed.not_on_sheet) : c.fixed.not_on_sheet)

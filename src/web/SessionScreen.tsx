@@ -4,7 +4,7 @@ import { correctionLeads, isSecondTap, tooSoon } from '../shared/screen.ts'
 import { current, nextUp, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
 import { cameraMove, viewOf } from '../shared/form.ts'
 import { byTouch, isPlainCount, PRACTICE_WORD, render as line } from '../shared/lines.ts'
-import { ease, moveFor, moveWords } from '../shared/moves.ts'
+import { ease, demoFor, moveWords } from '../shared/moves.ts'
 import { normalise } from '../shared/plan.ts'
 import { isFar } from '../shared/tongues.ts'
 import { sheetParts } from '../shared/sheet.ts'
@@ -20,7 +20,7 @@ import { Place } from './Place.tsx'
 import { Orb } from './Orb.tsx'
 import type { Who } from './person.ts'
 import { EN, stageIn, T, type Label } from './stage.ts'
-import { pageLang } from './words.ts'
+import { pageLang, words } from './words.ts'
 import { Watch } from './Watch.tsx'
 import { DEBUG, useSession, type Talk } from './useSession.ts'
 
@@ -68,7 +68,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
   const { t, info, own: ownWords } = stageIn(lang)
   const infoLang = ownWords ? pageLang(lang) : 'en'
   const e = current(s)
-  const move = !noFigure && figures.includes(e.id) ? moveFor(e) : null
+  const move = !noFigure && figures.includes(e.id) ? demoFor(e) : null
   const done = useRef(false)
   // These two moments replace every button, so move the reader to the new message instead of losing its place.
   const stage = useRef<HTMLElement>(null)
@@ -305,6 +305,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
         ? <Figure key={move.id + move.side} move={move} who={who} at={at} pace={s.pace} filled={matDone} turned={turned} label={`${hindi ?? e.name}, ${word}`} onFail={() => setNoFigure(true)} />
         : <div className="figure words"><p className="say" lang={lang}>{e.spoken[lang] ?? e.instruction_text ?? <span lang={infoLang}>{info.noPicture}</span>}</p></div>}
         {duo && angle}
+        {move?.example && <p className="example" lang={infoLang}>{words(lang)('This is an example. Follow the side on your sheet.')}</p>}
         {!camera.view && upNext}
         {large && swap && <button className="swap guide" aria-label={info.camera.shrink} lang={infoLang} onClick={swap} />}
       </div>

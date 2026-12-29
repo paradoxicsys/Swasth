@@ -190,7 +190,6 @@
   "Your exercises stay on this phone for next time.": "നിങ്ങളുടെ വ്യായാമങ്ങൾ അടുത്ത തവണത്തേക്ക് ഈ ഫോണിൽ ഉണ്ടാകും.",
   "Which side did your physio say?": "ഫിസിയോ ഏതു വശമാണ് പറഞ്ഞത്?",
   "Choose the side for {x}.": "വശം തിരഞ്ഞെടുക്കൂ: {x}.",
-  "To see a figure, tap “Change the plan” and choose the side.": "രൂപം കാണാൻ, “പ്ലാൻ മാറ്റൂ” തൊട്ട് വശം തിരഞ്ഞെടുക്കൂ.",
   "Add rest, warnings or other details": "വിശ്രമം, മുന്നറിയിപ്പ്, മറ്റു വിവരങ്ങൾ എന്നിവ ചേർക്കൂ",
   "This app repeats a sheet you already have. It does not give medical advice.": "നിങ്ങളുടെ കൈയിലുള്ള ഷീറ്റിലുള്ളത് മാത്രമാണ് ഈ ആപ്പ് പറയുന്നത്. ഇത് വൈദ്യോപദേശം നൽകുന്നില്ല.",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "നിങ്ങളുടെ ഷീറ്റ് വായിക്കാൻ Sarvam സേവനത്തിലേക്ക് അയയ്ക്കുന്നു. അയച്ച ഷീറ്റുകളും ഫലങ്ങളും Sarvam അതിന്റെ ഡാറ്റാ നയം അനുസരിച്ച് സൂക്ഷിച്ചേക്കാം. അതിനാൽ യഥാർത്ഥ ഷീറ്റ് അയയ്ക്കാൻ താൽപര്യമില്ലെങ്കിൽ സാമ്പിൾ ഉപയോഗിക്കൂ, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ.",
@@ -198,7 +197,6 @@
   "Terms and privacy": "നിബന്ധനകളും സ്വകാര്യതയും",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "ക്യാമറ നിർബന്ധമില്ല. ഇത് ഒരു കണ്ണാടി പോലെയാണ്. നിങ്ങൾ ആവശ്യപ്പെട്ടാൽ, ഞങ്ങൾ വരച്ച ചില വ്യായാമങ്ങളിൽ ഇത് എണ്ണുകയും ചെറിയ നിർദ്ദേശങ്ങൾ തരുകയും ചെയ്യും. ഇതിന് തെറ്റു പറ്റാം. വീഡിയോ നിങ്ങളുടെ ഫോണിൽ തന്നെ ഇരിക്കും. അത് ഒരിക്കലും റെക്കോർഡ് ചെയ്യുകയോ അയയ്ക്കുകയോ ഇല്ല.",
   "Should the camera follow your form?": "നിങ്ങൾ ചെയ്യുന്ന രീതി ക്യാമറ നോക്കണോ?",
-  "For: {list}": "ഇവയ്ക്ക്: {list}",
   "Yes, use camera": "അതെ, ക്യാമറ വേണം",
   "No camera": "ക്യാമറ വേണ്ട",
   "Getting the camera ready": "ക്യാമറ തയ്യാറാക്കുന്നു",
@@ -509,7 +507,8 @@
   "My exercises": "എന്റെ വ്യായാമങ്ങൾ",
   "Your past sessions are then kept on this phone for the calendar. You can turn this off after a session.": "അപ്പോൾ കലണ്ടറിനായി നിങ്ങളുടെ കഴിഞ്ഞ സെഷനുകൾ ഈ ഫോണിൽ സൂക്ഷിക്കും. ഒരു സെഷനു ശേഷം ഇത് ഓഫാക്കാം.",
   "More ways to save or share": "സേവ് ചെയ്യാനോ പങ്കിടാനോ മറ്റു വഴികൾ",
-  "Print": "പ്രിന്റ് ചെയ്യുക"
+  "Print": "പ്രിന്റ് ചെയ്യുക",
+  "This is an example. Follow the side on your sheet.": "ഇതൊരു ഉദാഹരണമാണ്. ഷീറ്റിൽ പറഞ്ഞിരിക്കുന്ന വശം ഉപയോഗിച്ച് ചെയ്യുക."
  },
  "stage": {
   "cam": "ക്യാമറ",

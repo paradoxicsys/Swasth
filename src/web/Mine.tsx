@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { agreedName } from '../shared/library.ts'
-import { moveFor } from '../shared/moves.ts'
+import { demoFor } from '../shared/moves.ts'
 import type { Mine } from '../shared/saved.ts'
 import type { Exercise, Lang } from '../shared/types.ts'
 import type { Who } from './person.ts'
@@ -43,7 +43,7 @@ export function MineCard({ done, mine, unsaved, ready, sarvam, lang, who, onStar
       <p className="small">{w('You checked these on {day}.', { day })}</p>
       <ul>
         {active.map((e) => {
-          const move = mine.figures.includes(e.id) ? moveFor(e) : null
+          const move = mine.figures.includes(e.id) ? demoFor(e) : null
           return (
             <li key={e.id} className={done.includes(keyOf(e)) ? 'finished' : ''}>
               {move && <img className={`movepic ${move.side === 'left' ? 'flip' : ''}`} src={`/moves/${who}-${move.id}.webp`} alt="" width="480" height="400" />}

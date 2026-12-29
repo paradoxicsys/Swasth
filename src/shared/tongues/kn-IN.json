@@ -190,7 +190,6 @@
   "Your exercises stay on this phone for next time.": "ನಿಮ್ಮ ವ್ಯಾಯಾಮಗಳು ಮುಂದಿನ ಸಲಕ್ಕಾಗಿ ಈ ಫೋನ್‌ನಲ್ಲಿ ಇರುತ್ತವೆ.",
   "Which side did your physio say?": "ಫಿಸಿಯೋ ಯಾವ ಬದಿ ಹೇಳಿದ್ದಾರೆ?",
   "Choose the side for {x}.": "{x}: ಯಾವ ಬದಿ ಎಂದು ಆರಿಸಿ.",
-  "To see a figure, tap “Change the plan” and choose the side.": "ಚಿತ್ರ ನೋಡಲು “ಯೋಜನೆ ಬದಲಿಸಿ” ಒತ್ತಿ, ಬದಿಯನ್ನು ಆರಿಸಿ.",
   "Add rest, warnings or other details": "ವಿಶ್ರಾಂತಿ, ಎಚ್ಚರಿಕೆ ಅಥವಾ ಬೇರೆ ವಿವರ ಸೇರಿಸಿ",
   "This app repeats a sheet you already have. It does not give medical advice.": "ಈ ಆ್ಯಪ್ ನಿಮ್ಮ ಬಳಿ ಇರುವ ಹಾಳೆಯನ್ನೇ ಹೇಳುತ್ತದೆ. ಇದು ವೈದ್ಯಕೀಯ ಸಲಹೆ ಕೊಡುವುದಿಲ್ಲ.",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "ಓದುವುದಕ್ಕಾಗಿ ನಿಮ್ಮ ಹಾಳೆಯನ್ನು Sarvam ಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ. Sarvam ತನ್ನ ಡೇಟಾ ನೀತಿಯಂತೆ ಹಾಳೆ ಮತ್ತು ಫಲಿತಾಂಶಗಳನ್ನು ಇಟ್ಟುಕೊಳ್ಳಬಹುದು. ನಿಜವಾದ ಹಾಳೆ ಕಳುಹಿಸಲು ಇಷ್ಟವಿಲ್ಲದಿದ್ದರೆ ಮಾದರಿಯನ್ನು ಬಳಸಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ.",
@@ -198,7 +197,6 @@
   "Terms and privacy": "ನಿಯಮಗಳು ಮತ್ತು ಗೌಪ್ಯತೆ",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "ಕ್ಯಾಮೆರಾ ಕಡ್ಡಾಯವಲ್ಲ. ಇದು ಕನ್ನಡಿಯಂತೆ. ನೀವು ಕೇಳಿದರೆ, ನಾವು ಚಿತ್ರ ಬಿಡಿಸಿರುವ ಕೆಲವು ವ್ಯಾಯಾಮಗಳಲ್ಲಿ ಎಣಿಸುತ್ತದೆ ಮತ್ತು ಸರಳ ಸೂಚನೆ ಕೊಡುತ್ತದೆ. ಇದು ತಪ್ಪಾಗಬಹುದು. ಕ್ಯಾಮೆರಾದ ಚಿತ್ರ ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ, ಅದನ್ನು ಎಂದಿಗೂ ರೆಕಾರ್ಡ್ ಮಾಡುವುದಿಲ್ಲ, ಕಳುಹಿಸುವುದೂ ಇಲ್ಲ.",
   "Should the camera follow your form?": "ನೀವು ಮಾಡುವ ರೀತಿಯನ್ನು ಕ್ಯಾಮೆರಾ ನೋಡಬೇಕೇ?",
-  "For: {list}": "ಇವುಗಳಿಗೆ: {list}",
   "Yes, use camera": "ಹೌದು, ಕ್ಯಾಮೆರಾ ಬಳಸಿ",
   "No camera": "ಕ್ಯಾಮೆರಾ ಬೇಡ",
   "Getting the camera ready": "ಕ್ಯಾಮೆರಾ ಸಿದ್ಧವಾಗುತ್ತಿದೆ",
@@ -509,7 +507,8 @@
   "My exercises": "ನನ್ನ ವ್ಯಾಯಾಮಗಳು",
   "Your past sessions are then kept on this phone for the calendar. You can turn this off after a session.": "ಆಗ ಕ್ಯಾಲೆಂಡರ್‌ಗಾಗಿ ನಿಮ್ಮ ಹಿಂದಿನ ಸೆಷನ್‌ಗಳು ಈ ಫೋನ್‌ನಲ್ಲಿ ಉಳಿಯುತ್ತವೆ. ಸೆಷನ್ ನಂತರ ಇದನ್ನು ಆಫ್ ಮಾಡಬಹುದು.",
   "More ways to save or share": "ಸೇವ್ ಅಥವಾ ಹಂಚಿಕೊಳ್ಳಲು ಇನ್ನಷ್ಟು ದಾರಿಗಳು",
-  "Print": "ಪ್ರಿಂಟ್ ಮಾಡಿ"
+  "Print": "ಪ್ರಿಂಟ್ ಮಾಡಿ",
+  "This is an example. Follow the side on your sheet.": "ಇದು ಒಂದು ಉದಾಹರಣೆ. ನಿಮ್ಮ ಶೀಟ್‌ನಲ್ಲಿ ಬರೆದಿರುವ ಬದಿಯಲ್ಲಿ ಮಾಡಿ."
  },
  "stage": {
   "cam": "ಕ್ಯಾಮೆರಾ",

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { cameraMove, counts } from '../shared/form.ts'
+import { counts } from '../shared/form.ts'
 import { keyOf } from './done.ts'
-import { HOLDS, moveFor, type Move } from '../shared/moves.ts'
+import { HOLDS, demoFor, moveFor, type Move } from '../shared/moves.ts'
 import { confirmPlan, editField, emptyExercise, maxFor, planProblems } from '../shared/plan.ts'
 import type { Exercise, Lang, Plan } from '../shared/types.ts'
 import { Icon } from './Icon.tsx'
@@ -34,7 +34,6 @@ export function Amounts({ days, done, loading, initial, withCamera, onSave, onDr
   const [camera, setCamera] = useState(withCamera)
   /** Exercises whose sheet has a hold, though the guides have none. */
   const [withHold, setWithHold] = useState<string[]>([])
-  const watched = 'mediaDevices' in navigator ? plan.exercises.filter((e) => cameraMove(e)) : []
   const set = (id: string, f: Parameters<typeof editField>[1], v: Parameters<typeof editField>[2]) => setPlan((p) => ({ ...p, exercises: p.exercises.map((e) => (e.id === id ? editField(e, f, v) : e)) }))
   // Without a side there is no figure to show, and we never guess it.
   const without = plan.exercises.filter((e) => sidesFor(e).length > 1 && !e.side)
@@ -47,7 +46,7 @@ export function Amounts({ days, done, loading, initial, withCamera, onSave, onDr
   const blocked = loading || !!problem || !!missing
   const show = (id: string) => { const box = document.getElementById(`${id}-name`)?.closest('section')?.querySelector<HTMLElement>('.needed'); box?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); box?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true }) }
   const titled = (e: Exercise) => w(LIBRARY.find((m) => m.name === e.name)?.name ?? '') || e.name!
-  const go = (mic: boolean) => onStart(confirmPlan(plan, Date.now()), mic, camera && watched.length > 0)
+  const go = (mic: boolean) => onStart(confirmPlan(plan, Date.now()), mic, camera && 'mediaDevices' in navigator)
   return (
     <main className="amounts">
       <h1>{w('How much of each?')}</h1>
@@ -83,7 +82,7 @@ export function Amounts({ days, done, loading, initial, withCamera, onSave, onDr
           </section>
         )
       })}
-      {watched.length > 0 && (
+      {'mediaDevices' in navigator && (
         <section className="who">
           <h2 id="follow">{w('Should the camera follow your form?')}</h2>
           <div className="yesno" role="group" aria-labelledby="follow">
@@ -101,7 +100,7 @@ export function Amounts({ days, done, loading, initial, withCamera, onSave, onDr
         : <button className="primary" disabled={blocked} onClick={() => go(sarvam)}>{w(sarvam ? 'Turn on microphone and start' : 'Start with buttons')}</button>}
         <div className="row">
           {sarvam && <button className="link" disabled={blocked} onClick={() => go(false)}>{w('Start without microphone')}</button>}
-          <button className="link" disabled={blocked} onClick={() => onSave(confirmPlan(plan, Date.now()), camera && watched.length > 0)}>{w('Save for later')}</button>
+          <button className="link" disabled={blocked} onClick={() => onSave(confirmPlan(plan, Date.now()), camera)}>{w('Save for later')}</button>
         </div>
       </div>
     </main>

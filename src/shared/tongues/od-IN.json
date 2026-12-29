@@ -190,7 +190,6 @@
   "Your exercises stay on this phone for next time.": "ଆପଣଙ୍କ ବ୍ୟାୟାମ ଆରଥର ପାଇଁ ଏହି ଫୋନ୍‌ରେ ରହିବ।",
   "Which side did your physio say?": "ଫିଜିଓ କେଉଁ ପଟ କହିଥିଲେ?",
   "Choose the side for {x}.": "{x} ପାଇଁ ପଟ ବାଛନ୍ତୁ।",
-  "To see a figure, tap “Change the plan” and choose the side.": "ଛବି ଦେଖିବା ପାଇଁ “ପ୍ଲାନ୍ ବଦଳାନ୍ତୁ” ଦବାନ୍ତୁ ଓ ପଟ ବାଛନ୍ତୁ।",
   "Add rest, warnings or other details": "ବିଶ୍ରାମ, ସତର୍କତା କିମ୍ବା ଅନ୍ୟ କଥା ଯୋଡ଼ନ୍ତୁ",
   "This app repeats a sheet you already have. It does not give medical advice.": "ଆପଣଙ୍କ ପାଖରେ ଥିବା କାଗଜକୁ ହିଁ ଏହି ଆପ୍ ଦୋହରାଏ। ଏହା ଚିକିତ୍ସା ପରାମର୍ଶ ଦିଏ ନାହିଁ।",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "ଆପଣଙ୍କ କାଗଜ ପଢ଼ିବା ପାଇଁ Sarvam କୁ ପଠାଯାଏ। Sarvam ନିଜ ଡାଟା ନୀତି ଅନୁସାରେ କାଗଜ ଓ ଫଳାଫଳ ରଖିପାରେ। ଅସଲି କାଗଜ ପଠାଇବାକୁ ନଚାହିଁଲେ ନମୁନା ବାଛନ୍ତୁ କିମ୍ବା ଲେଖି ଭରନ୍ତୁ।",
@@ -198,7 +197,6 @@
   "Terms and privacy": "ସର୍ତ୍ତ ଏବଂ ଗୋପନୀୟତା",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "କ୍ୟାମେରା ବାଧ୍ୟତାମୂଳକ ନୁହେଁ। ଏହା ଦର୍ପଣ ପରି କାମ କରେ, ଆଉ ଆପଣ ଚାହିଁଲେ, ଆମେ ଛବି କରିଥିବା କିଛି ବ୍ୟାୟାମରେ ଗଣେ ଓ ଛୋଟ ସୂଚନା ଦିଏ। ଏହା ଭୁଲ କରିପାରେ। ଭିଡିଓ ଆପଣଙ୍କ ଫୋନ୍‌ରେ ହିଁ ରହେ। ତାହା କେବେ ରେକର୍ଡ କିମ୍ବା ପଠାଯାଏ ନାହିଁ।",
   "Should the camera follow your form?": "କ୍ୟାମେରା ଆପଣଙ୍କ କରିବାର ଢଙ୍ଗ ଦେଖୁ କି?",
-  "For: {list}": "ଏଗୁଡ଼ିକ ପାଇଁ: {list}",
   "Yes, use camera": "ହଁ, କ୍ୟାମେରା ଚଲାନ୍ତୁ",
   "No camera": "କ୍ୟାମେରା ନାହିଁ",
   "Getting the camera ready": "କ୍ୟାମେରା ପ୍ରସ୍ତୁତ ହେଉଛି",
@@ -509,7 +507,8 @@
   "My exercises": "ମୋ ବ୍ୟାୟାମ",
   "Your past sessions are then kept on this phone for the calendar. You can turn this off after a session.": "ତା’ପରେ କ୍ୟାଲେଣ୍ଡର ପାଇଁ ଆପଣଙ୍କ ପୁରୁଣା ସେସନ ଏହି ଫୋନ୍‌ରେ ରଖାଯାଏ। ସେସନ ପରେ ଏହାକୁ ବନ୍ଦ କରିପାରିବେ।",
   "More ways to save or share": "ସେଭ୍ କିମ୍ବା ସେୟାର କରିବାର ଅନ୍ୟ ଉପାୟ",
-  "Print": "ପ୍ରିଣ୍ଟ କରନ୍ତୁ"
+  "Print": "ପ୍ରିଣ୍ଟ କରନ୍ତୁ",
+  "This is an example. Follow the side on your sheet.": "ଏହା ଏକ ଉଦାହରଣ। ଆପଣଙ୍କ ସିଟ୍‌ରେ ଥିବା ପାର୍ଶ୍ୱକୁ ଅନୁସରଣ କରନ୍ତୁ।"
  },
  "stage": {
   "cam": "କ୍ୟାମେରା",

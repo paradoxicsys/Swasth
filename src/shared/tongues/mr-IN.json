@@ -190,7 +190,6 @@
   "Your exercises stay on this phone for next time.": "तुमचे व्यायाम पुढच्या वेळेसाठी या फोनवर राहतील.",
   "Which side did your physio say?": "फिजिओने कोणती बाजू सांगितली?",
   "Choose the side for {x}.": "{x} साठी बाजू निवडा.",
-  "To see a figure, tap “Change the plan” and choose the side.": "चित्र बघण्यासाठी “प्लान बदला” दाबा आणि बाजू निवडा.",
   "Add rest, warnings or other details": "विश्रांती, इशारा किंवा इतर माहिती जोडा",
   "This app repeats a sheet you already have. It does not give medical advice.": "हे ॲप तुमच्याकडे असलेला कागदच पुन्हा सांगतं. ते वैद्यकीय सल्ला देत नाही.",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "तुमचा कागद वाचण्यासाठी Sarvam कडे पाठवला जातो. Sarvam त्यांच्या डेटा धोरणानुसार पाठवलेले कागद आणि निकाल ठेवू शकतं. खरा कागद पाठवायचा नसेल, तर नमुना वापरा किंवा स्वतः टाइप करून भरा.",
@@ -198,7 +197,6 @@
   "Terms and privacy": "अटी आणि गोपनीयता",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "कॅमेरा गरजेचा नाही. तो आरशासारखा आहे, आणि तुम्ही सांगितलंत तर आम्ही चित्र काढलेल्या काही व्यायामांत मोजतो आणि सोप्या सूचनाही देतो. तो चुकू शकतो. व्हिडिओ तुमच्या फोनमध्येच राहतो. तो कधीही रेकॉर्ड केला जात नाही किंवा पाठवला जात नाही.",
   "Should the camera follow your form?": "तुम्ही व्यायाम कसा करता ते कॅमेऱ्याने बघावं का?",
-  "For: {list}": "यांच्यासाठी: {list}",
   "Yes, use camera": "हो, कॅमेरा वापरा",
   "No camera": "कॅमेरा नको",
   "Getting the camera ready": "कॅमेरा तयार होत आहे",
@@ -509,7 +507,8 @@
   "My exercises": "माझे व्यायाम",
   "Your past sessions are then kept on this phone for the calendar. You can turn this off after a session.": "मग कॅलेंडरसाठी तुमची मागील सेशन या फोनवर ठेवली जातात. सेशननंतर हे बंद करू शकता.",
   "More ways to save or share": "सेव्ह किंवा शेअर करण्याचे आणखी मार्ग",
-  "Print": "प्रिंट करा"
+  "Print": "प्रिंट करा",
+  "This is an example. Follow the side on your sheet.": "हे एक उदाहरण आहे. तुमच्या शीटवर लिहिलेल्या बाजूने करा."
  },
  "stage": {
   "cam": "कॅमेरा",

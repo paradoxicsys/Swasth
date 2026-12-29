@@ -175,6 +175,18 @@ export function moveFor(e: Exercise): Move | null {
   return { id, side: e.side }
 }
 
+/**
+ * The figure to show. When the sheet does not say which side, or names one that we have not drawn, the movement is still shown,
+ * and `example` says that the side is not theirs. Nothing is counted from it. Another version of the exercise, with a band
+ * or lying down for example, still gets no figure, because that would show the wrong thing.
+ */
+export function demoFor(e: Exercise): (Move & { example?: true }) | null {
+  const own = moveFor(e)
+  if (own) return own
+  for (const side of ['right', 'both', 'left'] as const) { const move = moveFor({ ...e, side }); if (move) return { ...move, example: true } }
+  return null
+}
+
 /** The word on screen while the figure moves out and back. The other languages come from tongues.ts. */
 export const MOVE_WORDS: Record<MoveId, Partial<Record<Lang, [out: string, back: string]>>> = {
   knee_extension: { 'hi-IN': ['सीधा कीजिए', 'नीचे लाइए'], 'en-IN': ['Straighten', 'Lower'] },

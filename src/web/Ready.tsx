@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { MOVE_MS } from '../shared/engine.ts'
 import { cameraMove } from '../shared/form.ts'
 import { byTouch, render } from '../shared/lines.ts'
-import { moveFor } from '../shared/moves.ts'
+import { demoFor } from '../shared/moves.ts'
 import { sameNumbers } from '../shared/plan.ts'
 import { TRIAL, TRIAL_WORDS, type Trial } from '../shared/trial.ts'
 import type { Exercise, Lang, Plan } from '../shared/types.ts'
@@ -87,7 +87,7 @@ export function Ready({ days, about, setAbout, plan: confirmed, shown, onDraft, 
   const usesHoldPacing = active.some((e) => e.repetitions && e.hold_seconds && !e.duration_seconds)
   /** Our name for the movement, unless the user has said that this is not what they were shown. */
   const named = (e: Exercise) => (same[e.id] === false ? null : ownName(e, lang))
-  const agreed = () => active.filter((e) => same[e.id] && moveFor(e)).map((e) => e.id)
+  const agreed = () => active.filter((e) => same[e.id] && demoFor(e)).map((e) => e.id)
   const begin = (mic: boolean) => onStart(plan, mic, agreed(), camera === 'on')
   const watched = 'mediaDevices' in navigator ? active.filter((e) => cameraMove(e, DEBUG, same[e.id] === true)) : []
   const useCamera = (on: boolean) => {
@@ -98,7 +98,7 @@ export function Ready({ days, about, setAbout, plan: confirmed, shown, onDraft, 
   // They asked for the camera on the first page.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (withCamera) useCamera(true) }, [])
-  const unanswered = active.filter((e) => moveFor(e) && same[e.id] === undefined)
+  const unanswered = active.filter((e) => demoFor(e) && same[e.id] === undefined)
   /** A picture left unanswered would quietly turn into words, so Start leads to the question first. */
   const go = (then: () => void) => {
     if (!unanswered.length) return then()
@@ -121,7 +121,7 @@ export function Ready({ days, about, setAbout, plan: confirmed, shown, onDraft, 
       </label>
 
       <section>
-        {active.some((e) => moveFor(e)) && (
+        {active.some((e) => demoFor(e)) && (
           <div className="who">
             <p id="who">{w('Who should show you the exercises?')}</p>
             <div className="yesno" role="group" aria-labelledby="who">
@@ -135,7 +135,7 @@ export function Ready({ days, about, setAbout, plan: confirmed, shown, onDraft, 
         <p className="small">{w('Check that each picture and instruction means the same as your sheet.')}</p>
         <ol className="plan">
           {active.map((e) => {
-            const move = moveFor(e)
+            const move = demoFor(e)
             const wrong = changedNumbers.includes(e)
             const open = editing.includes(e.id) || wrong
             const spoken = e.spoken[lang] ?? e.instruction_text
@@ -153,7 +153,7 @@ export function Ready({ days, about, setAbout, plan: confirmed, shown, onDraft, 
                 <h2>{named(e) ?? e.name}{named(e) && <small lang="und">{e.name}</small>}</h2>
                 <p className="amount" lang={lang}>{tapped(render({ kind: 'instruction' }, { ...e, name: null, instruction_text: null, spoken: {} }, lang))}</p>
                 {move && <Stills move={move} who={who} label={w('{name}: start and end position', { name: e.name! })} />}
-                {!move && !e.side && sidesFor(e).length > 1 && <p className="small">{w('To see a figure, tap “Change the plan” and choose the side.')}</p>}
+                {move?.example && <p className="small">{w('This is an example. Follow the side on your sheet.')}</p>}
                 {/* On a real sheet only the user knows what they were shown, so the question is never tucked away. */}
                 {(plan.source !== 'sample' || open) && question}
                 {spoken && !open && <p className="spoken" lang={lang}>{spoken}</p>}
@@ -172,10 +172,10 @@ export function Ready({ days, about, setAbout, plan: confirmed, shown, onDraft, 
         {usesHoldPacing && <p className="small">{w('The app leaves {n} seconds to move into and out of each hold. That gap is the app’s, not your sheet’s. Say “slower” to make it longer.', { n: MOVE_MS / 1000 })}</p>}
       </section>
 
-      {watched.length > 0 && (
+      {'mediaDevices' in navigator && (
         <section className="who">
           <h2 id="count">{w('Should the camera follow your form?')}</h2>
-          <p className="small">{w('For: {list}', { list: watched.map((e) => named(e) ?? e.name).join(', ') })}</p>
+          {watched.length > 0 && <p className="small">{w('Camera can count')}: {watched.map((e) => named(e) ?? e.name).join(', ')}</p>}
           <div className="yesno" role="group" aria-labelledby="count">
             <button aria-pressed={camera === 'on' || camera === 'loading'} onClick={() => useCamera(true)}>{w('Yes, use camera')}</button>
             <button aria-pressed={camera === 'off' || camera === 'failed'} onClick={() => useCamera(false)}>{w('No camera')}</button>

@@ -190,7 +190,6 @@
   "Your exercises stay on this phone for next time.": "পরের বারের জন্য আপনার ব্যায়ামগুলো এই ফোনে থাকবে।",
   "Which side did your physio say?": "ফিজিও কোন দিকের কথা বলেছেন?",
   "Choose the side for {x}.": "{x}: কোন দিক, বেছে নিন।",
-  "To see a figure, tap “Change the plan” and choose the side.": "ছবি দেখতে হলে “প্ল্যান বদলান” টিপে দিকটা বেছে নিন।",
   "Add rest, warnings or other details": "বিশ্রাম, সতর্কতা বা অন্য কিছু যোগ করুন",
   "This app repeats a sheet you already have. It does not give medical advice.": "এই অ্যাপ আপনার কাছে থাকা শিটটাই বলে শোনায়। এটা চিকিৎসার পরামর্শ দেয় না।",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "পড়ার জন্য আপনার শিট Sarvam-এর কাছে পাঠানো হয়। Sarvam নিজের ডেটা নীতি অনুযায়ী পাঠানো কাগজ আর ফলাফল রেখে দিতে পারে। তাই আসল শিট পাঠাতে না চাইলে নমুনাটা ব্যবহার করুন বা নিজে লিখে দিন।",
@@ -198,7 +197,6 @@
   "Terms and privacy": "শর্ত ও গোপনীয়তা",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "ক্যামেরা চালানো আপনার ইচ্ছা। এটা আয়নার কাজ করে। আপনি চাইলে, আমাদের আঁকা কিছু ব্যায়ামে এটা গোনে আর সহজ কথায় ধরিয়েও দেয়। এতে ভুল হতে পারে। ভিডিও আপনার ফোনেই থাকে, কখনও রেকর্ড করা বা পাঠানো হয় না।",
   "Should the camera follow your form?": "ক্যামেরা কি দেখবে আপনি কীভাবে করছেন?",
-  "For: {list}": "এগুলোর জন্য: {list}",
   "Yes, use camera": "হ্যাঁ, ক্যামেরা চালান",
   "No camera": "ক্যামেরা নয়",
   "Getting the camera ready": "ক্যামেরা তৈরি হচ্ছে",
@@ -509,7 +507,8 @@
   "My exercises": "আমার ব্যায়াম",
   "Your past sessions are then kept on this phone for the calendar. You can turn this off after a session.": "তখন ক্যালেন্ডারের জন্য আপনার আগের সেশন এই ফোনে রাখা হয়। সেশনের পরে এটা বন্ধ করতে পারেন।",
   "More ways to save or share": "সেভ বা শেয়ার করার আরও উপায়",
-  "Print": "প্রিন্ট করুন"
+  "Print": "প্রিন্ট করুন",
+  "This is an example. Follow the side on your sheet.": "এটি একটি উদাহরণ। আপনার শিটে যে পাশে লেখা আছে, সেদিকে করুন।"
  },
  "stage": {
   "cam": "ক্যামেরা",

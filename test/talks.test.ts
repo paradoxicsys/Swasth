@@ -113,7 +113,8 @@ describe('does not repeat itself', () => {
     const lines: string[] = []
     for (let i = 0; i < 5; i++) { s = whole(s); lines.push(says(s)) }
     expect(lines.filter((x) => /Say start/.test(x)).length).toBeLessThan(HINT_TIMES + 1)
-    expect(lines.at(-1)).toMatch(/That set is over\.$/)
+    // By then praise says it.
+    expect(lines.at(-1)).not.toMatch(/That set is over/)
     // Asked for, everything is said again.
     expect(says(run(s, go, say('repeat')))).toMatch(/Squats/)
   })
@@ -141,7 +142,7 @@ describe('does not repeat itself', () => {
   })
   it('every later line is loaded ahead', () => {
     const p = plan(3), e = p.exercises[0]!, ahead = promptsFor(e, 'en-IN', { watched: true, first: true })
-    for (const t of ['This is set 2 of 3. 3 times.', '2. This is the last rep.', 'Strong work. That set is over.', 'All right, let us carry on.']) expect(ahead).toContain(t)
+    for (const t of ['This is set 2 of 3. 3 times.', '2. This is the last rep.', 'Strong work.', 'All right, let us carry on.']) expect(ahead).toContain(t)
   })
 })
 

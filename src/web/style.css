@@ -1268,3 +1268,7 @@ html .bar.bar .me.me.in { flex: none; display: grid; place-items: center; width:
   html:is(:lang(ta), :lang(ml), :lang(kn)) .call.call:not(.duo, .asks):not(:has(.mirror.large, .invite)) { --strip: 12.75rem; }
   html:is(:lang(ta), :lang(ml)) .call.call:is(.exercising, .holding):not(.duo, .asks, .lesson) .foot .phase { font-size: min(2.2rem, 9.4vw); }
 }
+
+/* The sheet does not say which side, so the figure is only an example. */
+.scene > .example { position: absolute; z-index: 3; right: 1rem; bottom: .6rem; max-width: 60%; margin: 0; padding: .3rem .8rem; border-radius: 1rem; background: #fffffff0; color: var(--ink); font-size: .85rem; font-weight: 600; line-height: 1.3; }
+@media not all and (min-aspect-ratio: 1/1) { .call .scene > .example { top: calc(var(--head, 0px) + .5rem); bottom: auto; left: 1rem; right: auto; max-width: 12rem; font-size: .8rem; } }

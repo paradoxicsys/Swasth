@@ -190,7 +190,6 @@
   "Your exercises stay on this phone for next time.": "உங்கள் உடற்பயிற்சிகள் அடுத்த முறைக்காக இந்த போனில் இருக்கும்.",
   "Which side did your physio say?": "உங்கள் பிசியோ எந்தப் பக்கம் சொன்னார்?",
   "Choose the side for {x}.": "{x}: எந்தப் பக்கம் என்று தேர்ந்தெடுங்கள்.",
-  "To see a figure, tap “Change the plan” and choose the side.": "உருவப் படத்தைப் பார்க்க, “திட்டத்தை மாற்று” என்பதைத் தொட்டு, பக்கத்தைத் தேர்ந்தெடுங்கள்.",
   "Add rest, warnings or other details": "ஓய்வு, எச்சரிக்கை அல்லது மற்ற விவரங்கள் சேர்",
   "This app repeats a sheet you already have. It does not give medical advice.": "இந்த ஆப் உங்களிடம் ஏற்கனவே உள்ள தாளையே திரும்பச் சொல்கிறது. மருத்துவ ஆலோசனை தருவதில்லை.",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "உங்கள் தாள் படிப்பதற்காக Sarvam நிறுவனத்துக்கு அனுப்பப்படும். Sarvam தன் டேட்டா கொள்கைப்படி அனுப்பிய தாள்களையும் முடிவுகளையும் வைத்திருக்கலாம். உண்மையான தாளை அனுப்ப விரும்பாவிட்டால், மாதிரியைப் பயன்படுத்துங்கள் அல்லது நீங்களே எழுதுங்கள்.",
@@ -198,7 +197,6 @@
   "Terms and privacy": "விதிமுறைகளும் தனியுரிமையும்",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "கேமரா கட்டாயம் இல்லை. இது ஒரு கண்ணாடி போல. நீங்கள் கேட்டால், நாங்கள் படம் வரைந்த சில உடற்பயிற்சிகளுக்கு எண்ணிக்கையும் எளிய குறிப்புகளும் தரும். இது தவறாகவும் இருக்கலாம். படம் உங்கள் போனிலேயே இருக்கும். அது ஒருபோதும் பதிவு செய்யப்படாது, அனுப்பப்படாது.",
   "Should the camera follow your form?": "நீங்கள் செய்யும் விதத்தை கேமரா கவனிக்கட்டுமா?",
-  "For: {list}": "இவற்றுக்கு: {list}",
   "Yes, use camera": "ஆமாம், கேமரா வேண்டும்",
   "No camera": "கேமரா வேண்டாம்",
   "Getting the camera ready": "கேமரா தயாராகிறது",
@@ -509,7 +507,8 @@
   "My exercises": "என் பயிற்சிகள்",
   "Your past sessions are then kept on this phone for the calendar. You can turn this off after a session.": "அப்போது உங்கள் முந்தைய அமர்வுகள் காலண்டருக்காக இந்த போனில் வைக்கப்படும். ஒரு அமர்வுக்குப் பிறகு இதை ஆஃப் செய்யலாம்.",
   "More ways to save or share": "சேமிக்க அல்லது பகிர வேறு வழிகள்",
-  "Print": "அச்சிடு"
+  "Print": "அச்சிடு",
+  "This is an example. Follow the side on your sheet.": "இது ஒரு உதாரணம். உங்கள் தாளில் உள்ள இடது அல்லது வலது பக்கத்தில் செய்யுங்கள்."
  },
  "stage": {
   "cam": "கேமரா",
