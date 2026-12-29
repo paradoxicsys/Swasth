@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { BargeIn } from '../src/shared/bargein.ts'
+import { render, urgentPrompts } from '../src/shared/lines.ts'
+import type { Exercise } from '../src/shared/types.ts'
 import { Mic, Speaker } from '../src/web/audio.ts'
 
 /** Follows the browser rule that matters here: pausing before sound starts rejects play(). */
@@ -225,6 +227,8 @@ it('only one of two speakers is ever heard, and one whose page has gone stays si
 it('asks Sarvam a second time before the phone’s voice is used, and then keeps to one voice for a while', async () => {
   let refuse = 1, calls = 0
   vi.stubGlobal('fetch', async () => { calls++; return refuse-- > 0 ? new Response('', { status: 502 }) : new Response('x') })
+  const spoken: string[] = []
+  phoneVoice(spoken)
   const { sp, onFallback } = setup()
   void sp.say('one')
   await nap(400)
@@ -253,4 +257,67 @@ it('never fetches more than three clips ahead at the same time, and what was ask
   expect(most).toBe(3)
   expect(order.length).toBe(7)
   expect(order.indexOf('now')).toBe(3)
+})
+
+/** A phone with a voice of its own for these languages. */
+function phoneVoice(spoken: string[], langs = ['hi-IN']) {
+  const speechSynthesis = { getVoices: () => langs.map((lang) => ({ lang })), cancel() {}, speak: (u: { text: string }) => { spoken.push(u.text) } }
+  vi.stubGlobal('speechSynthesis', speechSynthesis)
+  vi.stubGlobal('window', { speechSynthesis })
+  vi.stubGlobal('SpeechSynthesisUtterance', class { constructor(public text: string) {} })
+}
+const failing = (bad: (text: string) => boolean) => vi.stubGlobal('fetch', async (_: string, o: { body: string }) => new Response('x', { status: bad(JSON.parse(o.body).text) ? 502 : 200 }))
+
+it('a pain message that is already here is always in Sarvam’s voice, also after another line has failed', async () => {
+  const spoken: string[] = []
+  phoneVoice(spoken)
+  failing((t) => t === 'ordinary')
+  const { sp } = setup()
+  void sp.prepare(['pain'], 'hi-IN', true)
+  await nap(50)
+  void sp.say('ordinary')
+  await nap(400)
+  expect(spoken).toEqual(['ordinary'])
+  void sp.say('pain', true)
+  await nap(50)
+  expect(sp.playing).not.toBeNull()
+  expect(spoken).toEqual(['ordinary'])
+})
+it('a phone with no voice for the language is never preferred to a clip that is here', async () => {
+  const spoken: string[] = []
+  phoneVoice(spoken, ['en-US'])
+  failing((t) => t === 'ordinary')
+  const { sp } = setup()
+  void sp.prepare(['next line'])
+  await nap(50)
+  void sp.say('ordinary')
+  await nap(400)
+  void sp.say('next line')
+  await nap(50)
+  expect(sp.playing).not.toBeNull()
+})
+it('a line that was cut off and then fails does not bring in the phone’s voice', async () => {
+  const spoken: string[] = []
+  phoneVoice(spoken)
+  vi.stubGlobal('fetch', async (_: string, o: { body: string }) => { if (JSON.parse(o.body).text === 'slow') await new Promise((r) => setTimeout(r, 60_000)); return new Response('x') })
+  const { sp, onFallback } = setup()
+  void sp.say('slow')
+  await nap(100)
+  void sp.say('second')
+  await nap(7000)
+  void sp.say('third')
+  await nap(50)
+  expect(sp.playing).not.toBeNull()
+  expect([spoken, onFallback.mock.calls.length]).toEqual([[], 0])
+})
+it('safety messages are fetched before everything else, in their own order', async () => {
+  const order: string[] = []
+  vi.stubGlobal('fetch', async (_: string, o: { body: string }) => { order.push(JSON.parse(o.body).text); await new Promise((r) => setTimeout(r, 20)); return new Response('x') })
+  const { sp } = setup()
+  void sp.prepare(Array.from({ length: 5 }, (_, i) => `safety ${i}`), 'hi-IN', true)
+  void sp.prepare(Array.from({ length: 30 }, (_, i) => `line ${i}`))
+  await nap(2000)
+  expect(order.slice(0, 7)).toEqual(['safety 0', 'safety 1', 'safety 2', 'safety 3', 'safety 4', 'line 0', 'line 1'])
+  expect(order.length).toBe(35)
+  expect(urgentPrompts('hi-IN').slice(0, 2)).toEqual([render({ kind: 'severe' }, {} as Exercise, 'hi-IN'), render({ kind: 'pain' }, {} as Exercise, 'hi-IN')])
 })

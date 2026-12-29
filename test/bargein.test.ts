@@ -53,3 +53,57 @@ it('a television turns it down once in a sentence, not again and again', () => {
   expect(feed(b, flat(3000, 200)).filter((a) => a === 'hold').length).toBe(1)
   expect(feed(b, flat(3000, 20), 2).filter((a) => a === 'hold').length).toBe(1)
 })
+it('turns down again for a voice once a long noise has stopped, also in the same sentence', () => {
+  const b = learned()
+  expect(feed(b, flat(3000, 60)).filter((a) => a === 'hold').length).toBe(1)
+  feed(b, flat(400, 15))
+  expect(b.frame(3000, 1)).toBe('hold')
+})
+it('several knocks in one sentence do not use up its hearing', () => {
+  const b = learned()
+  for (let i = 0; i < 6; i++) feed(b, [3000, ...flat(20, 10)])
+  expect(b.frame(3000, 1)).toBe('hold')
+})
+it('our own voice, turned down, is not taken for somebody else, and is learned', () => {
+  const b = learned()
+  // The phone's volume was turned up, so our echo is five times as loud. Turned down, it is 0.3 of that.
+  let down = false, holds = 0
+  for (let i = 0; i < 120; i++) {
+    const act = b.frame(down ? 600 : 2000, 1)
+    if (act === 'hold') { down = true; holds++ }
+    if (act === 'release') down = false
+    expect(b.someone).toBe(false)
+  }
+  expect(holds).toBe(1)
+  expect(b.frame(6000, 1)).toBe('hold')
+  feed(b, flat(6000, 6))
+  expect(b.someone).toBe(true)
+})
+
+/** A room nobody has chosen: other echo, noise and voices each time the tests run. The seed is in the message, to run a failure again. */
+it('holds in random rooms', () => {
+  const seed = Date.now() % 1e6
+  const random = (a: number) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+  const rooms = 600
+  let mistaken = 0, heard = 0, heardAfterTv = 0
+  for (let k = 0; k < rooms * 3; k++) {
+    const r = random(seed + k * 7919), b = new BargeIn(), kind = k % 3
+    const echo = 50 + r() * r() * 3000, louder = r() < 0.3 ? 1.5 + r() * 4 : 1, from = 20 + r() * 60, voice = echo * louder * (1.8 + r() * 3) + 450
+    const tv = 50 + Math.floor(r() * 20), at = kind === 0 ? Infinity : kind === 1 ? 40 + Math.floor(r() * 60) : tv + 16 + Math.floor(r() * 20)
+    let down = false, someone = false, inTime = false
+    for (let i = 0; i < 140; i++) {
+      const ours = echo * (i > from ? louder : 1) * (0.35 + 0.65 * r()) * (down ? 0.3 : 1)
+      const speaks = i >= at && i < at + 6, others = 100 * r() + (speaks ? voice * (0.7 + 0.3 * r()) : 0) + (kind === 2 && i >= 25 && i < tv ? voice * (0.5 + 0.5 * r()) : 0)
+      const act = b.frame(Math.hypot(ours, others), 1)
+      if (act) down = act === 'hold'
+      if (speaks && i <= at + 2 && down) inTime = true
+      someone ||= b.someone
+    }
+    if (kind === 0) mistaken += Number(someone)
+    if (kind === 1) heard += Number(inTime)
+    if (kind === 2) heardAfterTv += Number(inTime)
+  }
+  expect(mistaken / rooms, `our own voice taken for a person, seed ${seed}`).toBeLessThan(0.03)
+  expect(heard / rooms, `a voice noticed in time, seed ${seed}`).toBeGreaterThan(0.95)
+  expect(heardAfterTv / rooms, `a voice noticed after a television, seed ${seed}`).toBeGreaterThan(0.7)
+})
