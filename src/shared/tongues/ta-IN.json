@@ -493,7 +493,9 @@
   "First session kept: {day}.": "வைத்திருக்கும் முதல் அமர்வு: {day}.",
   "Your sheet says": "உங்கள் தாளில் உள்ளது",
   "Copied. You can paste it in a message.": "நகலெடுக்கப்பட்டது. இதை ஒரு செய்தியில் ஒட்டலாம்.",
-  "That did not work. Please try again.": "அது நடக்கவில்லை. மீண்டும் முயற்சி செய்யுங்கள்."
+  "That did not work. Please try again.": "அது நடக்கவில்லை. மீண்டும் முயற்சி செய்யுங்கள்.",
+  "Today": "இன்று",
+  "Not done yet": "இன்னும் செய்யவில்லை"
  },
  "stage": {
   "cam": "கேமரா",

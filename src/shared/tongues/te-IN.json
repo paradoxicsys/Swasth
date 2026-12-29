@@ -493,7 +493,9 @@
   "First session kept: {day}.": "ఉంచుకున్న మొదటి సెషన్: {day}.",
   "Your sheet says": "మీ షీట్‌లో ఇలా ఉంది",
   "Copied. You can paste it in a message.": "కాపీ అయింది. దీన్ని మెసేజ్‌లో పేస్ట్ చేయవచ్చు.",
-  "That did not work. Please try again.": "అది పని చేయలేదు. దయచేసి మళ్లీ ప్రయత్నించండి."
+  "That did not work. Please try again.": "అది పని చేయలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.",
+  "Today": "ఈరోజు",
+  "Not done yet": "ఇంకా చేయలేదు"
  },
  "stage": {
   "cam": "కెమెరా",

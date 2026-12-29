@@ -3,7 +3,7 @@ import type { Mine } from '../shared/saved.ts'
 import type { Lang } from '../shared/types.ts'
 import { hasAccount } from './account.ts'
 import { byDay, hurtIn, monthOf, shared, stateOf, weekOf, whole, type DayState } from './days.ts'
-import { dayOf } from './done.ts'
+import { dayOf, keyOf } from './done.ts'
 import { deleteHistory, keepGone, loadGone, loadHistory, startKeeping } from './history.ts'
 import { Icon } from './Icon.tsx'
 import { lasting } from './Mine.tsx'
@@ -13,6 +13,20 @@ import { dateIn, monthIn, weekdaysIn, words } from './words.ts'
 const NAMES: Record<DayState, string> = { done: 'All done', part: 'Partly done', hurt: 'Stopped for pain' }
 /** Each state has its own shape, so it can be told without its colour. */
 const Mark = ({ is }: { is: DayState }) => <i className={`mark ${is}`} aria-hidden="true">{is === 'done' ? <Icon name="check" /> : is === 'hurt' ? '!' : null}</i>
+
+/** Today at a glance, beside the language. Not a streak: the sheet may ask for rest days, and pain is a reason to stop. */
+export function Today({ mine, done, lang }: { mine: Mine | null; done: string[]; lang: Lang }) {
+  const now = Date.now(), w = words(lang), active = mine?.plan.exercises.filter((e) => !e.excluded) ?? []
+  const left = active.filter((e) => !done.includes(keyOf(e))).length
+  // What was finished today is known even when no sessions are kept.
+  const is = stateOf(byDay(loadHistory().past).get(dayOf(now))) ?? (active.length && !left ? 'done' : left < active.length ? 'part' : null)
+  if (!active.length && !is) return null
+  return (
+    <button className="date" aria-label={`${w('Today')}: ${w(is ? NAMES[is] : 'Not done yet')}`} onClick={() => document.getElementById('calendar')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}>
+      <span aria-hidden="true"><b>{new Date(now).getDate()}</b></span>{is && <Mark is={is} />}
+    </button>
+  )
+}
 
 /** The days the user exercised, from the sessions kept on this phone. */
 export function Calendar({ mine, lang, onKeep, onDelete }: { mine: Mine | null; lang: Lang; onKeep: () => void; onDelete: () => void }) {

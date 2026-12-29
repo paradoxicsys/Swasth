@@ -493,7 +493,9 @@
   "First session kept: {day}.": "സൂക്ഷിച്ച ആദ്യ സെഷൻ: {day}.",
   "Your sheet says": "നിങ്ങളുടെ ഷീറ്റിൽ ഉള്ളത്",
   "Copied. You can paste it in a message.": "പകർത്തി. ഇത് ഒരു സന്ദേശത്തിൽ ഒട്ടിക്കാം.",
-  "That did not work. Please try again.": "അത് നടന്നില്ല. വീണ്ടും ശ്രമിക്കൂ."
+  "That did not work. Please try again.": "അത് നടന്നില്ല. വീണ്ടും ശ്രമിക്കൂ.",
+  "Today": "ഇന്ന്",
+  "Not done yet": "ഇതുവരെ ചെയ്തില്ല"
  },
  "stage": {
   "cam": "ക്യാമറ",

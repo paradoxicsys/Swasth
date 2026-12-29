@@ -12,7 +12,7 @@ import type { ExtractStatus, Lang, Plan } from '../shared/types.ts'
 import { Amounts, pickedPlan } from './Amounts.tsx'
 import { Confirm } from './Confirm.tsx'
 import { Figure } from './Figure.tsx'
-import { Calendar } from './Calendar.tsx'
+import { Calendar, Today } from './Calendar.tsx'
 import { loadHistory } from './history.ts'
 import { Add } from './Add.tsx'
 import { AccountPage } from './Account.tsx'
@@ -314,6 +314,7 @@ export function App() {
             {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}</option>)}
           </select></span>
         )}
+        {page.at === 'setup' && <Today mine={mine} done={done} lang={lang} />}
         {accounts && page.at === 'setup' && <button className="me" onClick={() => { fresh.current = false; go('account') }}><Icon name="person" /><span>{name ? name.split(' ')[0] : w('Log in')}</span></button>}
         {!['setup', 'session', 'account', 'add', 'pick'].includes(page.at) && !(over && !stays) && <button className="link" onClick={() => (over ? reset() : careful(reset))}>{leave}</button>}
         {STEPS[page.at] && <span className="steps" role="img" aria-label={w('Step {n} of 3', { n: STEPS[page.at]! })}>{[1, 2, 3].map((n) => <i key={n} className={n <= STEPS[page.at]! ? 'done' : ''} />)}</span>}

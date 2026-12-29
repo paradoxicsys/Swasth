@@ -493,7 +493,9 @@
   "First session kept: {day}.": "રાખેલું પહેલું સેશન: {day}.",
   "Your sheet says": "તમારી શીટમાં લખ્યું છે",
   "Copied. You can paste it in a message.": "કૉપિ થઈ ગયું. તેને મેસેજમાં પેસ્ટ કરી શકો છો.",
-  "That did not work. Please try again.": "એ થયું નહીં. કૃપા કરીને ફરી પ્રયત્ન કરો."
+  "That did not work. Please try again.": "એ થયું નહીં. કૃપા કરીને ફરી પ્રયત્ન કરો.",
+  "Today": "આજે",
+  "Not done yet": "હજી થયું નથી"
  },
  "stage": {
   "cam": "કેમેરા",

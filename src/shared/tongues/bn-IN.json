@@ -493,7 +493,9 @@
   "First session kept: {day}.": "রাখা প্রথম সেশন: {day}।",
   "Your sheet says": "আপনার শিটে লেখা আছে",
   "Copied. You can paste it in a message.": "কপি হয়েছে। এটি কোনো মেসেজে পেস্ট করতে পারেন।",
-  "That did not work. Please try again.": "এটি হয়নি। আবার চেষ্টা করুন।"
+  "That did not work. Please try again.": "এটি হয়নি। আবার চেষ্টা করুন।",
+  "Today": "আজ",
+  "Not done yet": "এখনও হয়নি"
  },
  "stage": {
   "cam": "ক্যামেরা",
