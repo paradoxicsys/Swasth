@@ -57,6 +57,8 @@ export interface Exercise extends ExerciseValues {
   fields: Record<FieldName, FieldMeta>
   /** The user chose to leave this item out of the session. */
   excluded: boolean
+  /** While checking the sheet: they said that this one matches it. */
+  checked?: true
   /** Instruction wording to be spoken, reviewed by the user before the session. */
   spoken: Partial<Record<Lang, string>>
 }

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { acceptField, buildExercise, confirmPlan, editField, planProblems, sameNumbers } from '../src/shared/plan.ts'
+import { acceptAll, acceptField, buildExercise, confirmPlan, editField, planProblems, sameNumbers } from '../src/shared/plan.ts'
 import { numberIsTraceable, numbersOnSheet } from '../src/shared/numbers.ts'
 import { FIELDS, NUMBER_FIELDS, type NumberField, type Plan } from '../src/shared/types.ts'
 
@@ -134,3 +134,19 @@ describe('words crossed out on the sheet', () => {
   })
 })
 
+describe('"this matches my sheet"', () => {
+  const read = () => buildExercise({ name: 'Bird flap', repetitions: 10, sets: 2, source_text: 'Bird flap 10 times, sets 2?' }, 'a', { name: 0.4, repetitions: 0.97, sets: 0.97 })
+  it('accepts every highlighted detail of that exercise as it was read', () => {
+    const e = read()
+    expect(e.needs_confirmation).toBe(true)
+    const ok = acceptAll(e)
+    expect(ok).toMatchObject({ name: 'Bird flap', repetitions: 10, sets: 2, needs_confirmation: false, checked: true })
+    expect([ok.fields.name.status, ok.fields.sets.status, ok.fields.repetitions.status]).toEqual(['confirmed', 'confirmed', 'read'])
+  })
+  it('does not accept the others, and leaves no mark in the confirmed plan', () => {
+    const two = { source: 'document' as const, confirmed_at: null, exercises: [acceptAll(read()), { ...read(), id: 'b' }] }
+    expect(planProblems(two)).toHaveLength(1)
+    const done = confirmPlan({ ...two, exercises: two.exercises.map(acceptAll) }, 1)
+    expect(done.exercises.some((e) => 'checked' in e)).toBe(false)
+  })
+})

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { acceptField, confirmPlan, editField, emptyExercise, isNumberField, maxFor, planProblems } from '../shared/plan.ts'
+import { acceptAll, confirmPlan, editField, emptyExercise, isNumberField, maxFor, planProblems } from '../shared/plan.ts'
 import { FIELDS, SCHEDULE_FIELDS, type Exercise, type FieldName, type Lang, type Plan } from '../shared/types.ts'
 import { Icon } from './Icon.tsx'
 import { ownName } from '../shared/library.ts'
@@ -27,15 +27,22 @@ export function Confirm({ initial, index, onDraft, onAt, image, lang, who, onCon
   const w = words(lang)
   const all = plan.exercises.length
   const e = plan.exercises[at]!
-  const last = at === all - 1
+  // The numbers can be opened in any order, so the last one is whichever is still left to look at.
+  const next = [...plan.exercises.slice(at + 1), ...plan.exercises.slice(0, at)].find((x) => !x.checked && !x.excluded)
+  const last = !next
   const manual = plan.source === 'manual'
   const change = (fn: (e: Exercise) => Exercise) => setPlan((p) => ({ ...p, exercises: p.exercises.map((x) => (x.id === e.id ? fn(x) : x)) }))
   // Leaving out every exercise is only a problem once there are no more to look at.
-  const problems = last ? planProblems(plan) : e.excluded ? [] : planProblems({ ...plan, exercises: [e] }, at)
+  const agreed: Plan = { ...plan, exercises: plan.exercises.map((x) => (x.id === e.id && !x.excluded ? acceptAll(x) : x)) }
+  const problems = last ? planProblems(agreed) : e.excluded ? [] : planProblems({ ...plan, exercises: [acceptAll(e)] }, at)
 
   const ask = last && plan.source === 'document'
   const uncounted = ask && counted !== all
-  const add = () => { onDraft({ ...plan, exercises: [...plan.exercises, emptyExercise(`ex${Date.now()}`)] }); onAt(all) }
+  const add = () => { const now = e.needs_confirmation ? plan : agreed; onDraft({ ...now, exercises: [...now.exercises, emptyExercise(`ex${Date.now()}`)] }); onAt(all) }
+  const agree = () => {
+    if (last) return onConfirm(confirmPlan(agreed, Date.now()))
+    onDraft(agreed); onAt(plan.exercises.indexOf(next))
+  }
 
   return (
     <main className="confirm">
@@ -52,7 +59,7 @@ export function Confirm({ initial, index, onDraft, onAt, image, lang, who, onCon
       {all > 1 && (
         <div className="which">
           <p>{w('Exercise {n} of {m}', { n: at + 1, m: all })}</p>
-          <span>{plan.exercises.map((x, i) => <button key={x.id} className={i <= at ? 'done' : ''} aria-current={i === at || undefined} disabled={i > at} aria-label={w('Exercise {n}', { n: i + 1 })} onClick={() => i !== at && onAt(i)}>{i + 1}</button>)}</span>
+          <span>{plan.exercises.map((x, i) => <button key={x.id} className={x.excluded ? 'out' : x.checked ? 'done' : ''} aria-current={i === at || undefined} aria-label={`${w('Exercise {n}', { n: i + 1 })}${x.checked && !x.excluded ? `, ${w('You checked this')}` : ''}`} onClick={() => i !== at && onAt(i)}>{i + 1}{x.checked && !x.excluded && <Icon name="check" />}</button>)}</span>
         </div>
       )}
 
@@ -75,7 +82,7 @@ export function Confirm({ initial, index, onDraft, onAt, image, lang, who, onCon
         {problems.length > 0 && <p role="status">{w(problems[0]!)}{problems.length > 1 && ` ${w('{n} more to fix.', { n: problems.length - 1 })}`}</p>}
         <div className="pair">
           {at > 0 && <button onClick={() => onAt(at - 1)}>{w('Previous')}</button>}
-          <button className="primary" disabled={problems.length > 0 || uncounted} onClick={() => (last ? onConfirm(confirmPlan(plan, Date.now())) : onAt(at + 1))}>{w(e.excluded && !last ? 'Next' : 'This matches my sheet')}</button>
+          <button className="primary" disabled={problems.length > 0 || uncounted} onClick={agree}>{w(e.excluded && !last ? 'Next' : 'This matches my sheet')}</button>
         </div>
       </div>
     </main>
@@ -87,11 +94,12 @@ function Card({ e, n, manual, live, lang, who, w, change }: { e: Exercise; n: nu
   // The rest waits behind one button, so typing starts with four boxes and not eleven.
   const [more, setMore] = useState(!manual)
   const [editing, setEditing] = useState(manual || !e.name)
-  // A doubtful detail stays open while the user corrects it, even once it is no longer doubtful.
-  const [doubtful] = useState(() => FIELDS.filter((f) => e.fields[f].status === 'uncertain'))
+  // Shown like the rest, but highlighted. "This matches my sheet" accepts them, "Edit details" changes them.
+  const doubtful = FIELDS.filter((f) => e.fields[f].status === 'uncertain')
+  const mark = (f: FieldName) => (doubtful.includes(f) ? 'unsure' : '')
   const shown = FIELDS.filter((f) => e[f] !== null || e.fields[f].status === 'uncertain' || opened.includes(f))
   const missing = FIELDS.filter((f) => !shown.includes(f))
-  const has = (f: FieldName) => e[f] !== null && !doubtful.includes(f)
+  const has = (f: FieldName) => e[f] !== null
   const counts = COUNTS.filter(([f]) => has(f))
   const title = w('Exercise {n}', { n })
   const often = schedule({ ...e, ...Object.fromEntries(SCHEDULE_FIELDS.filter((f) => !has(f)).map((f) => [f, null])) }, w)
@@ -109,13 +117,14 @@ function Card({ e, n, manual, live, lang, who, w, change }: { e: Exercise; n: nu
     <section className="card" aria-label={e.name ?? title}>
       {!editing && (
         <>
-          <div className="title"><div><h2>{hindi ?? (has('name') ? e.name : title)}{hindi && <small lang="und">{e.name}</small>}</h2>{has('side') && <span className="pill">{w(SIDE[e.side!])}</span>}</div>{!doubtful.includes('name') && !doubtful.includes('side') && <MovePicture e={e} who={who} />}</div>
+          <div className="title"><div><h2 className={mark('name')}>{hindi ?? (has('name') ? e.name : title)}{hindi && <small lang="und">{e.name}</small>}</h2>{has('side') && <span className={`pill ${mark('side')}`}>{w(SIDE[e.side!])}</span>}</div>{!doubtful.includes('name') && !doubtful.includes('side') && <MovePicture e={e} who={who} />}</div>
           {said && <p lang={lang}>{said}</p>}
-          {has('instruction_text') && <p className={said ? 'small' : ''} lang="und">{e.instruction_text}</p>}
-          {counts.length > 0 && <dl className="counts">{counts.map(([f, unit]) => <div key={f}><dt>{w(unit)}</dt><dd>{e[f]}</dd></div>)}</dl>}
-          {often && <p className="often"><span>{w('How often')}</span><b>{often}</b>{has('frequency_text') && <small lang="und">{e.frequency_text}</small>}</p>}
-          {has('frequency_text') && !often && <p className="small">{w('How often')}: {e.frequency_text}</p>}
+          {has('instruction_text') && <p className={`${said ? 'small' : ''} ${mark('instruction_text')}`} lang="und">{e.instruction_text}</p>}
+          {counts.length > 0 && <dl className="counts">{counts.map(([f, unit]) => <div key={f} className={mark(f)}><dt>{w(unit)}</dt><dd>{e[f]}</dd></div>)}</dl>}
+          {often && <p className={`often ${SCHEDULE_FIELDS.some(mark) || mark('frequency_text') ? 'unsure' : ''}`}><span>{w('How often')}</span><b>{often}</b>{has('frequency_text') && <small lang="und">{e.frequency_text}</small>}</p>}
+          {has('frequency_text') && !often && <p className={`small ${mark('frequency_text')}`}>{w('How often')}: {e.frequency_text}</p>}
           {has('precautions_text') && <p className="warn">{e.precautions_text}</p>}
+          {doubtful.length > 0 && <ul className="tocheck">{doubtful.map((f) => <li key={f}><b>{w(LABEL[f])}</b> {w(e.fields[f].reason ?? 'Please check')}</li>)}</ul>}
         </>
       )}
       {e.source_text && (
@@ -124,7 +133,7 @@ function Card({ e, n, manual, live, lang, who, w, change }: { e: Exercise; n: nu
           <blockquote>{e.source_text}</blockquote>
         </details>
       )}
-      {(editing ? shown : doubtful).map((f) => <Field key={f} e={e} f={f} manual={manual} w={w} change={change} />)}
+      {editing && shown.map((f) => <Field key={f} e={e} f={f} manual={manual} w={w} change={change} />)}
       {!editing && missing.length > 0 && <p className="small">{w('Not found on your sheet, so it will not be spoken: {list}.', { list: missing.map((f) => w(LABEL[f].replace(' (seconds)', '')).toLowerCase()).join(', ') })}</p>}
       {!editing && <button className="link" onClick={() => setEditing(true)}>{w('Edit details')}</button>}
       {editing && missing.length > 0 && !more && <button className="add" onClick={() => { setMore(true); setOpened((o) => [...o, 'hold_seconds', 'rest_seconds', 'instruction_text']) }}><Icon name="plus" />{w('Add hold, rest, warnings or notes')}</button>}
@@ -163,7 +172,6 @@ export function Field({ e, f, manual, w, change }: { e: Exercise; f: FieldName; 
       )}
       {f === 'for_days' && e.for_days !== null && e.for_days >= 7 && e.for_days % 7 === 0 && <p className="small">{lasting(e.for_days, w)}</p>}
       {!manual && <p className={`state ${meta.status}`}>{meta.status === 'confirmed' && <Icon name="check" />}{w(state)}{showConfidence && `, ${w('{n}% sure', { n: Math.round(meta.confidence! * 100) })}`}</p>}
-      {uncertain && <button className="accept primary" onClick={() => change((x) => acceptField(x, f))}><Icon name="check" />{w(e[f] === null ? 'Leave it empty' : 'This is right')}</button>}
     </div>
   )
 }
