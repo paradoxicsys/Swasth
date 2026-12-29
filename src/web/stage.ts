@@ -13,7 +13,7 @@ export const T: Record<Exclude<Lang, Trial>, Record<Label, string>> = {
   'hi-IN': { instructing: 'सुनिए', ready: 'तैयार हो जाइए', exercising: 'कीजिए', holding: 'होल्ड', resting: 'आराम', paused: 'रुका हुआ है', stopped: 'रोक दिया', start: 'शुरू', startNow: 'अभी शुरू', pause: 'रुको', pain: 'दर्द है', done: 'हो गया', repeat: 'फिर से', skip: 'छोड़ो', end: 'बंद करो', yes: 'हाँ, दर्द है', no: 'दर्द नहीं है', summary: 'सारांश देखें', rep: 'बार', set: 'सेट' },
   'kn-IN': { instructing: 'ಕೇಳಿ', ready: 'ಸಿದ್ಧರಾಗಿ', exercising: 'ಮಾಡಿ', holding: 'ಹಿಡಿದಿಡಿ', resting: 'ವಿಶ್ರಾಂತಿ', paused: 'ನಿಂತಿದೆ', stopped: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ', start: 'ಶುರು', startNow: 'ಈಗ ಶುರು', pause: 'ನಿಲ್ಲಿಸಿ', pain: 'ನೋವಿದೆ', done: 'ಆಯ್ತು', repeat: 'ಮತ್ತೆ ಹೇಳಿ', skip: 'ಬಿಡಿ', end: 'ಮುಗಿಸಿ', yes: 'ಹೌದು, ನೋವಿದೆ', no: 'ನೋವಿಲ್ಲ', summary: 'ಸಾರಾಂಶ ನೋಡಿ', rep: 'ಬಾರಿ', set: 'ಸೆಟ್' },
 }
-export type Info = { cam: string; more: string; keep: string; endYes: string; gently: string; leaveOut: string; notToday: string; tired: string; noTime: string; tooHard: string; noReason: string; longer: string; skipSet: string; minutes: string; breakUntil: string; noPicture: string; of: (n: number, all: number) => string; sheet: string; warning: string; phoneVoice: string; mayDim: string; sample: string; ask: (q: string) => string; watch: Record<ReturnType<typeof viewOf>, string>; learn: string; following: string; live: Record<FormCue, string>; counted: string; noCamera: string; near: string; camera: MirrorWords; anyTime: string; place: { title: string; steady: string; light: string; good: string; skip: string; again: string }; next: string; last: string; check: Record<Seen['view'], string>; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
+export type Info = { cam: string; more: string; keep: string; endYes: string; gently: string; leaveOut: string; notToday: string; tired: string; noTime: string; tooHard: string; noReason: string; longer: string; skipSet: string; minutes: string; breakUntil: string; noPicture: string; of: (n: number, all: number) => string; sheet: string; warning: string; phoneVoice: string; mayDim: string; sample: string; ask: (q: string) => string; watch: Record<ReturnType<typeof viewOf>, string>; learn: string; following: string; live: Record<FormCue, string>; counted: string; noCamera: string; byComputer: string; near: string; camera: MirrorWords; anyTime: string; place: { title: string; steady: string; light: string; good: string; skip: string; again: string }; next: string; last: string; check: Record<Seen['view'], string>; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
 export const EN: Info = {
   cam: 'Camera', more: 'More', keep: 'No, keep going', endYes: 'Yes, end it', gently: 'Yes, go on gently', leaveOut: 'Leave this one out', notToday: 'No, finish for today', tired: 'I am tired', noTime: 'No time now', tooHard: 'It is too hard', noReason: 'Just finish', longer: 'Longer break', skipSet: 'Skip this set', minutes: '{n} min', breakUntil: 'Break until {t}', noPicture: 'We have no picture for this one. Do it the way your physio showed you.',
   of: (n, all) => `Exercise ${n} of ${all}`, sheet: 'On your sheet', warning: 'Warning on your sheet', 
@@ -23,7 +23,7 @@ export const EN: Info = {
     side: 'Go 2 to 3 metres away, with one side towards the camera. The picture stays on your phone.', front: 'Go 2 to 3 metres away, facing the camera. The picture stays on your phone.',
     head: 'Sit facing the camera, with your head and shoulders in the picture. The picture stays on your phone.', floor: 'Put the phone low down beside you, so it sees your whole body. The picture stays on your phone.',
   },
-  learn: 'How to do it', following: 'Following you', 
+  byComputer: 'Answered by a computer. No physio has checked it.', learn: 'How to do it', following: 'Following you', 
   live: CUE_WORDS['en-IN'].live,
   counted: 'counted by the camera', noCamera: 'The camera is not counting', near: 'Nearly',
   camera: { ask: 'Follow along with your camera', stays: 'The picture stays on your device.', later: 'Not now', on: 'Turn on camera', off: 'Turn off your camera', starting: 'Opening', failed: 'The camera is blocked or missing', lost: 'The camera stopped', grow: 'Make the camera picture large', shrink: 'Make the guide large' },
@@ -46,7 +46,7 @@ export const INFO: Record<Exclude<Lang, Trial>, Info> = {
       side: 'कैमरे से 2 से 3 मीटर दूर, उसकी तरफ़ साइड करके रहिए। वीडियो फ़ोन में ही रहता है।', front: 'कैमरे से 2 से 3 मीटर दूर, उसकी ओर मुँह करके खड़े होइए। वीडियो फ़ोन में ही रहता है।',
       head: 'कैमरे की ओर मुँह करके बैठिए, सिर और कंधे दिखने चाहिए। वीडियो फ़ोन में ही रहता है।', floor: 'फ़ोन को अपने बगल में नीचे रखिए, ताकि पूरा शरीर दिखे। वीडियो फ़ोन में ही रहता है।',
     },
-    learn: 'कैसे करें', following: 'देख रहा हूँ', 
+    byComputer: 'यह जवाब कंप्यूटर का है। किसी फ़िज़ियो ने इसे नहीं जाँचा।', learn: 'कैसे करें', following: 'देख रहा हूँ', 
     live: CUE_WORDS['hi-IN'].live,
     counted: 'कैमरे ने गिने', noCamera: 'कैमरा नहीं गिन रहा', near: 'थोड़ा और',
     camera: { ask: 'कैमरे के साथ एक्सरसाइज़ कीजिए', stays: 'वीडियो फ़ोन में ही रहता है।', later: 'अभी नहीं', on: 'कैमरा चालू करें', off: 'कैमरा बंद करें', starting: 'खुल रहा है', failed: 'कैमरा नहीं मिला', lost: 'कैमरा बंद हो गया', grow: 'कैमरा बड़ा करें', shrink: 'गाइड बड़ा करें' },

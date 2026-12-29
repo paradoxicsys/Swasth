@@ -88,6 +88,8 @@ export type Line = { praise?: true; /** Which of the wordings, so that nobody he
   | { kind: 'unclear' }
   /** How to start, once more, after a long silence. */
   | { kind: 'call' }
+  /** About their health: the physio answers that. `go`: this has paused the session. */
+  | { kind: 'ask_physio' | 'off_topic'; go?: true }
   /** After a pause, instead of explaining everything again. */
   | { kind: 'resumed' }
 )
@@ -169,6 +171,8 @@ export interface Session {
   /** How the sets of an exercise are counted, once that has been said. It is said again only when it changes. */
   told_how?: string
   said_unclear?: boolean
+  /** How often they have heard that the app only helps with the exercises. After that it stays quiet. */
+  off_topic?: number
   /** Repetitions the camera has counted since this set was started. */
   seen: number
   /** The camera is on and can follow this exercise. Then only what the user does is counted, and time counts nothing. */
@@ -216,6 +220,8 @@ export type SessionEvent =
   | { type: 'UNCLEAR' }
   /** `refer`: only the physio can answer, so it goes in the summary. */
   | { type: 'REPLY'; text: string; refer: boolean }
+  /** A question that is answered with a sentence of our own. */
+  | { type: 'FIXED'; kind: 'ask_physio' | 'off_topic' }
   /** `quiet`: a sentence is being spoken. It is counted, and the number is only shown. */
   | { type: 'CAMERA_REP'; quiet?: boolean }
   /** `aloud`: it was clear enough to speak about, and nobody is speaking. */
@@ -320,9 +326,10 @@ const unsettled = (s: Session): boolean => {
 }
 
 /** These end by telling the user to say start. */
-const HINTS = new Set<Line['kind']>(['instruction', 'brief', 'form', 'warning', 'upcoming', 'why', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'rest_open', 'slower', 'own_pace', 'volume', 'reply'])
-const ONLY_WITH_GO = new Set<Line['kind']>(['slower', 'own_pace', 'volume', 'reply'])
+const HINTS = new Set<Line['kind']>(['instruction', 'brief', 'form', 'warning', 'upcoming', 'why', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'rest_open', 'slower', 'own_pace', 'volume', 'reply', 'ask_physio', 'off_topic'])
+const ONLY_WITH_GO = new Set<Line['kind']>(['slower', 'own_pace', 'volume', 'reply', 'ask_physio', 'off_topic'])
 const hinting = (l: Line) => HINTS.has(l.kind) && !('more' in l && l.more) && (ONLY_WITH_GO.has(l.kind) ? 'go' in l && !!l.go : l.kind !== 'warning' || !l.go)
+export const OFF_TOPIC_TIMES = 2
 /** How often it is said how to go on. */
 export const HINT_TIMES = 2
 /** Nothing is said and nothing happens: say once more how to start. */
@@ -353,7 +360,7 @@ const patch = (s: Session, p: Partial<Progress>): Session => {
 /** Whether something about form may be said now. A hold is never made longer, so near its end there is no time left to speak. */
 export const mayAdvise = (s: Session) => s.phase === 'exercising' || (s.phase === 'holding' && (s.remaining_ms ?? 0) >= MOVE_MS && s.hold === 'in' && !s.lost)
 
-const FEELS = new Set<Line['kind']>(['good', 'hard', 'tired'])
+const FEELS = new Set<Line['kind']>(['good', 'hard', 'tired', 'off_topic', 'ask_physio'])
 /** The first question and its answer come before anything is explained. */
 export const greeting = (s: Session) => s.phase === 'instructing' && !!s.line && (s.line.kind === 'hello' || FEELS.has(s.line.kind))
 /** "How did that feel?" is still open. */
@@ -590,7 +597,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       if (s.line?.kind === 'choices') return { ...s, told_choices: true }
       // A correction that has been said in full makes room for the next number.
       if (s.phase === 'exercising' && s.remaining_ms === null && !s.watching && holds(s)) return onClock(s)
-      return s.line && ['cue', 'waiting', 'small', 'hold_left', 'hold_back', 'unseen'].includes(s.line.kind) && s.phase !== 'paused' && s.phase !== 'resting' ? { ...s, line: null } : s
+      return s.line && ['cue', 'waiting', 'off_topic', 'small', 'hold_left', 'hold_back', 'unseen'].includes(s.line.kind) && s.phase !== 'paused' && s.phase !== 'resting' ? { ...s, line: null } : s
 
     // The camera may count and comment while the user is exercising, and nothing else.
     // It cannot speak over a pause, the pain question or a pain stop.
@@ -736,6 +743,20 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       const n = ev.refer ? log(s, 'unanswered', 'model') : s
       if (s.phase === 'ready' || s.phase === 'paused' || s.phase === 'placing') return say(n, { kind: 'reply', text: ev.text })
       return pause(n, { kind: 'reply', text: ev.text, go: true }, 'question')
+    }
+
+    case 'FIXED': {
+      if (s.seq === 0 || s.asking_pain || s.ask || (!isActive(s) && s.phase !== 'paused')) return s
+      const { kind } = ev
+      if (kind === 'off_topic') {
+        const n = { ...s, off_topic: (s.off_topic ?? 0) + 1 }
+        if (n.off_topic > OFF_TOPIC_TIMES) return s
+        // Not worth a pause, unless it would cut the explanation short.
+        return (s.phase === 'instructing' && !greeting(s)) || s.phase === 'placing' ? pause(n, { kind, go: true }, 'question') : say(n, { kind })
+      }
+      // It goes in the report, so that the physio knows there was a question. Nothing goes on by itself meanwhile.
+      const n = log(s, 'unanswered', 'model')
+      return greeting(s) || s.phase === 'ready' || s.phase === 'paused' || (s.phase === 'resting' && s.remaining_ms === null) ? say(n, { kind }) : pause(n, { kind, go: true }, 'question')
     }
 
     case 'INTENT': {

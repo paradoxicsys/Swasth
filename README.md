@@ -79,8 +79,10 @@ With `CHAT=on`, people can ask the voice anything in English or Hindi: "why am I
 
 1. Pain and stop words act first, on partial transcripts, with no model.
 2. Prism reads every other sentence. Pain, stop and commands act as before. It also judges whether the app was being spoken to, and whether only a physio can answer.
-3. Only then does `sarvam-105b-conversations` write a reply of one or two sentences. If Prism cannot be reached, nobody has checked the sentence for pain, so there is no reply.
-4. `reply.ts` refuses a reply with a number that is not on the sheet, a word that would halt the session by echo, or the wrong language. After two refusals the app uses its own sentences.
+3. Questions about health go to the physio: the app says so in its own words, and the report says that a question was asked. Anything that has nothing to do with the exercises gets "I can only help with your exercises". No model is asked in either case.
+4. Only then does `sarvam-105b-conversations` write a reply of one or two sentences, about the exercise and the session. If Prism cannot be reached, nobody has checked the sentence for pain, so there is no reply.
+5. Prism reads that reply before it is spoken. Health advice, or saying that something is safe for them, is never spoken. The screen says that a computer answered.
+6. `reply.ts` refuses a reply with a number that is not on the sheet, a word that would halt the session by echo, or the wrong language. After two refusals the app uses its own sentences.
 
 The model never changes the session. It cannot speak during the pain question or after a pain stop. **Code cannot check whether advice is right, and no physio has read the replies yet.** The project owner has decided to try it on the live site (29 Dec 2026). `CHAT=off` turns it off again without a new version. See `docs/EVALUATION.md`, and give a physio the output of `npm run converse`.
 

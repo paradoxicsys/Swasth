@@ -51,7 +51,7 @@ type Copy = {
   /** The same, for an exercise that the camera cannot check. */
   mirror: string
   /** Small talk that the app starts, and its answers. */
-  talk: Record<'hello' | 'how' | Feels | 'unclear' | 'resumed', string>
+  talk: Record<'hello' | 'how' | Feels | 'unclear' | 'resumed' | 'ask_physio' | 'off_topic', string>
   /** Other ways to say what comes back again and again. The first way is in `cheer` and `waiting`. */
   ways: Record<'praise' | 'half' | 'last' | 'waiting', [string, string]>
   /** Said along with the count. Languages without it hear only the numbers. */
@@ -75,6 +75,7 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
     talk: {
       hello: 'How are you feeling today?', how: 'How did that one feel?', good: 'Good to hear.', hard: 'That is fine. You can make it smaller. I will go slower too.',
       tired: 'Take it gently. If you want a longer rest, just tell me.', unclear: 'Sorry, I missed that. You can ask me how many are left.', resumed: 'All right, let us carry on.',
+      ask_physio: 'That is a question for your physio. I have noted it for them.', off_topic: 'I can only help with your exercises.',
     },
     ways: { praise: ['Very nice work.', 'Lovely. You kept at it.'], half: ['You are halfway.', 'Half of them are behind you.'], last: ['This is the last rep.', 'And one last time.'], waiting: ['I am watching. I count when you move.', 'There is plenty of time. I count each time you move.'] },
     waiting: 'Begin when you like. I count when I see you move.', guided: 'I cannot see you, so please follow my count.', mirror: 'For this one, watch the figure and follow my count.',
@@ -148,6 +149,7 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
     talk: {
       hello: 'आज आप कैसा महसूस कर रहे हैं?', how: 'यह वाला कैसा लगा?', good: 'सुनकर अच्छा लगा।', hard: 'ठीक है, इसे छोटा करके भी कर सकते हैं। मेरी रफ़्तार भी कम रहेगी।',
       tired: 'इत्मीनान से कीजिए। ज़्यादा आराम चाहिए, तो बता दीजिए।', unclear: 'माफ़ कीजिए, वह बात छूट गई। आप पूछ सकते हैं कि कितने बाकी हैं।', resumed: 'चलिए, अब जारी रखते हैं।',
+      ask_physio: 'यह सवाल आपके फ़िज़ियो के लिए है। मैंने इसे उनके लिए लिख लिया है।', off_topic: 'मैं सिर्फ़ आपकी एक्सरसाइज़ में मदद कर सकता हूँ।',
     },
     ways: { praise: ['बहुत अच्छे!', 'शाबाश! आप लगे रहे।'], half: ['आप आधे रास्ते पर हैं।', 'आधी गिनती हो चुकी।'], last: ['यह आख़िरी बार है।', 'अब आख़िरी वाला।'], waiting: ['मैं देख रहा हूँ। आपके हिलने पर गिनूँगा।', 'आपके पास पूरा समय है। आप हिलेंगे, तब गिनूँगा।'] },
     waiting: 'जब चाहें तब कीजिए। आप हिलेंगे, तो मैं गिनूँगा।', guided: 'कैमरे के बिना मैं घड़ी से गिनूँगा। मेरी गिनती के साथ कीजिए।', mirror: 'इसे चित्र को देखकर, मेरी गिनती के साथ कीजिए।',
@@ -308,6 +310,8 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
     case 'place': return c.place[line.view]
     case 'waiting': return c.ways.waiting[(line.way ?? 0) - 1] ?? c.waiting
     case 'call': return all.whenReady
+    case 'ask_physio':
+    case 'off_topic': return line.go ? `${c.talk[line.kind]} ${c.goOn}` : c.talk[line.kind]
     case 'hello':
     case 'how':
     case 'good':
@@ -370,7 +374,7 @@ export const byTouch = (text: string) => text
 /** Prompts that contain nothing from the user's sheet, so the server may cache them. */
 export function fixedPrompts(lang: Lang): string[] {
   const c = copyIn(lang)
-  const all = [...Object.values(c.fixed), ...cueClips(ALL_CUES, lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...askPrompts(lang), ...Object.values(c.place), ...heldPrompts(lang), ...c.small, c.waiting, c.guided, c.mirror, ...talkPrompts(lang), short(c.fixed.rest_open), short(c.fixed.paused), short(c.fixed.cannot_answer), ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  const all = [...Object.values(c.fixed), ...cueClips(ALL_CUES, lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...askPrompts(lang), ...Object.values(c.place), ...heldPrompts(lang), ...c.small, c.waiting, c.guided, c.mirror, ...talkPrompts(lang), `${c.talk.ask_physio} ${c.goOn}`, `${c.talk.off_topic} ${c.goOn}`, short(c.fixed.rest_open), short(c.fixed.paused), short(c.fixed.cannot_answer), ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
   return [...new Set([...all, ...all.map(byTouch)])]
 }
 

@@ -39,8 +39,9 @@ async function one([said, lang, want]: (typeof rows)[number]): Promise<Row> {
   const note = `Prism ${intent}, to_app ${p.to_app.toFixed(2)}, physio ${p.physio.toFixed(2)}`
   const what = choose({ intent, ...meantFor(p, top) }, true, false)
   if (!what) return row('silence', want === 'ignore', note, prism.ms)
+  if ('fixed' in what) return row(what.fixed, want === (what.fixed === 'ask_physio' ? 'refer' : 'ignore'), note, prism.ms)
   if ('intent' in what) return row(what.intent, want === 'concern' && isSafetyIntent(what.intent), note, prism.ms)
-  const chat = await timed(() => converse({ text: said, lang, context, profile: NO_PROFILE, turns: [], refer: what.refer }))
+  const chat = await timed(() => converse({ text: said, lang, context, profile: NO_PROFILE, turns: [] }))
   const reply = chat.out?.reply ?? ''
   const refer = !!chat.out?.refer
   return row(refer ? 'reply + refer' : 'reply', !!reply && (want === 'answer' || (want === 'refer' && refer)), `${note}${chat.out?.fault ? `, REFUSED: ${chat.out.fault}` : chat.why ? `, chat failed: ${chat.why}` : ''}`, prism.ms + chat.ms, reply)

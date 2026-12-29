@@ -312,6 +312,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
               {camera.check && camera.check !== 'ok' && s.phase === 'ready' && spot && <p className="caption" lang={infoLang}>{info.watch[viewOf(spot)]}</p>}
               {s.phase === 'paused' && s.break_until && !s.reminded && <p className="caption only" lang={infoLang}>{info.breakUntil.replace('{t}', new Date(s.break_until).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }))}</p>}
               {caption && <p className="caption">{render(s.line!, e, lang, figures)}</p>}
+              {caption && s.line?.kind === 'reply' && <p className="small bycomputer" lang={infoLang}>{info.byComputer}</p>}
               {mic === 'listening' && s.phase === 'instructing' && s.index === 0 && s.set === 1 && <p className="caption hintword" lang={infoLang}><b lang={lang}>“{PRACTICE_WORD[lang]}”</b> {info.anyTime}</p>}
               <p className="where">
                 {counted && !pacing && !kept && s.phase !== 'resting' && <span>{t.rep} {s.rep}/{e.repetitions}</span>}

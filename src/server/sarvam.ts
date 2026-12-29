@@ -98,7 +98,7 @@ export interface Listed { name: string; state: State }
 const STATE: Record<State, string> = { now: 'Being done now.', done: 'Finished.', left_out: 'Skipped or left out earlier.', later: 'Still to come.' }
 const listed = (list: Listed[]) => ({ none: 'No particular exercise, or only the next one or the one before', ...Object.fromEntries(list.map((e, i) => [`e${i + 1}`, `Exercise ${i + 1}${i && i === list.length - 1 ? ' and the last' : ''}: ${e.name}. ${STATE[e.state]}`])) })
 
-export interface PrismAnswer { pain: number; severe: number; unclear: number; intent: number; halt: number; to_app: number; physio: number; top: Intent; topic: Asked | null; which: { index: number | null; p: number } | null; minutes: number | null; /** They want an answer or to share something, and not that the app does something. */ words: number }
+export interface PrismAnswer { pain: number; severe: number; unclear: number; intent: number; halt: number; to_app: number; physio: number; /** About an illness, a treatment or what is safe for a body. */ health: number; /** Nothing to do with this app. */ elsewhere: number; top: Intent; topic: Asked | null; which: { index: number | null; p: number } | null; minutes: number | null; /** They want an answer or to share something, and not that the app does something. */ words: number }
 
 export async function classify(transcript: string, list: Listed[] = [], moment: Moment = 'moving'): Promise<PrismAnswer> {
   const res = await call('Prism', '/v2/systemone', json({
@@ -117,6 +117,8 @@ export async function classify(transcript: string, list: Listed[] = [], moment: 
       shares: { type: 'noul', instructions: 'Is the speaker asking for information, or only sharing a thought or feeling about the exercise, and NOT asking the app to do something such as skip, move on, start, wait or finish?' },
       asks: { type: 'noul', instructions: 'Does the speaker want an answer or some understanding in words, instead of the app skipping, moving on, starting, waiting or finishing? A polite request such as "can we skip this?" wants the app to act, so that is a no.' },
       physio: { type: 'noul', instructions: 'Would answering need their own physiotherapist or doctor: changing repetitions, sets, holds, weights or how often, choosing a medicine or scan, naming a condition, predicting recovery, or judging if it is safe after an injury or operation?' },
+      health: { type: 'noul', instructions: 'Does the speaker mention an illness, a condition, pregnancy, an operation, a symptom or a medicine, or ask about a treatment, heat, ice, massage, a brace, food, other exercises, or whether something is safe, normal or good for a body?' },
+      elsewhere: { type: 'noul', instructions: 'Is the speaker asking about something that has nothing to do with their exercises, their body, how they feel, or this voice app itself? For example news, sports, weather, songs, jokes, shopping, sums or general knowledge.' },
     },
   }), 4_000)
   const { answers: a } = (await res.json()) as { answers: Record<string, { noul?: number; choice?: string; probabilities?: Record<string, number> }> }
@@ -131,9 +133,26 @@ export async function classify(transcript: string, list: Listed[] = [], moment: 
   const done = p('done') ?? 0, finished = (family === 'next' || family === 'question') && done >= 0.8 && (each.skip ?? 0) < 0.2
   const topic = !finished && likeliest.startsWith('ask_') ? (likeliest.slice(4) as Asked) : null
   return {
-    pain: p('pain')!, severe: p('severe')!, unclear: p('unclear') ?? 0, intent: finished ? done : total(family), halt: (each.stop ?? 0) + (each.pause ?? 0) + (each.later ?? 0), to_app: p('to_app') ?? 0, physio: p('physio') ?? 0,
+    pain: p('pain')!, severe: p('severe')!, unclear: p('unclear') ?? 0, intent: finished ? done : total(family), halt: (each.stop ?? 0) + (each.pause ?? 0) + (each.later ?? 0), to_app: p('to_app') ?? 0, physio: p('physio') ?? 0, health: p('health') ?? 0, elsewhere: p('elsewhere') ?? 0,
     top: finished ? 'completed' : topic ? 'question' : (likeliest as Intent), topic, which: chosen ? { index: chosen === 'none' ? null : Number(chosen.slice(1)) - 1, p: a.which?.probabilities?.[chosen] ?? 0 } : null, minutes: lengthOf(a.length), words: Math.max(p('shares') ?? 0, p('asks') ?? 0),
   }
+}
+
+/** Reads what the conversation model wrote, before anybody hears it. It throws when it cannot, and then nothing is spoken. */
+export async function replyRisk(heard: string, reply: string, exercise: string): Promise<{ advice: number; safe: number; astray: number }> {
+  const res = await call('Prism', '/v2/systemone', json({
+    model: MODELS.prism,
+    state: { situation: 'A voice app guides a patient through home exercises that a physiotherapist wrote down. The app is not a doctor. This is a sentence it is about to say.', exercise, patient_said: heard, app_will_say: reply },
+    questions: {
+      advice: { type: 'noul', instructions: 'Does the app give health advice of its own: about an illness, a symptom, a medicine, heat, ice, massage, food, another exercise, or changing how much to do? It is NOT advice to say what this exercise is for, which muscle or joint it works, how to sit, hold or move while doing it, that they may go slower or make the movement smaller, to encourage them, or to send them to their physio or doctor.' },
+      safe: { type: 'noul', instructions: 'Does the app say or suggest that something is safe, fine or normal for this patient in spite of an illness, a condition, their age or a symptom, or promise that they will heal? Saying what the exercise does for a muscle or joint in general is a no.' },
+      astray: { type: 'noul', instructions: 'Does the app talk about something other than the exercises, how the patient feels about them, or the app itself?' },
+    },
+  }), 1_500)
+  const { answers: a } = (await res.json()) as { answers: Record<string, Answered> }
+  const [advice, safe, astray] = [a.advice?.noul, a.safe?.noul, a.astray?.noul]
+  if (advice === undefined || safe === undefined || astray === undefined) throw new SarvamError('Prism', 502, 'unexpected reply')
+  return { advice, safe, astray }
 }
 
 const REPLIES = { hurts: 'Something hurts or feels wrong, even a little', fine: 'Nothing hurts, they are fine', end: 'They say nothing about pain, and want to end the session', else: 'Neither: they say something else, or talk to somebody else' } as const

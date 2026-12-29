@@ -4,7 +4,7 @@ import { createSession, current, CALL_MS, HELLO_MS, HINT_TIMES, OFFER_MS, reduce
 import { ALL, promptsFor, render, talkPrompts } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { decide, matchKeyword, painAnswer } from '../src/shared/safety.ts'
-import { onlyFeels } from '../src/shared/reply.ts'
+import { choose, meantFor, onlyFeels } from '../src/shared/reply.ts'
 import { samplePlan, workoutPlan } from '../src/shared/sample.ts'
 import { learnTongue, FAR } from '../src/shared/tongues.ts'
 import type { Intent, Lang } from '../src/shared/types.ts'
@@ -171,8 +171,8 @@ describe('what counts as the answer to "how did that one feel?"', () => {
   it('"I am good" is one, and "good, start" is a start', () => {
     expect(onlyFeels('good', { intent: 'resume' }, 'I am good')).toBe(true)
     expect(onlyFeels('good', { intent: 'resume' }, 'good, start', 'resume')).toBe(false)
-    expect(onlyFeels('tired', { talk: true, refer: false, otherwise: 'question' }, 'a bit tired')).toBe(true)
-    expect(onlyFeels('good', { talk: true, refer: false, otherwise: 'question' }, 'good, but why do I have to do this one')).toBe(false)
+    expect(onlyFeels('tired', { talk: true, otherwise: 'question' }, 'a bit tired')).toBe(true)
+    expect(onlyFeels('good', { talk: true, otherwise: 'question' }, 'good, but why do I have to do this one')).toBe(false)
   })
   it('"it was really hard" is one, also when it sounds a little like pain', () => { for (const intent of ['possible_pain', 'question', 'pause', 'slower'] as const) expect(onlyFeels('hard', { intent }, 'it was really hard')).toBe(true) })
   it('reported pain, a serious symptom, ending and skipping never are', () => { for (const how of ['good', 'hard', 'tired'] as const) for (const intent of ['pain_or_problem', 'severe_symptom', 'stop', 'skip', 'next'] as const) expect(onlyFeels(how, { intent }, 'x')).toBe(false) })
@@ -220,5 +220,56 @@ describe('small movements, after pain and when a rest is offered', () => {
     expect(restOffered(run(s, say('pain_or_problem')), 0)).toBe(false)
     expect(restOffered(many(run(start(), go), 2), 0)).toBe(false)
     expect(restOffered(run(run(start(), go), { type: 'CAMERA_CUE', cue: 'fast', step: 'rest' }), 0)).toBe(true)
+  })
+})
+
+describe('health is for the physio, and the talk stays with the exercises', () => {
+  const c = (x: object = {}) => ({ intent: 'question' as const, talk: true, refer: false, ...x })
+  const physio: SessionEvent = { type: 'FIXED', kind: 'ask_physio' }, off: SessionEvent = { type: 'FIXED', kind: 'off_topic' }
+  it('no model is asked, with conversation on or off', () => {
+    for (const chat of [true, false]) {
+      expect(choose(c({ refer: true }), chat, false)).toEqual({ fixed: 'ask_physio' })
+      expect(choose(c({ elsewhere: true, intent: 'other' }), chat, false)).toEqual({ fixed: 'off_topic' })
+    }
+  })
+  it('pain, stop and commands still come first, and our own voice is not answered', () => {
+    for (const intent of ['possible_pain', 'pain_or_problem', 'severe_symptom', 'stop', 'pause', 'skip'] as const) expect(choose(c({ refer: true, elsewhere: true, intent }), true, false)).toEqual({ intent })
+    expect(choose(c({ refer: true }), true, false, 'stop')).not.toHaveProperty('fixed')
+    expect(choose(c({ refer: true }), true, true)).toBeNull()
+  })
+  it('takes the diabetes question for the physio, and not a health programme on the television', () => {
+    expect(meantFor({ to_app: 0.8, physio: 0.55, health: 0.93 }, 'question').refer).toBe(true)
+    expect(meantFor({ to_app: 0.8, physio: 0.29, health: 0.73 }, 'other').refer).toBe(true)
+    expect(meantFor({ to_app: 0.05, physio: 0.2, health: 0.9 }, 'other').refer).toBe(false)
+    // "How many sets are there?" is read from the sheet.
+    expect(meantFor({ to_app: 0.8, physio: 0.6, health: 0.1 }, 'question', 'left').refer).toBe(false)
+    expect(meantFor({ to_app: 0.8, physio: 0.6, health: 0.7 }, 'question', 'left').refer).toBe(true)
+    expect(meantFor({ to_app: 0.8, physio: 0.2, health: 0.1, elsewhere: 0.95 }, 'question')).toMatchObject({ refer: false, elsewhere: true })
+    expect(meantFor({ to_app: 0.2, physio: 0, health: 0, elsewhere: 0.97 }, 'other').elsewhere).toBeUndefined()
+  })
+  it('halts, tells them to ask the physio, and puts it in the report', () => {
+    const p = plan(); p.exercises[0]!.rest_seconds = 30
+    const moving = run(start(), go), resting = whole(ready(run(createSession(p), { type: 'START' }, sees)))
+    for (const s of [run(moving, physio), run(resting, physio)]) {
+      expect(s).toMatchObject({ phase: 'paused', line: { kind: 'ask_physio' } })
+      expect(says(s)).toBe('That is a question for your physio. I have noted it for them. Say start to go on.')
+      expect(summarise(s)[0]!.unanswered).toEqual([null])
+    }
+    const waiting = start()
+    expect(run(waiting, physio).phase).toBe('ready')
+  })
+  it('anything else gets one sentence, twice at most, and the exercise goes on', () => {
+    let s = run(start(), go, rep)
+    s = run(s, off)
+    expect(s).toMatchObject({ phase: 'exercising', seen: 1, line: { kind: 'off_topic' } })
+    expect(summarise(s)[0]!.unanswered).toEqual([])
+    s = run(s, rep, off)
+    expect(run(s, off)).toBe(s)
+  })
+  it('neither is said over the pain question, or after a pain stop', () => {
+    for (const intent of ['possible_pain', 'pain_or_problem', 'severe_symptom', 'stop'] as const) { const s = run(start(), go, say(intent)); expect(run(s, physio)).toBe(s); expect(run(s, off)).toBe(s) }
+  })
+  it('during the greeting it is answered, and then the exercise is explained', () => {
+    for (const ev of [physio, off]) { const s = run(createSession(plan()), { type: 'START', greet: true }, ev); expect(s.phase).toBe('instructing'); expect(spoken(s).line?.kind).toBe('instruction') }
   })
 })

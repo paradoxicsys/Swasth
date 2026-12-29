@@ -121,7 +121,7 @@ export async function buildApp() {
     const { text, exercises, moment } = z.object({ text: z.string().trim().min(1).max(300), exercises: z.array(z.object({ name: z.string().max(200), state: z.enum(['now', 'done', 'left_out', 'later']) })).max(40).default([]), moment: z.enum(['moving', 'waiting', 'paused', 'offered']).default('moving') }).parse(req.body)
     spend('model', req.ip)
     const { top, which, topic, minutes, ...probabilities } = await classify(text, exercises, moment)
-    return { topic, minutes, aside: forTheRoom(probabilities, top), ...aim(decide(probabilities, top), top, which, { now: exercises.findIndex((e) => e.state === 'now'), to_app: probabilities.to_app }), probabilities, thresholds: THRESHOLDS, ...meantFor(probabilities, top) }
+    return { topic, minutes, aside: forTheRoom(probabilities, top), ...aim(decide(probabilities, top), top, which, { now: exercises.findIndex((e) => e.state === 'now'), to_app: probabilities.to_app }), probabilities, thresholds: THRESHOLDS, ...meantFor(probabilities, top, topic) }
   })
 
   app.post('/api/pain-reply', async (req): Promise<{ answer: PainReply }> => {
