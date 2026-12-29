@@ -1077,6 +1077,7 @@ html:has(.finish) { overflow-x: clip; }
 @media (max-width: 40rem) and (max-aspect-ratio: 1/1) { html:not(:lang(en), :lang(hi)) .call.call.call.call.paused:not(.duo) .more.more { display: grid; grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: .1rem .4rem; } html:not(:lang(en), :lang(hi)) .call.call.call.call.paused:not(.duo) .more.more button { font-size: .88rem; } }
 /* The buttons below say the same, and a very short phone has no room for both. */
 @media (max-width: 40rem) and (max-height: 600px) and (max-aspect-ratio: 1/1) { .call.call.paused:not(.asks, :has(.asked)) .foot .caption:not(.only, .note) { display: none; } }
+@media (max-width: 40rem) and (max-height: 860px) and (max-aspect-ratio: 1/1) { html:not(:lang(en), :lang(hi)) .call.call.paused:not(.asks, :has(.asked)) .foot .caption:not(.only, .note) { display: none; } }
 /* Headings that only name a part of the page share the letters of the large ones. Instructions, numbers and warnings stay plain. */
 :is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.75rem/1.1 'Instrument Serif', serif; letter-spacing: -.01em; } .ways b { font-size: 1.6rem; }
 html:lang(hi) :is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.35rem/1.35 'Tiro Devanagari Hindi', serif; letter-spacing: 0; }
