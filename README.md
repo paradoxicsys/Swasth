@@ -215,7 +215,6 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `npm run check` | Type check |
 | `npm run smoke` | Calls all five Sarvam services for real |
 | `npm run compare` | Scores Extract against Parse + 105B on the sample sheets. Add `-- <site address>` to score a deployed app without a key |
-| `npm run converse` | Sends made-up sentences through the real conversation models and writes the replies for a physio to read |
 | `npm run handsfree` | Checks sentences for a session without touching the phone, in 11 languages, with the real Prism |
 | `npm run openended` | Scores everyday sentences in 11 languages with the real Prism |
 | `npm run tongues -- check ta-IN` | Checks the text of one of the nine added languages |
@@ -235,16 +234,14 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `src/shared/form.ts` | Follows a movement in body points: counts, and notices what needs attention |
 | `src/shared/teach.ts` | How to do each movement, said before it starts |
 | `src/shared/context.ts` | What the models are told about the session |
-| `src/shared/reply.ts` | Checks what the conversation model wrote, and decides whether it may speak |
-| `src/server/converse.ts` | The conversation model's rules |
 | `src/web/camera.ts` | Camera and on-device pose tracking |
-| `src/shared/lines.ts` | Every sentence the app can speak, except conversation replies |
+| `src/shared/lines.ts` | The app's fixed sentences, in every language |
 | `src/server/sarvam.ts` | The only file that knows Sarvam's URLs and models |
 | `src/web/days.ts` | Works out the calendar: what was done, and what is planned |
 | `src/web/` | Screens, microphone and playback |
 
 <details>
-<summary><b>In depth: safety rules, conversation, camera and teaching</b></summary>
+<summary><b>In depth: safety rules, camera and teaching</b></summary>
 
 ## Safety rules in code
 
@@ -267,19 +264,6 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 - A clear "it was hard" counts as that, also when the general reading takes it for a possible pain, because this question asks about pain separately. Reported pain and serious symptoms always come first.
 - "Good", "hard" and "tired" get a fixed reply in all 11 languages. "Hard" also makes the app go slower. Pain in the answer halts everything, as always.
 - It avoids repeating itself: "say start" is spoken twice and then only after 15 seconds of silence. A pause always says how to go on. Later sets are announced in a few words, praise has three wordings, and after a pause it goes on instead of explaining everything again. Pain, 112 and the sheet's warning are always said in full.
-
-## Conversation (off unless `CHAT=on`)
-
-With `CHAT=on`, people can ask the voice anything in English or Hindi: "why am I doing this one?", then "and which muscle does it work?". It knows the current exercise, the count, the last few things said, and the name, feeling and wish the user gave. If the wish is recognised as being about their health, it is left out.
-
-1. Pain and stop words act first, on partial transcripts, with no model.
-2. Prism reads every other sentence. Pain, stop and commands act as before. It also judges whether the app was being spoken to, and whether only a physio can answer.
-3. Questions about health go to the physio, and so does "can I do this?": the app says so in its own words, and the report says that a question was asked. Anything that has nothing to do with the exercises gets "I can only help with your exercises". The conversation model is not asked in either case.
-4. Only then does `sarvam-105b-conversations` write a reply of one or two sentences, about the exercise and the session. If Prism cannot be reached, nobody has checked the sentence for pain, so there is no reply.
-5. Prism reads that reply before it is spoken. It is there to stop health advice, a permission, or saying that something is safe for them. The screen says that a computer answered.
-6. `reply.ts` refuses a reply with a number that is not on the sheet, a word that would halt the session by echo, or the wrong language. After two refusals the app uses its own sentences.
-
-The model never changes the session. It cannot speak during the pain question or after a pain stop. **Code cannot check whether advice is right, and no physio has read the replies yet.** The project owner has decided to try it on the live site (29 Dec 2026). `CHAT=off` turns it off again without a new version. See `docs/EVALUATION.md`, and give a physio the output of `npm run converse`.
 
 ## Camera (optional, off by default)
 
@@ -319,7 +303,6 @@ Before the first repetition the app says in a sentence or two how to move and wh
 | Saaras v4 Realtime | `saaras:v4` | Hearing commands | final text about 0.7 s after the last word (4 phrases) |
 | Prism | `sarvam-prism` | Speech with no keyword | median 0.1 s (6 sentences) |
 | Bulbul v4 Flash | `bulbul:v4-flash` | Speaking | median 0.4 s, slowest 0.6 s, for one sentence (6 sentences) |
-| Sarvam 105B Conversations | `sarvam-105b-conversations` | Conversation replies, if `CHAT=on` | see `docs/EVALUATION.md` |
 | Sarvam 105B | `sarvam-105b` | Wording in the chosen language, and the Parse path | median 0.2 s, slowest 0.3 s, for one instruction (3 instructions) |
 
 These were measured on a laptop: the sheets on 28 Dec with three pen-written pages, the rest on 29 Dec through our own server. The phrases for Saaras were said by a computer voice. They are small samples, and none was measured on a phone. The details are in `docs/EVALUATION.md`.
@@ -342,20 +325,20 @@ Everything here was measured by the team from 26 to 29 December. **None of it is
 | Does "stop" halt it? | 12 of 20 | Same test. The missed phrases were then added |
 | How fast does it halt? | Median 0.7 s after the phrase ends | Same test |
 | Does it understand new sentences? | 342 of 396 (86%) | Typed text, 11 languages. Weakest on talk meant for somebody else, 14 of 33 |
-| Do the automated checks pass? | 2,843 tests, no key or network needed | `npm test`, 29 Dec |
+| Do the automated checks pass? | 2,956 tests, no key or network needed | `npm test`, 29 Dec |
 
 ## Limits
 
 - **It is not a medical device.** No physio has formally reviewed our movement guides, camera limits or spoken cues. A physiotherapist told us on a call on 29 December 2026 that it looks good overall, and guided us to add more guardrails. Since that call, questions about health are sent to the physio instead of being answered, and a second check reads every reply before it is spoken, and is there to stop medical advice or a promise that something is safe. This was informal advice, not a clinical approval.
 - The calendar does not know which days of the week are rest days. It says so when the sheet asks for fewer than seven.
 - It has not been tested with patients or with a real patient's sheet.
-- Native speakers tried the app in all 11 languages. The language numbers in our results come from typed text and a computer voice.
+- Native speakers checked the app in all 11 languages, because only someone who grew up with a language can tell if it sounds right. The language scores come from typed text and a computer voice.
 - All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. It cannot tell whether a movement is right for you.
 - Sheets are sent to Sarvam for reading, and Sarvam may keep them under its own policy. Use the sample if you do not want to upload a real one.
 
 ## Privacy
 
-There are no request logs. An account is optional: with one, your name, phone number, checked exercises (with the words from your sheet), language and figure choices, and the past sessions kept on your phone are stored in a Supabase database, and you can delete them all from the account page. Photos, recordings, camera pictures and notes are never stored. On a shared phone, nothing goes into an account until the person logging in says it is theirs, and the server refuses a save or delete meant for another account. Without the two Supabase settings in `.env`, the app runs with no accounts and no database. To set it up, run `db/setup.sql` in the Supabase SQL editor and turn off "Confirm email", because the phone number is used only as a login name and is not verified. Camera pictures are read on the phone and never sent or saved. MediaPipe would send usage metrics to Google, so `index.html` has a rule that blocks connections to other websites. A plan you check and start is kept in this browser until you remove it, with your language and figure, so you can start again with one tap. That includes the words read from your sheet, but never the photo, sound, video or note. Samples are not kept. The session itself lives in the browser tab, so a reload can carry on from the same place, and it is gone when the tab is closed, unless you turn on the short history or choose for how many days to exercise. That page says so, a "no" is never undone, and "Terms and privacy" has a button that deletes it. It holds the date, the exercises and how each one ended, for the last 120 sessions at most. The server holds a finished reading in memory until the browser collects it, for 15 minutes at most. Sheets are sent to Sarvam for reading, and audio for speech recognition. The words heard are sent to Prism, to work out what was meant, with the names of the exercises on the list and which are done, so that "the one I skipped" can be found. With `CHAT=on`, a conversation also sends the exercise from the sheet, the progress so far, the last six things said, and the name, goal and feeling the user may have typed. Those three are kept only in memory, never stored, and are gone after a reload. Sarvam may retain uploaded documents and results under its data policy. Its docs disagree on how long and describe no way to delete them sooner, so we quote no period. The app says this before anyone uploads.
+There are no request logs. An account is optional: with one, your name, phone number, checked exercises (with the words from your sheet), language and figure choices, and the past sessions kept on your phone are stored in a Supabase database, and you can delete them all from the account page. Photos, recordings, camera pictures and notes are never stored. On a shared phone, nothing goes into an account until the person logging in says it is theirs, and the server refuses a save or delete meant for another account. Without the two Supabase settings in `.env`, the app runs with no accounts and no database. To set it up, run `db/setup.sql` in the Supabase SQL editor and turn off "Confirm email", because the phone number is used only as a login name and is not verified. Camera pictures are read on the phone and never sent or saved. MediaPipe would send usage metrics to Google, so `index.html` has a rule that blocks connections to other websites. A plan you check and start is kept in this browser until you remove it, with your language and figure, so you can start again with one tap. That includes the words read from your sheet, but never the photo, sound, video or note. Samples are not kept. The session itself lives in the browser tab, so a reload can carry on from the same place, and it is gone when the tab is closed, unless you turn on the short history or choose for how many days to exercise. That page says so, a "no" is never undone, and "Terms and privacy" has a button that deletes it. It holds the date, the exercises and how each one ended, for the last 120 sessions at most. The server holds a finished reading in memory until the browser collects it, for 15 minutes at most. Sheets are sent to Sarvam for reading, and audio for speech recognition. The words heard are sent to Prism, to work out what was meant, with the names of the exercises on the list and which are done, so that "the one I skipped" can be found. When you ask the app a question, it may also send the exercise from the sheet, the progress so far, the last six things said, and the name, goal and feeling the user may have typed. Those three are kept only in memory, never stored, and are gone after a reload. Sarvam may retain uploaded documents and results under its data policy. Its docs disagree on how long and describe no way to delete them sooner, so we quote no period. The app says this before anyone uploads.
 
 ## Sample sheets
 

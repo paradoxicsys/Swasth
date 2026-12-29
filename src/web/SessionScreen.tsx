@@ -28,8 +28,8 @@ const PHASE: Partial<Record<Phase, Label>> = {
   placing: 'ready', instructing: 'instructing', ready: 'ready', exercising: 'exercising', holding: 'holding', resting: 'resting', paused: 'paused', pain_stopped: 'stopped', completed: 'summary',
 }
 
-/** Questions the app answers from the sheet and its own count. Kannada waits for a native speaker. */
-const QUESTIONS: Partial<Record<Lang, string[]>> = { 'en-IN': ['how many left?', 'which side?'], 'hi-IN': ['कितने बचे?', 'कौन सा पैर?'] }
+/** Questions the app answers from the sheet and its own count. */
+const QUESTIONS: Partial<Record<Lang, string[]>> = { 'en-IN': ['how many left?', 'which side?'], 'hi-IN': ['कितने बचे?', 'कौन सा पैर?'], 'kn-IN': ['ಎಷ್ಟು ಉಳಿದಿದೆ?', 'ಯಾವ ಕಾಲು?'] }
 
 /** How long the extras stay once nothing new is being said. */
 const EXTRAS_MS = 5000
@@ -103,7 +103,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
   // At the user's own speed only they know when the set is over, so Done takes the place of Pause.
   const own = working && !counted && !timed
   const stopped = s.phase === 'pain_stopped'
-  /** No native speaker has checked these languages yet, so the pain question is shown in English too. */
+  /** The pain question matters most, so in these languages it is shown in English too. */
   const english = (s.asking_pain || s.ask === 'feel') && isFar(lang)
   // What the large button does. When that changes, a quick second tap was meant for the old one.
   const main = waiting ? 'open' : placing ? 'place' : own ? 'done' : working ? 'pause' : 'start'

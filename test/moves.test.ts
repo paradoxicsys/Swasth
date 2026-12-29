@@ -126,7 +126,7 @@ describe('the movement', () => {
     for (let ms = 0; ms <= 16_000; ms += 50) { expect(demo(ms)).toBeGreaterThanOrEqual(0); expect(demo(ms)).toBeLessThanOrEqual(1) }
     expect([demo(0), demo(3500), demo(7999), ease(-1), ease(2)]).toEqual([0, 1, 0, 0, 1])
   })
-  it('leaves Kannada words out until a native speaker has checked them', () => {
+  it('takes the Kannada words from its own language file, not from this list', () => {
     for (const w of Object.values(MOVE_WORDS)) expect(w['kn-IN']).toBeUndefined()
   })
 })
