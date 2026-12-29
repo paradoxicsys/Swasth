@@ -16,7 +16,7 @@ Physiotherapy goes home on a sheet of paper. You cannot read paper while lying o
 
 Photograph a home exercise sheet, check what was read, put the phone down, and exercise to spoken guidance. Say "ruko" to pause. Say "dard ho raha hai", and it halts and asks how you feel. It repeats a confirmed plan and never changes its amounts. For exercises we have drawn, it also says how to do the movement.
 
-It speaks and understands ten Indian languages, and English: Hindi, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. What has been tested, and what has not, is in `docs/EVALUATION.md`.
+It speaks and understands ten Indian languages, and English: Hindi, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. What has been tested, and what has not, is in [`docs/EVALUATION.md`](docs/EVALUATION.md).
 
 | In short | |
 | --- | --- |
@@ -27,7 +27,7 @@ It speaks and understands ten Indian languages, and English: Hindi, Kannada, Tam
 
 Built for the Sarvam Year-End Hackathon 2026, **Hit the Gym** track, by Team Sisyphus.
 
-**On this page:** [Try it](#try-it-in-one-minute) · [What it does](#what-it-does) · [How it works](#how-it-works) · [Where AI is not trusted](#where-ai-is-not-trusted) · [Sarvam services](#sarvam-services) · [Results](#what-we-measured) · [Limits](#limits) · [Run it](#run-it) · [Code guide](#how-it-fits-together)
+**On this page:** [Try it](#try-it-in-one-minute) · [How it is different](#how-it-is-different) · [What it does](#what-it-does) · [Sarvam services](#sarvam-services) · [How it works](#how-it-works) · [Where AI is not trusted](#where-ai-is-not-trusted) · [Results](#what-we-measured) · [Limits](#limits) · [Run it](#run-it) · [Code guide](#how-it-fits-together)
 
 ## Try it in one minute
 
@@ -44,25 +44,34 @@ To see it read a sheet, tap **Add my exercises**, then **See it read a sample sh
 | :---: | :---: | :---: | :---: | :---: |
 | <img src="docs/media/home.webp" width="150" alt="First screen: Your physio's sheet, shown and spoken, with the button Try the demo"> | <img src="docs/media/counting.webp" width="150" alt="Seated knee extension, repetition 1 of 10, set 1 of 2, with the buttons Pause and I have pain"> | <img src="docs/media/pain-question.webp" width="150" alt="Okay, rest for a moment. How does it feel now? Do you feel able to go on, gently? Four answers to tap"> | <img src="docs/media/stopped.webp" width="150" alt="Stopped. Please rest, and do not continue this session. A button to call 112"> | <img src="docs/media/report.webp" width="150" alt="Show this to your physio: 0 of 3 exercises completed. Seated knee extension stopped because of pain, during set 1, repetition 1"> |
 
+## How it is different
+
+| Many fitness apps | Swasth |
+| --- | --- |
+| Track what you did | Guides you while you do it, by voice, with your hands free |
+| Write a workout for you | Follows the sheet your physio gave you, and asks you about any number that is unclear |
+| Expect you to look at the screen and tap | Say "ruko" and it pauses. Say "dard ho raha hai" and it halts and asks how you feel |
+| Reward streaks | Has none, so nobody exercises through pain to keep one. You get a calendar and a summary for the physio |
+
 ## What it does
 
 The clips come from our film. The app's screens are real recordings. Papa is animated.
 
 ### It reads the sheet, and shows what it is unsure of
 
-![The sheet is photographed. The app lists each exercise with its amounts. The hold, which has a question mark on the paper, is shown in yellow, and can be edited.](docs/media/read.webp)
+<img src="docs/media/read.webp" width="100%" alt="The sheet is photographed. The app lists each exercise with its amounts. The hold, which has a question mark on the paper, is shown in yellow, and can be edited.">
 
 The paper says "Hold 5 sec?", so the 5 is yellow. Each detail sits next to the words it came from. Nothing starts until you have confirmed it.
 
 ### It guides you while your hands are busy
 
-![The app speaks the instruction, hears "start", counts the hold, and shows Papa in the camera with lines over his body.](docs/media/exercise.webp)
+<img src="docs/media/exercise.webp" width="100%" alt="The app speaks the instruction, hears &quot;start&quot;, counts the hold, and shows Papa in the camera with lines over his body.">
 
 A 3D figure shows the movement, the voice counts, and you answer by talking. If something is hard to see, say "show me from the front" or tap the button, and the figure turns. The camera is optional. All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. In this clip it is only a mirror. The video never leaves the phone.
 
 ### It stops when it hurts
 
-![Papa says it is hurting. The app asks if he can go on, gently. He says no, and it stops the session.](docs/media/pain.webp)
+<img src="docs/media/pain.webp" width="100%" alt="Papa says it is hurting. The app asks if he can go on, gently. He says no, and it stops the session.">
 
 Pain halts everything first. Then it asks. If the answer is no, or nobody answers for a minute, the session ends. A serious symptom gets no question: the 112 screen comes at once.
 
@@ -81,9 +90,9 @@ When the days are over, it offers a summary for the physio, as a PDF or a pictur
 
 ### It speaks eleven languages
 
-![Name tags of eleven languages, then the same instruction spoken in Bengali, Kannada and Marathi, each on a patterned cloth.](docs/media/languages.webp)
+<img src="docs/media/languages.webp" width="100%" alt="Name tags of eleven languages, then the same instruction spoken in Bengali, Kannada and Marathi, each on a patterned cloth.">
 
-![The first screen of the app in Hindi, English, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia](docs/media/all-languages.webp)
+<img src="docs/media/all-languages.webp" width="100%" alt="The first screen of the app in Hindi, English, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia">
 
 <table>
 <tr>
@@ -99,6 +108,27 @@ When the days are over, it offers a summary for the physio, as a PDF or a pictur
 </td>
 </tr>
 </table>
+
+## Sarvam services
+
+| Service | Model | Used for | Measured latency |
+| --- | --- | --- | --- |
+| Document AI | `sarvam-vision-v1` | Reading the sheet | median 18 s, slowest 38 s (18 readings) |
+| Saaras v4 Realtime | `saaras:v4` | Hearing commands | final text about 0.7 s after the last word (4 phrases) |
+| Prism | `sarvam-prism` | Speech with no keyword | median 0.1 s (6 sentences) |
+| Bulbul v4 Flash | `bulbul:v4-flash` | Speaking | median 0.4 s, slowest 0.6 s, for one sentence (6 sentences) |
+| Sarvam 105B | `sarvam-105b` | Wording in the chosen language, and the Parse path | median 0.2 s, slowest 0.3 s, for one instruction (3 instructions) |
+
+<details>
+<summary>How we measured these, and how a sheet is read</summary>
+
+These were measured on a laptop: the sheets on 28 Dec with three pen-written pages, the rest on 29 Dec through our own server. The phrases for Saaras were said by a computer voice. They are small samples, and none was measured on a phone. The details are in `docs/EVALUATION.md`.
+
+**Extraction path:** the app uses `extract`. On the six sample sheets it found 16 of 18 exercises on 27 Dec. The two it missed were found in every run after a fix on 28 Dec. The other path, `parse`, has not been scored on these sheets, so the two have not been compared.
+
+The end-of-session summary is built from the event log by code, not by a model, so it cannot add a medical interpretation.
+
+</details>
 
 ## How it works
 
@@ -300,33 +330,9 @@ Before the first repetition the app says in a sentence or two how to move and wh
 
 </details>
 
-## Sarvam services
-
-| Service | Model | Used for | Measured latency |
-| --- | --- | --- | --- |
-| Document AI | `sarvam-vision-v1` | Reading the sheet | median 18 s, slowest 38 s (18 readings) |
-| Saaras v4 Realtime | `saaras:v4` | Hearing commands | final text about 0.7 s after the last word (4 phrases) |
-| Prism | `sarvam-prism` | Speech with no keyword | median 0.1 s (6 sentences) |
-| Bulbul v4 Flash | `bulbul:v4-flash` | Speaking | median 0.4 s, slowest 0.6 s, for one sentence (6 sentences) |
-| Sarvam 105B | `sarvam-105b` | Wording in the chosen language, and the Parse path | median 0.2 s, slowest 0.3 s, for one instruction (3 instructions) |
-
-<details>
-<summary>How we measured these, and how a sheet is read</summary>
-
-These were measured on a laptop: the sheets on 28 Dec with three pen-written pages, the rest on 29 Dec through our own server. The phrases for Saaras were said by a computer voice. They are small samples, and none was measured on a phone. The details are in `docs/EVALUATION.md`.
-
-**Extraction path:** the app uses `extract`. On the six sample sheets it found 16 of 18 exercises on 27 Dec. The two it missed were found in every run after a fix on 28 Dec. The other path, `parse`, has not been scored on these sheets, so the two have not been compared.
-
-The end-of-session summary is built from the event log by code, not by a model, so it cannot add a medical interpretation.
-
-</details>
-
 ## What we measured
 
 Everything here was measured by the team from 26 to 29 December. **None of it is a test with patients.** Methods, misses and older runs are in [`docs/EVALUATION.md`](docs/EVALUATION.md).
-
-<details>
-<summary>See all the results</summary>
 
 | Question | Result | How |
 | --- | --- | --- |
@@ -340,8 +346,6 @@ Everything here was measured by the team from 26 to 29 December. **None of it is
 | Does it understand new sentences? | 342 of 396 (86%) | Typed text, 11 languages. Weakest on talk meant for somebody else, 14 of 33 |
 | Do the automated checks pass? | 2,956 tests, no key or network needed | `npm test`, 29 Dec |
 
-</details>
-
 ## Limits
 
 - **It is not a medical device.** No physio has formally reviewed our movement guides, camera limits or spoken cues. A physiotherapist told us on a call on 29 December 2026 that it looks good overall, and guided us to add more guardrails. Since that call, questions about health are sent to the physio instead of being answered, and a second check reads every reply before it is spoken, and is there to stop medical advice or a promise that something is safe. This was informal advice, not a clinical approval.
@@ -351,28 +355,24 @@ Everything here was measured by the team from 26 to 29 December. **None of it is
 - All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. It cannot tell whether a movement is right for you.
 - Sheets are sent to Sarvam for reading, and Sarvam may keep them under its own policy. Use the sample if you do not want to upload a real one.
 
-## Privacy
+## More
 
 <details>
-<summary>What is kept, and where</summary>
+<summary><b>Privacy: what is kept, and where</b></summary>
 
 There are no request logs. An account is optional: with one, your name, phone number, checked exercises (with the words from your sheet), language and figure choices, and the past sessions kept on your phone are stored in a Supabase database, and you can delete them all from the account page. Photos, recordings, camera pictures and notes are never stored. On a shared phone, nothing goes into an account until the person logging in says it is theirs, and the server refuses a save or delete meant for another account. Without the two Supabase settings in `.env`, the app runs with no accounts and no database. To set it up, run `db/setup.sql` in the Supabase SQL editor and turn off "Confirm email", because the phone number is used only as a login name and is not verified. Camera pictures are read on the phone and never sent or saved. MediaPipe would send usage metrics to Google, so `index.html` has a rule that blocks connections to other websites. A plan you check and start is kept in this browser until you remove it, with your language and figure, so you can start again with one tap. That includes the words read from your sheet, but never the photo, sound, video or note. Samples are not kept. The session itself lives in the browser tab, so a reload can carry on from the same place, and it is gone when the tab is closed, unless you turn on the short history or choose for how many days to exercise. That page says so, a "no" is never undone, and "Terms and privacy" has a button that deletes it. It holds the date, the exercises and how each one ended, for the last 120 sessions at most. The server holds a finished reading in memory until the browser collects it, for 15 minutes at most. Sheets are sent to Sarvam for reading, and audio for speech recognition. The words heard are sent to Prism, to work out what was meant, with the names of the exercises on the list and which are done, so that "the one I skipped" can be found. When you ask the app a question, it may also send the exercise from the sheet, the progress so far, the last six things said, and the name, goal and feeling the user may have typed. Those three are kept only in memory, never stored, and are gone after a reload. Sarvam may retain uploaded documents and results under its data policy. Its docs disagree on how long and describe no way to delete them sooner, so we quote no period. The app says this before anyone uploads.
 
 </details>
 
-## Sample sheets
-
 <details>
-<summary>What each sheet tests</summary>
+<summary><b>Sample sheets: what each one tests</b></summary>
 
 All are made up. Never add a real patient's sheet. `sheet-1` to `sheet-3` and `sheet-a` to `sheet-c` each have an answer key. `sheet-1-knee` is the built-in demo. Sheets A and C put frequency and warnings at the bottom for the whole sheet, and B has crossed-out words and a "reps?" that must be highlighted. Sheet 3 has a hold with its 5 crossed out ("5 ?? sec"), which must be highlighted too. `test/samples.test.ts` checks each key against the sheet's wording.
 
 </details>
 
-## The people on screen
-
 <details>
-<summary>Where the figures and the map come from</summary>
+<summary><b>The people on screen: where they and the map come from</b></summary>
 
 The man, the woman and the older man on the welcome page are our own. The bodies start from [MakeHuman](http://www.makehumancommunity.org)'s free parts (CC0, listed in `public/LICENSE-PEOPLE.md`). The hair, sportswear, skin colours and muscle detail of the man and the woman are ours. Our code moves them. `docs/MOVEMENTS.md` lists the guide behind each movement.
 
@@ -380,10 +380,8 @@ The state outlines on the welcome page's map come from [DataMeet](https://github
 
 </details>
 
-## Deploy
-
 <details>
-<summary>What it needs</summary>
+<summary><b>Deploy: what it needs</b></summary>
 
 One Docker service. It needs WebSockets, HTTPS and `SARVAM_API_KEY`. The daily limits in `.env.example` are counted per process, so run a single instance.
 
