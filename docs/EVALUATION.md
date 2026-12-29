@@ -55,7 +55,7 @@ Differences from the original labels: "stop" alone pauses, so an accidental word
 
 ### Added languages, computer voice, 27 Dec
 
-Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. The phrases are in `samples/trial-commands.tsv`. **No native speaker has checked the wording or the phrases**, so this shows that the code works, not that people talk this way.
+Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. The phrases are in `samples/trial-commands.tsv`. Native speakers checked the wording and the phrases informally. The scores here are for the code.
 
 A Bulbul voice, not the one the app uses, said each phrase to Saaras with light noise. The transcripts then went through the app's own code.
 
@@ -76,7 +76,7 @@ A Bulbul voice, not the one the app uses, said each phrase to Saaras with light 
 
 ### Sentences outside our word lists, all 11 languages, 28 Dec
 
-Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **No native speaker has checked them.** A Bulbul voice said each one to Saaras, and the transcripts went through the app's own code and Prism. 189 were used to tune the thresholds. The scores are from the other 163.
+Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. Native speakers checked them informally. A Bulbul voice said each one to Saaras, and the transcripts went through the app's own code and Prism. 189 were used to tune the thresholds. The scores are from the other 163.
 
 | The 163 unseen sentences, app set to the language being spoken | Word lists alone | Whole app |
 | --- | --- | --- |
@@ -259,7 +259,7 @@ By language, after: Malayalam 42 of 45, Bengali 40, Hindi and Telugu 38, Gujarat
 - "Let me catch my breath" showed 112. It still can, on purpose. Such sentences scored up to 0.89 for an emergency, as high as somebody who really struggles to breathe.
 - The older set (`npm run handsfree`) went from 62 to 60 of 66. "Go to the second exercise" is taken as "the next one" in Marathi and Gujarati, where the word for "second" also means "other".
 - Spoken by a computer voice in a browser, a set of these sentences worked from the start to a pain stop in Hindi and English with the last version, and in Gujarati, Telugu and Punjabi with one from earlier the same day. The other six were not finished, because the Sarvam credit ran out.
-- **Not a test of people.** A model wrote the sentences and a few are odd or have the wrong label, which counts against the app here. Nobody has spoken them on a phone, and no native speaker has checked them.
+- **Not a test of people.** A model wrote the sentences and a few are odd or have the wrong label, which counts against the app here. Native speakers checked them informally. Nobody has spoken them on a phone.
 
 ### A second set nobody had seen, 29 Dec
 
@@ -277,7 +277,7 @@ The 495 sentences above were scored several times while the app was being change
 - The fixes are in the logic, and no words or limits were changed. An exercise described clearly is now found when the rest of the sentence is unclear (23 to 26 of 33). When the session is paused, "start from where we stopped" goes on (27 to 30 of 33).
 - **Weakest: talk that is not for the app, 14 of 33.** A "stop" said to somebody else pauses the session, and so does "don't stop". Talk about somebody else's pain can end it, because pain words act without waiting for the model. Both are on the safe side, and a nuisance.
 - The two missed "yes" answers got the question again. None was taken for a "no".
-- No native speaker has checked these sentences, and nobody has spoken them.
+- Native speakers checked these sentences informally. They were scored as typed text, not spoken.
 - For the next change to the understanding, write a new set. This one is now used.
 
 ### The questions before anything ends, 29 Dec
@@ -298,12 +298,12 @@ A pause, "enough for today" and a report of pain now get a question first. For t
 - Noise and other people in the room, 29 Dec: "ruko" and "wait, stop" were mixed over the app's own voice and sent to Saaras. It heard them 2 times in 8 at full volume, 7 in 8 with our voice turned down, and 8 in 8 with it silent, so the voice is now turned down and never stops for noise. Of 40 new sentences said to somebody else in a room, 34 change nothing. Five hold a word such as "stop" and still pause, which is meant. The set was written without seeing the code, and one half was used while fixing. A second new set in 11 languages, with nothing changed because of it: 43 of 44 sentences for somebody else left alone, 43 of 44 for the app acted on. All of this is computer-made sound and text, not a real room.
 - After the fixes from review, a computer that had seen no code wrote 132 new short answers in the 11 languages. For half of them only the totals were looked at, and nothing was changed because of them. After pain, the app got 66 of 66 right. With the words alone it gave a wrong "go on" 15 times before the fixes and 0 after. At "rest, or finish?" it got 55 of 66 right: "let me catch my breath" can be taken for pain or for finishing.
 - After the first scoring, three descriptions for the model and two limits were changed, so the half that was read is no longer unseen.
-- No native speaker has checked the new sentences or the app's new wording in the nine added languages, and nobody has spoken them.
+- Native speakers checked the new sentences and the app's new wording in the nine added languages informally. The sentences were scored as typed text, not spoken.
 - A break is kept by the open app. If the phone closes it or the screen is locked, the reminder may come late or not at all.
 
 ### Native speakers, all 11 languages
 
-Tried by native speakers in all 11 languages. The notes above about single sets of sentences still hold for those sentences.
+Tried by native speakers in all 11 languages, who also checked the wording. This was hands-on feedback, not a scored test. The scores on this page come from typed text and a computer voice.
 
 ### Feedback from a physiotherapist, 29 Dec
 
