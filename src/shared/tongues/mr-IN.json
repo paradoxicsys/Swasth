@@ -196,6 +196,7 @@
   "This app repeats a sheet you already have. It does not give medical advice.": "हे ॲप तुमच्याकडे असलेला कागदच पुन्हा सांगतं. ते वैद्यकीय सल्ला देत नाही.",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "तुमचा कागद वाचण्यासाठी Sarvam कडे पाठवला जातो. Sarvam त्यांच्या डेटा धोरणानुसार पाठवलेले कागद आणि निकाल ठेवू शकतं. खरा कागद पाठवायचा नसेल, तर नमुना वापरा किंवा स्वतः टाइप करून भरा.",
   "If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.": "मायक्रोफोन चालू केलात, तर सूचना ओळखण्यासाठी आणि तुमची टीप लिहिण्यासाठी तुमचा आवाज Sarvam कडे पाठवला जातो. हे ॲप तुमच्या फोटोची किंवा आवाजाची प्रत ठेवत नाही. तुम्ही सुरू केलेले व्यायाम, तुम्ही काढेपर्यंत या फोनवर लक्षात ठेवले जातात. मागची सेशन तुम्ही ते चालू केलं तरच ठेवली जातात. फोटो काढण्याआधी नावं आणि फोन नंबर झाका.",
+  "Terms and privacy": "अटी आणि गोपनीयता",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "कॅमेरा गरजेचा नाही. तो आरशासारखा आहे, आणि तुम्ही सांगितलंत तर आम्ही चित्र काढलेल्या काही व्यायामांत मोजतो आणि सोप्या सूचनाही देतो. तो चुकू शकतो. व्हिडिओ तुमच्या फोनमध्येच राहतो. तो कधीही रेकॉर्ड केला जात नाही किंवा पाठवला जात नाही.",
   "Should the camera follow your form?": "तुम्ही व्यायाम कसा करता ते कॅमेऱ्याने बघावं का?",
   "For: {list}": "यांच्यासाठी: {list}",
@@ -461,12 +462,16 @@
   "Turn off the microphone": "माइक ऑफ करा",
   "Save as PDF": "PDF सेव्ह करा",
   "My sheet has a hold": "माझ्या शीटवर होल्ड लिहिलं आहे",
-  "Often held for {n} seconds. Follow your own sheet.": "बहुतेक वेळा {n} सेकंद होल्ड करतात. तुमच्या शीटप्रमाणे करा."
+  "Often held for {n} seconds. Follow your own sheet.": "बहुतेक वेळा {n} सेकंद होल्ड करतात. तुमच्या शीटप्रमाणे करा.",
+  "Reported pain or a problem in set {n}, repetition {m}": "सेट {n}, {m} नंबरच्या वेळी दुखणं किंवा त्रास सांगितला",
+  "Reason given: {r}": "सांगितलेलं कारण: {r}",
+  "Tired or worn out": "थकवा",
+  "Short of time": "वेळ कमी होता",
+  "Too hard": "खूप अवघड वाटलं"
  },
  "stage": {
   "cam": "कॅमेरा",
   "more": "अजून पर्याय",
-  "endAsk": "हे सेशन संपवायचं का?",
   "keep": "नाही, चालू ठेवा",
   "endYes": "हो, संपवा",
   "noPicture": "या व्यायामाचं चित्र आमच्याकडे नाही. फिजिओने दाखवलं होतं तसं करा.",
@@ -529,7 +534,18 @@
   "place.light": "उजेड तुमच्या समोर असू द्या, मागे नको.",
   "place.good": "ठीक आहे, तुम्ही दिसताय.",
   "place.skip": "याशिवाय पुढे जा",
-  "place.again": "कॅमेऱ्याची मदत"
+  "place.again": "कॅमेऱ्याची मदत",
+  "gently": "हो, हळूहळू करू",
+  "leaveOut": "हा व्यायाम सोडून द्या",
+  "notToday": "नाही, आज एवढंच",
+  "tired": "थकवा आलाय",
+  "noTime": "आत्ता वेळ नाही",
+  "tooHard": "खूप अवघड आहे",
+  "noReason": "समाप्त करा",
+  "longer": "जास्त विश्रांती",
+  "skipSet": "हा सेट सोडा",
+  "minutes": "{n} मिनिटं",
+  "breakUntil": "{t} पर्यंत विश्रांती"
  },
  "label": {
   "instructing": "ऐका",
@@ -859,6 +875,13 @@
   "cheer.more": "फक्त {n} बाकी.",
   "cheer.last": "एक आणखी, ही शेवटची पुनरावृत्ती.",
   "cheer.praise": "उत्तम! तू हे करून दाखवलंस.",
-  "cheer.watched": "{n} वेळा, तुझ्या स्वतःच्या वेगाने. मी तुझ्यासाठी मोजेन."
+  "cheer.watched": "{n} वेळा, तुझ्या स्वतःच्या वेगाने. मी तुझ्यासाठी मोजेन.",
+  "ask.feel": "ठीक आहे, थोडी विश्रांती घ्या. आता कसं वाटतंय? हळूहळू पुढे करू शकाल का?",
+  "ask.end": "हवं तर थोडी विश्रांती घेऊन पुढे करू शकता. की आजच्यासाठी इथेच समाप्त करूया?",
+  "ask.reason": "ठीक आहे, आज इथपर्यंत. काय कारण आहे? थकवा आलाय, वेळ कमी आहे, की काही अस्वस्थ वाटतंय?",
+  "ask.later": "ठीक आहे. किती वेळ विश्रांती हवी आहे? पाच मिनिटं, पंधरा मिनिटं, की अर्धा तास?",
+  "ask.choices": "ठीक आहे, थोडी विश्रांती. लगेच पुढे करूया, जास्त वेळ विश्रांती घ्याल, हा सेट राहू द्यायचा, की आजच्यासाठी समाप्त करूया? काही अस्वस्थ वाटत असेल, तर सांगा.",
+  "ask.break": "विश्रांती घ्या. {n} मिनिटांनी आठवण करून दिली जाईल. हे ॲप उघडं ठेवा.",
+  "ask.break_over": "विश्रांतीची वेळ संपली. पुढे करूया? तयार झाल्यावर म्हणा, सुरू करा."
  }
 }

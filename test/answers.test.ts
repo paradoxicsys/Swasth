@@ -65,7 +65,7 @@ describe('questions the sheet can answer', () => {
     expect(matchKeyword('दुखने लगा')!.intent).toBe('pain_or_problem')
     expect(matchKeyword('ghutna dukh gaya')!.intent).toBe('pain_or_problem')
     const s = run(begin(), say('shuru'), say('dard ho raha hai'), say('kitne bache'))
-    expect(s.phase).toBe('pain_stopped')
+    expect(s).toMatchObject({ phase: 'paused', ask: 'feel' })
   })
 
   it('leaves other questions to the classifier', () => {

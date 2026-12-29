@@ -196,6 +196,7 @@
   "This app repeats a sheet you already have. It does not give medical advice.": "നിങ്ങളുടെ കൈയിലുള്ള ഷീറ്റിലുള്ളത് മാത്രമാണ് ഈ ആപ്പ് പറയുന്നത്. ഇത് വൈദ്യോപദേശം നൽകുന്നില്ല.",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "നിങ്ങളുടെ ഷീറ്റ് വായിക്കാൻ Sarvam സേവനത്തിലേക്ക് അയയ്ക്കുന്നു. അയച്ച ഷീറ്റുകളും ഫലങ്ങളും Sarvam അതിന്റെ ഡാറ്റാ നയം അനുസരിച്ച് സൂക്ഷിച്ചേക്കാം. അതിനാൽ യഥാർത്ഥ ഷീറ്റ് അയയ്ക്കാൻ താൽപര്യമില്ലെങ്കിൽ സാമ്പിൾ ഉപയോഗിക്കൂ, അല്ലെങ്കിൽ ടൈപ്പ് ചെയ്യൂ.",
   "If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.": "മൈക്രോഫോൺ ഓണാക്കിയാൽ, നിങ്ങൾ പറയുന്നത് മനസ്സിലാക്കാനും നിങ്ങളുടെ കുറിപ്പ് എഴുതാനും ശബ്ദം Sarvam സേവനത്തിലേക്ക് അയയ്ക്കും. നിങ്ങളുടെ ഫോട്ടോയുടെയോ ശബ്ദത്തിന്റെയോ കോപ്പി ഈ ആപ്പ് സൂക്ഷിക്കുന്നില്ല. നിങ്ങൾ തുടങ്ങുന്ന വ്യായാമങ്ങൾ, നിങ്ങൾ നീക്കുന്നതുവരെ ഈ ഫോണിൽ ഓർത്തുവയ്ക്കും. കഴിഞ്ഞ സെഷനുകൾ നിങ്ങൾ അത് ഓണാക്കിയാൽ മാത്രമേ സൂക്ഷിക്കൂ. ഫോട്ടോ എടുക്കുന്നതിനു മുമ്പ് പേരുകളും ഫോൺ നമ്പറുകളും മറയ്ക്കൂ.",
+  "Terms and privacy": "നിബന്ധനകളും സ്വകാര്യതയും",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "ക്യാമറ നിർബന്ധമില്ല. ഇത് ഒരു കണ്ണാടി പോലെയാണ്. നിങ്ങൾ ആവശ്യപ്പെട്ടാൽ, ഞങ്ങൾ വരച്ച ചില വ്യായാമങ്ങളിൽ ഇത് എണ്ണുകയും ചെറിയ നിർദ്ദേശങ്ങൾ തരുകയും ചെയ്യും. ഇതിന് തെറ്റു പറ്റാം. വീഡിയോ നിങ്ങളുടെ ഫോണിൽ തന്നെ ഇരിക്കും. അത് ഒരിക്കലും റെക്കോർഡ് ചെയ്യുകയോ അയയ്ക്കുകയോ ഇല്ല.",
   "Should the camera follow your form?": "നിങ്ങൾ ചെയ്യുന്ന രീതി ക്യാമറ നോക്കണോ?",
   "For: {list}": "ഇവയ്ക്ക്: {list}",
@@ -461,12 +462,16 @@
   "Turn off the microphone": "മൈക്ക് ഓഫ് ചെയ്യൂ",
   "Save as PDF": "PDF ആയി സേവ് ചെയ്യൂ",
   "My sheet has a hold": "എന്റെ ഷീറ്റിൽ പിടിച്ചുനിർത്താൻ പറയുന്നു",
-  "Often held for {n} seconds. Follow your own sheet.": "സാധാരണ {n} സെക്കൻഡ് അങ്ങനെ വയ്ക്കാറുണ്ട്. നിങ്ങളുടെ ഷീറ്റ് അനുസരിച്ച് ചെയ്യൂ."
+  "Often held for {n} seconds. Follow your own sheet.": "സാധാരണ {n} സെക്കൻഡ് അങ്ങനെ വയ്ക്കാറുണ്ട്. നിങ്ങളുടെ ഷീറ്റ് അനുസരിച്ച് ചെയ്യൂ.",
+  "Reported pain or a problem in set {n}, repetition {m}": "സെറ്റ് {n}, തവണ {m} ൽ വേദനയോ ബുദ്ധിമുട്ടോ പറഞ്ഞു",
+  "Reason given: {r}": "പറഞ്ഞ കാരണം: {r}",
+  "Tired or worn out": "ക്ഷീണം",
+  "Short of time": "സമയം കുറവായിരുന്നു",
+  "Too hard": "വളരെ പ്രയാസം"
  },
  "stage": {
   "cam": "ക്യാമറ",
   "more": "കൂടുതൽ",
-  "endAsk": "ഈ സെഷൻ അവസാനിപ്പിക്കണോ?",
   "keep": "വേണ്ട, തുടരാം",
   "endYes": "അതെ, അവസാനിപ്പിക്കൂ",
   "noPicture": "ഇതിന്റെ ചിത്രം ഞങ്ങളുടെ കൈയിലില്ല. നിങ്ങളുടെ ഫിസിയോ കാണിച്ചുതന്നതുപോലെ ചെയ്യൂ.",
@@ -529,7 +534,18 @@
   "place.light": "വെളിച്ചം നിങ്ങളുടെ മുന്നിലായിരിക്കട്ടെ, പിന്നിലല്ല.",
   "place.good": "ശരി, നിങ്ങളെ കാണാം.",
   "place.skip": "ഇതില്ലാതെ തുടരൂ",
-  "place.again": "ക്യാമറ സഹായം"
+  "place.again": "ക്യാമറ സഹായം",
+  "gently": "അതെ, പതുക്കെ ചെയ്യാം",
+  "leaveOut": "ഇത് ഒഴിവാക്കാം",
+  "notToday": "വേണ്ട, ഇന്ന് ഇത്രയും",
+  "tired": "ക്ഷീണമാണ്",
+  "noTime": "ഇപ്പോൾ സമയമില്ല",
+  "tooHard": "വളരെ പ്രയാസമാണ്",
+  "noReason": "പൂർത്തിയാക്കൂ",
+  "longer": "കൂടുതൽ വിശ്രമം",
+  "skipSet": "ഈ സെറ്റ് വിടാം",
+  "minutes": "{n} മിനിറ്റ്",
+  "breakUntil": "{t} വരെ വിശ്രമം"
  },
  "label": {
   "instructing": "കേൾക്കൂ",
@@ -859,6 +875,13 @@
   "cheer.more": "ഇനി {n} കൂടി മാത്രം.",
   "cheer.last": "ഒരെണ്ണം കൂടി, അവസാനത്തെ ആവർത്തനം.",
   "cheer.praise": "ഗംഭീരം! നിങ്ങൾ അത് ചെയ്തു.",
-  "cheer.watched": "{n} തവണ, നിങ്ങളുടെ സ്വന്തം വേഗതയിൽ. ഞാൻ നിങ്ങൾക്കായി എണ്ണാം."
+  "cheer.watched": "{n} തവണ, നിങ്ങളുടെ സ്വന്തം വേഗതയിൽ. ഞാൻ നിങ്ങൾക്കായി എണ്ണാം.",
+  "ask.feel": "ശരി, കുറച്ചു വിശ്രമിക്കൂ. ഇപ്പോൾ എങ്ങനെയുണ്ട്? പതുക്കെ തുടരാൻ കഴിയുമോ?",
+  "ask.end": "വേണമെങ്കിൽ കുറച്ചു വിശ്രമിച്ചിട്ട് തുടരാം. അതോ ഇന്നത്തേക്ക് ഇവിടെ പൂർത്തിയാക്കണോ?",
+  "ask.reason": "ശരി, ഇന്നത്തേക്ക് ഇവിടെ പൂർത്തിയാക്കാം. എന്താണ് കാരണം? ക്ഷീണമാണോ, സമയം കുറവാണോ, അതോ എന്തെങ്കിലും അസ്വസ്ഥതയുണ്ടോ?",
+  "ask.later": "ശരി. എത്ര നേരം വിശ്രമം വേണം? അഞ്ച് മിനിറ്റ്, പതിനഞ്ച് മിനിറ്റ്, അതോ അര മണിക്കൂറോ?",
+  "ask.choices": "ശരി, കുറച്ചു വിശ്രമം. ഇപ്പോൾ തന്നെ തുടരണോ, കൂടുതൽ വിശ്രമിക്കണോ, ഈ സെറ്റ് ഒഴിവാക്കണോ, അതോ ഇന്നത്തേക്ക് പൂർത്തിയാക്കണോ? അസ്വസ്ഥത എന്തെങ്കിലും ഉണ്ടെങ്കിൽ പറയൂ.",
+  "ask.break": "വിശ്രമിക്കൂ. {n} മിനിറ്റ് കഴിഞ്ഞ് ഓർമ്മിപ്പിക്കാം. ഈ ആപ്പ് തുറന്നു വയ്ക്കൂ.",
+  "ask.break_over": "വിശ്രമ സമയം പൂർത്തിയായി. തുടരാമോ? തയ്യാറാകുമ്പോൾ, തുടങ്ങാം എന്ന് പറയൂ."
  }
 }

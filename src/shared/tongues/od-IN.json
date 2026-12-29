@@ -196,6 +196,7 @@
   "This app repeats a sheet you already have. It does not give medical advice.": "ଆପଣଙ୍କ ପାଖରେ ଥିବା କାଗଜକୁ ହିଁ ଏହି ଆପ୍ ଦୋହରାଏ। ଏହା ଚିକିତ୍ସା ପରାମର୍ଶ ଦିଏ ନାହିଁ।",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "ଆପଣଙ୍କ କାଗଜ ପଢ଼ିବା ପାଇଁ Sarvam କୁ ପଠାଯାଏ। Sarvam ନିଜ ଡାଟା ନୀତି ଅନୁସାରେ କାଗଜ ଓ ଫଳାଫଳ ରଖିପାରେ। ଅସଲି କାଗଜ ପଠାଇବାକୁ ନଚାହିଁଲେ ନମୁନା ବାଛନ୍ତୁ କିମ୍ବା ଲେଖି ଭରନ୍ତୁ।",
   "If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.": "ମାଇକ୍ ଚାଲୁ କଲେ, ଆପଣଙ୍କ କଥା ବୁଝିବା ଓ ନୋଟ୍ ଲେଖିବା ପାଇଁ ଆପଣଙ୍କ ସ୍ୱର Sarvam କୁ ପଠାଯାଏ। ଏହି ଆପ୍ ଆପଣଙ୍କ ଫଟୋ କିମ୍ବା ସ୍ୱରର କୌଣସି କପି ରଖେ ନାହିଁ। ଆପଣ ଆରମ୍ଭ କରିଥିବା ବ୍ୟାୟାମ, ଆପଣ ହଟାଇବା ପର୍ଯ୍ୟନ୍ତ, ଏହି ଫୋନ୍‌ରେ ମନେ ରହେ। ଆଗର ସେସନ୍ ଆପଣ ଚାଲୁ କଲେ ହିଁ ରଖାଯାଏ। ଫଟୋ ଉଠାଇବା ଆଗରୁ ନାଁ ଓ ଫୋନ୍ ନମ୍ବର ଘୋଡ଼ାଇ ଦିଅନ୍ତୁ।",
+  "Terms and privacy": "ସର୍ତ୍ତ ଏବଂ ଗୋପନୀୟତା",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "କ୍ୟାମେରା ବାଧ୍ୟତାମୂଳକ ନୁହେଁ। ଏହା ଦର୍ପଣ ପରି କାମ କରେ, ଆଉ ଆପଣ ଚାହିଁଲେ, ଆମେ ଛବି କରିଥିବା କିଛି ବ୍ୟାୟାମରେ ଗଣେ ଓ ଛୋଟ ସୂଚନା ଦିଏ। ଏହା ଭୁଲ କରିପାରେ। ଭିଡିଓ ଆପଣଙ୍କ ଫୋନ୍‌ରେ ହିଁ ରହେ। ତାହା କେବେ ରେକର୍ଡ କିମ୍ବା ପଠାଯାଏ ନାହିଁ।",
   "Should the camera follow your form?": "କ୍ୟାମେରା ଆପଣଙ୍କ କରିବାର ଢଙ୍ଗ ଦେଖୁ କି?",
   "For: {list}": "ଏଗୁଡ଼ିକ ପାଇଁ: {list}",
@@ -461,12 +462,16 @@
   "Turn off the microphone": "ମାଇକ୍ ଅଫ୍ କରନ୍ତୁ",
   "Save as PDF": "PDF ସେଭ୍ କରନ୍ତୁ",
   "My sheet has a hold": "ମୋ କାଗଜରେ ଧରି ରଖିବା ଲେଖା ଅଛି",
-  "Often held for {n} seconds. Follow your own sheet.": "ସାଧାରଣତଃ {n} ସେକେଣ୍ଡ ଧରି ରଖନ୍ତି। ଆପଣଙ୍କ କାଗଜ ଅନୁସାରେ କରନ୍ତୁ।"
+  "Often held for {n} seconds. Follow your own sheet.": "ସାଧାରଣତଃ {n} ସେକେଣ୍ଡ ଧରି ରଖନ୍ତି। ଆପଣଙ୍କ କାଗଜ ଅନୁସାରେ କରନ୍ତୁ।",
+  "Reported pain or a problem in set {n}, repetition {m}": "ସେଟ୍ {n}, {m} ନମ୍ବର ଥରରେ ଯନ୍ତ୍ରଣା କିମ୍ବା ଅସୁବିଧା ଜଣାଇଲେ",
+  "Reason given: {r}": "କହିଥିବା କାରଣ: {r}",
+  "Tired or worn out": "ଥକ୍କା",
+  "Short of time": "ସମୟ କମ୍ ଥିଲା",
+  "Too hard": "ବହୁତ କଷ୍ଟ ଲାଗିଲା"
  },
  "stage": {
   "cam": "କ୍ୟାମେରା",
   "more": "ଅଧିକ",
-  "endAsk": "ଏହି ସେସନ୍ ଶେଷ କରିବେ କି?",
   "keep": "ନା, ଜାରି ରଖନ୍ତୁ",
   "endYes": "ହଁ, ଶେଷ କରନ୍ତୁ",
   "noPicture": "ଆମ ପାଖରେ ଏହାର ଛବି ନାହିଁ। ଫିଜିଓ ଯେମିତି ଦେଖାଇଥିଲେ, ସେମିତି କରନ୍ତୁ।",
@@ -529,7 +534,18 @@
   "place.light": "ଆଲୁଅ ଆପଣଙ୍କ ସାମ୍ନାରେ ରହୁ, ପଛରେ ନୁହେଁ।",
   "place.good": "ଠିକ୍ ଅଛି, ଆପଣ ଦେଖାଯାଉଛନ୍ତି।",
   "place.skip": "ଏହା ବିନା ଆଗକୁ ବଢ଼ନ୍ତୁ",
-  "place.again": "କ୍ୟାମେରା ସାହାଯ୍ୟ"
+  "place.again": "କ୍ୟାମେରା ସାହାଯ୍ୟ",
+  "gently": "ହଁ, ଧୀରେ ଧୀରେ କରିବି",
+  "leaveOut": "ଏହାକୁ ଛାଡ଼ିଦିଅନ୍ତୁ",
+  "notToday": "ନା, ଆଜି ଏତିକି",
+  "tired": "ଥକ୍କା ଲାଗୁଛି",
+  "noTime": "ଏବେ ସମୟ ନାହିଁ",
+  "tooHard": "ବହୁତ କଷ୍ଟ",
+  "noReason": "ସମାପ୍ତ କରନ୍ତୁ",
+  "longer": "ଅଧିକ ବିଶ୍ରାମ",
+  "skipSet": "ଏହି ସେଟ୍ ଛାଡ଼",
+  "minutes": "{n} ମିନିଟ୍",
+  "breakUntil": "{t} ପର୍ଯ୍ୟନ୍ତ ବିଶ୍ରାମ"
  },
  "label": {
   "instructing": "ଶୁଣନ୍ତୁ",
@@ -859,6 +875,13 @@
   "cheer.more": "ଆଉ {n} ବାକି।",
   "cheer.last": "ଆଉ ଗୋଟିଏ, ଶେଷ ରିପ୍।",
   "cheer.praise": "ବହୁତ ଭଲ! ଆପଣ ଏହା କରିଦେଲେ।",
-  "cheer.watched": "{n} ଥର, ନିଜ ଗତିରେ। ମୁଁ ଆପଣଙ୍କ ପାଇଁ ଗଣିବି।"
+  "cheer.watched": "{n} ଥର, ନିଜ ଗତିରେ। ମୁଁ ଆପଣଙ୍କ ପାଇଁ ଗଣିବି।",
+  "ask.feel": "ଠିକ୍ ଅଛି, ଟିକେ ବିଶ୍ରାମ ନିଅନ୍ତୁ। ଏବେ କେମିତି ଲାଗୁଛି? ଧୀରେ ଧୀରେ ଆଗକୁ କରିପାରିବେ କି?",
+  "ask.end": "ଚାହିଁଲେ ଟିକେ ବିଶ୍ରାମ ନେଇ ପୁଣି କରିପାରିବେ। ନା ଆଜି ପାଇଁ ଏଠି ସମାପ୍ତ କରିବା?",
+  "ask.reason": "ଠିକ୍ ଅଛି, ଆଜି ଏତିକି। କାରଣ କଣ? ଥକ୍କା ଲାଗୁଛି, ସମୟ କମ୍ ଅଛି, ନା କିଛି ଅସୁବିଧା ହେଉଛି?",
+  "ask.later": "ଠିକ୍ ଅଛି। କେତେ ସମୟ ବିଶ୍ରାମ ନେବେ? ପାଞ୍ଚ ମିନିଟ୍, ପନ୍ଦର ମିନିଟ୍, ନା ଅଧ ଘଣ୍ଟା?",
+  "ask.choices": "ଠିକ୍ ଅଛି, ଟିକେ ବିଶ୍ରାମ। ଏବେ ଆଗକୁ କରିବା, ଅଧିକ ବିଶ୍ରାମ ନେବେ, ଏହି ସେଟ୍ ବାଦ୍ ଦେବା, ନା ଆଜି ପାଇଁ ସମାପ୍ତ କରିବା? କିଛି ଅସୁବିଧା ହେଲେ କୁହନ୍ତୁ।",
+  "ask.break": "ବିଶ୍ରାମ ନିଅନ୍ତୁ। {n} ମିନିଟ୍ ପରେ ମନେ ପକାଇଦେବି। ଏହି ଆପ୍ ଖୋଲା ରଖନ୍ତୁ।",
+  "ask.break_over": "ବିଶ୍ରାମ ସମୟ ପୂରା ହେଲା। ଆଗକୁ କରିବା? ପ୍ରସ୍ତୁତ ହେଲେ କୁହନ୍ତୁ, ଆରମ୍ଭ।"
  }
 }

@@ -196,6 +196,7 @@
   "This app repeats a sheet you already have. It does not give medical advice.": "આ એપ તમારી પાસે જે શીટ છે તે જ બોલી આપે છે. તે સારવારની સલાહ આપતી નથી.",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "તમારી શીટ વાંચવા માટે Sarvam ને મોકલાય છે. Sarvam તેની ડેટા નીતિ પ્રમાણે મોકલેલી શીટ અને પરિણામ રાખી શકે છે. સાચી શીટ મોકલવી ન હોય તો નમૂનો વાપરો અથવા લખીને ભરો.",
   "If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.": "માઇક ચાલુ કરશો તો તમારી વાત સમજવા અને તમારી નોંધ લખવા માટે તમારો અવાજ Sarvam ને મોકલાય છે. આ એપ તમારા ફોટા કે અવાજની કોઈ કૉપી રાખતી નથી. તમે શરૂ કરેલી કસરતો, તમે કાઢી ન નાખો ત્યાં સુધી, આ ફોનમાં યાદ રહે છે. પાછલાં સેશન તમે ચાલુ કરો તો જ રખાય છે. ફોટો પાડતાં પહેલાં નામ અને ફોન નંબર ઢાંકી દો.",
+  "Terms and privacy": "શરતો અને ગોપનીયતા",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "કેમેરા ફરજિયાત નથી. તે અરીસાનું કામ કરે છે, અને તમે કહો તો અમે દોરેલી કેટલીક કસરતોમાં ગણે છે અને સાદાં સૂચનો પણ આપે છે. તેની ભૂલ થઈ શકે છે. વીડિયો તમારા ફોનમાં જ રહે છે. તે ક્યારેય રેકોર્ડ થતો નથી કે મોકલાતો નથી.",
   "Should the camera follow your form?": "કેમેરા તમારી કસરતની રીત જુએ?",
   "For: {list}": "આના માટે: {list}",
@@ -461,12 +462,16 @@
   "Turn off the microphone": "માઇક ઑફ કરો",
   "Save as PDF": "PDF સેવ કરો",
   "My sheet has a hold": "મારી શીટ પર હોલ્ડ લખ્યું છે",
-  "Often held for {n} seconds. Follow your own sheet.": "મોટે ભાગે {n} સેકન્ડ હોલ્ડ કરે છે. તમારી શીટ પ્રમાણે કરો."
+  "Often held for {n} seconds. Follow your own sheet.": "મોટે ભાગે {n} સેકન્ડ હોલ્ડ કરે છે. તમારી શીટ પ્રમાણે કરો.",
+  "Reported pain or a problem in set {n}, repetition {m}": "સેટ {n}, વાર {m} માં દુખાવો કે તકલીફ જણાવી",
+  "Reason given: {r}": "જણાવેલું કારણ: {r}",
+  "Tired or worn out": "થાક",
+  "Short of time": "સમય ઓછો હતો",
+  "Too hard": "બહુ અઘરું લાગ્યું"
  },
  "stage": {
   "cam": "કેમેરા",
   "more": "વધુ",
-  "endAsk": "આ સેશન પૂરું કરવું છે?",
   "keep": "ના, ચાલુ રાખો",
   "endYes": "હા, પૂરું કરો",
   "noPicture": "આનું ચિત્ર અમારી પાસે નથી. ફિઝિયોએ તમને બતાવ્યું હતું તેમ કરો.",
@@ -529,7 +534,18 @@
   "place.light": "પ્રકાશ તમારી સામે હોય, પાછળ નહીં.",
   "place.good": "બરાબર, તમે દેખાઓ છો.",
   "place.skip": "આના વગર આગળ વધો",
-  "place.again": "કેમેરાની મદદ"
+  "place.again": "કેમેરાની મદદ",
+  "gently": "હા, ધીમે ધીમે કરીશું",
+  "leaveOut": "આ કસરત રહેવા દો",
+  "notToday": "ના, આજે આટલું જ",
+  "tired": "થાક લાગ્યો છે",
+  "noTime": "અત્યારે સમય નથી",
+  "tooHard": "બહુ અઘરું છે",
+  "noReason": "બસ, સમાપ્ત કરો",
+  "longer": "વધારે આરામ",
+  "skipSet": "આ સેટ છોડો",
+  "minutes": "{n} મિનિટ",
+  "breakUntil": "{t} સુધી આરામ"
  },
  "label": {
   "instructing": "સાંભળો",
@@ -859,6 +875,13 @@
   "cheer.more": "ફક્ત {n} બાકી છે.",
   "cheer.last": "એક વધુ, છેલ્લો રેપ.",
   "cheer.praise": "ખૂબ સરસ! તમે તે કરી બતાવ્યું.",
-  "cheer.watched": "{n} વખત, તમારી પોતાની ગતિએ. હું તમારા માટે ગણતરી કરીશ."
+  "cheer.watched": "{n} વખત, તમારી પોતાની ગતિએ. હું તમારા માટે ગણતરી કરીશ.",
+  "ask.feel": "ઠીક છે, થોડો આરામ કરો. હવે કેવું લાગે છે? શું તમે ધીમે ધીમે આગળ કરી શકશો?",
+  "ask.end": "તમે ઇચ્છો તો થોડો આરામ કરીને આગળ કરી શકો છો. કે પછી આજ માટે અહીં જ સમાપ્ત કરીએ?",
+  "ask.reason": "ઠીક છે, આજે અહીં સુધી. શું કારણ છે? થાક લાગ્યો છે, સમય ઓછો છે, કે કોઈ અગવડ થાય છે?",
+  "ask.later": "ઠીક છે. કેટલો સમય આરામ કરવો છે? પાંચ મિનિટ, પંદર મિનિટ, કે અડધો કલાક?",
+  "ask.choices": "ઠીક છે, થોડો આરામ. હમણાં આગળ કરીશું, વધારે આરામ કરશો, આ સેટ રહેવા દઈએ, કે આજ માટે સમાપ્ત કરીએ? કોઈ અગવડ હોય તો કહો.",
+  "ask.break": "આરામ કરો. {n} મિનિટ પછી યાદ અપાવીશું. આ એપ ખુલ્લી રાખો.",
+  "ask.break_over": "આરામનો સમય પૂરો થયો. આગળ કરીએ? તૈયાર હો ત્યારે બોલો, શરૂ."
  }
 }

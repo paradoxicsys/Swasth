@@ -196,6 +196,7 @@
   "This app repeats a sheet you already have. It does not give medical advice.": "এই অ্যাপ আপনার কাছে থাকা শিটটাই বলে শোনায়। এটা চিকিৎসার পরামর্শ দেয় না।",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "পড়ার জন্য আপনার শিট Sarvam-এর কাছে পাঠানো হয়। Sarvam নিজের ডেটা নীতি অনুযায়ী পাঠানো কাগজ আর ফলাফল রেখে দিতে পারে। তাই আসল শিট পাঠাতে না চাইলে নমুনাটা ব্যবহার করুন বা নিজে লিখে দিন।",
   "If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.": "মাইক্রোফোন চালু করলে, আপনার কথা বোঝার আর আপনার নোট লেখার জন্য আপনার গলার আওয়াজ Sarvam-এর কাছে পাঠানো হয়। এই অ্যাপ আপনার ছবি বা আওয়াজের কোনো কপি রাখে না। যে ব্যায়ামগুলো আপনি শুরু করেন, সেগুলো আপনি না সরানো পর্যন্ত এই ফোনে থাকে। আগের সেশন তখনই রাখা হয়, যখন আপনি সেটা চালু করেন। ছবি তোলার আগে নাম আর ফোন নম্বর ঢেকে দিন।",
+  "Terms and privacy": "শর্ত ও গোপনীয়তা",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "ক্যামেরা চালানো আপনার ইচ্ছা। এটা আয়নার কাজ করে। আপনি চাইলে, আমাদের আঁকা কিছু ব্যায়ামে এটা গোনে আর সহজ কথায় ধরিয়েও দেয়। এতে ভুল হতে পারে। ভিডিও আপনার ফোনেই থাকে, কখনও রেকর্ড করা বা পাঠানো হয় না।",
   "Should the camera follow your form?": "ক্যামেরা কি দেখবে আপনি কীভাবে করছেন?",
   "For: {list}": "এগুলোর জন্য: {list}",
@@ -461,12 +462,16 @@
   "Turn off the microphone": "মাইক অফ করুন",
   "Save as PDF": "PDF সেভ করুন",
   "My sheet has a hold": "আমার শিটে ধরে রাখার কথা আছে",
-  "Often held for {n} seconds. Follow your own sheet.": "সাধারণত {n} সেকেন্ড ধরে রাখা হয়। আপনার শিট মেনে করুন।"
+  "Often held for {n} seconds. Follow your own sheet.": "সাধারণত {n} সেকেন্ড ধরে রাখা হয়। আপনার শিট মেনে করুন।",
+  "Reported pain or a problem in set {n}, repetition {m}": "সেট {n}, {m} নম্বর বারে ব্যথা বা অসুবিধা জানিয়েছেন",
+  "Reason given: {r}": "জানানো কারণ: {r}",
+  "Tired or worn out": "ক্লান্তি",
+  "Short of time": "সময় কম ছিল",
+  "Too hard": "খুব কঠিন লেগেছে"
  },
  "stage": {
   "cam": "ক্যামেরা",
   "more": "আরও",
-  "endAsk": "এই সেশন শেষ করবেন?",
   "keep": "না, চালিয়ে যান",
   "endYes": "হ্যাঁ, শেষ করুন",
   "noPicture": "এটার কোনো ছবি আমাদের কাছে নেই। ফিজিও যেমন দেখিয়েছেন তেমন করুন।",
@@ -529,7 +534,18 @@
   "place.light": "আলো আপনার সামনে রাখুন, পেছনে নয়।",
   "place.good": "ঠিক আছে, আপনাকে দেখা যাচ্ছে।",
   "place.skip": "এটা ছাড়াই এগিয়ে যান",
-  "place.again": "ক্যামেরার সাহায্য"
+  "place.again": "ক্যামেরার সাহায্য",
+  "gently": "হ্যাঁ, আস্তে আস্তে করব",
+  "leaveOut": "এটা বাদ দিন",
+  "notToday": "না, আজ এই পর্যন্ত",
+  "tired": "ক্লান্ত লাগছে",
+  "noTime": "এখন সময় নেই",
+  "tooHard": "খুব কঠিন",
+  "noReason": "সমাপ্ত করুন",
+  "longer": "আরও বিশ্রাম",
+  "skipSet": "এই সেট বাদ",
+  "minutes": "{n} মিনিট",
+  "breakUntil": "{t} পর্যন্ত বিশ্রাম"
  },
  "label": {
   "instructing": "শুনুন",
@@ -859,6 +875,13 @@
   "cheer.more": "আর {n} টা বাকি।",
   "cheer.last": "আর একটা, এটাই শেষ।",
   "cheer.praise": "দারুণ! আপনি পেরেছেন।",
-  "cheer.watched": "{n} বার, আপনার নিজের গতিতে। আমি আপনার জন্য গুনব।"
+  "cheer.watched": "{n} বার, আপনার নিজের গতিতে। আমি আপনার জন্য গুনব।",
+  "ask.feel": "ঠিক আছে, একটু বিশ্রাম নিন। এখন কেমন লাগছে? আস্তে আস্তে আবার করতে পারবেন?",
+  "ask.end": "চাইলে একটু বিশ্রাম নিয়ে আবার করতে পারেন। নাকি আজকের মতো এখানেই সমাপ্ত করব?",
+  "ask.reason": "ঠিক আছে, আজ এই পর্যন্ত। কারণটা কী? ক্লান্ত লাগছে, সময় কম, নাকি কোনো অস্বস্তি হচ্ছে?",
+  "ask.later": "ঠিক আছে। কতক্ষণ বিশ্রাম নেবেন? পাঁচ মিনিট, পনেরো মিনিট, নাকি আধ ঘণ্টা?",
+  "ask.choices": "ঠিক আছে, একটু বিশ্রাম। এখনই আবার করব, আরও বিশ্রাম নেবেন, এই সেটটা বাদ দেব, নাকি আজকের মতো সমাপ্ত করব? কোনো অস্বস্তি হলে বলুন।",
+  "ask.break": "বিশ্রাম নিন। {n} মিনিট পরে মনে করিয়ে দেব। এই অ্যাপ খোলা রাখুন।",
+  "ask.break_over": "বিশ্রামের সময় শেষ হয়েছে। আবার করবেন? তৈরি হলে বলুন, শুরু।"
  }
 }

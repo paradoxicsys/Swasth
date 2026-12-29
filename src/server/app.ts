@@ -1,3 +1,4 @@
+import { askMeant, ASKS, type AskReply } from '../shared/asks.ts'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -6,9 +7,11 @@ import fastifyStatic from '@fastify/static'
 import websocket from '@fastify/websocket'
 import Fastify from 'fastify'
 import { z } from 'zod'
-import { fixedPrompts } from '../shared/lines.ts'
+import { byTouch, fixedPrompts, promptsFor } from '../shared/lines.ts'
+import { moveFor } from '../shared/moves.ts'
+import { samplePlan, workoutPlan } from '../shared/sample.ts'
 import { learnAll } from './tongues.ts'
-import { aim, decide, painMeant, THRESHOLDS, type PainReply } from '../shared/safety.ts'
+import { aim, decide, forTheRoom, painMeant, THRESHOLDS, type PainReply } from '../shared/safety.ts'
 import type { Classification, ExtractStatus, Lang } from '../shared/types.ts'
 import { accountRoutes, accounts } from './account.ts'
 import { plainWording, viaExtract, viaParse } from './extract.ts'
@@ -16,7 +19,8 @@ import { meantFor } from '../shared/reply.ts'
 import { chatOn, chatRequest, converse } from './converse.ts'
 import { LimitError, spend, usage } from './guard.ts'
 import { TRIAL } from '../shared/trial.ts'
-import { apiKey, classify, painReply, SarvamError, speak, wishFor } from './sarvam.ts'
+import { inTurn } from './queue.ts'
+import { apiKey, classify, askReply, painReply, SarvamError, speak, wishFor } from './sarvam.ts'
 import { relay } from './stt.ts'
 
 const langSchema = z.enum(['hi-IN', 'en-IN', 'kn-IN', ...TRIAL])
@@ -90,16 +94,19 @@ export async function buildApp() {
   })
 
   learnAll()
-  const fixed = new Map(LANGS.map((l) => [l, new Set(fixedPrompts(l))]))
+  // Our own demo plans hold nobody's details, so their sentences are kept too, and the next visitor hears them at once.
+  const demos = [...samplePlan().exercises, ...workoutPlan().exercises]
+  const demoPrompts = (l: Lang) => demos.flatMap((e) => [false, true].flatMap((first) => (moveFor(e) ? [false, true] : [false]).flatMap((teach) => promptsFor(e, l, { teach, watched: true, first }))))
+  const fixed = new Map(LANGS.map((l) => [l, new Set([...fixedPrompts(l), ...demoPrompts(l).flatMap((t) => [t, byTouch(t)])])]))
   const audio = new Map<string, Promise<Buffer>>()
   app.post('/api/tts', async (req, reply) => {
-    const { text, lang } = z.object({ text: z.string().trim().min(1).max(900), lang: langSchema }).parse(req.body)
+    const { text, lang, ahead } = z.object({ text: z.string().trim().min(1).max(900), lang: langSchema, ahead: z.boolean().default(false) }).parse(req.body)
     const cacheable = fixed.get(lang)!.has(text)
     const key = `${lang}:${text}`
     let mp3 = audio.get(key)
     if (!mp3) {
       spend('tts', req.ip)
-      mp3 = speak(text, lang)
+      mp3 = inTurn(() => speak(text, lang), ahead)
       if (cacheable) {
         audio.set(key, mp3)
         mp3.catch(() => audio.delete(key))
@@ -109,16 +116,23 @@ export async function buildApp() {
   })
 
   app.post('/api/classify', async (req): Promise<Classification> => {
-    const { text, exercises, moment } = z.object({ text: z.string().trim().min(1).max(300), exercises: z.array(z.object({ name: z.string().max(200), state: z.enum(['now', 'done', 'left_out', 'later']) })).max(40).default([]), moment: z.enum(['moving', 'waiting', 'offered']).default('moving') }).parse(req.body)
+    const { text, exercises, moment } = z.object({ text: z.string().trim().min(1).max(300), exercises: z.array(z.object({ name: z.string().max(200), state: z.enum(['now', 'done', 'left_out', 'later']) })).max(40).default([]), moment: z.enum(['moving', 'waiting', 'paused', 'offered']).default('moving') }).parse(req.body)
     spend('model', req.ip)
-    const { top, which, topic, ...probabilities } = await classify(text, exercises, moment)
-    return { topic, aside: top === 'other' && probabilities.intent >= THRESHOLDS.intent && probabilities.to_app < 0.5, ...aim(decide(probabilities, top), top, which, { now: exercises.findIndex((e) => e.state === 'now'), to_app: probabilities.to_app }), probabilities, thresholds: THRESHOLDS, ...meantFor(probabilities, top) }
+    const { top, which, topic, minutes, ...probabilities } = await classify(text, exercises, moment)
+    return { topic, minutes, aside: forTheRoom(probabilities, top), ...aim(decide(probabilities, top), top, which, { now: exercises.findIndex((e) => e.state === 'now'), to_app: probabilities.to_app }), probabilities, thresholds: THRESHOLDS, ...meantFor(probabilities, top) }
   })
 
   app.post('/api/pain-reply', async (req): Promise<{ answer: PainReply }> => {
     const { text } = z.object({ text: z.string().trim().min(1).max(300) }).parse(req.body)
     spend('model', req.ip)
     return { answer: painMeant(await painReply(text)) }
+  })
+
+  app.post('/api/ask-reply', async (req): Promise<{ answer: AskReply; minutes: number | null }> => {
+    const { text, ask } = z.object({ text: z.string().trim().min(1).max(300), ask: z.enum(ASKS) }).parse(req.body)
+    spend('model', req.ip)
+    const odds = await askReply(ask, text)
+    return { answer: askMeant(ask, odds), minutes: odds.minutes }
   })
 
   app.post('/api/wish', async (req) => {

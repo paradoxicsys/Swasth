@@ -196,6 +196,7 @@
   "This app repeats a sheet you already have. It does not give medical advice.": "ਇਹ ਐਪ ਤੁਹਾਡੀ ਆਪਣੀ ਸ਼ੀਟ ਹੀ ਦੁਹਰਾਉਂਦਾ ਹੈ। ਇਹ ਡਾਕਟਰੀ ਸਲਾਹ ਨਹੀਂ ਦਿੰਦਾ।",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "ਤੁਹਾਡੀ ਸ਼ੀਟ ਪੜ੍ਹਨ ਲਈ Sarvam ਨੂੰ ਭੇਜੀ ਜਾਂਦੀ ਹੈ। Sarvam ਆਪਣੀ ਡਾਟਾ ਨੀਤੀ ਮੁਤਾਬਕ ਸ਼ੀਟ ਅਤੇ ਨਤੀਜੇ ਰੱਖ ਸਕਦਾ ਹੈ। ਜੇ ਅਸਲੀ ਸ਼ੀਟ ਨਹੀਂ ਭੇਜਣੀ, ਤਾਂ ਨਮੂਨਾ ਚੁਣੋ ਜਾਂ ਲਿਖ ਕੇ ਭਰੋ।",
   "If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.": "ਮਾਈਕ ਚਾਲੂ ਕਰਨ ਤੇ ਤੁਹਾਡੀ ਆਵਾਜ਼ ਗੱਲ ਸਮਝਣ ਅਤੇ ਤੁਹਾਡਾ ਨੋਟ ਲਿਖਣ ਲਈ Sarvam ਨੂੰ ਭੇਜੀ ਜਾਂਦੀ ਹੈ। ਇਹ ਐਪ ਤੁਹਾਡੀ ਫ਼ੋਟੋ ਜਾਂ ਆਵਾਜ਼ ਦੀ ਕੋਈ ਕਾਪੀ ਨਹੀਂ ਰੱਖਦਾ। ਜੋ ਕਸਰਤਾਂ ਤੁਸੀਂ ਸ਼ੁਰੂ ਕਰਦੇ ਹੋ, ਉਹ ਇਸ ਫ਼ੋਨ ਤੇ ਯਾਦ ਰਹਿੰਦੀਆਂ ਹਨ, ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਉਨ੍ਹਾਂ ਨੂੰ ਹਟਾ ਨਹੀਂ ਦਿੰਦੇ। ਪਿਛਲੇ ਸੈਸ਼ਨ ਤਾਂ ਹੀ ਰਹਿੰਦੇ ਹਨ ਜੇ ਤੁਸੀਂ ਇਹ ਚਾਲੂ ਕਰੋ। ਫ਼ੋਟੋ ਲੈਣ ਤੋਂ ਪਹਿਲਾਂ ਨਾਂ ਅਤੇ ਫ਼ੋਨ ਨੰਬਰ ਢੱਕ ਦਿਓ।",
+  "Terms and privacy": "ਸ਼ਰਤਾਂ ਅਤੇ ਪਰਦੇਦਾਰੀ",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "ਕੈਮਰਾ ਜ਼ਰੂਰੀ ਨਹੀਂ ਹੈ। ਇਹ ਸ਼ੀਸ਼ੇ ਦਾ ਕੰਮ ਕਰਦਾ ਹੈ, ਅਤੇ ਤੁਸੀਂ ਕਹੋ ਤਾਂ ਸਾਡੀਆਂ ਤਸਵੀਰਾਂ ਵਾਲੀਆਂ ਕੁਝ ਕਸਰਤਾਂ ਵਿੱਚ ਗਿਣਦਾ ਵੀ ਹੈ ਅਤੇ ਸੌਖੇ ਸੁਝਾਅ ਦਿੰਦਾ ਹੈ। ਇਸ ਤੋਂ ਗ਼ਲਤੀ ਹੋ ਸਕਦੀ ਹੈ। ਵੀਡੀਓ ਤੁਹਾਡੇ ਫ਼ੋਨ ਵਿੱਚ ਹੀ ਰਹਿੰਦੀ ਹੈ। ਉਹ ਕਦੇ ਰਿਕਾਰਡ ਨਹੀਂ ਹੁੰਦੀ ਅਤੇ ਨਾ ਭੇਜੀ ਜਾਂਦੀ ਹੈ।",
   "Should the camera follow your form?": "ਕੀ ਕੈਮਰਾ ਤੁਹਾਡਾ ਤਰੀਕਾ ਦੇਖੇ?",
   "For: {list}": "ਇਨ੍ਹਾਂ ਲਈ: {list}",
@@ -461,12 +462,16 @@
   "Turn off the microphone": "ਮਾਈਕ ਆਫ਼ ਕਰੋ",
   "Save as PDF": "PDF ਸੇਵ ਕਰੋ",
   "My sheet has a hold": "ਮੇਰੀ ਸ਼ੀਟ ਉੱਤੇ ਹੋਲਡ ਲਿਖਿਆ ਹੈ",
-  "Often held for {n} seconds. Follow your own sheet.": "ਅਕਸਰ {n} ਸਕਿੰਟ ਹੋਲਡ ਕਰਦੇ ਹਨ। ਆਪਣੀ ਸ਼ੀਟ ਮੁਤਾਬਕ ਕਰੋ।"
+  "Often held for {n} seconds. Follow your own sheet.": "ਅਕਸਰ {n} ਸਕਿੰਟ ਹੋਲਡ ਕਰਦੇ ਹਨ। ਆਪਣੀ ਸ਼ੀਟ ਮੁਤਾਬਕ ਕਰੋ।",
+  "Reported pain or a problem in set {n}, repetition {m}": "ਸੈੱਟ {n}, ਵਾਰ {m} ਵਿੱਚ ਦਰਦ ਜਾਂ ਤਕਲੀਫ਼ ਦੱਸੀ",
+  "Reason given: {r}": "ਦੱਸਿਆ ਕਾਰਨ: {r}",
+  "Tired or worn out": "ਥਕਾਵਟ",
+  "Short of time": "ਸਮਾਂ ਘੱਟ ਸੀ",
+  "Too hard": "ਬਹੁਤ ਔਖੀ ਲੱਗੀ"
  },
  "stage": {
   "cam": "ਕੈਮਰਾ",
   "more": "ਹੋਰ",
-  "endAsk": "ਇਹ ਸੈਸ਼ਨ ਖ਼ਤਮ ਕਰੀਏ?",
   "keep": "ਨਹੀਂ, ਜਾਰੀ ਰੱਖੋ",
   "endYes": "ਹਾਂ, ਖ਼ਤਮ ਕਰੋ",
   "noPicture": "ਸਾਡੇ ਕੋਲ ਇਸ ਦੀ ਤਸਵੀਰ ਨਹੀਂ ਹੈ। ਉਵੇਂ ਹੀ ਕਰੋ ਜਿਵੇਂ ਤੁਹਾਡੇ ਫਿਜ਼ੀਓ ਨੇ ਦਿਖਾਇਆ ਸੀ।",
@@ -529,7 +534,18 @@
   "place.light": "ਰੌਸ਼ਨੀ ਤੁਹਾਡੇ ਸਾਹਮਣੇ ਹੋਵੇ, ਪਿੱਛੇ ਨਹੀਂ।",
   "place.good": "ਠੀਕ ਹੈ, ਤੁਸੀਂ ਦਿਖ ਰਹੇ ਹੋ।",
   "place.skip": "ਇਸ ਤੋਂ ਬਿਨਾਂ ਅੱਗੇ ਵਧੋ",
-  "place.again": "ਕੈਮਰੇ ਦੀ ਮਦਦ"
+  "place.again": "ਕੈਮਰੇ ਦੀ ਮਦਦ",
+  "gently": "ਹਾਂ, ਹੌਲੀ-ਹੌਲੀ ਕਰਾਂਗੇ",
+  "leaveOut": "ਇਹ ਕਸਰਤ ਰਹਿਣ ਦਿਓ",
+  "notToday": "ਨਹੀਂ, ਅੱਜ ਇੰਨਾ ਹੀ",
+  "tired": "ਥਕਾਵਟ ਹੈ",
+  "noTime": "ਹੁਣ ਸਮਾਂ ਨਹੀਂ ਹੈ",
+  "tooHard": "ਬਹੁਤ ਔਖਾ ਹੈ",
+  "noReason": "ਸਮਾਪਤ ਕਰੋ",
+  "longer": "ਹੋਰ ਆਰਾਮ",
+  "skipSet": "ਇਹ ਸੈੱਟ ਛੱਡੋ",
+  "minutes": "{n} ਮਿੰਟ",
+  "breakUntil": "{t} ਤੱਕ ਆਰਾਮ"
  },
  "label": {
   "instructing": "ਸੁਣੋ",
@@ -859,6 +875,13 @@
   "cheer.more": "ਸਿਰਫ਼ {n} ਹੋਰ।",
   "cheer.last": "ਇੱਕ ਹੋਰ, ਆਖਰੀ ਵਾਰ।",
   "cheer.praise": "ਬਹੁਤ ਵਧੀਆ! ਤੁਸੀਂ ਕਰ ਦਿਖਾਇਆ।",
-  "cheer.watched": "{n} ਵਾਰ, ਆਪਣੀ ਰਫ਼ਤਾਰ ਨਾਲ। ਮੈਂ ਤੁਹਾਡੇ ਲਈ ਗਿਣਾਂਗਾ।"
+  "cheer.watched": "{n} ਵਾਰ, ਆਪਣੀ ਰਫ਼ਤਾਰ ਨਾਲ। ਮੈਂ ਤੁਹਾਡੇ ਲਈ ਗਿਣਾਂਗਾ।",
+  "ask.feel": "ਠੀਕ ਹੈ, ਥੋੜ੍ਹਾ ਆਰਾਮ ਕਰੋ। ਹੁਣ ਕਿਵੇਂ ਲੱਗ ਰਿਹਾ ਹੈ? ਕੀ ਤੁਸੀਂ ਹੌਲੀ-ਹੌਲੀ ਅੱਗੇ ਕਰ ਸਕੋਗੇ?",
+  "ask.end": "ਚਾਹੋ ਤਾਂ ਥੋੜ੍ਹਾ ਆਰਾਮ ਕਰਕੇ ਅੱਗੇ ਕਰ ਸਕਦੇ ਹੋ। ਜਾਂ ਅੱਜ ਲਈ ਇੱਥੇ ਹੀ ਸਮਾਪਤ ਕਰੀਏ?",
+  "ask.reason": "ਠੀਕ ਹੈ, ਅੱਜ ਇੱਥੇ ਤੱਕ। ਕੀ ਕਾਰਨ ਹੈ? ਥਕਾਵਟ ਹੈ, ਸਮਾਂ ਘੱਟ ਹੈ, ਜਾਂ ਕੋਈ ਬੇਆਰਾਮੀ ਹੈ?",
+  "ask.later": "ਠੀਕ ਹੈ। ਕਿੰਨੀ ਦੇਰ ਆਰਾਮ ਕਰਨਾ ਹੈ? ਪੰਜ ਮਿੰਟ, ਪੰਦਰਾਂ ਮਿੰਟ, ਜਾਂ ਅੱਧਾ ਘੰਟਾ?",
+  "ask.choices": "ਠੀਕ ਹੈ, ਥੋੜ੍ਹਾ ਆਰਾਮ। ਹੁਣੇ ਅੱਗੇ ਕਰੀਏ, ਹੋਰ ਆਰਾਮ ਕਰੋਗੇ, ਇਹ ਸੈੱਟ ਰਹਿਣ ਦੇਈਏ, ਜਾਂ ਅੱਜ ਲਈ ਸਮਾਪਤ ਕਰੀਏ? ਕੋਈ ਬੇਆਰਾਮੀ ਹੋਵੇ ਤਾਂ ਦੱਸੋ।",
+  "ask.break": "ਆਰਾਮ ਕਰੋ। {n} ਮਿੰਟ ਬਾਅਦ ਯਾਦ ਕਰਾਇਆ ਜਾਵੇਗਾ। ਇਹ ਐਪ ਖੁੱਲ੍ਹੀ ਰੱਖੋ।",
+  "ask.break_over": "ਆਰਾਮ ਦਾ ਸਮਾਂ ਪੂਰਾ ਹੋਇਆ। ਅੱਗੇ ਕਰੀਏ? ਤਿਆਰ ਹੋਣ ਤੇ ਬੋਲੋ, ਸ਼ੁਰੂ।"
  }
 }

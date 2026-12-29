@@ -57,6 +57,8 @@ export interface Exercise extends ExerciseValues {
   fields: Record<FieldName, FieldMeta>
   /** The user chose to leave this item out of the session. */
   excluded: boolean
+  /** While checking the sheet: they said that this one matches it. */
+  checked?: true
   /** Instruction wording to be spoken, reviewed by the user before the session. */
   spoken: Partial<Record<Lang, string>>
 }
@@ -68,6 +70,8 @@ export interface Plan {
 }
 
 export type Intent =
+  /** `later`: a longer break first. `skip_set`: only this set, not the exercise. */
+  | 'later' | 'skip_set'
   | 'pause' | 'resume' | 'repeat' | 'next' | 'previous' | 'skip' | 'stop' | 'completed'
   | 'slower' | 'louder' | 'quieter'
   | 'pain_or_problem' | 'severe_symptom'
@@ -91,6 +95,8 @@ export interface Classification {
   target: number | null
   /** With 'question': what they asked, when the sheet can answer it. */
   topic?: 'side' | 'left' | 'upcoming' | null
+  /** While paused: how long a break they want, if they said. */
+  minutes?: number | null
   /** Clearly said to somebody else. */
   aside?: boolean
 }

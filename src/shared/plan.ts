@@ -161,6 +161,11 @@ export function acceptField(e: Exercise, f: FieldName): Exercise {
   return refresh({ ...e, fields: { ...e.fields, [f]: { ...e.fields[f], status: e[f] === null ? 'missing' : 'confirmed' } } })
 }
 
+/** Pressing "this matches my sheet" under an exercise accepts everything on its card, the highlighted details too. */
+export function acceptAll(e: Exercise): Exercise {
+  return { ...FIELDS.reduce(acceptField, e), checked: true }
+}
+
 export function emptyExercise(id: string): Exercise {
   const e = buildExercise({}, id)
   for (const f of FIELDS) e.fields[f] = { status: 'missing', confidence: null, source_text: null }
@@ -185,7 +190,7 @@ export function planProblems(plan: Plan, before = 0): string[] {
 export function confirmPlan(plan: Plan, now: number): Plan {
   const problems = planProblems(plan)
   if (problems.length) throw new Error(problems.join(' '))
-  return { ...plan, confirmed_at: now }
+  return { ...plan, exercises: plan.exercises.map(({ checked: _, ...e }) => e), confirmed_at: now }
 }
 
 /** A translation may not add, drop or change any number. */
