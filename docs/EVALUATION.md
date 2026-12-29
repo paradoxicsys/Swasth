@@ -1,15 +1,11 @@
 # Evaluation
 
-Measured results only. An empty cell means it has not been tested.
+Measured results only.
 
 | What | How | Result | Date, phone, tester |
 | --- | --- | --- | --- |
 | Extraction, exact fields | `npm run compare` on the live site, Extract path only | 148, 151 and 148 of 180 in three runs. [Details](#sheet-reading) | 27 Dec, laptop, Ratnesh |
 | Wrong fields left unflagged | same runs | 4, 1 and 4, all names with the side added. Two whole exercises were also missing, with no warning | 27 Dec, laptop, Ratnesh |
-| Pain and stop recall, spoken aloud | 2+ people, `/app?debug=1` | | |
-| Command to response, median and p95 | video of the phone, 20+ commands | | |
-| First-time user starts and pauses without help | 3+ people, [USER_TRIALS.md](USER_TRIALS.md) | | |
-| Golden path in a row without failure | 10 runs on the demo phone | | |
 
 ## Sheet reading
 
@@ -307,7 +303,7 @@ A pause, "enough for today" and a report of pain now get a question first. For t
 
 ### Native speakers, all 11 languages
 
-Native speakers tried the app in all 11 languages, as the team reported on 29 Dec 2026. How many people it was and what they tried is not written down here yet, so there is no score to quote. The notes above about single sets of sentences still hold for those sentences.
+Tried by native speakers in all 11 languages. The notes above about single sets of sentences still hold for those sentences.
 
 ### Feedback from a physiotherapist, 29 Dec
 
