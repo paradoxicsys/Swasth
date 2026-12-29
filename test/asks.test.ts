@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { learnAll } from '../src/server/tongues.ts'
 import { TRIAL, TRIAL_WORDS } from '../src/shared/trial.ts'
 import { askAnswer, askMeant, ASKS, type Ask, type AskAnswer } from '../src/shared/asks.ts'
-import { createSession, current, MOVE_MS, NO_ANSWER_MS, reduce, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
+import { createSession, current, isActive, MOVE_MS, NO_ANSWER_MS, reduce, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
 import { fixedPrompts, render, urgentPrompts } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { breakFor, stillHalts, stillWanted } from '../src/shared/reply.ts'
@@ -73,6 +73,34 @@ describe('"my knee hurts"', () => {
     expect(told(outcome(done), words('en-IN'))).toContain('Reported pain or a problem in set 1')
   })
   it('can leave out only this exercise', () => expect(run(hurt(), answer('feel', 'skip'))).toMatchObject({ index: 1, ask: null, phase: 'instructing' }))
+  it('never offers it again at the end', () => {
+    let s = run(hurt(), answer('feel', 'skip'))
+    for (let i = 0; i < 20 && s.phase !== 'completed'; i++) { expect(s.offer ?? null).toBeNull(); s = run(s, say('resume'), say('completed')) }
+    expect(s).toMatchObject({ phase: 'completed', line: { kind: 'finished' } })
+    expect(outcome(s)).toMatchObject({ outcome: 'skipped', pain_at: { set: 1 } })
+  })
+  it('asks how it feels before it starts again, whichever way they come back to it', () => {
+    const left = run(hurt(), answer('feel', 'skip')), rested = run(hurt(), { type: 'BREAK', minutes: 5, via: 'voice' })
+    const second = run(moving(), say('next'), say('pain_or_problem'), { type: 'BREAK', minutes: 5, via: 'voice' }, say('previous'), say('resume'))
+    let onItsOwn = second
+    for (let i = 0; i < 9 && onItsOwn.index === 0; i++) onItsOwn = run(onItsOwn, say('resume'), say('completed'))
+    for (const [s, index] of [[run(left, { type: 'GO_TO', index: 0, via: 'model' }), 0], [run(left, say('previous')), 0], [run(rested, say('previous')), 0], [onItsOwn, 1]] as const) {
+      expect(s).toMatchObject({ phase: 'paused', ask: 'feel', hurting: true, index })
+      expect(run(s, answer('feel', 'go_on'))).toMatchObject({ phase: 'instructing', index, hurting: false })
+      expect(run(s, answer('feel', 'no')).phase).toBe('pain_stopped')
+    }
+    // Once they have said that they can go on, it is an exercise like any other.
+    expect(run(hurt(), answer('feel', 'go_on'), say('next'), say('previous'))).toMatchObject({ phase: 'instructing', index: 0 })
+  })
+  it('on the last exercise: a yes to the one that was left out starts that one', () => {
+    let s = run(moving(), say('skip'))
+    while (s.index < s.exercises.length - 1) s = run(s, say('resume'), say('completed'))
+    s = run(s, say('pain_or_problem'), { type: 'BREAK', minutes: 5, via: 'voice' }, say('skip'))
+    expect(s).toMatchObject({ offer: 0, hurting: false, break_until: null })
+    expect(run(s, say('resume'))).toMatchObject({ phase: 'instructing', index: 0 })
+    // Finding a place for the camera belongs to an exercise, and none has been chosen yet.
+    expect(run(s, { type: 'PLACE', view: 'side' })).toBe(s)
+  })
   it('stops when they cannot go on, and counts the pain once', () => {
     const s = run(hurt(), answer('feel', 'no'))
     expect(s).toMatchObject({ phase: 'pain_stopped', line: { kind: 'pain' } })
@@ -92,6 +120,32 @@ describe('"my knee hurts"', () => {
       expect(stillHalts(1, 1, s)).toBe(false)
       expect(stillWanted({ turn: 1, index: 0, set: 1 }, 1, s)).toBe(false)
       for (const ev of [answer('reason', 'end'), { type: 'GO_TO', index: 1, via: 'model' }, { type: 'REPLY', text: 'x', refer: false }, { type: 'PLACE', view: 'side' }, { type: 'CAMERA_REP' }] as SessionEvent[]) expect(run(s, ev)).toBe(s)
+    }
+  })
+})
+
+describe('whatever is said, in any order', () => {
+  it('never starts an exercise that hurt before they say that they can go on, and never offers it', () => {
+    let seed = 1
+    const random = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
+    const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)]!
+    const INTENTS: Intent[] = ['pause', 'resume', 'repeat', 'completed', 'completed', 'completed', 'skip', 'next', 'previous', 'stop', 'later', 'skip_set', 'pain_or_problem', 'possible_pain', 'question', 'report', 'slower', 'go_to', 'other']
+    for (let n = 0; n < 1500; n++) {
+      let s = run(createSession(confirmPlan(samplePlan(), 0)), { type: 'START' }), at = 1
+      const open = new Set<string>(), hurt = new Set<string>(), story: string[] = []
+      for (let k = 0; k < 30 && s.phase !== 'summary'; k++) {
+        const r = random(), before = s
+        const ev: SessionEvent = s.ask && r < 0.6 ? answer(s.ask, pick(['go_on', 'stay', 'no', 'skip', 'end', 'tired', 'pain'] as const)) : s.asking_pain && r < 0.5 ? { type: 'PAIN_ANSWER', pain: random() < 0.5, via: 'voice' }
+          : r < 0.7 ? say(pick(INTENTS)) : r < 0.78 ? { type: 'GO_TO', index: Math.floor(random() * s.exercises.length), via: 'model' } : r < 0.82 ? { type: 'BREAK', minutes: 2, via: 'voice' }
+          : r < 0.86 ? tick(1000) : r < 0.9 ? { type: 'PLACE', view: 'side' } : r < 0.93 ? { type: 'PLACED' } : { type: 'SPEECH_DONE', seq: s.seq }
+        at += ev.type === 'TICK' ? 130_000 : 100
+        s = reduce(s, ev, at)
+        story.push(JSON.stringify(ev))
+        for (const l of s.log.slice(before.log.length)) if (l.type === 'pain') { open.add(l.exercise_id!); hurt.add(l.exercise_id!) }
+        if (ev.type === 'ANSWER' && ev.to === 'feel' && ev.answer === 'go_on') open.delete(current(before).id)
+        const wrong = isActive(s) && (open.has(current(s).id) || s.hurting) ? 'started' : s.offer != null && s.offer !== before.offer && hurt.has(s.exercises[s.offer]!.id) ? 'offered' : before.phase === 'pain_stopped' && !['pain_stopped', 'summary'].includes(s.phase) ? 'restarted' : null
+        if (wrong) expect.fail(`${wrong}: ${story.join(' ')}`)
+      }
     }
   })
 })
@@ -187,6 +241,14 @@ describe('what an answer means', () => {
   it('still takes a clear yes', () => {
     for (const t of ['haan', 'haan haan', 'हाँ जी', 'yes, I can', 'yes, go on', 'okay, start', 'शुरू करो', 'haan theek hai', 'दर्द नहीं है', 'नहीं, दर्द नहीं है', 'अब दर्द नहीं हो रहा है', 'it does not hurt any more', "it doesn't hurt now", 'ನೋವಿಲ್ಲ', 'हो']) expect(askAnswer('feel', t), t).toBe('go_on')
     expect(['no, continue', 'नहीं, चलो'].map((t) => askAnswer('end', t))).toEqual(['go_on', 'go_on'])
+  })
+  it('does not take "yes, keep going" for finishing, or "let us go on" for skipping', () => {
+    for (const t of ['हाँ, जारी रखो', 'yes, keep going', 'हाँ, आगे करते हैं', "don't skip it"]) for (const ask of ['feel', 'end'] as const) expect(askAnswer(ask, t), `${ask}: ${t}`).toBeNull()
+    for (const t of ['haan', 'हाँ जी', 'yes please', 'yes okay']) expect(askAnswer('end', t), t).toBe('end')
+    for (const t of ['skip', 'no, skip this', 'yes, skip', 'छोड़ दो', 'agla', 'next exercise']) expect(askAnswer('feel', t), t).toBe('skip')
+    // A "no" in front changes nothing, but one behind does.
+    expect(askAnswer('end', 'shuru nahi')).not.toBe('go_on')
+    expect(askAnswer('feel', 'दर्द नहीं है, नहीं')).not.toBe('go_on')
   })
   it.each(TRIAL)('%s: goes on for yes and "it does not hurt", and never for "no" with pain, in either order', (lang) => {
     const w = TRIAL_WORDS[lang]

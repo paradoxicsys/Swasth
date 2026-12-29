@@ -1,5 +1,5 @@
 import { normalise } from './plan.ts'
-import { clearlyOn, matchKeyword, painAnswer } from './safety.ts'
+import { clearlyOn, matchKeyword, onlySkips, onlyYes, painAnswer } from './safety.ts'
 
 // What the app asks before it ends anything, and what the answers mean. The user always has the last word:
 // there are at most two questions, and asking to end a second time is never argued with.
@@ -53,7 +53,7 @@ export function askAnswer(ask: Ask, text: string): AskReply {
   // "Cannot continue" and "no, it hurts" hold the words for going on too, so nothing else may be left in the sentence.
   if (ask === 'feel' ? clearlyOn(text) : hit === 'resume' && clearlyOn(text, true)) return 'go_on'
   if (hit === 'pain_or_problem') return ask === 'feel' ? 'no' : 'pain'
-  if (hit === 'skip' || hit === 'next') return ask === 'reason' ? 'end' : 'skip'
+  if (hit === 'skip' || hit === 'next') return ask === 'reason' ? 'end' : !said || onlySkips(text) ? 'skip' : null
   if (hit === 'stop' || hit === 'pause') return ask === 'feel' ? 'no' : 'end'
   // They have already said yes to finishing, so whatever this was, it is not a reason to hold them.
   if (ask === 'reason') return 'end'
@@ -61,7 +61,8 @@ export function askAnswer(ask: Ask, text: string): AskReply {
   if (hit === 'resume') return null
   // A pain word beside a "no" can mean either. The model reads the whole sentence, and without it they are asked again.
   if (ask === 'feel') return said === 'no' && hit !== 'possible_pain' ? 'no' : null
-  return said === 'yes' ? 'end' : said === 'no' ? 'stay' : null
+  // "Yes, keep going" is the opposite of a yes to finishing.
+  return said === 'yes' ? (onlyYes(text) ? 'end' : null) : said === 'no' ? 'stay' : null
 }
 
 /** "10 minutes", from the words alone. null: no number was heard. */

@@ -54,6 +54,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 - Pain and stop words act on partial transcripts, with no model involved.
 - A pain report halts everything and asks: do you feel able to go on? Only a clear yes goes on, and more slowly. Pain a second time in the same exercise, a "no", or no answer for a minute ends the session. A serious symptom never gets a question: it shows 112 at once.
 - After a pain stop, no command restarts guidance. Pain is always in the report, also when the user went on.
+- An exercise that hurt is not offered again at the end. If the user comes back to it, it asks how it feels before it starts.
 - "Enough for today" gets at most two questions: rest or finish, and why. Asking to end a second time is never argued with.
 - A break can be 2 minutes to an hour. The app says when it is over, twice. This needs the app to stay open: there are no notifications.
 - "No pain" pauses and asks. It is never ignored.

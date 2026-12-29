@@ -336,6 +336,20 @@ const GO_ON = COMPILED.filter(([i]) => i === 'resume').flatMap(([, p]) => p)
 /** Words that change nothing beside a yes. No "hai": "haan, hai" may mean that it still hurts. */
 const BESIDE = ['i can', 'ok', 'okay', 'fine', 'theek hai', 'theek', 'thik hai', 'ठीक है', 'ठीक', 'now', 'ab', 'अब', 'it', 'i m', 'i am', 'any more', 'anymore', 'let s', 'please', 'karo', 'करो', 'karte hain', 'करते हैं'].map(normalise)
 
+/** What is left of a sentence without these phrases. `|` marks where one was. */
+function without(rest: string, phrases: string[]): string {
+  for (const p of [...phrases].sort((a, b) => b.length - a.length)) while (rest.includes(` ${p} `)) rest = rest.replace(` ${p} `, ' | ')
+  return rest
+}
+const nothing = (rest: string): boolean => rest.split(' ').every((w) => !w || w === '|')
+/** "No, go on": only a "no" in front leaves the rest as it is. */
+const afterNo = (rest: string): string => {
+  const words = rest.trim().split(' ')
+  while (NOS.includes(words[0]!)) words.shift()
+  return ` ${words.join(' ')} `
+}
+const YESES = YES.map(normalise)
+
 /**
  * True when all of it is a yes, "go on" or "it does not hurt". A word that is left over may turn it round, as in
  * "cannot continue" or "no, it hurts", so then this is false. `no`: a "no" in front is fine, as in "no, go on".
@@ -343,15 +357,17 @@ const BESIDE = ['i can', 'ok', 'okay', 'fine', 'theek hai', 'theek', 'thik hai',
 export function clearlyOn(transcript: string, no = false): boolean {
   const t = normalise(transcript)
   if (MARATHI_YES.test(t)) return true
-  let rest = ` ${t} `
-  const take = (phrases: string[]) => {
-    const before = rest
-    for (const p of [...phrases].sort((a, b) => b.length - a.length)) while (rest.includes(` ${p} `)) rest = rest.replace(` ${p} `, ' | ')
-    return rest !== before
-  }
-  const eased = take(EASED), on = take(GO_ON), yes = take(YES.map(normalise))
-  if (!eased && !on && !yes) return false
-  if (eased || no) take(NOS)
-  take(BESIDE)
-  return rest.split(' ').every((w) => !w || w === '|')
+  const eased = without(` ${t} `, EASED), rest = without(without(eased, GO_ON), YESES)
+  if (rest === ` ${t} `) return false
+  return nothing(without(no || eased !== ` ${t} ` ? afterNo(rest) : rest, BESIDE))
+}
+/** True when it says yes and nothing more. "Yes, keep going" is no yes to finishing. */
+export function onlyYes(transcript: string): boolean {
+  const t = normalise(transcript), rest = without(` ${t} `, YESES)
+  return MARATHI_YES.test(t) || (rest !== ` ${t} ` && nothing(without(rest, BESIDE)))
+}
+/** True when "skip" or "next" is all that was asked for, with or without a yes or no in front. "आगे करते हैं" is "let us go on". */
+export function onlySkips(transcript: string): boolean {
+  const rest = without(afterNo(` ${normalise(transcript)} `), YESES).replaceAll('|', ' ')
+  return !saysMore(rest, 'skip') || !saysMore(rest, 'next')
 }
