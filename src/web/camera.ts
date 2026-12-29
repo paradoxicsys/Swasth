@@ -7,7 +7,7 @@ import { loadPose, restPose, wakePose, withoutWorker, type Reader } from './pose
 
 const VIDEO = { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24 } }
 const EVERY_MS = 75
-const BONES: [number, number][] = [[7, 0], [0, 8], [11, 13], [13, 15], [12, 14], [14, 16], [11, 12], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 29], [29, 31], [27, 31], [28, 30], [30, 32], [28, 32]]
+const BONES: [number, number][] = [[11, 13], [13, 15], [12, 14], [14, 16], [11, 12], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 29], [29, 31], [27, 31], [28, 30], [30, 32], [28, 32]]
 
 // The page before a session starts loading it early.
 export { loadPose }
@@ -106,8 +106,11 @@ export class Camera {
     const g = c.getContext('2d')!
     g.clearRect(0, 0, c.width, c.height)
     if (!points) return
-    g.strokeStyle = this.fault ? '#ff7a2f' : '#7ff0b2'
-    g.lineWidth = Math.max(3, c.width / (this.fault ? 60 : 90))
+    g.strokeStyle = this.fault ? '#ff7a2f' : '#fffffff0'
+    g.lineWidth = Math.max(2, c.width / (this.fault ? 70 : 130))
+    // A soft edge keeps the light line clear on a light wall.
+    g.shadowColor = '#33142699'
+    g.shadowBlur = c.width / 80
     g.lineCap = 'round'
     g.beginPath()
     for (const [a, b] of BONES) {

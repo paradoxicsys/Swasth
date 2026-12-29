@@ -213,7 +213,7 @@ export function App() {
 
   const drawn = (plan: Plan) => plan.exercises.filter(moveFor).map((e) => e.id)
   /** The session opens inside this same tap, because a phone lets sound, microphone and camera start only then. */
-  const launch = (plan: Plan, mic: boolean, figures = drawn(plan), camera = false) => {
+  const launch = (plan: Plan, mic: boolean, figures = drawn(plan), camera = false, asked = true) => {
     if (changedHands()) return location.reload()
     // Only what the user has checked and started is remembered, and never our samples.
     if (plan.source !== 'sample') {
@@ -221,7 +221,7 @@ export function App() {
       setUnsaved(!keepMine(now))
       setMine(now)
     }
-    keep({ plan, start: { mic, camera, figures }, session: undefined, notes: '' })
+    keep({ plan, start: { mic, camera, figures, asked: asked && plan.exercises.some((e) => !e.excluded && cameraMove(e)) }, session: undefined, notes: '' })
     setPicked([])
     setError(null)
     flushSync(() => go('session', 0, true))
@@ -264,7 +264,7 @@ export function App() {
   }
   // Only our own samples may skip the checks: they are already typed in, and they are nobody's treatment.
   // A language on trial has no reviewed wording for them, so its plan page writes it and says it is new.
-  const tryPlan = (plan: Plan, camera = false) => (isTrial(lang) ? open('ready', plan, camera) : launch(plan, sarvam, undefined, camera))
+  const tryPlan = (plan: Plan, camera = false) => (isTrial(lang) ? open('ready', plan, camera) : launch(plan, sarvam, undefined, camera, false))
   const tryNow = () => { showImage(SAMPLE_IMAGE); tryPlan(confirmPlan(samplePlan(), Date.now())) }
   const tryCamera = () => {
     const all = workoutPlan()
@@ -358,7 +358,7 @@ export function App() {
           {...(now.current.plan!.source !== 'sample' && { onSave: store })} onStart={launch} />
       )}
       {page.at === 'session' && now.current.start && (live ? (
-        <SessionScreen key={page.key} talk={{ on: chat, profile: about }} plan={now.current.plan!} lang={lang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} figures={now.current.start.figures} who={who}
+        <SessionScreen key={page.key} talk={{ on: chat, profile: about }} plan={now.current.plan!} lang={lang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} asked={!!now.current.start.asked} figures={now.current.start.figures} who={who}
           {...(underWay(now.current.session) && { earlier: now.current.session! })} onChange={follow} onDone={(session) => { keep({ session }); swap('summary') }} />
       ) : underWay(now.current.session) && <Resume session={now.current.session!} lang={lang} onContinue={takeUp} onEnd={endEarly} onLeave={reset} />)}
       {page.at === 'account' && <AccountPage fresh={fresh.current} lang={lang} name={synced === 'expired' ? null : name} synced={synced} onRetry={saveUp} onChange={(n, cleared) => { setAbout(NO_PROFILE); setName(n); setSynced(n ? 'ok' : 'waiting'); readPhone(); if (cleared) reset(); else if (n && ended(now.current.session)) back(); else home() }} />}
