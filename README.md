@@ -58,7 +58,7 @@ The paper says "Hold 5 sec?", so the 5 is yellow. Each detail sits next to the w
 
 ![The app speaks the instruction, hears "start", counts the hold, and shows Papa in the camera with lines over his body.](docs/media/exercise.webp)
 
-A 3D figure shows the movement, the voice counts, and you answer by talking. The camera is optional. It can count some of the exercises. In this clip it is only a mirror. The video never leaves the phone.
+A 3D figure shows the movement, the voice counts, and you answer by talking. The camera is optional. All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. In this clip it is only a mirror. The video never leaves the phone.
 
 ### It stops when it hurts
 
@@ -271,7 +271,7 @@ The model never changes the session. It cannot speak during the pain question or
 
 The phone's camera follows the body all through a session. It counts repetitions, shows one short word the moment something needs attention, and says it gently ("Gently. Try taking a little more time."). MediaPipe Pose Landmarker Lite (`@mediapipe/tasks-vision`, Apache-2.0) finds body points on the phone. Plain rules in `form.ts` do the rest, and no AI model writes the advice.
 
-- Follows 15 of the 50 drawn exercises. For the others the figure is shown large, the voice guides, and the picture is only there to look at. The list marks the ones it can count. The reasons: a shoulder blade squeeze, a quad set and a cat camel hardly show from any side, a pelvic tilt is too small to count reliably, a heel raise, a calf raise, an ankle pump and a neck rotation are measured on a foot or a head, which drifts so much in the picture that somebody sitting still was counted, and the 27 newest have not been tested with the camera. Those last four, lunges and push-ups are followed only with `/app?debug=1`.
+- All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. For the others the figure is shown large, the voice guides, and the picture is only there to look at. The list marks the ones it can count. The reasons: a shoulder blade squeeze, a quad set and a cat camel hardly show from any side, a pelvic tilt is too small to count reliably, a heel raise, a calf raise, an ankle pump and a neck rotation are measured on a foot or a head, which drifts so much in the picture that somebody sitting still was counted, and the 27 newest have not been tested with the camera. Those last four, lunges and push-ups are followed only with `/app?debug=1`.
 - On a real sheet it teaches and judges only after the user says that our figure is what their physio showed them.
 - Knee to chest follows the hands, because they hide the knee: it cannot tell if the knee comes along.
 - Most movements are done side-on. Hip abduction faces the camera. It asks the user to turn or move if it cannot see enough.
@@ -335,7 +335,7 @@ Everything here was measured by the team from 26 to 29 December. **None of it is
 - **It is not a medical device.** A physiotherapist told us on a call on 29 December 2026 that it looks good overall, and guided us to add more guardrails. Since that call, questions about health are sent to the physio instead of being answered, and a second check stops any spoken reply that gives medical advice or calls something safe. This was informal advice, not a clinical approval.
 - It has not been tested with patients or with a real patient's sheet.
 - The nine languages after Hindi and English were tested with typed text and a computer voice. No native speaker has checked them yet.
-- The camera counts and gives gentle hints for 15 of the 50 drawn exercises. It cannot tell whether a movement is right for you.
+- All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. It cannot tell whether a movement is right for you.
 - Sheets are sent to Sarvam for reading, and Sarvam may keep them under its own policy. Use the sample if you do not want to upload a real one.
 
 ## Privacy

@@ -35,7 +35,7 @@ A mobile-first installable PWA with:
 - Sheet upload and editable confirmation cards. It also reads how often, and for how many weeks, each exercise should be done.
 - Voice guidance and hands-free controls in Hindi/Hinglish, English, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. The nine languages after Hindi and English were tested with typed text and a computer voice. No native speaker has checked them yet.
 - Moving pictures of 50 exercises.
-- An optional camera that counts repetitions for 15 of them. The picture stays on the phone.
+- An optional camera. All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. The picture stays on the phone.
 - A session summary that can be read aloud, printed or saved as a PDF. The patient can add a note by voice.
 - An optional account, to see the same exercises on another phone.
 
