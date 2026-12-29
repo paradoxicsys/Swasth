@@ -27,13 +27,13 @@ export function pickedPlan(names: string[]): Plan {
 }
 
 /** For exercises picked by their picture: only the amounts are left to copy, so they all fit on one page. */
-export function Amounts({ days, done, loading, initial, withCamera, onSave, onDraft, lang, who, sarvam, onStart, onMore }: { days: ReactNode; /** Finished today. */ done: string[]; /** The words of a language just chosen have not come yet. */ loading: boolean; initial: Plan; withCamera: boolean; onSave: (p: Plan, camera: boolean) => void; onDraft: (p: Plan) => void; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean, camera: boolean, asked: boolean) => void; onMore: (p: Plan) => void }) {
+export function Amounts({ days, done, loading, initial, withCamera, asked, onCamera, onSave, onDraft, lang, who, sarvam, onStart, onMore }: { days: ReactNode; /** Finished today. */ done: string[]; /** The words of a language just chosen have not come yet. */ loading: boolean; initial: Plan; withCamera: boolean; asked: boolean; onCamera: (on: boolean) => void; onSave: (p: Plan, camera: boolean) => void; onDraft: (p: Plan) => void; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean, camera: boolean, asked: boolean) => void; onMore: (p: Plan) => void }) {
   const [plan, setPlan] = useState(initial)
   useEffect(() => { onDraft(plan) }, [plan, onDraft])
   const w = words(lang)
   const [camera, setCamera] = useState(withCamera)
   /** Starting without an answer is not a no. The session then asks. */
-  const answered = useRef(false)
+  const answered = useRef(asked)
   /** Exercises whose sheet has a hold, though the guides have none. */
   const [withHold, setWithHold] = useState<string[]>([])
   const watched = 'mediaDevices' in navigator ? plan.exercises.filter((e) => cameraMove(e)) : []
@@ -89,8 +89,8 @@ export function Amounts({ days, done, loading, initial, withCamera, onSave, onDr
         <section className="who">
           <h2 id="follow">{w('Should the camera follow your form?')}</h2>
           <div className="yesno" role="group" aria-labelledby="follow">
-            <button aria-pressed={camera} onClick={() => { answered.current = true; setCamera(true) }}>{w('Yes, use camera')}</button>
-            <button aria-pressed={!camera} onClick={() => { answered.current = true; setCamera(false) }}>{w('No camera')}</button>
+            <button aria-pressed={camera} onClick={() => { answered.current = true; onCamera(true); setCamera(true) }}>{w('Yes, use camera')}</button>
+            <button aria-pressed={!camera} onClick={() => { answered.current = true; onCamera(false); setCamera(false) }}>{w('No camera')}</button>
           </div>
           <p className="small">{w('Swasth can count and give simple tips, but it cannot fully check your form. Your video stays on your phone.')}</p>
         </section>

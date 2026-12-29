@@ -33,12 +33,12 @@ export const WORDS: Record<Lang, [string, string][]> = {
 /** After this the sheet's own words are used, so a stuck service cannot block the session. */
 const WORDING_LIMIT_MS = 25_000
 
-export function Ready({ days, about, setAbout, plan: confirmed, shown, onDraft, withCamera, lang, choice, setLang, who, setWho, sarvam, onBack, onSave, onStart }: {
+export function Ready({ days, about, setAbout, plan: confirmed, shown, onDraft, withCamera, asked, onCamera, lang, choice, setLang, who, setWho, sarvam, onBack, onSave, onStart }: {
   /** Left out for our own samples. */
   onSave?: (p: Plan, figures: string[], camera: boolean) => void;
   /** Exercises whose picture was already approved, and which have not changed since. */
   /** null: the voice cannot hold a conversation, so there is nothing to ask. */
-  days: ReactNode; about: Profile | null; setAbout: (p: Profile) => void; shown: string[]; onDraft: (p: Plan, figures: string[]) => void; plan: Plan; withCamera: boolean; lang: Lang; choice: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean, asked: boolean) => void
+  days: ReactNode; about: Profile | null; setAbout: (p: Profile) => void; shown: string[]; onDraft: (p: Plan, figures: string[]) => void; plan: Plan; withCamera: boolean; asked: boolean; onCamera: (on: boolean) => void; lang: Lang; choice: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean, asked: boolean) => void
 }) {
   const [plan, setPlan] = useState(confirmed)
   const [wording, setWording] = useState<'idle' | 'loading' | 'failed'>('idle')
@@ -49,7 +49,7 @@ export function Ready({ days, about, setAbout, plan: confirmed, shown, onDraft, 
   const [camera, setCamera] = useState<'off' | 'loading' | 'on' | 'failed'>('off')
   const chosen = useRef(false)
   /** The camera question stands far down the page, so starting without an answer is not a no. The session then asks. */
-  const answered = useRef(false)
+  const answered = useRef(asked)
   const changed = useRef(new Set<string>())
   const w = words(lang)
   const active = plan.exercises.filter((e) => !e.excluded)
@@ -179,8 +179,8 @@ export function Ready({ days, about, setAbout, plan: confirmed, shown, onDraft, 
           <h2 id="count">{w('Should the camera follow your form?')}</h2>
           <p className="small">{w('For: {list}', { list: watched.map((e) => named(e) ?? e.name).join(', ') })}</p>
           <div className="yesno" role="group" aria-labelledby="count">
-            <button aria-pressed={camera === 'on' || camera === 'loading'} onClick={() => { answered.current = true; useCamera(true) }}>{w('Yes, use camera')}</button>
-            <button aria-pressed={camera === 'off' || camera === 'failed'} onClick={() => { answered.current = true; useCamera(false) }}>{w('No camera')}</button>
+            <button aria-pressed={camera === 'on' || camera === 'loading'} onClick={() => { answered.current = true; onCamera(true); useCamera(true) }}>{w('Yes, use camera')}</button>
+            <button aria-pressed={camera === 'off' || camera === 'failed'} onClick={() => { answered.current = true; onCamera(false); useCamera(false) }}>{w('No camera')}</button>
           </div>
           {camera === 'loading' && <p className="notice" role="status">{w('Getting the camera ready')}</p>}
           {camera === 'failed' && <p className="notice bad" role="alert">{w('Camera counting could not load. You can start without it.')}</p>}

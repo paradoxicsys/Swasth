@@ -25,7 +25,7 @@ import { Forget } from './Forget.tsx'
 import { Length } from './Length.tsx'
 import { Icon } from './Icon.tsx'
 import { keepDone, leftToday, loadDone } from './done.ts'
-import { ended, keepNow, keepPicks, loadNow, loadPicks, underWay, usePages, type At, type Now } from './pages.ts'
+import { cameraOffered, ended, keepNow, keepPicks, loadNow, loadPicks, underWay, usePages, type At, type Now } from './pages.ts'
 import { Resume } from './Resume.tsx'
 import { LIBRARY } from '../shared/library.ts'
 import { Library, Peek } from './Library.tsx'
@@ -247,13 +247,13 @@ export function App() {
     }
     // What was finished today is not done twice, unless everything is.
     const todo = plan.source === 'sample' ? plan : { ...plan, exercises: leftToday(plan.exercises, loadDone()) }
-    keep({ plan: todo, start: { mic, camera, figures, asked: asked && todo.exercises.some((e) => !e.excluded && cameraMove(e)) }, session: undefined, notes: '' })
+    keep({ plan: todo, start: { mic, camera, figures, asked: cameraOffered(todo.exercises, asked) }, session: undefined, notes: '' })
     setPicked([])
     setError(null)
     flushSync(() => go('session', 0, true))
   }
   /** Opens a plan on one of the pages before a session. */
-  const open = (at: At, plan: Plan, camera = false, span?: Mine['span']) => { setError(null); keep({ plan, camera, span, approved: undefined, session: undefined, notes: '' }); go(at) }
+  const open = (at: At, plan: Plan, camera = false, span?: Mine['span']) => { setError(null); keep({ plan, camera, asked: undefined, span, approved: undefined, session: undefined, notes: '' }); go(at) }
   const takeUp = () => flushSync(() => swap('session', 0, true))
   const endEarly = () => {
     const s = suspend(now.current.session!)
@@ -411,14 +411,14 @@ export function App() {
 
       {page.at === 'confirm' && now.current.plan!.source === 'manual' && <Typed key={page.key} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} onConfirm={(plan) => { keep({ plan }); go('ready') }} />}
       {page.at === 'confirm' && now.current.plan!.source !== 'manual' && <Confirm key={page.key} index={page.index} onAt={(n) => go('confirm', n)} onDraft={draft} lang={lang} who={who} initial={now.current.plan!} image={now.current.plan!.source === 'sample' ? SAMPLE_IMAGE : image} onConfirm={(plan) => { keep({ plan }); go('ready') }} />}
-      {page.at === 'amounts' && <Amounts days={askDays()} done={done} key={page.key} loading={choice !== lang} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} sarvam={sarvam} withCamera={!!now.current.camera} onSave={(plan, camera) => store(plan, undefined, camera)} onStart={(plan, mic, camera, asked) => launch(plan, mic, undefined, camera, asked)} onMore={(plan) => { keep({ plan }); go('confirm') }} />}
+      {page.at === 'amounts' && <Amounts days={askDays()} done={done} key={page.key} loading={choice !== lang} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} sarvam={sarvam} withCamera={!!now.current.camera} asked={!!now.current.asked} onCamera={(camera) => keep({ camera, asked: true })} onSave={(plan, camera) => store(plan, undefined, camera)} onStart={(plan, mic, camera, asked) => launch(plan, mic, undefined, camera, asked)} onMore={(plan) => { keep({ plan }); go('confirm') }} />}
       {page.at === 'ready' && (
-        <Ready days={askDays()} key={page.key} about={chat ? about : null} setAbout={setAbout} plan={now.current.plan!} shown={[...stillShown(mine, now.current.plan!.exercises), ...stillShown(now.current.approved ?? null, now.current.plan!.exercises)]} onDraft={approve} withCamera={!!now.current.camera} lang={lang} choice={choice} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
+        <Ready days={askDays()} key={page.key} about={chat ? about : null} setAbout={setAbout} plan={now.current.plan!} shown={[...stillShown(mine, now.current.plan!.exercises), ...stillShown(now.current.approved ?? null, now.current.plan!.exercises)]} onDraft={approve} withCamera={!!now.current.camera} asked={!!now.current.asked} onCamera={(camera) => keep({ camera, asked: true })} lang={lang} choice={choice} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
           onBack={(plan) => { keep({ plan: { ...plan, confirmed_at: null } }); go('confirm') }}
           {...(now.current.plan!.source !== 'sample' && { onSave: store })} onStart={launch} />
       )}
       {page.at === 'session' && now.current.start && (live ? (
-        <SessionScreen key={page.key} talk={{ on: chat, profile: about }} plan={now.current.plan!} lang={lang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} asked={!!now.current.start.asked} figures={now.current.start.figures} who={who}
+        <SessionScreen key={page.key} onNoCamera={() => keep({ start: { ...now.current.start!, asked: true } })} talk={{ on: chat, profile: about }} plan={now.current.plan!} lang={lang} sarvam={sarvam} withMic={now.current.start.mic && sarvam} withCamera={now.current.start.camera} asked={!!now.current.start.asked} figures={now.current.start.figures} who={who}
           {...(underWay(now.current.session) && { earlier: now.current.session! })} onChange={follow} onDone={(session) => { keep({ session }); swap('summary') }} />
       ) : underWay(now.current.session) && <Resume session={now.current.session!} lang={lang} onContinue={takeUp} onEnd={endEarly} onLeave={reset} />)}
       {page.at === 'account' && <AccountPage fresh={fresh.current} lang={lang} name={synced === 'expired' ? null : name} synced={synced} onRetry={saveUp} onChange={(n, cleared) => { setAbout(NO_PROFILE); setName(n); setSynced(n ? 'ok' : 'waiting'); readPhone(); if (cleared) reset(); else if (n && ended(now.current.session)) back(); else home() }} />}

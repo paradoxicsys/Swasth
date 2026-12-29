@@ -1245,54 +1245,47 @@ html .bar.bar .me.me.in { flex: none; display: grid; place-items: center; width:
 
 /* On a phone the panels keep their height through an exercise, so the figure keeps its size. Only the words change. */
 @media (min-width: 18.01em) and (max-aspect-ratio: 1/1) {
-  .call.call:not(.duo, .asks):not(:has(.mirror.large)) { --strip: 11.3rem; --words: 6.4rem; }
-  .call.call:not(.duo, .asks):not(:has(.mirror.large)) > .strip { min-height: var(--strip); }
-  .call.call:not(.duo, .asks):not(:has(.mirror.large)) > .foot { min-height: var(--words); align-items: center; }
-  .call.call:not(.duo):not(:has(.mirror.large)) .words-on-sheet { max-height: 5.2em; }
+  .call.call:not(.duo, .asks):not(:has(.mirror.large, .invite:not(.failed))) { --strip: 11.3rem; --words: 6.4rem; }
+  .call.call:not(.duo, .asks):not(:has(.mirror.large, .invite:not(.failed))) > .strip { min-height: var(--strip); }
+  .call.call:not(.duo, .asks):not(:has(.mirror.large, .invite:not(.failed))) > .foot { min-height: var(--words); align-items: center; }
+  .call.call:not(.duo):not(:has(.mirror.large, .invite:not(.failed))) .words-on-sheet { max-height: 5.2em; }
   .call.holding:not(.duo):not(:has(.mirror.large)) .foot .where { display: none; }
   .call.holding:not(.duo):not(:has(.mirror.large)) .counter .rep { display: inline; }
   .call.call:is(.exercising, .holding):not(.duo, .asks, .lesson) .foot .phase { font-size: min(3.1rem, 13vw); line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
   .call .foot .caption { animation: appear .25s ease-out; }
 }
 @media (min-width: 18.01em) and (max-aspect-ratio: 1/1) and (max-height: 740px) {
-  .call.call:not(.duo, .asks):not(:has(.mirror.large)) { --strip: 9.75rem; --words: 5.2rem; }
-  .call.call:not(.duo):not(:has(.mirror.large)) .words-on-sheet { max-height: 3.7em; }
+  .call.call:not(.duo, .asks):not(:has(.mirror.large, .invite:not(.failed))) { --strip: 9.75rem; --words: 5.2rem; }
+  .call.call:not(.duo):not(:has(.mirror.large, .invite:not(.failed))) .words-on-sheet { max-height: 3.7em; }
   .call.call:is(.exercising, .holding):not(.duo, .asks, .lesson) .foot .phase { font-size: min(2.6rem, 12vw); }
 }
 @media (min-width: 18.01em) and (max-aspect-ratio: 1/1) and (max-height: 680px) {
-  .call.call:not(.duo, .asks):not(:has(.mirror.large)) { --words: 4.1rem; }
+  .call.call:not(.duo, .asks):not(:has(.mirror.large, .invite:not(.failed))) { --words: 4.1rem; }
   .call.call:is(.exercising, .holding):not(.duo, .asks, .lesson) .foot .phase { font-size: min(2.2rem, 11vw); }
 }
 @media (min-width: 18.01em) and (max-aspect-ratio: 1/1) {
   /* Longer names take two lines in these, and their words are wider. */
-  html:is(:lang(ta), :lang(ml), :lang(kn)) .call.call:not(.duo, .asks):not(:has(.mirror.large)) { --strip: 12.75rem; }
+  html:is(:lang(ta), :lang(ml), :lang(kn)) .call.call:not(.duo, .asks):not(:has(.mirror.large, .invite:not(.failed))) { --strip: 12.75rem; }
   html:is(:lang(ta), :lang(ml)) .call.call:is(.exercising, .holding):not(.duo, .asks, .lesson) .foot .phase { font-size: min(2.2rem, 9.4vw); }
 }
 
-/* On a phone the camera question is a card of its own, over the figure. The panel below stays in reach, with "I have pain". */
+/* On a phone the camera question is a card of its own, between the figure and the panel. The figure makes room, and "I have pain" stays in reach. */
 @media (min-width: 18.01em) and (max-aspect-ratio: 1/1) {
-  .call.call:not(.duo) .scene.scene .mirror.invite.invite { inset: auto 1rem calc(var(--base) + 1rem); animation: rise .35s cubic-bezier(.2, .9, .3, 1); }
-  .call.call:not(.duo) .mirror.invite .ask.ask { grid-template-columns: auto 1fr; gap: .7rem .9rem; padding: 1rem 1rem .6rem; border: 0; border-radius: 1.6rem; background: #fff; box-shadow: 0 0 0 1px #3314260f, 0 24px 60px -16px #33142673; }
-  .call.call:not(.duo) .ask.ask .icon { box-sizing: border-box; width: 3.2rem; height: 3.2rem; padding: .8rem; border-radius: 1.1rem; background: #7b246016; color: var(--brand); }
-  .call.call:not(.duo) .ask.ask b { font-size: 1.2rem; }
-  .call.call:not(.duo) .ask.ask .answers { grid-template-columns: 1fr; gap: .15rem; }
-  html body .stage.call:not(.duo) .ask.ask .answers button { min-height: 2.5rem; font-size: 1rem; }
-  html body .stage.call:not(.duo) .ask.ask .answers button.primary { min-height: 3.2rem; font-size: 1.15rem; background: var(--plum); color: #fff; box-shadow: none; }
-  .call.call:not(.duo) .scene.scene:has(.invite) > .figure.figure { opacity: .4; height: calc(100% - var(--head) - var(--seat, var(--panel)) - 1.2rem); transition: opacity .25s; }
-  /* One thing at a time: the voice still says these, and the red warning above stays clear of the card. */
-  .call.call:not(.duo):has(.invite) .foot .caption { display: none; }
-  html:not(:lang(en), :lang(hi)) .call.call:not(.duo) .ask.ask b { font-size: 1.08rem; }
+  .call.call:not(.duo) .scene.scene .mirror.invite.invite { inset: auto .9rem calc(var(--base) + 12px); animation: rise .35s cubic-bezier(.2, .9, .3, 1); }
+  .call.call:not(.duo) .mirror.invite .ask.ask { box-sizing: border-box; max-height: calc(100dvh - var(--head) - var(--base) - 1.2rem); overflow-y: auto; grid-template-columns: auto 1fr; gap: .7rem .8rem; padding: .85rem; border: 0; border-radius: 1.5rem; background: #fff; box-shadow: 0 0 0 1px #3314260f, 0 18px 40px -18px #33142673; }
+  .call.call:not(.duo) .ask.ask .icon { box-sizing: border-box; width: 2.7rem; height: 2.7rem; padding: .62rem; border-radius: .95rem; background: #7b246016; color: var(--brand); }
+  .call.call:not(.duo) .ask.ask > div:not(.answers) { gap: .15rem; }
+  .call.call:not(.duo) .ask.ask b { font-size: 1.08rem; line-height: 1.25; }
+  .call.call:not(.duo) .ask.ask p { font-size: .85rem; line-height: 1.3; }
+  .call.call:not(.duo) .ask.ask .answers { grid-template-columns: 1.7fr 1fr; gap: .4rem; }
+  html body .stage.call:not(.duo) .ask.ask .answers button { min-height: 3rem; font-size: 1.02rem; line-height: 1.2; }
+  html body .stage.call:not(.duo) .ask.ask .answers button.primary { font-weight: 600; background: var(--plum); color: #fff; box-shadow: none; }
+  .call.call:not(.duo) .mirror.invite.failed .ask.ask { padding: .55rem .7rem; }
   @keyframes rise { from { opacity: 0; transform: translateY(1.5rem); } }
 }
-@media (min-width: 18.01em) and (max-aspect-ratio: 1/1) and (max-height: 740px) {
-  .call.call:not(.duo) .mirror.invite .ask.ask { gap: .6rem .8rem; padding: .9rem; }
-  .call.call:not(.duo) .ask.ask .icon { width: 2.6rem; height: 2.6rem; padding: .6rem; }
-  .call.call:not(.duo) .ask.ask .answers { grid-template-columns: 1.7fr 1fr; }
-  html body .stage.call:not(.duo) .ask.ask .answers button, html body .stage.call:not(.duo) .ask.ask .answers button.primary { min-height: 3rem; font-size: 1.02rem; }
-}
-@media (min-width: 18.01em) and (max-aspect-ratio: 1/1) and (max-height: 680px) {
-  .call.call:not(.duo) .scene.scene .mirror.invite.invite { inset: auto 1rem calc(var(--base) + .6rem); }
-  .call.call:not(.duo) .mirror.invite .ask.ask { gap: .5rem .7rem; padding: .75rem; }
-  .call.call:not(.duo) .ask.ask b { font-size: 1.1rem; }
+/* One thing at a time, so the movement stays in view above the question. The voice still says the lesson. */
+@media (min-width: 18.01em) and (max-aspect-ratio: 1/1) {
+  .call.call:not(.duo):has(.invite:not(.failed)) .words-on-sheet { display: none; }
+  .call.call:not(.duo):has(.invite:not(.failed)):not(:has(.figure.words)) .foot .caption { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .call.call .scene.scene .mirror.invite.invite { animation: none; } }
