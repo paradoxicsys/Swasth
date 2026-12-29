@@ -1,5 +1,5 @@
 import { join, merge, mustAsk, nothing, readAccount, seenIn, type Kept } from '../shared/account.ts'
-import { keepAll, keepGone, loadGone, loadHistory } from './history.ts'
+import { keepAll, keepGone, loadGone, loadHistory, startKeeping } from './history.ts'
 import { keepNow, keepPicks } from './pages.ts'
 import { keepMine, keepPrefs, loadMine, loadPrefs, removeMine } from './saved.ts'
 
@@ -103,12 +103,14 @@ export async function enter(how: 'signup' | 'login', body: { name?: string; phon
 /** Exercises with no owner are on this phone, and the user has not yet said whose they are. */
 export const unclaimed = (o: Opened) => !o.others && !o.own && mustAsk(o.phone, o.account)
 export async function settle(o: Opened, pick?: 'phone' | 'account'): Promise<void> {
-  const { id, name, account, phone, own } = o
+  const { id, name, account, phone, own, others } = o
   if (!pick && unclaimed(o)) throw new Error('not asked')
   const all = own ? merge(phone, account) : join(phone, account, Date.now(), pick)
   await ask('PUT', '', all, id)
+  const on = !others && loadHistory().on
   clearPhone()
   toPhone(all)
+  if (on) startKeeping()
   setMe({ id, name, ...(!all.mine && all.mineAt > 0 && { removedAt: all.mineAt }), seen: seenIn(all.mine) })
   try { store()?.removeItem(OUT) } catch { /* it no longer matches this login */ }
 }

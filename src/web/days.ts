@@ -12,7 +12,15 @@ export type DayState = 'done' | 'part' | 'hurt'
 /** The names finished in one session. The left and the right side share a name, and both have to be done. */
 const finished = (p: Past) => { const open = new Set(p.rows.filter((r) => r.outcome !== 'completed').map((r) => r.name)); return new Set(p.rows.map((r) => r.name).filter((n) => !open.has(n))) }
 export const whole = (p: Past) => p.rows.length > 0 && p.rows.every((r) => r.outcome === 'completed')
-export const hurtIn = (p: Past) => p.rows.filter((r) => r.outcome === 'stopped_pain').map((r) => r.name)
+/** Also when the user went on and finished: the physio must still see it. */
+export const hurtIn = (p: Past) => p.rows.filter((r) => r.hurt || r.outcome === 'stopped_pain').map((r) => r.name)
+
+/** How many times a day the sheet asks for an exercise. Once, when it does not say. */
+export type Times = (name: string) => number
+const once: Times = () => 1
+export const timesOf = (exercises: Exercise[]): Times => (name) => Math.max(1, ...exercises.filter((e) => !e.excluded && e.name === name).map((e) => e.times_per_day ?? 1))
+/** Some sessions were kept as "own name (name on the sheet)". */
+export const bySheet = (past: Past[], exercises: Exercise[]): Past[] => past.map((p) => ({ ...p, rows: p.rows.map((r) => ({ ...r, name: exercises.find((e) => e.name && r.name.endsWith(` (${e.name})`))?.name ?? r.name })) }))
 
 /** The sessions of each day on the user's own clock, oldest first. */
 export function byDay(past: Past[]): Map<string, Past[]> {
@@ -21,19 +29,20 @@ export function byDay(past: Past[]): Map<string, Past[]> {
   return days
 }
 /** Null when there was nothing but a sample: that is nobody's treatment. */
-export function stateOf(sessions: Past[] = []): DayState | null {
+/** For each exercise of the day: how often it was finished, and how often the sheet asks for it. */
+const counted = (own: Past[], times: Times) => [...new Set(own.flatMap((p) => p.rows.map((r) => r.name)))].map((name) => ({ did: own.filter((p) => finished(p).has(name)).length, of: times(name) }))
+export function stateOf(sessions: Past[] = [], times = once): DayState | null {
   const own = sessions.filter((p) => !p.sample)
   if (!own.length) return null
   if (own.some((p) => hurtIn(p).length)) return 'hurt'
   // What was left in the morning may be finished in the evening.
-  const did = new Set(own.flatMap((p) => [...finished(p)]))
-  return own.every((p) => p.rows.length > 0 && p.rows.every((r) => did.has(r.name))) ? 'done' : 'part'
+  return own.every((p) => p.rows.length > 0) && counted(own, times).every((x) => x.did >= x.of) ? 'done' : 'part'
 }
 
 /** How much of a day was finished, from 0 to 1. Only for the ring around a day that is partly done. */
-export function shareOf(sessions: Past[] = []): number {
-  const own = sessions.filter((p) => !p.sample), all = new Set(own.flatMap((p) => p.rows.map((r) => r.name)))
-  return all.size ? new Set(own.flatMap((p) => [...finished(p)])).size / all.size : 0
+export function shareOf(sessions: Past[] = [], times = once): number {
+  const all = counted(sessions.filter((p) => !p.sample), times), of = all.reduce((n, x) => n + x.of, 0)
+  return of ? all.reduce((n, x) => n + Math.min(x.did, x.of), 0) / of : 0
 }
 
 /** How each exercise went over many sessions, in the order they first came up. A session counts once, whatever its sides. */
@@ -67,6 +76,8 @@ const longest = (plan: Plan) => { const all = plan.exercises.filter((e) => !e.ex
 export const spanOf = (m: Pick<Mine, 'plan' | 'span'>, now = Date.now()): Span => ({ from: m.span?.from ?? m.plan.confirmed_at ?? now, days: m.span?.days ?? longest(m.plan) })
 const plus = (at: number, days: number) => { const d = new Date(at); return noon(d.getFullYear(), d.getMonth(), d.getDate() + days) }
 export const lastDay = ({ from, days }: Span) => (days ? plus(from, days - 1) : null)
+/** Where a new number of days is counted from: the first day, or today when there were no days yet or they are over. */
+export const beginning = (span: Span, now = Date.now()) => { const last = lastDay(span); return last && dayOf(+last) !== dayOf(now) && +last < now || !last ? now : span.from }
 /** The exercises of one day. One that the sheet ends sooner than the rest stops on its own last day. Which days of the week to rest is not known, so it is never made up. */
 export function plannedOn(m: Pick<Mine, 'plan' | 'span'> | null, day: Date): Exercise[] {
   if (!m) return []

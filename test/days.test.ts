@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { fitting, merge, MOST_PAST, nothing, readKept, type PastRow } from '../src/shared/account.ts'
 import { emptyExercise } from '../src/shared/plan.ts'
 import { readMine, type Mine } from '../src/shared/saved.ts'
-import { byDay, lastDay, monthOf, plannedOn, shared, shareOf, spanOf, stateOf, tally, weekOf, whole } from '../src/web/days.ts'
+import { beginning, byDay, bySheet, hurtIn, lastDay, monthOf, plannedOn, shared, shareOf, spanOf, stateOf, tally, timesOf, weekOf, whole } from '../src/web/days.ts'
 import { dayOf } from '../src/web/done.ts'
 
 const at = (d: number, h = 9) => +new Date(2026, 11, d, h)
@@ -99,4 +99,26 @@ it('counts how each exercise went, once per session, whatever its sides', () => 
   const all = [held(at(1), ['completed', 'completed', 'skipped'], ['a', 'a', 'b']), held(at(2), ['completed', 'stopped_pain', 'completed'], ['a', 'a', 'b'])]
   expect(tally(all)).toEqual([{ name: 'a', done: 1, of: 2, hurt: 1 }, { name: 'b', done: 1, of: 2, hurt: 0 }])
   expect(tally([])).toEqual([])
+})
+
+it('never calls a day good when pain was reported, also after going on and finishing', () => {
+  const p = { ...held(at(1), ['completed', 'completed']), rows: [{ name: 'a', outcome: 'completed' as const, hurt: true }, { name: 'b', outcome: 'completed' as const }] }
+  expect(stateOf([p])).toBe('hurt'); expect(hurtIn(p)).toEqual(['a'])
+  expect(readKept({ ...nothing(), past: [p] })!.past[0]!.rows[0]).toEqual({ name: 'a', outcome: 'completed', hurt: true })
+})
+it('waits for as many sessions as the sheet asks for in a day', () => {
+  const sheet = [{ ...emptyExercise('1'), name: 'a', times_per_day: 2 }, { ...emptyExercise('2'), name: 'b', times_per_day: null }], times = timesOf(sheet)
+  const one = held(at(1), ['completed', 'completed'], ['a', 'b']), two = held(at(1, 18), ['completed', 'skipped'], ['a', 'b'])
+  expect(stateOf([one], times)).toBe('part'); expect(shareOf([one], times)).toBeCloseTo(2 / 3)
+  expect(stateOf([one, two], times)).toBe('done'); expect(shareOf([one, two], times)).toBe(1)
+  expect(stateOf([one])).toBe('done')
+})
+it('counts new days from today when the old ones are over or there were none', () => {
+  const old = { from: at(1), days: 7 }
+  expect(beginning(old, at(5))).toBe(at(1)); expect(beginning(old, at(7, 23))).toBe(at(1)); expect(beginning(old, at(8))).toBe(at(8))
+  expect(beginning({ from: at(1), days: null }, at(28))).toBe(at(28))
+})
+it('knows an exercise by its name on the sheet, whatever the language of the session', () => {
+  const sheet = [{ ...emptyExercise('1'), name: 'Heel slides' }], past = [held(at(1), ['completed'], ['एड़ी सरकाना (Heel slides)']), held(at(2), ['completed'], ['Heel slides'])]
+  expect(tally(bySheet(past, sheet))).toEqual([{ name: 'Heel slides', done: 2, of: 2, hurt: 0 }])
 })

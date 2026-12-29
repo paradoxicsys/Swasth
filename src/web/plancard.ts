@@ -7,7 +7,7 @@ export interface PlanCard {
   counts: { is: DayState; n: number; name: string }[]
   weekdays: string[]
   months: { name: string; days: ({ n: number; is: DayState | null; share: number; planned: boolean } | null)[] }[]
-  /** Each day somebody stopped for pain, with the exercise. */
+  /** Each day with pain reported, with the exercise. */
   pain: string[]
   rows: { name: string; amounts: string; result: string; share: number }[]
   foot: string

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { SummaryRow } from '../src/shared/engine.ts'
-import { deleteHistory, keepSession, loadHistory, startKeeping, stopKeeping, undecided } from '../src/web/history.ts'
+import { deleteHistory, keepAll, keepSession, loadHistory, startKeeping, stopKeeping, undecided } from '../src/web/history.ts'
 
 const phone = (full = false) => { const m = new Map<string, string>(); return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { if (full) throw new Error('full'); m.set(k, v) }, removeItem: (k: string) => { m.delete(k) } } }
 const rows = [{ name: 'Heel slides', outcome: 'stopped_pain', sets_done: 1, sets_planned: 2, reps_done: 4, reps_planned: 20, self_reported: false, pain_at: { set: 1, rep: 4, severe: true } }] as SummaryRow[]
@@ -13,7 +13,17 @@ it('is off, and empty, until the user turns it on', () => {
 it('keeps only the date, the names and how each one ended', () => {
   const p = phone()
   expect(keepSession(5, rows, false, p)).toBe(true)
-  expect(JSON.parse([...p.m.values()][0]!)).toEqual({ on: true, past: [{ at: 5, sample: false, rows: [{ name: 'Heel slides', outcome: 'stopped_pain' }] }] })
+  expect(JSON.parse([...p.m.values()][0]!)).toEqual({ on: true, past: [{ at: 5, sample: false, rows: [{ name: 'Heel slides', outcome: 'stopped_pain', hurt: true }] }] })
+})
+it('still says there was pain when the user went on and finished', () => {
+  const p = phone(), [r] = rows
+  keepSession(5, [{ ...r!, outcome: 'completed' }, { ...r!, outcome: 'completed', pain_at: null }], false, p)
+  expect(loadHistory(p).past[0]!.rows).toEqual([{ name: 'Heel slides', outcome: 'completed', hurt: true }, { name: 'Heel slides', outcome: 'completed' }])
+})
+it('stays undecided when an empty account is put on the phone', () => {
+  const p = phone()
+  expect(keepAll([], p)).toBe(true); expect(undecided(p)).toBe(true)
+  startKeeping(p); keepAll([], p); expect(loadHistory(p).on).toBe(true)
 })
 it('keeps a session once, newest first, and no more than two months of twice a day', () => {
   const p = phone()

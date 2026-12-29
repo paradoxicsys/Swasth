@@ -72,8 +72,8 @@ Say for how many days, or let the sheet say it. The exercises are there every da
 
 <table>
 <tr>
-<td width="68%"><img src="docs/media/calendar.webp" alt="December 2026 in the app's calendar. Days are marked all done, partly done, stopped for pain or planned. 30 December is open and shows three exercises coming up."></td>
-<td><img src="docs/media/plan-report.webp" alt="The report for the physio: how many days were all done, partly done or stopped for pain, the calendar, and how often each exercise was finished"></td>
+<td width="68%"><img src="docs/media/calendar.webp" alt="December 2026 in the app's calendar. Days are marked all done, partly done, pain reported or planned. 30 December is open and shows three exercises coming up."></td>
+<td><img src="docs/media/plan-report.webp" alt="The report for the physio: how many days were all done, partly done or had pain reported, the calendar, and how often each exercise was finished"></td>
 </tr>
 </table>
 
