@@ -96,14 +96,18 @@ export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer' | 'as
   return intent && { intent }
 }
 
+/** While paused, "in half an hour" is an answer whatever else is in the sentence. A shorter time is one only for somebody who asked to wait. */
+export const breakFor = (intent: Intent | null, minutes: number | null | undefined): number | null =>
+  minutes && (intent === 'later' || intent === 'pause' || (minutes >= 5 && (intent === null || intent === 'other'))) ? minutes : null
+
 /** A slow "stop" or "pause" still counts, unless the user has done something newer or everything has halted already. */
 export const stillHalts = (then: number, acted: number, s: Session): boolean =>
-  then === acted && !s.asking_pain && !['pain_stopped', 'completed', 'summary'].includes(s.phase)
+  then === acted && !s.asking_pain && !s.ask && !['pain_stopped', 'completed', 'summary'].includes(s.phase)
 /** What was going on when a sentence began, before any word in it halted the session. */
-export const spokenAt = (s: Session): { moment: 'offered' | 'moving' | 'waiting'; paused: boolean } =>
-  ({ moment: s.offer != null ? 'offered' : ['exercising', 'holding', 'instructing'].includes(s.phase) ? 'moving' : 'waiting', paused: s.phase === 'paused' })
+export const spokenAt = (s: Session): { moment: 'offered' | 'moving' | 'waiting' | 'paused'; paused: boolean } =>
+  ({ moment: s.offer != null ? 'offered' : ['exercising', 'holding', 'instructing'].includes(s.phase) ? 'moving' : s.phase === 'paused' ? 'paused' : 'waiting', paused: s.phase === 'paused' })
 /** What the user was doing when they spoke. `turn` counts everything they have said or tapped. */
 export interface Moment { turn: number; index: number; set: number }
 /** Counting on does not make an answer late. A newer word or tap, another set or a pain report does. */
 export const stillWanted = (then: Moment, turn: number, s: Session): boolean =>
-  then.turn === turn && then.index === s.index && then.set === s.set && !s.asking_pain && !['pain_stopped', 'completed', 'summary'].includes(s.phase)
+  then.turn === turn && then.index === s.index && then.set === s.set && !s.asking_pain && !s.ask && !['pain_stopped', 'completed', 'summary'].includes(s.phase)

@@ -23,7 +23,7 @@ export const ITEMS: Item[] = [
   ...Object.entries(HINDI).map(([k, h]) => ({ group: 'screen' as const, key: k, en: k, hi: h })),
   ...pairs('stage', EN, INFO['hi-IN']), ...pairs('label', T['en-IN'], T['hi-IN']), ...pairs('move', move('en-IN'), move('hi-IN')), ...pairs('teach', TEACH, TEACH_HI),
   ...pairs('say', moving('en-IN'), moving('hi-IN')),
-  ...pairs('say', { why: en.why, aside: en.aside, hands: en.hands, cue: en.cue, place: en.place, held: en.held, small: en.small, waiting: en.waiting, guided: en.guided, mirror: en.mirror, cheer: cheer(en), upcoming: en.upcoming('{name}'), last: en.upcoming(null) }, { why: hi.why, aside: hi.aside, hands: hi.hands, cue: hi.cue, place: hi.place, held: hi.held, small: hi.small, waiting: hi.waiting, guided: hi.guided, mirror: hi.mirror, cheer: cheer(hi), upcoming: hi.upcoming('{name}'), last: hi.upcoming(null) }),
+  ...pairs('say', { why: en.why, aside: en.aside, ask: en.ask, hands: en.hands, cue: en.cue, place: en.place, held: en.held, small: en.small, waiting: en.waiting, guided: en.guided, mirror: en.mirror, cheer: cheer(en), upcoming: en.upcoming('{name}'), last: en.upcoming(null) }, { why: hi.why, aside: hi.aside, ask: hi.ask, hands: hi.hands, cue: hi.cue, place: hi.place, held: hi.held, small: hi.small, waiting: hi.waiting, guided: hi.guided, mirror: hi.mirror, cheer: cheer(hi), upcoming: hi.upcoming('{name}'), last: hi.upcoming(null) }),
 ]
 export const fileOf = (l: Far) => new URL(`../src/shared/tongues/${l}.json`, import.meta.url)
 export function broken(t: Tongue, lang: Far): string[] {

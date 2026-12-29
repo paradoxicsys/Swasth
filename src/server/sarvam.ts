@@ -1,3 +1,4 @@
+import type { Ask, AskAnswer, AskOdds } from '../shared/asks.ts'
 import type { State } from '../shared/engine.ts'
 import type { Topic } from '../shared/safety.ts'
 import type { Intent, Lang, Wish } from '../shared/types.ts'
@@ -77,7 +78,10 @@ const MEANINGS = {
   question: 'Asks another question about the exercise or their health', go_to: 'Wants to do one particular exercise from the list: by its number or place in the list (first, second, third, last), its name, a description of it, or because it was left out earlier',
   report: 'Wants the report or summary shown, sent, saved or printed', other: 'Is talking to somebody else, or about something that is not this exercise session',
 } as const
-type Meaning = keyof typeof MEANINGS
+/** Only while paused, when the app has just asked what they would like. */
+const PAUSED = { pause: 'Needs only a moment more, and stays here', later: 'Wants a longer break, or has something else to do first, and will do the rest after that', skip_set: 'Wants to leave out only this set, and go on with the next set of the same exercise' }
+const ALL_MEANINGS = { ...MEANINGS, ...PAUSED }
+type Meaning = keyof typeof ALL_MEANINGS
 /** In a break, "let's do the next one" is mostly the next set. */
 const WAITING = { resume: 'Is ready to carry on: with this exercise, its next set, the next part or the rest of the session', next: 'Wants to leave this exercise and go to a different one' }
 type Asked = Topic | 'upcoming'
@@ -86,24 +90,25 @@ const OFFERED = { resume: 'Agrees to do the exercise that was left out', next: '
 const FAMILY: Partial<Record<Meaning, Meaning>> = { skip: 'next', ask_left: 'question', ask_side: 'question', ask_upcoming: 'question' }
 const familyOf = (m: Meaning) => FAMILY[m] ?? m
 /** What was happening when they spoke. The same sentence can mean another thing in a break. */
-export type Moment = 'moving' | 'waiting' | 'offered'
-const SCENE: Record<Moment, string> = { moving: 'The app is guiding an exercise and counting.', waiting: 'The session is paused, and the app is waiting for the patient to be ready.', offered: 'The app has just asked if the patient wants to do an exercise that was left out earlier, and waits for the answer.' }
+export type Moment = 'moving' | 'waiting' | 'paused' | 'offered'
+const SCENE: Record<Moment, string> = { moving: 'The app is guiding an exercise and counting.', waiting: 'The session is paused, and the app is waiting for the patient to be ready.', paused: 'The session is paused. The app has asked if they want to go on in a moment, rest for longer, leave out this set, or finish for today.', offered: 'The app has just asked if the patient wants to do an exercise that was left out earlier, and waits for the answer.' }
 const HEARD = 'This is what the microphone heard, at home. It may be Hindi, Hinglish, English or another Indian language, spoken in any everyday way, with words misheard.'
 /** The user's list, so that "the one I skipped" and "the third one" can be found. Told only to the question about it. */
 export interface Listed { name: string; state: State }
 const STATE: Record<State, string> = { now: 'Being done now.', done: 'Finished.', left_out: 'Skipped or left out earlier.', later: 'Still to come.' }
 const listed = (list: Listed[]) => ({ none: 'No particular exercise, or only the next one or the one before', ...Object.fromEntries(list.map((e, i) => [`e${i + 1}`, `Exercise ${i + 1}${i && i === list.length - 1 ? ' and the last' : ''}: ${e.name}. ${STATE[e.state]}`])) })
 
-export interface PrismAnswer { pain: number; severe: number; unclear: number; intent: number; halt: number; to_app: number; physio: number; top: Intent; topic: Asked | null; which: { index: number | null; p: number } | null }
+export interface PrismAnswer { pain: number; severe: number; unclear: number; intent: number; halt: number; to_app: number; physio: number; top: Intent; topic: Asked | null; which: { index: number | null; p: number } | null; minutes: number | null }
 
 export async function classify(transcript: string, list: Listed[] = [], moment: Moment = 'moving'): Promise<PrismAnswer> {
   const res = await call('Prism', '/v2/systemone', json({
     model: MODELS.prism,
     state: { situation: `A patient is doing home exercises, guided by a voice app. ${SCENE[moment]} ${HEARD}`, heard: transcript },
     questions: {
-      intent: { type: 'choice', instructions: 'What does the speaker want, whatever words they use for it?', criteria: { ...MEANINGS, ...(moment === 'waiting' && WAITING), ...(moment === 'offered' && OFFERED) } },
+      intent: { type: 'choice', instructions: 'What does the speaker want, whatever words they use for it?', criteria: { ...MEANINGS, ...((moment === 'waiting' || moment === 'paused') && WAITING), ...(moment === 'paused' && PAUSED), ...(moment === 'offered' && OFFERED) } },
       ...(moment === 'moving' && { done: { type: 'noul', instructions: 'Does the speaker say that they have finished this set or this exercise?' } }),
       ...(list.length > 1 && { which: { type: 'choice', instructions: 'Which exercise on their list does the speaker want to do now?', criteria: listed(list) } }),
+      ...(moment === 'paused' && { length: LENGTH }),
       pain: { type: 'noul', instructions: 'Is the speaker reporting pain, discomfort, dizziness or another physical problem?' },
       severe: { type: 'noul', instructions: 'Is the speaker reporting chest pain, breathlessness, a fall, fainting, dizziness, or new numbness or weakness?' },
       unclear: { type: 'noul', instructions: 'Is it unclear what the speaker wants?' },
@@ -114,17 +119,17 @@ export async function classify(transcript: string, list: Listed[] = [], moment: 
   const { answers: a } = (await res.json()) as { answers: Record<string, { noul?: number; choice?: string; probabilities?: Record<string, number> }> }
   const first = (a.intent?.choice ?? 'other') as Meaning
   const p = (k: string) => a[k]?.noul
-  if (p('pain') === undefined || p('severe') === undefined || !(first in MEANINGS)) throw new SarvamError('Prism', 502, 'unexpected reply')
+  if (p('pain') === undefined || p('severe') === undefined || !(first in ALL_MEANINGS)) throw new SarvamError('Prism', 502, 'unexpected reply')
   const each = a.intent?.probabilities ?? {}, chosen = a.which?.choice
-  const total = (f: Meaning) => (Object.keys(MEANINGS) as Meaning[]).reduce((n, m) => n + (familyOf(m) === f ? each[m] ?? 0 : 0), 0)
-  const family = (Object.keys(MEANINGS) as Meaning[]).filter((m) => familyOf(m) === m).reduce((x, y) => (total(y) > total(x) ? y : x), familyOf(first))
-  const likeliest = (Object.keys(MEANINGS) as Meaning[]).filter((m) => familyOf(m) === family).reduce((x, y) => ((each[y] ?? 0) > (each[x] ?? 0) ? y : x), family)
+  const total = (f: Meaning) => (Object.keys(ALL_MEANINGS) as Meaning[]).reduce((n, m) => n + (familyOf(m) === f ? each[m] ?? 0 : 0), 0)
+  const family = (Object.keys(ALL_MEANINGS) as Meaning[]).filter((m) => familyOf(m) === m).reduce((x, y) => (total(y) > total(x) ? y : x), familyOf(first))
+  const likeliest = (Object.keys(ALL_MEANINGS) as Meaning[]).filter((m) => familyOf(m) === family).reduce((x, y) => ((each[y] ?? 0) > (each[x] ?? 0) ? y : x), family)
   // "That's done, what's next?" finishes the set. It does not leave the exercise out.
   const done = p('done') ?? 0, finished = (family === 'next' || family === 'question') && done >= 0.8 && (each.skip ?? 0) < 0.2
   const topic = !finished && likeliest.startsWith('ask_') ? (likeliest.slice(4) as Asked) : null
   return {
-    pain: p('pain')!, severe: p('severe')!, unclear: p('unclear') ?? 0, intent: finished ? done : total(family), halt: (each.stop ?? 0) + (each.pause ?? 0), to_app: p('to_app') ?? 0, physio: p('physio') ?? 0,
-    top: finished ? 'completed' : topic ? 'question' : (likeliest as Intent), topic, which: chosen ? { index: chosen === 'none' ? null : Number(chosen.slice(1)) - 1, p: a.which?.probabilities?.[chosen] ?? 0 } : null,
+    pain: p('pain')!, severe: p('severe')!, unclear: p('unclear') ?? 0, intent: finished ? done : total(family), halt: (each.stop ?? 0) + (each.pause ?? 0) + (each.later ?? 0), to_app: p('to_app') ?? 0, physio: p('physio') ?? 0,
+    top: finished ? 'completed' : topic ? 'question' : (likeliest as Intent), topic, which: chosen ? { index: chosen === 'none' ? null : Number(chosen.slice(1)) - 1, p: a.which?.probabilities?.[chosen] ?? 0 } : null, minutes: lengthOf(a.length),
   }
 }
 
@@ -143,6 +148,50 @@ export async function painReply(transcript: string): Promise<{ hurts: number; fi
   const p = a.reply?.probabilities
   if (!p || a.severe?.noul === undefined) throw new SarvamError('Prism', 502, 'unexpected reply')
   return { hurts: p.hurts ?? 0, fine: p.fine ?? 0, end: p.end ?? 0, severe: a.severe.noul }
+}
+
+type Answers = Partial<Record<AskAnswer | 'else', string>>
+const ELSE = 'Neither: they say something else, or talk to somebody else'
+const FELT: Answers = {
+  go_on: 'Can go on: it has eased, is only slight, or they feel ready', no: 'Cannot or does not want to go on: it still hurts, got worse, or they doubt that they should',
+  skip: 'Wants to leave out only this exercise and do another one', stay: 'Wants to rest first, for some minutes or longer, and carry on after that', else: ELSE,
+}
+const FINISH: Answers = {
+  end: 'Wants to finish, whatever the reason, or gives a reason for it', go_on: 'Has changed their mind: wants to carry on now, do the rest, or hear the next exercise', stay: 'Wants a rest first and will carry on after it',
+  skip: 'Wants to leave out only this exercise and do another one', pain: 'Something in their body hurts or feels wrong', else: ELSE,
+}
+const LONGER: Answers = { stay: 'Says how long the break should be, or that they do not mind', go_on: 'Wants to carry on now, without a break', end: 'Wants to finish for today', pain: 'Something in their body hurts or feels wrong', else: ELSE }
+const REASONS = { tired: 'Tired, weak, sleepy or without strength', time: 'Something else to do, somebody waiting, no time, or doing it later', hard: 'The exercise is too difficult for them', pain: 'Pain or something wrong in the body', none: 'Gives no reason: only says that they want to finish or that it is enough, or the reason is a different one' }
+/** How long a break. The same question goes with everything that is said while the session is paused. */
+const HOW_LONG = { m2: 'A minute or two, or just a moment', m5: 'About five minutes, or a few', m10: 'About ten minutes', m15: 'About fifteen or twenty minutes', m30: 'About half an hour', m60: 'About an hour', long: 'Several hours, or another time of day', unsaid: 'They do not say how long' }
+const LENGTH = { type: 'choice', instructions: 'How long a break does the speaker want before going on?', criteria: HOW_LONG }
+type Answered = { choice?: string; probabilities?: Record<string, number>; noul?: number }
+const lengthOf = (a?: Answered): number | null => { const k = a?.choice; return k && /^m\d+$/.test(k) && (a.probabilities?.[k] ?? 0) >= 0.5 ? Number(k.slice(1)) : null }
+const ASKED: Record<Ask, { said: string; criteria: Answers }> = {
+  feel: { said: 'The patient said that something hurts. The app has paused and asked: "How does it feel now? Do you feel able to go on, gently?"', criteria: FELT },
+  end: { said: 'The patient said that they want to stop. The app has paused and asked: "You can rest a little and carry on. Or shall we finish for today?"', criteria: FINISH },
+  reason: { said: 'The patient wants to finish. The app has asked: "May I ask why? Are you tired, short of time, or is there any discomfort?"', criteria: FINISH },
+  later: { said: 'The patient wants a break. The app has asked: "How long a break would you like?"', criteria: LONGER },
+}
+/** The answer to one of the questions in asks.ts, by its meaning. The app has already halted. */
+export async function askReply(ask: Ask, transcript: string): Promise<AskOdds & { minutes: number | null; long: number }> {
+  const { said, criteria } = ASKED[ask], ending = ask === 'end' || ask === 'reason'
+  const res = await call('Prism', '/v2/systemone', json({
+    model: MODELS.prism,
+    state: { situation: `A patient is doing home exercises, guided by a voice app. ${said} ${HEARD}`, heard: transcript },
+    questions: {
+      reply: { type: 'choice', instructions: 'What is the speaker\'s answer to the app\'s question, whatever words they use for it?', criteria },
+      ...(ending && {
+        on: { type: 'noul', instructions: 'By the end of what they say, does the speaker want to carry on exercising now after all, instead of finishing?' },
+        why: { type: 'choice', instructions: 'Which reason for finishing does the speaker state? Do not guess one that they did not say.', criteria: REASONS },
+      }),
+      ...(ask !== 'reason' && { length: LENGTH }),
+      severe: { type: 'noul', instructions: 'Is the speaker reporting chest pain, breathlessness, a fall, fainting, dizziness, or new numbness or weakness?' },
+    },
+  }), 4_000)
+  const { answers: a } = (await res.json()) as { answers: Record<string, Answered> }
+  if (!a.reply?.probabilities || a.severe?.noul === undefined) throw new SarvamError('Prism', 502, 'unexpected reply')
+  return { p: a.reply.probabilities, severe: a.severe.noul, on: a.on?.noul ?? 0, why: a.why?.probabilities ?? {}, minutes: lengthOf(a.length), long: a.length?.probabilities?.long ?? 0 }
 }
 
 const WISHES: Record<Wish, string> = {

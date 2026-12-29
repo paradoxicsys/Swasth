@@ -6,6 +6,11 @@ import { Mic, Speaker } from '../src/web/audio.ts'
 class FakeAudio {
   static last: FakeAudio
   static delay = 0
+  /** iPhones ignore a page that sets the volume. */
+  static fixedVolume = false
+  private loud = 1
+  get volume() { return this.loud }
+  set volume(v: number) { if (!FakeAudio.fixedVolume) this.loud = v }
   onended: (() => void) | null = null
   onerror: (() => void) | null = null
   currentTime = 0
@@ -35,6 +40,7 @@ const nap = (ms = 15) => vi.advanceTimersByTimeAsync(ms)
 beforeEach(() => {
   vi.useFakeTimers()
   FakeAudio.delay = 0
+  FakeAudio.fixedVolume = false
   FakeSocket.all = []
   vi.stubGlobal('Audio', FakeAudio)
   vi.stubGlobal('window', {})
@@ -59,6 +65,7 @@ const setup = () => {
 }
 
 it('a repeated prompt plays from its start, even if the first one was being held', async () => {
+  FakeAudio.fixedVolume = true
   const { sp, frame } = setup()
   void sp.say('instruction')
   await nap()
@@ -71,6 +78,7 @@ it('a repeated prompt plays from its start, even if the first one was being held
   expect(FakeAudio.last.currentTime).toBe(0)
 })
 it('a held prompt carries on from just before it stopped', async () => {
+  FakeAudio.fixedVolume = true
   const { sp, frame } = setup()
   void sp.say('instruction')
   await nap()
@@ -81,6 +89,7 @@ it('a held prompt carries on from just before it stopped', async () => {
   expect(FakeAudio.last.currentTime).toBeCloseTo(5.7)
 })
 it('talking as a prompt starts, or as it carries on, does not switch to the phone’s voice', async () => {
+  FakeAudio.fixedVolume = true
   const { sp, frame, onFallback } = setup()
   void sp.say('first')
   await nap()
@@ -97,6 +106,7 @@ it('talking as a prompt starts, or as it carries on, does not switch to the phon
   expect(onFallback).not.toHaveBeenCalled()
 })
 it('a cut-off restart does not fail the next prompt', async () => {
+  FakeAudio.fixedVolume = true
   const { sp, frame, onFallback } = setup()
   void sp.say('first')
   await nap()
@@ -215,4 +225,65 @@ it('the soft sound never cuts a sentence short, and a sentence at once takes its
   void sp.say('दर्द')
   await nap()
   expect(sp).toMatchObject({ tone: false, text: 'दर्द' })
+})
+it('speaks more softly while somebody talks, and never stops', async () => {
+  const { sp, frame } = setup()
+  void sp.say('instruction')
+  await nap()
+  for (let i = 0; i < 10; i++) frame(400)
+  FakeAudio.last.currentTime = 6
+  expect(frame(3000)).toBe('hold')
+  expect(FakeAudio.last.volume).toBeLessThan(0.5)
+  expect(sp.speaking).toBe(true)
+  for (let i = 0; i < 6; i++) frame(20)
+  expect(FakeAudio.last.volume).toBe(1)
+  expect(FakeAudio.last.currentTime).toBe(6)
+  frame(3000)
+  void sp.say('next')
+  await nap()
+  expect(FakeAudio.last.volume).toBe(1)
+})
+it('only one of two speakers is ever heard, and one whose page has gone stays silent', async () => {
+  const a = new Speaker('hi-IN', true), b = new Speaker('hi-IN', true)
+  const first = a.say('from the old page')
+  await nap()
+  void b.say('from the new page')
+  await nap()
+  expect(await first).toBe(false)
+  expect([a.playing, b.playing !== null]).toEqual([null, true])
+  a.dispose()
+  expect(await a.say('a late answer')).toBe(false)
+  expect(b.playing).not.toBeNull()
+})
+it('asks Sarvam a second time before the phone’s voice is used, and then keeps to one voice for a while', async () => {
+  let refuse = 1, calls = 0
+  vi.stubGlobal('fetch', async () => { calls++; return refuse-- > 0 ? new Response('', { status: 502 }) : new Response('x') })
+  const { sp, onFallback } = setup()
+  void sp.say('one')
+  await nap(400)
+  expect([calls, sp.playing !== null]).toEqual([2, true])
+  expect(onFallback).not.toHaveBeenCalled()
+  refuse = 2
+  void sp.say('two')
+  await nap(400)
+  expect(onFallback).toHaveBeenCalledTimes(1)
+  void sp.say('one')
+  await nap(100)
+  expect(sp.playing).toBeNull()
+  await nap(31_000)
+  void sp.say('one')
+  await nap(100)
+  expect(sp.playing).not.toBeNull()
+})
+it('never fetches more than three clips ahead at the same time, and what was asked for last comes first', async () => {
+  let open = 0, most = 0
+  const order: string[] = []
+  vi.stubGlobal('fetch', async (_: string, o: { body: string }) => { order.push(JSON.parse(o.body).text); most = Math.max(most, ++open); await new Promise((r) => setTimeout(r, 50)); open--; return new Response('x') })
+  const { sp } = setup()
+  void sp.prepare(['a', 'b', 'c', 'd', 'e', 'f'])
+  void sp.prepare(['now'])
+  await nap(1000)
+  expect(most).toBe(3)
+  expect(order.length).toBe(7)
+  expect(order.indexOf('now')).toBe(3)
 })

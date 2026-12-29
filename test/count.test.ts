@@ -73,7 +73,8 @@ describe('the camera counts aloud', () => {
   })
   it.each(['pause', 'possible_pain', 'pain_or_problem', 'stop'] as const)('counts and cheers nothing after %s', (intent) => {
     const s = run(squats(), rep, { type: 'INTENT', intent, via: 'voice' })
-    expect(run(s, rep, reached, rep, tick(GIVE_UP_MS * 2))).toBe(s)
+    expect(run(s, rep, reached, rep)).toBe(s)
+    expect(run(s, tick(GIVE_UP_MS * 2)).progress[s.exercises[0]!.id]!.partial_reps).toBe(s.progress[s.exercises[0]!.id]!.partial_reps)
   })
 })
 
@@ -148,7 +149,7 @@ describe('placing the phone', () => {
     expect(says(run(next, place))).toMatch(/^Excellent! You did it\. Stand your phone up/)
   })
   it('never holds back a pain report, and never interrupts an exercise', () => {
-    expect(run(began(), { type: 'INTENT', intent: 'pain_or_problem', via: 'voice' }).phase).toBe('pain_stopped')
+    expect(run(began(), { type: 'INTENT', intent: 'pain_or_problem', via: 'voice' })).toMatchObject({ phase: 'paused', ask: 'feel' })
     for (const s of [squats(), run(squats(), { type: 'INTENT', intent: 'possible_pain', via: 'voice' }), run(squats(), { type: 'INTENT', intent: 'pain_or_problem', via: 'voice' })]) expect(run(s, place)).toBe(s)
   })
 })

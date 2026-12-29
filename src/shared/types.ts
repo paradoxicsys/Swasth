@@ -68,6 +68,8 @@ export interface Plan {
 }
 
 export type Intent =
+  /** `later`: a longer break first. `skip_set`: only this set, not the exercise. */
+  | 'later' | 'skip_set'
   | 'pause' | 'resume' | 'repeat' | 'next' | 'previous' | 'skip' | 'stop' | 'completed'
   | 'slower' | 'louder' | 'quieter'
   | 'pain_or_problem' | 'severe_symptom'
@@ -91,6 +93,8 @@ export interface Classification {
   target: number | null
   /** With 'question': what they asked, when the sheet can answer it. */
   topic?: 'side' | 'left' | 'upcoming' | null
+  /** While paused: how long a break they want, if they said. */
+  minutes?: number | null
   /** Clearly said to somebody else. */
   aside?: boolean
 }
