@@ -81,8 +81,14 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
   /** Until the microphone has been answered. */
   const waiting = s.seq === 0
   const placing = s.phase === 'placing' && !!camera.view
-  // While the phone is being placed the user has to see themselves.
-  const large = (swapped || placing) && !duo
+  // While the phone is being placed the user has to see themselves, so that starts with the camera large. A tap still swaps them.
+  const before = useRef(false)
+  useLayoutEffect(() => {
+    if (!placing) return
+    setSwapped((l) => { before.current = l; return true })
+    return () => setSwapped(before.current)
+  }, [placing])
+  const large = swapped && !duo
   // Without a microphone the words name a button, never something to say.
   const render = (...a: Parameters<typeof line>) => (mic === 'listening' || mic === 'starting' ? line(...a) : byTouch(line(...a)))
   const secs = s.remaining_ms === null ? null : Math.ceil(s.remaining_ms / 1000)

@@ -150,11 +150,12 @@ blockquote span { display: block; font-weight: 600; font-size: .85rem; color: va
 .field .state { margin: .2rem 0 0; }
 .field.uncertain { background: var(--check); border-radius: .9rem; padding: .7rem; }
 .field.uncertain .state { color: var(--ink); font-weight: 600; }
-/* The one thing to press first, so it is the only strong button until it has been pressed. */
-.accept { min-height: 3.25rem; margin-top: .7rem; padding: .4rem 1.5rem .4rem 1.2rem; font-size: 1.05rem; }
-.accept .icon { margin-right: .45em; }
+/* A detail the reader was not sure of: marked like with a highlighter, in its usual place. */
+.card h2.unsure, .card p.unsure:not(.often) { background: var(--check); border-radius: .6rem; padding: .2rem .55rem; margin-inline: -.55rem; }
+.card .pill.unsure, .card .counts div.unsure, .card .often.unsure { background: var(--check); }
+.tocheck { list-style: none; padding: 0; font-size: .92rem; } .tocheck li { position: relative; padding-left: 1.2rem; } .tocheck li + li { margin-top: .3rem; } .tocheck b::after { content: ':'; }
+.tocheck li::before { content: ''; position: absolute; left: 0; top: .42em; width: .7rem; height: .7rem; border-radius: 50%; background: #ffc534; }
 .field .state.confirmed { display: flex; align-items: center; gap: .35rem; color: var(--good); font-weight: 600; }
-@media (max-width: 40rem) { .accept { width: 100%; } }
 .card > p { margin: 0; }
 .title { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
 .title > div { flex: 1; min-width: 0; }
@@ -899,7 +900,9 @@ main:not(.stage) .row { gap: .6rem; }
 .typed .line .off { width: 3.2rem; padding: 0; background: none; opacity: 1; cursor: pointer; }
 .typed .title .movepic { width: 7rem; } .typed .yesno .ok { background: var(--brand); color: #fff; }
 .notice.undo { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
-.which span { flex-wrap: wrap; } .which span button { min-height: 2.75rem; width: 2.75rem; padding: 0; border-radius: 50%; font-size: 1rem; background: #ffe6cd; } .which span button.done { background: #ffd3de; } .which span button[aria-current] { background: var(--brand); color: #fff; }
+.which span { flex-wrap: wrap; } .which span button { min-height: 2.75rem; width: 2.75rem; padding: 0; border-radius: 50%; font-size: 1rem; background: #ffe6cd; } .which span button { position: relative; } .which span button.done { background: var(--good); color: #fff; } .which span button.out { background: none; box-shadow: inset 0 0 0 1.5px var(--edge); color: var(--quiet); }
+.which span button[aria-current]:not(.done) { background: var(--brand); color: #fff; } .which span button.done[aria-current] { box-shadow: 0 0 0 2px var(--ground), 0 0 0 4.5px var(--brand); }
+.which span button .icon { position: absolute; right: -.2rem; top: -.2rem; width: 1.15rem; height: 1.15rem; padding: .2rem; border-radius: 50%; background: #fff; color: var(--good); }
 /* Everything in the top bar shares one height and one size of letter. */
 .bar { gap: .5rem; }
 .bar .link:not(.back), .bar .me { min-height: 2.75rem; padding-block: 0; font-size: 1rem; line-height: 1; }
@@ -946,8 +949,9 @@ dialog.ask:not([open]) { display: none; }
 }
 @media (max-height: 600px) and (max-aspect-ratio: 1/1) { .call:has(.invite) .foot .caption { display: none; } }
 @media (min-width: 40em) and (min-aspect-ratio: 1/1) and (max-height: 500px) { .call.call > .foot { max-width: calc(100% - 25rem); } }
-/* The camera as the main picture ends where the panel begins, and is never cut: the legs are what it is there to check. */
-.call.call:not(.duo) .scene.scene .mirror.watch.large.large { bottom: calc(var(--panel) + 1rem); }
+/* The camera as the main picture fills the screen. The person ends where the panel begins and is never cut: the legs are what it is there to check. */
+.call.call:not(.duo) .scene.scene .mirror.watch.large.large .view { bottom: calc(var(--panel) + 1rem); }
+.call.call:not(.duo) .scene.scene .mirror.watch.watch.large.large canvas.fill { object-fit: fill; filter: blur(18px) saturate(.9); transform: scale(-1.12, 1.12); }
 .call.call:not(.duo) .scene.scene .mirror.watch.watch.large.large video, .call.call:not(.duo) .scene.scene .mirror.watch.watch.large.large canvas { object-fit: contain; object-position: 50% 100%; }
 .call:not(.duo) > .foot { justify-content: flex-end; align-self: stretch; }
 .words .say span { font: inherit; color: inherit; }
@@ -1028,7 +1032,13 @@ html:has(.finish) { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { .library .pic *, .library .pic::before { transition: none; } .pattern path { animation: none; } }
 @media (max-width: 20rem) { .bar:has(+ .setup) { background: none; } .setup { margin-top: -4rem; padding-top: 4rem; } }
 /* The warning is read over a live picture, so the glass there is nearly white and the words are dark. */
-.call:has(.mirror.large) > .strip.strip { background: #fffdfae0 !important; } .call:has(.mirror.large) > .strip.strip :not(.red, .stop, .warn) { --quiet: var(--ink); }
+/* Glass over the camera: the room shows through, blurred and bright, but milky enough to read on in a dark one. */
+.call.call:not(.duo):has(.mirror.large)::after, .call.call:not(.duo):has(.mirror.large) > .strip.strip { -webkit-backdrop-filter: blur(22px) saturate(1.9) brightness(1.12); backdrop-filter: blur(22px) saturate(1.9) brightness(1.12); box-shadow: inset 0 1.5px 1px #ffffffe6, inset 1.5px 0 1px #ffffff80, inset -1px -1px 1px #ffffff66, inset 0 0 22px #ffffff4d, 0 18px 40px -18px #33142680 !important; }
+.call.call:not(.duo):has(.mirror.large)::after { background: linear-gradient(160deg, #ffffffb8, #ffffff94 45%, #fff6eea3) !important; }
+.call.call:not(.duo):has(.mirror.large) > .strip.strip { background: linear-gradient(160deg, #ffffffcc, #ffffffb0) !important; }
+.call.call:not(.duo):has(.mirror.large) .more button { background: #ffffff59; box-shadow: inset 0 1px 0 #ffffffb3; color: var(--ink); } .call.fixing:not(.duo):has(.mirror.large) .foot .phase { color: #6b2600; }
+@media (prefers-reduced-transparency: reduce) { .call.call.call:not(.duo):has(.mirror.large)::after, .call.call.call:not(.duo):has(.mirror.large) > .strip.strip { background: #fff !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+ .call:has(.mirror.large) > .strip.strip :not(.red, .stop, .warn) { --quiet: var(--ink); }
 /* Headings that only name a part of the page share the letters of the large ones. Instructions, numbers and warnings stay plain. */
 :is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.75rem/1.1 'Instrument Serif', serif; letter-spacing: -.01em; } .ways b { font-size: 1.6rem; }
 html:lang(hi) :is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.35rem/1.35 'Tiro Devanagari Hindi', serif; letter-spacing: 0; }
