@@ -184,11 +184,12 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
       const base = all.bottom - Math.min(...[foot, pad, ...(duo ? [strip] : [])].map((x) => x.getBoundingClientRect().top))
       el.style.setProperty('--head', `${Math.round(head)}px`)
       const ask = el.querySelector('.ask')?.getBoundingClientRect()
-      const joined = ask && !duo && ask.width > all.width * .7
+      // On a phone held upright the camera question is a card over the figure, which keeps its place behind it.
+      const joined = ask && !duo && ask.width > all.width * .7 && all.width >= all.height
       el.style.setProperty('--panel', `${Math.round(base + (joined ? ask.height + 16 : 0))}px`)
       el.style.setProperty('--base', `${Math.round(base)}px`)
-      // A few more words must not make the figure smaller, so they lie over the foot of its mat. A question, a break and setting up the camera do take room from it.
-      const grown = duo || ask || s.phase === 'paused' || placing || el.classList.contains('asks') ? 0 : Math.max(0, foot.getBoundingClientRect().height - (parseFloat(getComputedStyle(foot).minHeight) || Infinity))
+      // A few more words must not make the figure smaller, so they lie over the foot of its mat. A question about pain, a break and setting up the camera do take room from it.
+      const grown = duo || s.phase === 'paused' || placing || el.classList.contains('asks') ? 0 : Math.max(0, foot.getBoundingClientRect().height - (parseFloat(getComputedStyle(foot).minHeight) || Infinity))
       el.style.setProperty('--seat', `${Math.round(base + (joined ? ask.height + 16 : 0) - Math.min(grown, all.height * .08))}px`)
     }
     const watch = new ResizeObserver(fit)

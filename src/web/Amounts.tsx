@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useRef, useEffect, useState, type ReactNode } from 'react'
 import { cameraMove, counts } from '../shared/form.ts'
 import { keyOf } from './done.ts'
 import { HOLDS, moveFor, type Move } from '../shared/moves.ts'
@@ -27,11 +27,13 @@ export function pickedPlan(names: string[]): Plan {
 }
 
 /** For exercises picked by their picture: only the amounts are left to copy, so they all fit on one page. */
-export function Amounts({ days, done, loading, initial, withCamera, onSave, onDraft, lang, who, sarvam, onStart, onMore }: { days: ReactNode; /** Finished today. */ done: string[]; /** The words of a language just chosen have not come yet. */ loading: boolean; initial: Plan; withCamera: boolean; onSave: (p: Plan, camera: boolean) => void; onDraft: (p: Plan) => void; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean, camera: boolean) => void; onMore: (p: Plan) => void }) {
+export function Amounts({ days, done, loading, initial, withCamera, onSave, onDraft, lang, who, sarvam, onStart, onMore }: { days: ReactNode; /** Finished today. */ done: string[]; /** The words of a language just chosen have not come yet. */ loading: boolean; initial: Plan; withCamera: boolean; onSave: (p: Plan, camera: boolean) => void; onDraft: (p: Plan) => void; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean, camera: boolean, asked: boolean) => void; onMore: (p: Plan) => void }) {
   const [plan, setPlan] = useState(initial)
   useEffect(() => { onDraft(plan) }, [plan, onDraft])
   const w = words(lang)
   const [camera, setCamera] = useState(withCamera)
+  /** Starting without an answer is not a no. The session then asks. */
+  const answered = useRef(false)
   /** Exercises whose sheet has a hold, though the guides have none. */
   const [withHold, setWithHold] = useState<string[]>([])
   const watched = 'mediaDevices' in navigator ? plan.exercises.filter((e) => cameraMove(e)) : []
@@ -47,7 +49,7 @@ export function Amounts({ days, done, loading, initial, withCamera, onSave, onDr
   const blocked = loading || !!problem || !!missing
   const show = (id: string) => { const box = document.getElementById(`${id}-name`)?.closest('section')?.querySelector<HTMLElement>('.needed'); box?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); box?.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true }) }
   const titled = (e: Exercise) => w(LIBRARY.find((m) => m.name === e.name)?.name ?? '') || e.name!
-  const go = (mic: boolean) => onStart(confirmPlan(plan, Date.now()), mic, camera && watched.length > 0)
+  const go = (mic: boolean) => onStart(confirmPlan(plan, Date.now()), mic, camera && watched.length > 0, answered.current)
   return (
     <main className="amounts">
       <h1>{w('How much of each?')}</h1>
@@ -87,8 +89,8 @@ export function Amounts({ days, done, loading, initial, withCamera, onSave, onDr
         <section className="who">
           <h2 id="follow">{w('Should the camera follow your form?')}</h2>
           <div className="yesno" role="group" aria-labelledby="follow">
-            <button aria-pressed={camera} onClick={() => setCamera(true)}>{w('Yes, use camera')}</button>
-            <button aria-pressed={!camera} onClick={() => setCamera(false)}>{w('No camera')}</button>
+            <button aria-pressed={camera} onClick={() => { answered.current = true; setCamera(true) }}>{w('Yes, use camera')}</button>
+            <button aria-pressed={!camera} onClick={() => { answered.current = true; setCamera(false) }}>{w('No camera')}</button>
           </div>
           <p className="small">{w('Swasth can count and give simple tips, but it cannot fully check your form. Your video stays on your phone.')}</p>
         </section>
