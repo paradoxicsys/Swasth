@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { moveFor } from '../shared/moves.ts'
 import { alsoLost, type Angle, angleOf, type AngleWish, turnsTo } from '../shared/angles.ts'
-import { asksHow, inBreak, createSession, current, greeting, hasHurt, nextUp, restOffered, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
+import { asksHow, breakOver, inBreak, createSession, current, greeting, hasHurt, nextUp, restOffered, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, cuesOf, FormTracker, limitsOf, VIEW_CUES, ViewCheck, viewOf, type Cue, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
 import { ProposedChecks } from '../shared/checks.ts'
@@ -14,7 +14,7 @@ import { byTouch, cueClips, placePrompts, promptsFor, render, urgentPrompts } fr
 import { VoiceRouter, type Routed } from '../shared/router.ts'
 import { minutesIn, type AskReply, type FeelsReply } from '../shared/asks.ts'
 import { isSafetyIntent, onlyYes, phraseFor, type PainReply } from '../shared/safety.ts'
-import { breakFor, choose, clearlyTheirs, FEELS_TO_APP, firstBreak, fromBreak, moreBreak, onlyFeels, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
+import { breakFor, choose, clearlyTheirs, FEELS_TO_APP, firstBreak, fromBreak, moreBreak, nextBreak, onlyFeels, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
 import type { Classification, Intent, Lang, Plan, Sounds, SttMessage } from '../shared/types.ts'
 import { Mic, MIC_SOUND, Speaker, type MicStatus } from './audio.ts'
 import { Camera, type CameraStatus } from './camera.ts'
@@ -225,8 +225,10 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     if (!out) return m.type === 'final' ? note('ignored: our own voice, or already handled') : undefined
     if ('handled' in out) return m.type === 'final' ? note('already handled') : undefined
     // "You can rest for a moment if you like." "Yes."
-    const plainYes = m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && out.event.intent === 'resume')) && restOffered(live.current, Date.now()) && onlyYes(m.text)
-    if (plainYes) { turn.current++; acted.current++; setHeard(m.text); note('yes to a rest'); return command('pause', 'voice') }
+    const plainYes = m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && out.event.intent === 'resume')) && onlyYes(m.text)
+    // "Your break is over. Shall we go on?" "ಹೌದು." A yes alone has no context for the model.
+    if (plainYes && breakOver(live.current)) { turn.current++; acted.current++; setHeard(m.text); note('yes, after the break'); return command('resume', 'voice') }
+    if (plainYes && restOffered(live.current, Date.now())) { turn.current++; acted.current++; setHeard(m.text); note('yes to a rest'); return command('pause', 'voice') }
     // "समझ नहीं आ रहा, साइड से दिखाओ": the figure turns at once. The sentence is still read for pain below, and for nothing else.
     const resting = inBreak(live.current)
     const wish = !resting && m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && STAYS.has(out.event.intent))) ? out.angle : null
@@ -314,7 +316,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       const what = resting ? fromBreak(meant, c) : meant
       // "I will carry on in half an hour": the app keeps the time.
       const wants = meant && 'intent' in meant ? meant.intent : null
-      const rest = (heardAll.safetyOnly && !theirs) || live.current.seq === 0 ? null : resting ? moreBreak(wants, c?.minutes, c) : moment !== 'paused' ? firstBreak(wants, c?.minutes) : live.current.phase === 'paused' ? breakFor(wants, c?.minutes) : null
+      const rest = (heardAll.safetyOnly && !theirs) || live.current.seq === 0 ? null : resting ? moreBreak(wants, c?.minutes, c) : moment !== 'paused' ? firstBreak(wants, c?.minutes) : live.current.phase !== 'paused' ? null : (breakOver(now) ? nextBreak : breakFor)(wants, c?.minutes)
       if (rest) { if (late()) return; acted.current++; return dispatch({ type: 'BREAK', minutes: rest, via: 'voice' }) }
       const how = await feels
       if (how) note(`feels: ${how}`)

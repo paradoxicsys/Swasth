@@ -2,12 +2,13 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { learnAll } from '../src/server/tongues.ts'
 import { TRIAL, TRIAL_WORDS } from '../src/shared/trial.ts'
 import { askAnswer, askMeant, ASKS, type Ask, type AskAnswer } from '../src/shared/asks.ts'
-import { createSession, current, isActive, MOVE_MS, NO_ANSWER_MS, reduce, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
+import { breakOver, createSession, current, inBreak, isActive, MOVE_MS, NO_ANSWER_MS, reduce, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
 import { fixedPrompts, render, urgentPrompts } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
-import { breakFor, firstBreak, fromBreak, moreBreak, spokenAt, stillHalts, stillWanted } from '../src/shared/reply.ts'
+import { breakFor, firstBreak, fromBreak, moreBreak, nextBreak, spokenAt, stillHalts, stillWanted } from '../src/shared/reply.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
 import { samplePlan } from '../src/shared/sample.ts'
+import { decide } from '../src/shared/safety.ts'
 import { FAR } from '../src/shared/tongues.ts'
 import type { Classification, Intent, Lang } from '../src/shared/types.ts'
 import { describe as told } from '../src/web/Summary.tsx'
@@ -192,9 +193,8 @@ describe('"pause"', () => {
       const over = later(s, 5 * MIN)
       expect(over.seq).toBe(s.seq + 1)
     }
-    const over = later(run(moving(), rest(5)), 5 * MIN)
-    expect(run(over, say('repeat'), { type: 'UNCLEAR' })).toBe(over)
-    expect(run(over, say('repeat', 'touch'))).not.toBe(over)
+    const s = run(moving(), rest(5))
+    expect(run(s, say('repeat', 'touch'))).not.toBe(s)
   })
   it('still hears pain, ending and starting in a break', () => {
     const s = run(moving(), rest(5))
@@ -203,6 +203,27 @@ describe('"pause"', () => {
     expect(run(s, say('possible_pain'))).toMatchObject({ asking_pain: true })
     expect(run(s, say('stop'))).toMatchObject({ ask: 'end' })
     expect(run(s, say('resume'))).toMatchObject({ phase: 'exercising', break_until: null })
+  })
+  it('is a pause like any other once the time is over, so "yes" goes on', () => {
+    const s = run(moving(), rest(5)), once = later(s, 5 * MIN), twice = later(once, 6 * MIN)
+    expect(twice.break_until).toBeNull()
+    for (const over of [once, twice]) {
+      expect(over.line).toMatchObject({ kind: 'break_over' })
+      expect([inBreak(over), breakOver(over), breakOver(run(over, say('stop')))]).toEqual([false, true, false])
+      expect(spokenAt(over).moment).toBe('paused')
+      // What Prism gave for "yes" and "haan" then. The limit for ending a running break would drop the second.
+      for (const intent of [0.9, 0.69]) {
+        const meant = decide({ pain: 0, severe: 0, unclear: 0, intent, to_app: 0.7 }, 'resume')
+        expect(run(over, say(meant))).toMatchObject({ phase: 'exercising', break_until: null })
+      }
+      expect(run(over, say('repeat'))).not.toBe(over)
+    }
+    // A question that came up after the first reminder is not cut off by the second.
+    expect(later(run(once, say('stop')), 6 * MIN)).toMatchObject({ ask: 'end' })
+    expect([nextBreak('later', 5), nextBreak('pause', 5), nextBreak('other', 30), nextBreak(null, 10)]).toEqual([5, 5, null, null])
+  })
+  it('asks about a weak sign of pain too, also in a rest because of pain', () => {
+    expect(run(moving(), say('pain_or_problem'), rest(30), say('possible_pain'))).toMatchObject({ ask: 'feel' })
   })
   it('keeps the break through a question that came up in it', () => {
     const s = run(moving(), rest(5)), asked = run(s, say('possible_pain')), ending = run(s, say('stop'))

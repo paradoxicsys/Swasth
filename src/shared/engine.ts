@@ -266,15 +266,18 @@ export const BETWEEN_MS = 8000
 const VOICE_MS = 9000
 /** Nobody answers. Someone who hurts may need help, so say what to do. Someone who has already said yes to finishing is let go. */
 export const NO_ANSWER_MS = { feel: 60_000, reason: 25_000 }
-/** In a break that the app is timing, or after its end while nobody has answered. */
-export const inBreak = (s: Session): boolean => s.phase === 'paused' && !s.ask && !s.asking_pain && (!!s.break_until || s.line?.kind === 'break_over')
+/** The time of a break is running. Once it is over the app has asked something, and it is a pause like any other. */
+const running = (s: Session): boolean => !!s.break_until && !s.reminded
+export const inBreak = (s: Session): boolean => s.phase === 'paused' && !s.ask && !s.asking_pain && running(s)
+/** They have just been asked if they want to go on. */
+export const breakOver = (s: Session): boolean => s.phase === 'paused' && !s.ask && !s.asking_pain && s.line?.kind === 'break_over'
 /** People rest, and others talk. Only going on, ending, skipping, a longer break or pain is answered then. */
 const NOT_IN_BREAK = new Set<Intent>(['pause', 'repeat', 'question', 'slower', 'louder', 'quieter', 'later', 'completed', 'report', 'other'])
 const CHATTER = new Set<SessionEvent['type']>(['UNCLEAR', 'REPLY', 'FIXED', 'FEELS', 'ANGLE'])
-/** What was only overheard in a break. A tap always counts. Someone who hurts has halted already, and is asked when the break is over. */
+/** What was only overheard in a break. A tap always counts. */
 const overheard = (s: Session, ev: SessionEvent): boolean => {
-  if (ev.type === 'INTENT' && ev.via !== 'touch' && ev.intent === 'repeat' && s.break_until && (s.ask || s.asking_pain)) return true
-  return inBreak(s) && (CHATTER.has(ev.type) || (ev.type === 'INTENT' && ev.via !== 'touch' && (NOT_IN_BREAK.has(ev.intent) || (!!s.hurting && ev.intent === 'possible_pain'))))
+  if (ev.type === 'INTENT' && ev.via !== 'touch' && ev.intent === 'repeat' && running(s) && (s.ask || s.asking_pain)) return true
+  return inBreak(s) && (CHATTER.has(ev.type) || (ev.type === 'INTENT' && ev.via !== 'touch' && NOT_IN_BREAK.has(ev.intent)))
 }
 /** After a break they are reminded once more. */
 const REMIND = { again_ms: 60_000, times: 2 }
@@ -486,7 +489,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   }
 
   /** A question in the middle of a break does not take the break away. */
-  const keeps = (x: Session, line: Line) => !!x.break_until && at < x.break_until && ['ask_pain', 'end', 'paused', 'choices'].includes(line.kind)
+  const keeps = (x: Session, line: Line) => running(x) && at < x.break_until! && ['ask_pain', 'end', 'paused', 'choices'].includes(line.kind)
   const pause = (x: Session, line: Line, reason: Reason, asking = false): Session =>
     say({ ...x, phase: 'paused', paused_for: asking || x.phase !== 'paused' ? reason : x.paused_for, resume_to: x.phase === 'paused' ? x.resume_to : x.phase, asking_pain: asking, ask: null, break_until: keeps(x, line) ? x.break_until : null, told_choices: false }, line)
 

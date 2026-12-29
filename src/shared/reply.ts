@@ -152,6 +152,10 @@ const BREAK = { sure: 0.7, to_app: 0.1 }
 export const moreBreak = (intent: Intent | null, minutes: number | null | undefined, c: Pick<Classification, 'probabilities'> | null): number | null =>
   intent === 'later' && minutes && (c?.probabilities.to_app ?? 0) >= BREAK.to_app ? minutes : null
 
+/** The break is over, and they were asked if they want to go on. More time has to be asked for: talk in the room names times too. */
+export const nextBreak = (intent: Intent | null, minutes: number | null | undefined): number | null =>
+  intent === 'later' || intent === 'pause' ? breakFor(intent, minutes) : null
+
 /** A slow "stop" or "pause" still counts, unless the user has done something newer or everything has halted already. */
 export const stillHalts = (then: number, acted: number, s: Session): boolean =>
   then === acted && !s.asking_pain && !s.ask && !['pain_stopped', 'completed', 'summary'].includes(s.phase)
