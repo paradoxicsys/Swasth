@@ -283,3 +283,11 @@ A pause, "enough for today" and a report of pain now get a question first. For t
 - After the first scoring, three descriptions for the model and two limits were changed, so the half that was read is no longer unseen.
 - No native speaker has checked the new sentences or the app's new wording in the nine added languages, and nobody has spoken them.
 - A break is kept by the open app. If the phone closes it or the screen is locked, the reminder may come late or not at all.
+
+### Feedback from a physiotherapist, 29 Dec
+
+One physiotherapist, known to the team, gave informal feedback to Arnav on a call.
+
+- Overall it looks good.
+- It needs more guardrails. Added after the call, in #86: health questions go to the physio, and a reply with medical advice, or that calls something safe, is not spoken.
+- This was not a formal review or a clinical approval, and there is no written record from the physiotherapist yet.

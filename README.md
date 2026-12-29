@@ -316,7 +316,7 @@ Everything here was measured by the team from 26 to 29 December. **None of it is
 
 ## Limits
 
-- **It is not a medical device.** No physio has reviewed our movement guides, camera limits or spoken cues.
+- **It is not a medical device.** A physiotherapist told us on a call on 29 December 2026 that it looks good overall, and guided us to add more guardrails. Since that call, questions about health are sent to the physio instead of being answered, and a second check stops any spoken reply that gives medical advice or calls something safe. This was informal advice, not a clinical approval.
 - It has not been tested with patients or with a real patient's sheet.
 - No native speaker has checked the nine languages other than Hindi and English.
 - The camera counts and gives gentle hints for 22 of the 50 drawn exercises. It cannot tell whether a movement is right for you.

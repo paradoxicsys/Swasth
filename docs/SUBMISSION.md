@@ -28,6 +28,8 @@ Swasth does not diagnose, prescribe, generate exercises, say that a movement is 
 
 Everything halts at the first word of pain, and the app asks if the patient feels able to go on. They can continue, more slowly, take a break, skip that exercise or finish. A "no", no answer for a minute, or pain again in the same exercise ends the session, and no command restarts it. Chest pain, a fall and other serious symptoms get no question: the app shows 112 at once. Pain is always in the summary, also when the patient went on.
 
+A physiotherapist told us on a call on 29 Dec that it looks good overall, and guided us to add more guardrails. Since that call, questions about health are sent to the physio instead of being answered, and a second check stops any spoken reply that gives medical advice or calls something safe. This was informal advice, not a clinical approval.
+
 ### What we built
 A mobile-first installable PWA with:
 - Sheet upload and editable confirmation cards. It also reads how often, and for how many weeks, each exercise should be done.
@@ -59,7 +61,7 @@ Still to fill:
 - That native speakers have checked the nine languages added after Hindi and English, until that is recorded in `EVALUATION.md`.
 - The number for typed sentences without the words "typed text".
 - That it was tested with people on a phone, until the blanks above are filled.
-- That the camera corrects form, or that a physio approved anything.
+- That the camera corrects form, or that a physio approved anything. One gave informal feedback on a call, and asked for more guardrails.
 - The voice numbers without the words "computer voice".
 
 ### Form fields
