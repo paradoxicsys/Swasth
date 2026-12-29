@@ -134,6 +134,8 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
   const spokenLine = caption ? render(s.line!, e, lang, figures) : '', warned = caption && s.line?.kind === 'warning' ? render({ kind: 'warning', go: true }, e, lang, figures) : ''
   const written = warned && spokenLine.startsWith(warned) ? spokenLine.slice(warned.length).trim() : spokenLine
   const pacing = counted && s.phase === 'exercising'
+  // In a hold the big number is the seconds. On a phone the repetition then stands at the top, where it takes no height from the figure.
+  const holdRep = counted && s.phase === 'holding' ? `${t.rep} ${s.rep}/${e.repetitions}` : null
   const [out, back] = (move && moveWords(move.id, lang)) ?? []
   // Out of a hold too soon: its time stands still until they are back.
   const word = (s.phase === 'holding' && s.hold === 'left' && t.paused) || (pacing && (s.cue === 'move' ? out : back)) || t[PHASE[s.phase] ?? 'ready']
@@ -287,7 +289,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
         {big !== null && (
           <div className={`counter ${timed ? 'clock' : ''}`}>
             <p className="big"><b key={big}>{big}</b>{timed ? <small>{lang === 'hi-IN' ? 'से' : 's'}</small> : (pacing || watched || kept) && e.repetitions && <small>/{e.repetitions}</small>}</p>
-            {e.sets && <p className="where">{t.set} {s.set}/{e.sets}</p>}
+            {(e.sets || holdRep) && <p className="where">{e.sets && <span>{t.set} {s.set}/{e.sets}</span>}{holdRep && <span className="rep">{holdRep}</span>}</p>}
           </div>
         )}
         {warning && <p className="warn"><span className="hidden" lang={infoLang}>{info.warning}: </span>{warning}</p>}
@@ -319,7 +321,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
               </> : <>
               <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{fix ?? (brief ? info.learn : lesson === null ? word : `${info.learn} · ${lesson + 1}/${POINTS}`)}</p>
               {note && <p className="caption note" lang={lang}>{note}</p>}
-              {brief && move && !written && <p className="caption" lang={lang}>{teaching(move.id, lang)[0]}</p>}
+              {brief && move && <p className="caption" lang={lang}>{teaching(move.id, lang)[0]}</p>}
               {tip && !brief && <p className="caption" lang={lang}>{tip}</p>}
               {camera.check && camera.check !== 'ok' && s.phase === 'ready' && spot && <p className="caption" lang={infoLang}>{info.watch[viewOf(spot)]}</p>}
               {s.phase === 'paused' && s.break_until && !s.reminded && <p className="caption only" lang={infoLang}>{info.breakUntil.replace('{t}', new Date(s.break_until).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }))}</p>}
