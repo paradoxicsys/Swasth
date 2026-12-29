@@ -37,8 +37,9 @@ async function heard(text: string, at: Session): Promise<string> {
     const e = out.event
     return e.type === 'PAIN_ANSWER' ? `pain:${e.pain ? 'yes' : 'no'}` : e.type === 'INTENT' ? e.intent : e.type
   }
+  if ('reply' in out) return `${out.to}:${out.answer}`
   const sentence = 'event' in out ? out.ask! : out.classify
-  const { top, which, topic: _, ...p } = await patient(() => classify(sentence, list, at.phase === 'paused' ? 'waiting' : 'moving'))
+  const { top, which, topic: _, minutes: __, ...p } = await patient(() => classify(sentence, list, at.phase === 'paused' ? 'paused' : 'moving'))
   const meant = aim(decide(p, top), top, which, { now: list.findIndex((e) => e.state === 'now'), to_app: p.to_app })
   const what = choose({ intent: meant.intent, talk: false, refer: false, aside: top === 'other' && p.intent >= THRESHOLDS.intent && p.to_app < 0.5 }, false, 'safetyOnly' in out && !!out.safetyOnly, out.word, true, at.phase === 'paused')
   if (!what || !('intent' in what)) return 'none'

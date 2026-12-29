@@ -60,7 +60,7 @@ it.each([
   let s: Session = session
   // Once the instruction and the sheet's warning have been read out.
   if (before.length) while (s.phase === 'instructing') s = reduce(s, { type: 'SPEECH_DONE', seq: s.seq }, 0)
-  for (const intent of [...before, 'pain_or_problem'] as const) s = reduce(s, { type: 'INTENT', intent, via: 'touch' }, 0)
+  for (const intent of [...before, 'pain_or_problem', 'stop'] as const) s = reduce(s, { type: 'INTENT', intent, via: 'touch' }, 0)
   const [first, ...others] = summarise(reduce(s, { type: 'FINISH' }, 0))
   expect(first).toMatchObject({ outcome: 'stopped_pain', pain_at: { set: before.includes('completed' as never) ? 2 : 1 } })
   expect(others.every((r) => r.outcome === 'not_started')).toBe(true)

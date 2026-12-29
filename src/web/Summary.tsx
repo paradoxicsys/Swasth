@@ -8,6 +8,7 @@ import { MovePicture } from './Library.tsx'
 import type { Who } from './person.ts'
 import type { FormCue } from '../shared/form.ts'
 import type { Lang } from '../shared/types.ts'
+import type { EndReason } from '../shared/asks.ts'
 import { matchKeyword } from '../shared/safety.ts'
 import { SpokenNote } from './SpokenNote.tsx'
 import { pictureAsPdf } from './pdf.ts'
@@ -20,6 +21,8 @@ export const OUTCOME: Record<SummaryRow['outcome'], string> = {
 }
 
 const MARK: Record<SummaryRow['outcome'], IconName> = { completed: 'check', skipped: 'skip', stopped_pain: 'stop', stopped_user: 'pause', not_started: 'wait', started: 'pause' }
+
+const WHY: Record<EndReason, string> = { tired: 'Tired or worn out', time: 'Short of time', hard: 'Too hard' }
 
 const ASKED = { side: 'which side to use', left: 'how many to do' }
 
@@ -37,9 +40,12 @@ export function describe(r: SummaryRow, w: Words): string {
     if (r.camera.cues.length) bits.push(w('Camera cues given: {list}', { list: r.camera.cues.map(([c, n]) => `${w(CUES[c])} (${n})`).join(', ') }))
   }
   if (r.pain_at) {
-    bits.push(w('Reported during set {n}, repetition {m}', { n: r.pain_at.set, m: r.pain_at.rep }))
+    // When they went on after it, the outcome does not say that something hurt.
+    const at = { n: r.pain_at.set, m: r.pain_at.rep }
+    bits.push(r.outcome === 'stopped_pain' ? w('Reported during set {n}, repetition {m}', at) : w('Reported pain or a problem in set {n}, repetition {m}', at))
     if (r.pain_at.severe) bits.push(w('Patient reported a serious symptom'))
   }
+  if (r.ended_for) bits.push(w('Reason given: {r}', { r: w(WHY[r.ended_for]) }))
   for (const q of r.unanswered) bits.push(q ? w('Asked {q}, which the confirmed plan does not say', { q: w(ASKED[q]) }) : w('Asked a question the app could not answer'))
   return bits.join(w('. '))
 }
