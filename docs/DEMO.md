@@ -8,7 +8,7 @@
 
 **0:42 Interrupt.** "Phir se batao." It repeats the instruction. While it is speaking: "Ruko." It stops. "Shuru karo." It carries on.
 
-**0:52 Pain.** "Dard ho raha hai." The screen turns red and guidance stops. Say "agla", and show that it will not carry on.
+**0:52 Pain.** "Dard ho raha hai." Everything halts, and the app asks if you can go on. Say "nahi": the pain screen comes, and guidance stops. Say "agla", and show that it will not carry on.
 
 **1:02 Close the loop.** Show the summary. "The physio sees what was done, and exactly where it hurt."
 

@@ -55,7 +55,10 @@ describe('session engine', () => {
   it('pain stops everything from any active phase and nothing restarts it', () => {
     const phases = [start(), spoken(start()), working(), run(working(), tick(MOVE_MS)), run(working(), intent('pause'))]
     for (const before of phases) {
-      const s = run(before, intent('pain_or_problem'))
+      const asked = run(before, intent('pain_or_problem'))
+      expect(asked).toMatchObject({ phase: 'paused', ask: 'feel', line: { kind: 'feel' } })
+      for (const i of ['next', 'previous', 'completed', 'repeat', 'pause', 'resume'] as const) expect(run(asked, intent(i))).toMatchObject({ phase: 'paused', ask: 'feel' })
+      const s = run(asked, { type: 'ANSWER', to: 'feel', answer: 'no', via: 'voice' })
       expect(s).toMatchObject({ phase: 'pain_stopped', line: { kind: 'pain' }, remaining_ms: null })
       for (const i of ['resume', 'next', 'skip', 'previous', 'completed'] as const) {
         expect(['pain_stopped', 'summary']).toContain(run(s, intent(i), tick(99999)).phase)
@@ -64,7 +67,7 @@ describe('session engine', () => {
   })
 
   it('records where the pain happened', () => {
-    const s = run(oneRep(working()), intent('pain_or_problem'))
+    const s = run(oneRep(working()), intent('pain_or_problem'), intent('stop'))
     expect(summarise(s)[0]).toMatchObject({ outcome: 'stopped_pain', reps_done: 1, pain_at: { set: 1, rep: 2, severe: false } })
     expect(summarise(s)[1]!.outcome).toBe('not_started')
   })
@@ -78,7 +81,7 @@ describe('session engine', () => {
     expect(s).toMatchObject({ phase: 'paused', asking_pain: true })
     expect(run(s, intent('resume')).phase).toBe('paused')
     expect(run(s, intent('next')).index).toBe(0)
-    expect(run(s, { type: 'PAIN_ANSWER', pain: true, via: 'voice' }).phase).toBe('pain_stopped')
+    expect(run(s, { type: 'PAIN_ANSWER', pain: true, via: 'voice' })).toMatchObject({ phase: 'paused', asking_pain: false, ask: 'feel' })
     const no = run(s, { type: 'PAIN_ANSWER', pain: false, via: 'voice' })
     expect(no).toMatchObject({ phase: 'paused', asking_pain: false })
     expect(run(no, intent('resume')).phase).toBe('exercising')
@@ -91,7 +94,7 @@ describe('session engine', () => {
   })
 
   it('ends with a summary, and skipping is recorded', () => {
-    let s = run(working(), intent('skip'), intent('skip'), intent('stop'))
+    let s = run(working(), intent('skip'), intent('skip'), intent('stop'), intent('stop'), intent('stop'))
     expect(s.line).toEqual({ kind: 'ended' })
     s = spoken(s)
     expect(s.phase).toBe('summary')
@@ -112,7 +115,7 @@ describe('session engine', () => {
     })
     it('still reports pain, and does not count the sets twice', () => {
       const back = run(finished(), intent('previous'))
-      expect(first(run(back, intent('resume'), intent('pain_or_problem')))).toMatchObject({ outcome: 'stopped_pain', sets_done: 2, pain_at: { set: 1, rep: 1 } })
+      expect(first(run(back, intent('resume'), intent('pain_or_problem'), intent('stop')))).toMatchObject({ outcome: 'stopped_pain', sets_done: 2, pain_at: { set: 1, rep: 1 } })
       expect(first(run(back, intent('resume'), intent('completed'), intent('resume'), intent('completed')))).toMatchObject(allDone)
     })
     it('uses the second try when it went further', () => {

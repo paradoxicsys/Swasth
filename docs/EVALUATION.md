@@ -248,3 +248,22 @@ The 495 sentences above were scored several times while the app was being change
 - No native speaker has checked these sentences, and nobody has spoken them.
 - For the next change to the understanding, write a new set. This one is now used.
 
+### The questions before anything ends, 29 Dec
+
+A pause, "enough for today" and a report of pain now get a question first. For the answers, a computer that was given neither the code nor the older sentences wrote 286 new ones in the 11 languages. For half of them only the totals were looked at.
+
+| | Right |
+| --- | --- |
+| After pain: "do you feel able to go on?" | 53 of 55 |
+| "Rest, or finish for today?" | 67 of 77 |
+| "May I ask why?" | 61 of 66 |
+| In a pause: go on, a longer break, leave this set, finish | 76 of 88 |
+
+- The half that was read: 122 of 139. The half that was not: 135 of 147.
+- **Nobody who had not said so was told to go on.** All 11 serious symptoms after the pain question were caught. Of 33 other mentions of pain, one was missed, and the app asked its next question, which names discomfort.
+- Most mistakes ask once more, or leave the reason out of the report. One tired "my bones have given up" showed 112. "This exercise is not working out for me" is asked about as possible pain.
+- Those scores are with the model. Short answers, and all of them when the model cannot be reached, are read from the words alone. There, "no, pain" and "cannot continue" counted as going on until it was fixed in review. On the same sentences, the words alone gave a wrong "go on" 6 times before the fix and 0 after. They now ask again more often.
+- After the fixes from review, a computer that had seen no code wrote 132 new short answers in the 11 languages. For half of them only the totals were looked at, and nothing was changed because of them. After pain, the app got 66 of 66 right. With the words alone it gave a wrong "go on" 15 times before the fixes and 0 after. At "rest, or finish?" it got 55 of 66 right: "let me catch my breath" can be taken for pain or for finishing.
+- After the first scoring, three descriptions for the model and two limits were changed, so the half that was read is no longer unseen.
+- No native speaker has checked the new sentences or the app's new wording in the nine languages on trial, and nobody has spoken them.
+- A break is kept by the open app. If the phone closes it or the screen is locked, the reminder may come late or not at all.

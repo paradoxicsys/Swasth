@@ -231,7 +231,7 @@ export function App() {
   const takeUp = () => flushSync(() => swap('session', 0, true))
   const endEarly = () => {
     const s = suspend(now.current.session!)
-    keep({ session: { ...reduce({ ...s, asking_pain: false }, { type: 'INTENT', intent: 'stop', via: 'touch' }, Date.now()), phase: 'summary', line: null } })
+    keep({ session: { ...reduce(s, { type: 'END' }, Date.now()), phase: 'summary', line: null } })
     swap('summary')
   }
   const startMine = () => {
