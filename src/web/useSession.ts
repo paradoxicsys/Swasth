@@ -126,6 +126,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const tracker = useRef<{ key: string; form: FormTracker } | null>(null)
   const checker = useRef<{ index: number; check: ViewCheck } | null>(null)
   const [seeing, setSeeing] = useState<Seen['view'] | null>(null)
+  /** Not quite side-on, but it can be counted like that. */
+  const [angled, setAngled] = useState(false)
   /** A movement was just too small to count. */
   const [near, setNear] = useState(false)
   const nearly = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -386,8 +388,10 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     // Before the counting starts, and while paused, only show whether the camera sees enough.
     if (move && CHECKS.has(s.phase)) {
       if (checker.current?.index !== s.index) checker.current = { index: s.index, check: new ViewCheck(move, side) }
-      setSeeing(checker.current.check.frame(p, aspect, at, turn))
-    } else if (checker.current) { checker.current = null; setSeeing(null) }
+      const view = checker.current.check.frame(p, aspect, at, turn)
+      setSeeing(view)
+      setAngled(view === 'sideways' && checker.current.check.countable)
+    } else if (checker.current) { checker.current = null; setSeeing(null); setAngled(false) }
     unseen.current = false
     if (!move || !SEES.has(s.phase) || s.seq === 0) { tracker.current = null; if (camera.current) camera.current.fault = false; return setNoticing(null) }
     // Moving and holding are one set, so nothing is forgotten between them.
@@ -451,7 +455,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     points.current.push(frameOf({ t: at, aspect, move, side, phase: s.phase, set: key, holding, turn, limits: warm.current?.index === s.index ? warm.current.limits : null }, p))
     if (points.current.length > KEEP) points.current.shift()
   }, [dispatch, follows])
-  const closeCamera = useCallback(() => { coach.current = null; camera.current?.stop(); camera.current = null; setCameraStatus('off'); setNoticing(null); setSeeing(null); dispatch({ type: 'CAMERA_FOLLOWS', on: false }) }, [dispatch])
+  const closeCamera = useCallback(() => { coach.current = null; camera.current?.stop(); camera.current = null; setCameraStatus('off'); setNoticing(null); setSeeing(null); setAngled(false); dispatch({ type: 'CAMERA_FOLLOWS', on: false }) }, [dispatch])
   /** Must run inside a tap. Turning the camera on can take the microphone away on some phones. */
   const openCamera = useCallback(() => {
     camera.current?.stop()
@@ -546,7 +550,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   }, [])
 
   // Between sets they may have moved into the picture, and then the camera counts again. Never in the middle of one.
-  const seenAgain = blind !== null && (blind !== session.index || seeing === 'ok' || seeing === 'sideways')
+  const seenAgain = blind !== null && (blind !== session.index || seeing === 'ok' || angled)
   useEffect(() => { if (seenAgain) setBlind(null) }, [seenAgain])
   const wanted = !over && !!follows(session) && blind !== session.index
   const watching = wanted && cameraStatus === 'on'
@@ -565,11 +569,15 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   // It goes on by itself once the camera sees enough and the voice has finished.
   useEffect(() => {
     // Sitting at an angle can be good enough, and not everybody has room to turn. They are asked, and then it goes on.
-    if (phase !== 'placing' || (seeing !== 'ok' && seeing !== 'sideways')) return
-    const from = performance.now(), needed = seeing === 'ok' ? GOOD_MS : ANGLE_MS
-    const id = setInterval(() => { if (!talking.current && performance.now() - from >= needed) dispatch({ type: 'PLACED' }) }, 250)
+    if (phase !== 'placing' || (seeing !== 'ok' && !angled)) return
+    // The time to turn begins when they have been told.
+    let from = performance.now()
+    const needed = seeing === 'ok' ? GOOD_MS : ANGLE_MS
+    const id = setInterval(() => {
+      if (talking.current) { if (angled) from = performance.now() } else if (performance.now() - from >= needed) dispatch({ type: 'PLACED' })
+    }, 250)
     return () => clearInterval(id)
-  }, [dispatch, phase, seeing])
+  }, [dispatch, phase, seeing, angled])
   useEffect(() => {
     if (over) return closeCamera()
     const look = () => camera.current?.look(true, !document.hidden)

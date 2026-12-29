@@ -1,5 +1,5 @@
 import { expect, it, describe } from 'vitest'
-import { counts, FormTracker, type Move, type Point } from '../src/shared/form.ts'
+import { counts, FormTracker, ViewCheck, type Move, type Point } from '../src/shared/form.ts'
 import type { MoveId } from '../src/shared/moves.ts'
 import drawn from './fixtures/figure-moves.json' with { type: 'json' }
 
@@ -51,5 +51,47 @@ describe('somebody who is partly out of the picture', () => {
       expect(r.reps, name).toBe(0)
       expect(r.cues, name).toContain('not_seen')
     }
+  })
+  // From Ratnesh's review: these counted nothing.
+  const SIDE_ON = names.filter((n) => /\b(squat|knee_extension|knee_raise|hip_extension)\b/.test(n))
+  /** Plays it with the points changed first. */
+  const changed = (name: keyof typeof drawn.moves, change: (ps: Point[], t: number, near: 0 | 1) => void, faults: (r: ReturnType<FormTracker['frame']>) => void = () => {}) => {
+    const [, move, side] = name.split(' ') as [string, Move, 'right' | 'both'], frames = drawn.moves[name] as number[][], tr = new FormTracker(move, side), rep = 5600, lead = 6000
+    let reps = 0
+    for (let t = 0; t < lead + 3 * rep + 2500; t += 77) {
+      const u = t < lead || t >= lead + 3 * rep ? 0 : (((t - lead) % rep) / rep) * frames.length, i = Math.floor(u), a = frames[i]!, b = frames[(i + 1) % frames.length]!
+      const v = a.map((x, c) => x + (b[c]! - x) * (u - i)), ps: Point[] = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0 }))
+      drawn.joints.forEach((j, k) => { ps[j] = { x: v[k * 3]!, y: v[k * 3 + 1]!, visibility: v[k * 3 + 2]! } })
+      change(ps, t, side === 'both' ? (ps[25]!.visibility >= ps[26]!.visibility ? 0 : 1) : 1)
+      const r = tr.frame(ps, drawn.aspect, t)
+      if (r.rep) reps++
+      faults(r)
+    }
+    return reps
+  }
+  it('somebody who faced the phone and then turned as asked is counted, also when the far shoulder is hidden', () => {
+    expect(SIDE_ON.length).toBeGreaterThan(3)
+    for (const name of SIDE_ON) expect(changed(name, (ps, t, near) => {
+      const l = ps[11]!, r = ps[12]!, mid = (l.x + r.x) / 2
+      if (t < 3000) { ps[11] = { ...l, x: mid - 0.12, visibility: 0.95 }; ps[12] = { ...r, x: mid + 0.12, visibility: 0.95 } } else ps[near ? 11 : 12] = { ...ps[near ? 11 : 12]!, visibility: 0.3 }
+    }), name).toBe(3)
+  })
+  it('a guess that puts the hidden shoulders beside the hip does not stop the counting', () => {
+    for (const name of SIDE_ON) expect(changed(name, (ps) => { for (const [s, h] of [[11, 23], [12, 24]] as const) ps[s] = { x: ps[h]!.x + 0.2, y: ps[h]!.y, visibility: 0.1 } }), name).toBe(3)
+  })
+  it('leaning that is only no longer seen gets no praise', () => {
+    const name = names.find((n) => /knee_raise/.test(n))!, cues: string[] = []
+    changed(name, (ps, t) => { for (const s of [11, 12]) ps[s] = t < 14_000 ? { ...ps[s]!, x: ps[s]!.x + 0.13 } : { ...ps[s]!, visibility: 0.1 } }, (r) => { if (r.cue) cues.push(r.cue) })
+    expect(cues).toContain('upright')
+    expect(cues).not.toContain('better')
+  })
+  it('knows an angle that can be counted from facing the phone', () => {
+    const at = (wide: number) => { const v = new ViewCheck('squat'), frame = (drawn.moves[SIDE_ON.find((n) => /squat/.test(n))!] as number[][])[0]!, ps: Point[] = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0 })); drawn.joints.forEach((j, k) => { ps[j] = { x: frame[k * 3]!, y: frame[k * 3 + 1]!, visibility: 0.95 } })
+      const tall = Math.hypot((ps[11]!.x - ps[23]!.x) * drawn.aspect, ps[11]!.y - ps[23]!.y), mid = (ps[11]!.x + ps[12]!.x) / 2, w = (wide * tall) / drawn.aspect / 2
+      ps[11] = { ...ps[11]!, x: mid - w }; ps[12] = { ...ps[12]!, x: mid + w }
+      let view = null; for (let t = 0; t < 1500; t += 77) view = v.frame(ps, drawn.aspect, t); return [view, v.countable] }
+    expect(at(0.5)).toEqual(['sideways', true])
+    expect(at(0.95)).toEqual(['sideways', false])
+    expect(at(0.1)).toEqual(['ok', true])
   })
 })

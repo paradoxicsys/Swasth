@@ -272,6 +272,8 @@ export class FormTracker {
   private held: { best: number; last: { t: number; v: number }[]; state: 'in' | 'left'; since: number | null; ok: number } | null = null
   private small: { from: number; ms: number; rep: boolean } | null = null
   private noticed = new Set<FormCue>()
+  /** In this repetition something was out of sight that a mistake could have been seen in. So it proves nothing was put right. */
+  private hidden = false
   private since = new Map<FormCue, number>()
   private shown: { cue: FormCue; until: number } | null = null
   private peaks: number[] = []
@@ -345,18 +347,20 @@ export class FormTracker {
       this.watch(this.pick(plain), plain, t)
     } else {
       this.restedFrom = null
-      // Lying down for squats, or standing for push-ups, is somebody getting ready.
-      if (this.at === 'top' && (rule.bent || (rule.view === 'floor') === trunk(b) > 50)) {
+      // Lying down for squats, or standing for push-ups, is somebody getting ready. Only the shoulders can show it.
+      if (this.at === 'top' && (rule.bent || !whole(b.shoulder) || (rule.view === 'floor') === trunk(b) > 50)) {
         this.at = 'moving'
         this.left = t
         this.crossed = null
         this.steps = this.worked = 0
         this.far = this.value
         this.noticed.clear()
+        this.hidden = false
         for (const [cue, from] of this.since) this.since.set(cue, Math.max(from, t - LATE_MS))
       }
       if (this.at === 'moving') {
         this.steps++
+        this.hidden ||= !!rule.faults && (!whole(b.shoulder) || (rule.needs === ARM && !seen(b.elbow)))
         if (way * (this.value - rule.work) >= 0) this.worked++
         // Going out again from below the least that counts is arriving again.
         else this.crossed = null
@@ -377,7 +381,7 @@ export class FormTracker {
     else if (this.shown && t > this.shown.until) this.shown = null
     const hold = holding ? this.hold(way, t) : null
     const out = { rep: !!done, small: this.attempt(way, t, t - before, !!done), reached, arrived, hold, view, live: this.shown?.cue ?? null, angle: this.value }
-    const said = this.coach.next({ t, raised, done: done && { clean: judge && !this.noticed.size }, mayCue: mayAdvise && !turn })
+    const said = this.coach.next({ t, raised, done: done && { clean: judge && !this.hidden && !this.noticed.size }, mayCue: mayAdvise && !turn })
     const proposed = judge && this.proposed ? this.proposed.frame(this.pick(plain), plain, this.rest, t).map((c) => c.say) : null
     return { ...out, ...(proposed && { proposed }), cue: turn ?? (said === 'better' ? said : said?.cue ?? null), step: turn || !said ? null : said === 'better' ? 'short' : said.step, ...(done && { faults: FORM_CUES.filter((f) => this.noticed.has(f)) }) }
   }
@@ -442,6 +446,9 @@ export class FormTracker {
     return v.length < 8 ? 0 : median(v.slice(2).map((x, i) => Math.abs(x - 2 * v[i + 1]! + v[i]!))) / 2
   }
 
+  /** At this angle repetitions can be counted. Facing the phone in an exercise seen from the side, they cannot. */
+  get countable() { return (this.turned ?? 0) <= FRONT_ON }
+
   /** Only whether the camera can see enough. Counts nothing and says nothing. */
   look(points: Point[] | null, aspect: number, turn: number | null = null): Seen['view'] {
     this.notice(turn)
@@ -481,8 +488,10 @@ export class FormTracker {
     if (this.move === 'lunge' && ![l, r].every((x) => seen(x.knee) && seen(x.ankle))) return 'not_seen'
     if (view === 'floor') return 'ok'
     // Judged between repetitions: bending changes how wide the shoulders look.
-    // Without the shoulders nobody can tell which way they face, so nothing is asked.
-    if (this.at !== 'moving' && whole(l.shoulder) && whole(r.shoulder)) {
+    // Without both shoulders nobody can tell which way they face, so nothing is asked. Somebody who turns side-on hides the
+    // far one, and what was measured while they faced the phone is out of date.
+    if (this.at !== 'moving' && !(whole(l.shoulder) && whole(r.shoulder))) this.turned = null
+    else if (this.at !== 'moving') {
       const front = Math.abs(l.shoulder.x - r.shoulder.x) / (dist(b.shoulder, b.hip) || 1)
       this.turned = this.turned === null ? front : this.turned * 0.8 + front * 0.2
     }
@@ -549,6 +558,8 @@ export class ViewCheck {
   private shown: Seen['view'] | null = null
 
   constructor(readonly move: Move, side: Side | null = null) { this.form = new FormTracker(move, side) }
+
+  get countable() { return this.form.countable }
 
   frame(points: Point[] | null, aspect: number, t: number, turn: number | null = null): Seen['view'] | null {
     const view = this.form.look(points, aspect, turn)
