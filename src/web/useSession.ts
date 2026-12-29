@@ -411,7 +411,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     sp.onFallback = () => setBackupVoice(true)
     sp.unlock()
     // A pain message must be ready at once.
-    void sp.prepare(urgentPrompts(tongue.current).map(aloud))
+    void sp.prepare(urgentPrompts(tongue.current).map(aloud), tongue.current, true)
     let request: Promise<MediaStream> | undefined
     if (withCamera) {
       void sp.prepare([...placePrompts(tongue.current), ...cueClipsFor(live.current)])

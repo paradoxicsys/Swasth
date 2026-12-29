@@ -15,6 +15,9 @@ const PHONE_MS = 30_000
 /** Clips fetched ahead at the same time. More than this and Sarvam refuses some. */
 const AHEAD = 3
 
+/** A clip to fetch before it is needed. */
+interface Ahead { text: string; lang: Lang; urgent: boolean; batch: number; n: number; done: () => void }
+
 /** Plays one prompt at a time through a single element, which iOS unlocks on the first tap. */
 /** A soft, short tone (0.16 s at 520 Hz), made here so that nothing has to be fetched. */
 const TONE = (() => {
@@ -40,7 +43,10 @@ export class Speaker {
   private gone = false
   private phoneUntil = 0
   private fetching = 0
-  private queue: (() => void)[] = []
+  private queue: Ahead[] = []
+  private batch = 0
+  /** Clips that are here, so that they can be played at once. */
+  private here = new Set<string>()
   private rate = 1
   private words: string | null = null
   private last: { words: string; at: number } | null = null
@@ -83,7 +89,9 @@ export class Speaker {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang, ...(ahead && { ahead }) }), signal: AbortSignal.timeout(9000),
       }).then(async (r) => {
         if (!r.ok) throw new Error('tts')
-        return URL.createObjectURL(await r.blob())
+        const url = URL.createObjectURL(await r.blob())
+        this.here.add(key)
+        return url
       })
       this.clips.set(key, c)
       c.catch(() => this.clips.delete(key))
@@ -91,36 +99,40 @@ export class Speaker {
     return c
   }
 
+  private get onPhone() { return performance.now() < this.phoneUntil }
+  private phoneVoice(lang: Lang) {
+    return 'speechSynthesis' in window ? speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-') === lang) : undefined
+  }
+
   /** Tries a second time when it is refused, but never waits past the limit. */
-  private async clipSoon(text: string, lang: Lang, urgent: boolean): Promise<string> {
+  private async clipSoon(text: string, lang: Lang, urgent: boolean, wanted: () => boolean): Promise<string> {
     let timer: ReturnType<typeof setTimeout> | undefined
-    const late = new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error('late')), LATE_MS[urgent ? 'urgent' : 'usual']) })
+    const late = new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error('late')), LATE_MS[urgent || this.onPhone ? 'urgent' : 'usual']) })
     const again = async () => { await new Promise((r) => setTimeout(r, 300)); return this.clip(text, lang) }
     try {
       return await Promise.race([this.clip(text, lang).catch(again), late])
     } catch (e) {
-      this.phoneUntil = performance.now() + PHONE_MS
+      // A line that was cut off says nothing about the next one.
+      if (wanted()) this.phoneUntil = performance.now() + PHONE_MS
       throw e
     } finally { clearTimeout(timer) }
   }
 
-  /** What was asked for last is needed first. */
-  private async turn() {
-    if (this.fetching >= AHEAD) await new Promise<void>((r) => { this.queue.push(r) })
-    else this.fetching++
-  }
-  private pass() { const next = this.queue.pop(); if (next) next(); else this.fetching-- }
-
-  /** Fetches ahead, a few at a time. Failures are retried when the prompt is needed. */
-  async prepare(texts: string[], lang = this.lang) {
+  /** Fetches ahead, a few at a time: safety messages first, then whatever was asked for last. Failures are retried when the prompt is needed. */
+  async prepare(texts: string[], lang = this.lang, urgent = false) {
     if (!this.useSarvam) return
-    // The queue is taken from the end, so the first text goes in last.
-    await Promise.all([...new Set(texts)].reverse().map(async (t) => {
-      if (this.clips.has(`${lang}:${t}`)) return
-      await this.turn()
-      if (!this.gone) await this.clip(t, lang, true).catch(() => {})
-      this.pass()
-    }))
+    const batch = ++this.batch
+    const all = [...new Set(texts)].filter((t) => !this.clips.has(`${lang}:${t}`)).map((text, n) => new Promise<void>((done) => { this.queue.push({ text, lang, urgent, batch, n, done }) }))
+    this.pump()
+    await Promise.all(all)
+  }
+  private pump() {
+    const first = (a: Ahead, b: Ahead) => Number(b.urgent) - Number(a.urgent) || (a.urgent ? a.batch - b.batch : b.batch - a.batch) || a.n - b.n
+    while (this.fetching < AHEAD && this.queue.length) {
+      const job = this.queue.sort(first).shift()!
+      this.fetching++
+      void (this.gone ? Promise.resolve() : this.clip(job.text, job.lang, !job.urgent)).catch(() => {}).then(() => { this.fetching--; job.done(); this.pump() })
+    }
   }
 
   /** Resolves true when the prompt was finished, false when it was interrupted. */
@@ -133,9 +145,11 @@ export class Speaker {
     let live = true
     const cut = new Promise<false>((res) => { this.cut = () => { live = false; res(false) } })
     const play = async (): Promise<true> => {
-      if (this.useSarvam && performance.now() >= this.phoneUntil) {
+      // A pain message that is here is never given to the phone, and nothing is given to a phone that cannot speak the language.
+      const keepsPhone = this.onPhone && !!this.phoneVoice(lang) && !(urgent && this.here.has(`${lang}:${text}`))
+      if (this.useSarvam && !keepsPhone) {
         try {
-          const url = await this.clipSoon(text, lang, urgent)
+          const url = await this.clipSoon(text, lang, urgent, () => live)
           if (live) await this.playClip(url, text)
           return true
         } catch { this.sounding = false; if (live) this.onFallback?.() }
@@ -176,7 +190,7 @@ export class Speaker {
       const u = new SpeechSynthesisUtterance(text)
       u.lang = this.lang
       u.rate = 0.9 * this.rate
-      const voice = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-') === this.lang)
+      const voice = this.phoneVoice(this.lang)
       if (voice) u.voice = voice
       u.onstart = () => { this.text = text }
       u.onend = () => { clearTimeout(wait); res() }

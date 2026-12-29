@@ -418,5 +418,6 @@ export const cueClips = (cues: readonly Cue[], lang: Lang): string[] => {
   const short = STEPS.flatMap((step) => cues.map((cue) => sentence(cueWords(cue, step, lang))))
   return [...new Set([...short, ...cues.map((cue) => copyIn(lang).cue[cue])])]
 }
-export const urgentPrompts = (lang: Lang) => [...Object.values(copyIn(lang).fixed), ...askPrompts(lang)]
+/** The ones that matter most come first. */
+export const urgentPrompts = (lang: Lang) => { const { fixed, ask } = copyIn(lang); return [...new Set([fixed.severe, fixed.pain, ask.feel, fixed.ask_pain, ...Object.values(fixed), ...askPrompts(lang)])] }
 const askPrompts = (lang: Lang) => { const { break: rest, ...asks } = copyIn(lang).ask; return [...Object.values(asks), ...BREAKS.map((n) => rest.replace('{n}', `${n}`))] }
