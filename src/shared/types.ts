@@ -85,12 +85,16 @@ export type Intent =
 export interface Classification {
   intent: Intent
   /** Raw model output, kept for debugging. */
-  probabilities: { pain: number; severe: number; unclear: number; intent: number; halt?: number }
+  probabilities: { pain: number; severe: number; unclear: number; intent: number; halt?: number; to_app?: number }
   thresholds: Record<string, number>
   /** Meant for the app, so the voice may answer if conversation is on. */
   talk: boolean
   /** Only their physio or doctor can really answer it. */
   refer: boolean
+  /** They ask if they may do the exercise, or if it is right for them. */
+  allowed?: boolean
+  /** Nothing to do with their exercises, themselves or this app. */
+  elsewhere?: boolean
   /** With 'go_to': the place in the list of the exercise they mean. null: they did not say which one clearly. */
   target: number | null
   /** With 'question': what they asked, when the sheet can answer it. */

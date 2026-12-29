@@ -182,7 +182,7 @@ export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCa
           </div>
           {camera === 'loading' && <p className="notice" role="status">{w('Getting the camera ready')}</p>}
           {camera === 'failed' && <p className="notice bad" role="alert">{w('Camera counting could not load. You can start without it.')}</p>}
-          <p className="small">{w('It counts and gives simple cues. It can be wrong, it cannot tell if an exercise is safe for you, and it does not replace your physio.')} {w('The picture stays on your phone. The first time, this downloads about 10 MB.')}</p>
+          <p className="small">{w('Swasth can count and give simple tips, but it cannot fully check your form. Your video stays on your phone.')}</p>
         </section>
       )}
 

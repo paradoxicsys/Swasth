@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createSession, current, nextUp, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
+import { asksHow, createSession, current, greeting, hasHurt, nextUp, restOffered, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
-import { cameraMove, FormTracker, spineFor, VIEW_CUES, ViewCheck, viewOf, type Cue, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
+import { cameraMove, cuesOf, FormTracker, limitsOf, VIEW_CUES, ViewCheck, viewOf, type Cue, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
+import { ProposedChecks } from '../shared/checks.ts'
+import { limitsFor, WarmUp, type Limits } from '../shared/range.ts'
+import { turned, type World } from '../shared/turn.ts'
+import { Coach } from '../shared/coach.ts'
+import { frameOf, type Frame } from '../shared/record.ts'
 import { contextOf, NO_PROFILE, TURNS, type Profile, type Turn } from '../shared/context.ts'
-import { byTouch, cuePrompts, placePrompts, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
+import { byTouch, cueClips, placePrompts, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter, type Routed } from '../shared/router.ts'
-import { minutesIn, type AskReply } from '../shared/asks.ts'
-import { phraseFor, type PainReply } from '../shared/safety.ts'
-import { breakFor, choose, clearlyTheirs, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
+import { minutesIn, type AskReply, type FeelsReply } from '../shared/asks.ts'
+import { isSafetyIntent, onlyYes, phraseFor, type PainReply } from '../shared/safety.ts'
+import { breakFor, choose, clearlyTheirs, FEELS_TO_APP, onlyFeels, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, MIC_SOUND, Speaker, type MicStatus } from './audio.ts'
 import { Camera, type CameraStatus } from './camera.ts'
@@ -20,6 +25,14 @@ const URGENT = new Set(['pain', 'severe'])
 const SEES = new Set<Session['phase']>(['ready', 'exercising', 'holding'])
 /** The view has to stay good this long before the exercise is explained. */
 const GOOD_MS = 1500
+/** A cue older than this is about something that has passed. */
+const WAITS_MS = 3500
+/** No answer from the camera for this long is like not being in the picture. */
+const BLIND_MS = 1500
+/** After the rest has been announced. */
+const CHECK_IN_MS = 1500
+/** How long the word about a small movement stays, to be read. */
+const NEAR_MS = 2000
 /** They have been asked to move into the picture. After this long the voice guides them where they are, and does not ask again. */
 const STAYS_MS = 9000
 /** One good picture is not yet being seen. */
@@ -39,7 +52,7 @@ const meaningOf = (text: string, s: Session, lang: Lang, moment: string) => post
   text, moment, exercises: s.exercises.slice(0, 40).map((e, i) => { const own = agreedName(e, lang, s.teach); return { name: [e.name, own !== e.name && own].filter(Boolean).join(', ').slice(0, 200), state: stateOf(s, i) } }),
 })
 /** Answers worth remembering in a conversation. Counts and cues are not. */
-const TOLD = new Set(['reply', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'upcoming', 'why'])
+const TOLD = new Set(['hello', 'how', 'good', 'hard', 'tired', 'unclear', 'reply', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'upcoming', 'why'])
 /** The next number may take its place. Anything longer is said to the end. */
 const NUMBER = /^\S{1,12}$/u
 const isViewCue = (cue: Cue) => (VIEW_CUES as readonly string[]).includes(cue)
@@ -53,14 +66,13 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const tongue = useRef(lang)
   const [session, setSession] = useState(() => (earlier ? suspend(earlier) : createSession(plan, figures)))
   /** On a real sheet, only the user knows whether our figure is their exercise. Without a yes we neither teach it nor judge it. */
-  const noSpine = useRef(false)
-  const [spineLost, setSpineLost] = useState(false)
-  const follows = useCallback((s: Session) => {
-    const move = cameraMove(current(s), DEBUG, figures.includes(current(s).id))
-    // Without the second model these are only a mirror, as if they could not be followed at all.
-    return noSpine.current && spineFor(move) ? null : move
-  }, [figures])
+  const follows = useCallback((s: Session) => cameraMove(current(s), DEBUG, figures.includes(current(s).id)), [figures])
+  /** What the camera could say about this exercise, so that the few words come at once. */
+  const cueClipsFor = useCallback((s: Session) => { const move = follows(s); return move ? cueClips(cuesOf(move), tongue.current) : [] }, [follows])
   const [mic, setMic] = useState<MicStatus>('off')
+  const listens = useRef(false)
+  const checkIn = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  listens.current = mic === 'listening'
   /** False without a microphone: then no line may ask for a word to be said. */
   const voiced = useRef(false)
   const aloud = useCallback((text: string) => (voiced.current ? text : byTouch(text)), [])
@@ -81,6 +93,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   /** When a voice that was not our speaker was last heard. */
   const voiceAt = useRef(-Infinity)
   const [thinking, setThinking] = useState(false)
+  const busy = useRef(false)
+  busy.current = thinking
   const talkRef = useRef(talk)
   talkRef.current = talk
   /** Which place the user was last shown for the camera. */
@@ -95,18 +109,29 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const utteranceFrom = useRef<number | null>(null)
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>('off')
   const camera = useRef<Camera | null>(null)
+  /** What has been said about form in this set. A pause does not make it forget. */
+  const coach = useRef<{ key: string; coach: Coach } | null>(null)
+  /** Only with ?debug=1: how far this person goes in slow repetitions before they press Start. None of it comes off the sheet. */
+  const warm = useRef<{ index: number; up: WarmUp; limits: Limits | null } | null>(null)
+  /** A cue for right after what is being said. */
+  const waiting = useRef<{ ev: SessionEvent; at: number } | null>(null)
+  /** When the camera last gave an answer, in the clock of the page. */
+  const answered = useRef(0)
   const tracker = useRef<{ key: string; form: FormTracker } | null>(null)
   const checker = useRef<{ index: number; check: ViewCheck } | null>(null)
   const [seeing, setSeeing] = useState<Seen['view'] | null>(null)
+  /** A movement was just too small to count. */
+  const [near, setNear] = useState(false)
+  const nearly = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [noticing, setNoticing] = useState<{ view: Seen['view']; live: FormCue | null } | null>(null)
   const talking = useRef(false)
+  const points = useRef<Frame[]>([])
   /** The exercise in which the camera has asked them to move, and since when they have been badly or well seen. Once for each exercise. */
   const placeAsked = useRef<{ index: number; bad: number | null; good: number | null } | null>(null)
   /** The exercise that goes on without the camera, because they stayed where they are. */
   const [blind, setBlind] = useState<number | null>(null)
   const unseen = useRef(false)
   const waited = useRef(0)
-  const points = useRef<unknown[]>([])
   const [reading, setReading] = useState('')
 
   const dispatch = useCallback((ev: SessionEvent) => {
@@ -116,7 +141,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     live.current = next
     setSession(next)
     if (next.seq === before.seq) return
-    const { seq, line } = next
+    const { seq, line } = next, said = turn.current
     talking.current = !!line
     if (!line) return speaker.current?.stop()
     speaker.current?.pace(next.pace)
@@ -125,10 +150,25 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     void speaker.current?.say(aloud(render(line, current(next), tongue.current, next.teach)), URGENT.has(line.kind) || line.kind === 'feel').then((finished) => {
       if (live.current.seq === seq && finished) talking.current = false
       if (finished) dispatch({ type: 'SPEECH_DONE', seq })
+      // Once the rest has been announced, the one thing that was never put right.
+      // It is about the set that has just ended, and never about another exercise.
+      const { phase, seq: now, index, set } = live.current, late = finished && now === seq && phase === 'resting' && coach.current?.key === `${index}:${set - 1}` ? coach.current.coach.between() : null
+      if (late) dispatch({ type: 'CAMERA_CUE', cue: late, between: true })
+      // One thing at a time, and only somebody who can be heard is asked.
+      // They may be about to speak themselves, so it waits a moment, and then only asks into silence.
+      else if (finished && now === seq && phase === 'resting') {
+        clearTimeout(checkIn.current)
+        checkIn.current = setTimeout(() => { if (live.current.seq === seq && listens.current && !talking.current && !bargeIn.current.someone && turn.current === said) dispatch({ type: 'CHECK_IN' }) }, CHECK_IN_MS)
+      }
+      // A cue that came together with a number or with "hold" has waited for it.
+      const next = waiting.current
+      waiting.current = null
+      if (next && finished && now === seq && performance.now() - next.at < WAITS_MS && mayAdvise(live.current)) dispatch(next.ev)
     })
     if (next.index !== before.index || before.seq === 0) {
-      const upcoming = [current(next), next.exercises[nextUp(next) ?? -1]].filter((e) => !!e).flatMap((e) => promptsFor(e, tongue.current, { teach: next.teach.includes(e.id), watched: !!camera.current, first: e === next.exercises[0] })).map(aloud)
-      void speaker.current?.prepare(upcoming)
+      const sets = Object.values(next.progress).reduce((n, p) => n + p.sets_done, 0), now = current(next)
+      const upcoming = [now, next.exercises[nextUp(next) ?? -1]].filter((e) => !!e).flatMap((e) => promptsFor(e, tongue.current, { done: e === now ? sets : sets + (now.sets ?? 1), teach: next.teach.includes(e.id), watched: !!camera.current, first: e === next.exercises[0] })).map(aloud)
+      void speaker.current?.prepare([...(camera.current ? cueClipsFor(next) : []), ...upcoming])
     }
   }, [])
 
@@ -137,7 +177,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   /** Before an exercise that needs the camera somewhere else, say where. Once for each place, unless the user asks. */
   const toPlace = useCallback((again = false) => {
     const s = live.current, move = follows(s)
-    if (!camera.current || !move || s.seq === 0) return
+    if (!camera.current || !move || s.seq === 0 || greeting(s)) return
     const view = viewOf(move)
     if (!again && (placedFor.current === view || !(s.phase === 'instructing' || s.phase === 'ready'))) return
     placedFor.current = view
@@ -146,7 +186,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const begin = useCallback(() => {
     if (live.current.seq > 0) return
     clearTimeout(soon.current)
-    dispatch({ type: 'START' })
+    dispatch({ type: 'START', greet: listens.current })
     toPlace()
   }, [dispatch])
 
@@ -169,6 +209,9 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     }
     if (!out) return m.type === 'final' ? note('ignored: our own voice, or already handled') : undefined
     if ('handled' in out) return m.type === 'final' ? note('already handled') : undefined
+    // "You can rest for a moment if you like." "Yes."
+    const plainYes = m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && out.event.intent === 'resume')) && restOffered(live.current, Date.now()) && onlyYes(m.text)
+    if (plainYes) { turn.current++; acted.current++; setHeard(m.text); note('yes to a rest'); return command('pause', 'voice') }
     if ('event' in out) {
       turn.current++
       acted.current++
@@ -230,6 +273,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     const theirs = (typed || voiceAt.current >= (utteranceFrom.current ?? Infinity)) && clearlyTheirs(heardAll.classify, lately.current)
     // What came before this sentence. It becomes part of the conversation only if it was meant for us.
     const before = turns.current
+    // They may be answering "how did that one feel?". Both are asked at once, so that a question or a command is still understood.
+    const feels = asksHow(now) && !heardAll.halted ? post<{ answer: FeelsReply }>('/api/feels', { text: heardAll.classify }).then((r) => r.answer, () => null) : null
     setThinking(true)
     const late = () => { const is = !stillWanted(then, turn.current, live.current); if (is) note('too late'); return is }
     void (async () => {
@@ -239,7 +284,19 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       // "I will carry on in half an hour": the app keeps the time.
       const rest = moment === 'paused' && live.current.phase === 'paused' && !heardAll.safetyOnly ? breakFor(what && 'intent' in what ? what.intent : null, c?.minutes) : null
       if (rest) { if (late()) return; acted.current++; return dispatch({ type: 'BREAK', minutes: rest, via: 'voice' }) }
-      if (!what) return note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
+      const how = await feels
+      if (how) note(`feels: ${how}`)
+      const serious = what && 'intent' in what && isSafetyIntent(what.intent)
+      // Pain counts however late it is known. A command or a question in the same sentence comes before small talk.
+      if (how === 'severe') return command('severe_symptom', 'model')
+      if (how === 'pain' && !serious) return command('pain_or_problem', 'model')
+      if (how && how !== 'pain' && (c?.probabilities.to_app ?? 0) >= FEELS_TO_APP && onlyFeels(how, what, heardAll.classify, heardAll.word)) { if (late()) return; acted.current++; return dispatch({ type: 'FEELS', how }) }
+      if (!what) {
+        note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
+        // It sounded as if it was for us. Say once that it was not understood, instead of nothing.
+        if (c?.talk && !heardAll.safetyOnly && !late()) dispatch({ type: 'UNCLEAR' })
+        return
+      }
       // A slow answer to anything but pain is out of date once the user or the session has moved on.
       const pain = 'intent' in what && (what.intent === 'severe_symptom' || what.intent === 'pain_or_problem' || what.intent === 'possible_pain')
       // After a pain stop nothing goes on, but they can still ask for the report.
@@ -250,10 +307,14 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       if ('intent' in what) acted.current++
       if ('intent' in what && what.intent === 'go_to' && c?.target != null) return dispatch({ type: 'GO_TO', index: c.target, via: 'model' })
       if ('intent' in what) return command(what.intent, 'model', what.intent === 'question' && c?.topic ? phraseFor(c.topic) : undefined)
+      // A health question is not part of what the model is told, or it comes back to it in its next answers.
+      if ('fixed' in what) { acted.current++; note(what.fixed); return dispatch({ type: 'FIXED', kind: what.fixed }) }
       remember('user', heardAll.classify)
-      const { reply: text, refer } = await post<{ reply: string | null; refer: boolean }>('/api/chat', { text: heardAll.classify, lang: tongue.current, context: contextOf(now, tongue.current), profile: talkRef.current.profile, turns: before, refer: what.refer }).catch(() => ({ reply: null, refer: false }))
+      const { reply: text, refer } = await post<{ reply: string | null; refer: boolean }>('/api/chat', { text: heardAll.classify, lang: tongue.current, context: contextOf(now, tongue.current), profile: talkRef.current.profile, turns: before }).catch(() => ({ reply: null, refer: false }))
       if (late()) return
       if (text) dispatch({ type: 'REPLY', text, refer })
+      // What the model wrote was advice, and nobody hears it.
+      else if (refer) dispatch({ type: 'FIXED', kind: 'ask_physio' })
       else if (what.otherwise) command(what.otherwise, 'model', what.otherwise === 'question' && c?.topic ? phraseFor(c.topic) : undefined)
       note(text ? `answered in ${Math.round(performance.now() - asked)} ms` : 'no reply could be spoken')
     })().finally(() => { if (turn.current === then.turn) setThinking(false) })
@@ -263,7 +324,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     loud.current = now
     const sp = speaker.current
     if (bargeIn.current.someone) voiceAt.current = performance.now()
-    const act = bargeIn.current.frame(now, sp?.playing ?? null, !URGENT.has(live.current.line?.kind ?? ''), sp?.ducks === false ? 3 : 1)
+    const act = bargeIn.current.frame(now, sp?.playing ?? null, !URGENT.has(live.current.line?.kind ?? '') && !sp?.tone, sp?.ducks === false ? 3 : 1)
     if (act === 'hold') sp?.hold()
     if (act === 'release') sp?.release()
   }, [])
@@ -277,7 +338,9 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const pulse = useCallback(() => ({ loud: loud.current, speaking: !!speaker.current?.speaking }), [])
 
   /** The camera only reports. The engine decides whether anything may be counted or said. */
-  const watch = useCallback((p: Point[] | null, aspect: number, at: number, took: number) => {
+  const watch = useCallback((p: Point[] | null, aspect: number, at: number, took: number, world: World[] | null) => {
+    answered.current = performance.now()
+    const turn = turned(world)
     const s = live.current
     const move = follows(s), { side } = current(s)
     const note = (view: Seen['view'], cue: FormCue | null) => {
@@ -287,38 +350,73 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     // Before the counting starts, and while paused, only show whether the camera sees enough.
     if (move && CHECKS.has(s.phase)) {
       if (checker.current?.index !== s.index) checker.current = { index: s.index, check: new ViewCheck(move, side) }
-      setSeeing(checker.current.check.frame(p, aspect, at))
+      setSeeing(checker.current.check.frame(p, aspect, at, turn))
     } else if (checker.current) { checker.current = null; setSeeing(null) }
     unseen.current = false
     if (!move || !SEES.has(s.phase) || s.seq === 0) { tracker.current = null; if (camera.current) camera.current.fault = false; return setNoticing(null) }
     // Moving and holding are one set, so nothing is forgotten between them.
-    const key = `${s.index}:${s.set}:${s.phase === 'ready'}`
-    if (tracker.current?.key !== key) tracker.current = { key, form: new FormTracker(move, side, tracker.current?.form) }
-    const out = tracker.current.form.frame(p, aspect, at, !talking.current && !bargeIn.current.someone)
+    const key = `${s.index}:${s.set}:${s.phase === 'ready'}`, set = `${s.index}:${s.set}`
+    if (coach.current?.key !== set) coach.current = { key: set, coach: new Coach() }
+    if (tracker.current?.key !== key) tracker.current = { key, form: new FormTracker(move, side, tracker.current?.form, coach.current!.coach, warm.current?.index === s.index ? warm.current.limits : null, DEBUG ? new ProposedChecks(move) : null) }
+    // In a hold, and until they are back from it, what matters is whether they are still in the position.
+    const holding = s.watching && (s.phase === 'holding' || (s.phase === 'exercising' && s.cue === 'return'))
+    const free = !talking.current && !bargeIn.current.someone
+    const out = tracker.current.form.frame(p, aspect, at, free, holding, free && mayAdvise(s), turn)
     note(out.view, s.phase === 'ready' ? null : out.live)
+    const today = DEBUG ? limitsOf(move) : null
+    if (today && s.phase === 'ready' && s.set === 1 && out.angle !== null) {
+      if (warm.current?.index !== s.index) warm.current = { index: s.index, up: new WarmUp(today), limits: null }
+      const w = warm.current
+      if (!w.limits) { w.up.add(at, out.angle); const range = w.up.result(); if (range) w.limits = limitsFor(range, today) }
+    }
     unseen.current = out.view !== 'ok'
     const once = placeAsked.current?.index === s.index ? placeAsked.current : null
     if (once && out.view === 'ok') { once.good ??= at; if (at - once.good >= SETTLED_MS) once.bad = null }
-    else if (once) { once.good = null; once.bad ??= at; if (at - once.bad >= STAYS_MS && !talking.current) setBlind(s.index) }
+    else if (once) { once.good = null; once.bad ??= at; if (at - once.bad >= STAYS_MS && !talking.current && !holding) setBlind(s.index) }
+    // Leaving a hold is the engine's business: it keeps the time and asks them back.
     // Guided by the voice alone, so the camera neither counts nor asks. The screen still shows what it needs.
     if (!s.watching) return
-    if (out.reached) dispatch({ type: 'CAMERA_REACHED' })
+    const { seq } = live.current
+    if (out.reached) dispatch({ type: 'CAMERA_REACHED', ago: out.arrived })
+    if (out.hold) dispatch({ type: 'CAMERA_HOLD', ...out.hold })
     if (out.rep) dispatch({ type: 'CAMERA_REP', quiet: talking.current && !NUMBER.test(lately.current.at(-1) ?? '') })
-    if (out.cue && isViewCue(out.cue)) {
-      if (!once) { placeAsked.current = { index: s.index, bad: at, good: null }; dispatch({ type: 'CAMERA_CUE', cue: out.cue }) }
-    } else if (out.cue) dispatch({ type: 'CAMERA_CUE', cue: out.cue })
+    if (out.small) {
+      const before = live.current
+      dispatch({ type: 'CAMERA_SMALL', aloud: out.small === 'clear' && !talking.current && !bargeIn.current.someone, fine: coach.current.coach.smallerIsFine, rested: coach.current.coach.offeredRest })
+      // The coach has to know, or it offers the same rest again.
+      const { line } = live.current
+      if (live.current.seq !== before.seq && line?.kind === 'small' && line.n > 0) coach.current.coach.heard(line.n === 2 ? 'rest' : 'smaller')
+      // The engine decides whether it was the time for one. Lying down nobody sees the screen, so there is a soft sound too.
+      // After pain nobody is shown or played "a little more".
+      if (live.current !== before && !hasHurt(live.current)) {
+        clearTimeout(nearly.current)
+        setNear(true)
+        nearly.current = setTimeout(() => setNear(false), NEAR_MS)
+        if (viewOf(move) === 'floor' && !talking.current && !bargeIn.current.someone) void speaker.current?.soft()
+      }
+    }
+    // A few words while they move. Before the start there is time for the whole sentence about where to stand.
+    // Where to stand is asked once for each exercise.
+    const asksPlace = !!out.cue && isViewCue(out.cue)
+    if (asksPlace && !once) placeAsked.current = { index: s.index, bad: at, good: null }
+    if (out.cue && !(asksPlace && once)) {
+      const ev: SessionEvent = { type: 'CAMERA_CUE', cue: out.cue, ...((out.step || s.phase !== 'ready') && { step: out.step ?? 'short' }) }
+      // "Too fast" and "better" come with the number of a repetition. The number is said first.
+      if (live.current.seq !== seq && live.current.line) waiting.current = { ev, at: performance.now() }
+      else dispatch(ev)
+    }
     if (!DEBUG) return
-    setReading(`${move} ${out.view} ${out.angle === null ? '-' : Math.round(out.angle)}° ${Math.round(took)} ms`)
+    setReading(`${move} ${out.view} ${out.angle === null ? '-' : Math.round(out.angle)}° ${Math.round(took)} ms${warm.current?.limits ? ` counts from ${Math.round(warm.current.limits.work)}°` : ''}${out.proposed?.length ? ` proposed: ${out.proposed.join(', ')}` : ''}`)
     if (out.rep) setDebug((d) => [{ heard: `camera: rep ${live.current.seen}`, result: out.faults?.join(', ') || 'nothing noticed', ms: null }, ...d].slice(0, 30))
-    points.current.push({ t: Math.round(at), aspect, move, phase: s.phase, p: p?.map((x) => [x.x, x.y, x.visibility].map((v) => Math.round(v * 1000) / 1000)) ?? null })
+    points.current.push(frameOf({ t: at, aspect, move, side, phase: s.phase, set: key, holding, turn, limits: warm.current?.index === s.index ? warm.current.limits : null }, p))
     if (points.current.length > KEEP) points.current.shift()
   }, [dispatch, follows])
-  const closeCamera = useCallback(() => { camera.current?.stop(); camera.current = null; setCameraStatus('off'); setNoticing(null); setSeeing(null); dispatch({ type: 'CAMERA_FOLLOWS', on: false }) }, [dispatch])
+  const closeCamera = useCallback(() => { coach.current = null; camera.current?.stop(); camera.current = null; setCameraStatus('off'); setNoticing(null); setSeeing(null); dispatch({ type: 'CAMERA_FOLLOWS', on: false }) }, [dispatch])
   /** Must run inside a tap. Turning the camera on can take the microphone away on some phones. */
   const openCamera = useCallback(() => {
     camera.current?.stop()
     const { exercises, index, teach } = live.current
-    void speaker.current?.prepare([...cuePrompts(tongue.current), ...placePrompts(tongue.current), ...exercises.slice(index, index + 2).flatMap((e) => promptsFor(e, tongue.current, { teach: teach.includes(e.id), watched: true, first: e === exercises[0] }))])
+    void speaker.current?.prepare([...cueClipsFor(live.current), ...placePrompts(tongue.current), ...exercises.slice(index, index + 2).flatMap((e) => promptsFor(e, tongue.current, { teach: teach.includes(e.id), watched: true, first: e === exercises[0] }))])
     camera.current = new Camera(watch, setCameraStatus)
     void camera.current.start(Camera.ask(false)).then(() => micRef.current?.wake())
   }, [watch])
@@ -333,7 +431,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     void sp.prepare(urgentPrompts(tongue.current).map(aloud), tongue.current, true)
     let request: Promise<MediaStream> | undefined
     if (withCamera) {
-      void sp.prepare([...placePrompts(tongue.current), ...cuePrompts(tongue.current)])
+      void sp.prepare([...placePrompts(tongue.current), ...cueClipsFor(live.current)])
       request = Camera.ask(withMic && MIC_SOUND)
       camera.current = new Camera(watch, setCameraStatus)
       void camera.current.start(request)
@@ -343,6 +441,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     if (withMic) {
       micRef.current = new Mic(tongue.current, hear, (status) => {
         setMic(status)
+        listens.current = status === 'listening'
         voiced.current = status !== 'denied' && status !== 'lost'
         if (!again && status !== 'starting') begin()
       }, level)
@@ -368,8 +467,11 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       const ending = s.remaining_ms !== null && s.remaining_ms <= ms && !current(s).duration_seconds && (s.phase === 'exercising' || s.phase === 'resting')
       if (ending && talking.current && ms <= 2000 && waited.current < FINISH_MS) { waited.current += ms; return }
       waited.current = 0
-      if (ms <= 2000) dispatch({ type: 'TICK', ms, unseen: unseen.current })
+      if (ms <= 2000) dispatch({ type: 'TICK', ms, unseen: unseen.current, busy: talking.current || bargeIn.current.someone || busy.current })
       else if (TIMED.has(live.current.phase)) command('pause', 'app')
+      // When the camera stops answering in a hold, nobody knows whether it is still held.
+      const { watching, phase } = live.current, blind = now - answered.current
+      if (watching && phase === 'holding' && ms <= 2000 && blind > BLIND_MS) dispatch({ type: 'CAMERA_HOLD', state: 'unseen', ago: blind })
     }, 100)
     return () => clearInterval(id)
   }, [command, dispatch])
@@ -395,6 +497,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const over = session.phase === 'pain_stopped' || session.phase === 'completed' || session.phase === 'summary'
   useEffect(() => () => {
     clearTimeout(soon.current)
+    clearTimeout(checkIn.current)
     camera.current?.stop()
     // The report can be asked for by voice too, so the microphone goes there. Any other way out turns it off.
     if (live.current.phase === 'summary' && micRef.current?.alive && speaker.current && sarvam) return leaveVoice(micRef.current, speaker.current)
@@ -408,14 +511,17 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const wanted = !over && !!follows(session) && blind !== session.index
   const watching = wanted && cameraStatus === 'on'
   useEffect(() => { if (session.watching !== watching) dispatch({ type: 'CAMERA_FOLLOWS', on: watching }) }, [watching, session.watching, dispatch])
-  const { phase, index } = session
+  /** The camera is on, and this is an exercise it cannot check. */
+  const mirror = !over && cameraStatus === 'on' && !follows(session)
+  useEffect(() => { if (session.mirror !== mirror) dispatch({ type: 'CAMERA_MIRROR', on: mirror }) }, [mirror, session.mirror, dispatch])
+  const { phase, index } = session, hello = greeting(session)
   useEffect(() => {
     if (cameraStatus === 'on' || cameraStatus === 'starting') return toPlace()
     // The camera may have been asked for a moment ago, before its first status arrives.
     if (cameraStatus === 'off' && camera.current) return
     placedFor.current = null
     if (phase === 'placing') dispatch({ type: 'PLACED' })
-  }, [cameraStatus, dispatch, index, phase, toPlace])
+  }, [cameraStatus, dispatch, index, phase, toPlace, hello])
   // It goes on by itself once the camera sees enough and the voice has finished.
   useEffect(() => {
     if (phase !== 'placing' || seeing !== 'ok') return
@@ -423,10 +529,6 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     const id = setInterval(() => { if (!talking.current && performance.now() - from >= GOOD_MS) dispatch({ type: 'PLACED' }) }, 250)
     return () => clearInterval(id)
   }, [dispatch, phase, seeing])
-  const spined = over || cameraStatus !== 'on' ? null : spineFor(follows(session))
-  useEffect(() => {
-    void camera.current?.addSpine(spined).then((ok) => { if (!ok) { noSpine.current = true; setSpineLost(true) } })
-  }, [spined])
   useEffect(() => {
     if (over) return closeCamera()
     const look = () => camera.current?.look(true, !document.hidden)
@@ -445,5 +547,5 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   }, [command])
 
   const showing = cameraStatus === 'on' || cameraStatus === 'starting'
-  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, noticing: wanted && cameraStatus === 'on' ? noticing : null, open: openCamera, place: () => toPlace(true), close: closeCamera, reading, points, spineLost }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, heard, pulse, begin, thinking }
+  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, noticing: wanted && cameraStatus === 'on' ? noticing : null, near, open: openCamera, place: () => toPlace(true), close: closeCamera, reading, points }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, heard, pulse, begin, thinking }
 }

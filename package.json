@@ -20,7 +20,8 @@
     "converse": "tsx --env-file-if-exists=.env scripts/converse.ts",
     "openended": "tsx --env-file-if-exists=.env scripts/open-ended.ts",
     "handsfree": "tsx --env-file-if-exists=.env scripts/hands-free.ts",
-    "heldout": "tsx scripts/check-heldout.ts"
+    "heldout": "tsx scripts/check-heldout.ts",
+    "recordings": "tsx scripts/score-recording.ts"
   },
   "dependencies": {
     "@fastify/multipart": "^10.1.10",
@@ -52,7 +53,6 @@
     "@types/three": "^0.188.0",
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^6.4.0",
-    "onnxruntime-web": "1.31.1",
     "three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",

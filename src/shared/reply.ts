@@ -1,9 +1,9 @@
 import type { TalkContext } from './context.ts'
-import type { Session } from './engine.ts'
+import type { Feels, Session } from './engine.ts'
 import { asHeard, languageOf } from './language.ts'
 import { foldScript, numbersOnSheet } from './numbers.ts'
 import { normalise } from './plan.ts'
-import { heardWords, isSafetyIntent, matchKeyword, settle, withoutOurs } from './safety.ts'
+import { heardWords, isSafetyIntent, matchKeyword, settle, wantsWords, withoutOurs } from './safety.ts'
 import type { Classification, Intent, Lang } from './types.ts'
 
 // Checks on what the conversation model wrote, before it is spoken, and what to do with it.
@@ -66,10 +66,24 @@ export function faultIn(reply: string, lang: Lang, c: TalkContext): Fault | null
   return null
 }
 
+/** Talk in the room is no answer: "the curry came out great". Measured by Ratnesh on 32 answers (all kept) and 18 room sentences (15 left alone), 29 Dec 2026. */
+export const FEELS_TO_APP = 0.2
 /** Set on samples/conversation.tsv, 28 Dec 2026. Prism gives a question about medicine a low `to_app` but a high `physio`. */
-const TO_APP = 0.35, PHYSIO = 0.6, REFER = 0.7
-export const meantFor = (p: { to_app: number; physio: number }, top: Intent): Pick<Classification, 'talk' | 'refer'> =>
-  ({ talk: top === 'question' || p.to_app >= TO_APP || p.physio >= PHYSIO, refer: p.physio >= REFER })
+const TO_APP = 0.35, PHYSIO = 0.6
+/**
+ * Set on 80 made-up sentences, 29 Dec 2026: 29 of 30 about health are over one of the first two limits and 0 of 30 ordinary ones.
+ * `elsewhere`: 19 of 20 about cricket, jokes or the weather, and 0 of the other 60. "Hello, how are you?" comes near, so it is high.
+ */
+const REFER = { physio: 0.45, health: 0.4 }, /** "Can I do it?": 17 of 18 had 0.59 or more, and 18 other questions and commands 0.35 or less. */ ALLOWED = 0.5, ELSEWHERE = { is: 0.9, to_app: 0.5 }
+export function meantFor(p: { to_app: number; physio: number; health?: number; allowed?: number; elsewhere?: number; words?: number }, top: Intent, topic?: Classification['topic']): Pick<Classification, 'talk' | 'refer' | 'allowed' | 'elsewhere'> {
+  // A health programme on the television is not for us. A question about medicine is, however faintly it was said to the app.
+  // "How many sets are there?" is answered from the sheet, word for word, unless they also speak of their health.
+  const allowed = (p.allowed ?? 0) >= ALLOWED && p.to_app >= FEELS_TO_APP
+  const onSheet = !!topic && (p.health ?? 0) < REFER.health
+  const refer = allowed || !onSheet && (p.physio >= REFER.physio || (p.health ?? 0) >= REFER.health) && (p.to_app >= FEELS_TO_APP || p.physio >= PHYSIO)
+  const elsewhere = !refer && (p.elsewhere ?? 0) >= ELSEWHERE.is && p.to_app >= ELSEWHERE.to_app
+  return { talk: wantsWords(top, p.words) === 'question' || p.to_app >= TO_APP || p.physio >= PHYSIO || refer, refer, ...(allowed && { allowed }), ...(elsewhere && { elsewhere }) }
+}
 
 /** Our own sentences come back as runs of words. A sentence that only shares a few words with them, such as "can" and "do", is the user's. */
 export function clearlyTheirs(text: string, lately: string[]): boolean {
@@ -79,7 +93,8 @@ export function clearlyTheirs(text: string, lately: string[]): boolean {
 }
 
 /** `otherwise`: what to do if no reply can be spoken after all. */
-export type Decision = { intent: Intent } | { talk: true; refer: boolean; otherwise: Intent | null } | null
+/** `fixed`: our own sentence, and no model is asked. Health is for the physio, and anything else is not what this app is for. */
+export type Decision = { fixed: 'ask_physio' | 'off_topic' } | { intent: Intent } | { talk: true; otherwise: Intent | null } | null
 
 /** They move nothing on, so they need less proof that it was not our own voice. */
 const ANSWERS = new Set<Intent>(['question', 'repeat', 'slower', 'louder', 'quieter'])
@@ -89,12 +104,30 @@ const ANSWERS = new Set<Intent>(['question', 'repeat', 'slower', 'louder', 'quie
  * `maybeOurs`: the router could not rule out our own voice. `theirs`: a voice was heard, and the words are not ours.
  * That is enough to answer a question, but a command needs more, so that the app never obeys itself.
  */
-export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer' | 'aside'> | null, chatting: boolean, maybeOurs: boolean, word?: Intent, theirs = false, paused = false): Decision {
+export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer' | 'allowed' | 'aside' | 'elsewhere'> | null, chatting: boolean, maybeOurs: boolean, word?: Intent, theirs = false, paused = false): Decision {
   const settled = c ? settle(c.intent, maybeOurs && !(theirs && (ANSWERS.has(c.intent) || word === 'stop' || word === 'pause')), word, c.aside, paused) : word === 'stop' && !maybeOurs ? 'stop' : word ? 'pause' : null
   const intent = settled === 'other' ? null : settled
-  if (c && chatting && (!maybeOurs || theirs) && c.talk && (c.intent === 'question' || c.intent === 'other')) return { talk: true, refer: c.refer, otherwise: c.intent === 'question' ? 'question' : intent }
+  // "Am I allowed to do this one?" was taken as a wish to skip it. "Can I do the heel slides now?" does want the app to act.
+  if (c?.allowed && (!maybeOurs || theirs) && !word && !isSafetyIntent(c.intent) && c.intent !== 'pause' && c.intent !== 'go_to') return { fixed: 'ask_physio' }
+  // In every language, and also with conversation off. Pain, commands and halting words have been dealt with above.
+  if (c && (!maybeOurs || theirs) && !word && (c.intent === 'question' || c.intent === 'other') && (c.refer || c.elsewhere)) return { fixed: c.refer ? 'ask_physio' : 'off_topic' }
+  if (c && chatting && (!maybeOurs || theirs) && c.talk && (c.intent === 'question' || c.intent === 'other')) return { talk: true, otherwise: c.intent === 'question' ? 'question' : intent }
   return intent && { intent }
 }
+
+/**
+ * "I am good" sounds like being ready, and "a bit tired" like a wish for a break. Asked how it felt, they are only the answer.
+ * "It was really hard" also sounds like a possible pain, but `how` comes from a question of its own about pain, so a clear answer to it counts.
+ * A reported pain, a serious symptom, ending, a command word or a longer sentence with a question in it is more than an answer. So is being tired and wanting a pause.
+ */
+export const onlyFeels = (how: Feels, what: Decision, text: string, word?: Intent): boolean => {
+  if (!what) return true
+  if ('fixed' in what) return false
+  if (word) return false
+  if ('talk' in what) return what.otherwise !== 'question' || heardWords(text).length <= 6
+  return LIKE_FEELING.has(what.intent) || (what.intent === 'pause' && how !== 'tired')
+}
+const LIKE_FEELING = new Set<Intent>(['resume', 'completed', 'slower', 'question', 'possible_pain', 'repeat'])
 
 /** While paused, "in half an hour" is an answer whatever else is in the sentence. A shorter time is one only for somebody who asked to wait. */
 export const breakFor = (intent: Intent | null, minutes: number | null | undefined): number | null =>

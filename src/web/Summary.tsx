@@ -36,7 +36,10 @@ export function describe(r: SummaryRow, w: Words): string {
     else if (r.self_reported) bits.push(w('As told by the patient'))
   }
   if (r.camera) {
-    bits.push(w('Camera counted {n}', { n: r.camera.reps }))
+    const h = r.camera.holds
+    // A shorter hold used up one of the sheet's repetitions, so it is told apart here.
+    if (h) bits.push([w('Camera saw {n} full holds', { n: h.full }), h.short && w('{n} shorter', { n: h.short }), h.unseen && w('{n} out of sight for a while', { n: h.unseen })].filter(Boolean).join(', '))
+    else bits.push(w('Camera counted {n}', { n: r.camera.reps }))
     if (r.camera.cues.length) bits.push(w('Camera cues given: {list}', { list: r.camera.cues.map(([c, n]) => `${w(CUES[c])} (${n})`).join(', ') }))
   }
   if (r.pain_at) {

@@ -79,7 +79,7 @@ const checks: [string, () => Promise<string>][] = [
   ...(['en-IN', 'hi-IN'] as const).map((lang): [string, () => Promise<string>] => [`${MODELS.talk} ${lang}`, async () => {
     process.env.CHAT = 'on'
     const s = reduce(createSession(confirmPlan(samplePlan(), 0)), { type: 'START' }, 0)
-    return JSON.stringify(await (await post('/api/chat', { text: lang === 'hi-IN' ? 'यह वाली क्यों कर रहे हैं?' : 'why am I doing this one?', lang, context: contextOf(s, lang), profile: NO_PROFILE, turns: [], refer: false })).json())
+    return JSON.stringify(await (await post('/api/chat', { text: lang === 'hi-IN' ? 'यह वाली क्यों कर रहे हैं?' : 'why am I doing this one?', lang, context: contextOf(s, lang), profile: NO_PROFILE, turns: [] })).json())
   }]),
   [`${MODELS.stt} hi-IN`, () => hear('रुको', 'hi-IN')],
   [`${MODELS.stt} en-IN`, () => hear('It hurts, stop', 'en-IN')],

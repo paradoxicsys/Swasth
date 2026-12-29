@@ -2,6 +2,7 @@
 //   npm run tongues -- list          the lines, as JSON
 //   npm run tongues -- check ta-IN   what is missing or broken in src/shared/tongues/ta-IN.json (or in a file given after it)
 import { existsSync, readFileSync } from 'node:fs'
+import { CUE_WORDS } from '../src/shared/cues.ts'
 import { ALL } from '../src/shared/lines.ts'
 import { MOVE_WORDS } from '../src/shared/moves.ts'
 import { EN as TEACH, HI as TEACH_HI } from '../src/shared/teach.ts'
@@ -16,10 +17,13 @@ const pairs = (group: keyof Tongue, en: object, hi: object): Item[] => { const h
 const en = ALL['en-IN'], hi = ALL['hi-IN']
 const cheer = (c: typeof en) => ({ ...c.cheer!, more: c.cheer!.more('{n}' as never), watched: c.cheer!.watched('{n}' as never) })
 const move = (lang: 'en-IN' | 'hi-IN') => Object.fromEntries(Object.entries(MOVE_WORDS).map(([id, w]) => [id, w[lang]!]))
+/** The short words said while somebody moves. The others of them are in `stage`: live and check. */
+const moving = (lang: 'en-IN' | 'hi-IN') => { const { again, easier, offer_rest, better } = CUE_WORDS[lang]; return { again, easier, offer_rest, better } }
 export const ITEMS: Item[] = [
   ...Object.entries(HINDI).map(([k, h]) => ({ group: 'screen' as const, key: k, en: k, hi: h })),
   ...pairs('stage', EN, INFO['hi-IN']), ...pairs('label', T['en-IN'], T['hi-IN']), ...pairs('move', move('en-IN'), move('hi-IN')), ...pairs('teach', TEACH, TEACH_HI),
-  ...pairs('say', { why: en.why, aside: en.aside, ask: en.ask, hands: en.hands, cue: en.cue, place: en.place, waiting: en.waiting, guided: en.guided, cheer: cheer(en), upcoming: en.upcoming('{name}'), last: en.upcoming(null) }, { why: hi.why, aside: hi.aside, ask: hi.ask, hands: hi.hands, cue: hi.cue, place: hi.place, waiting: hi.waiting, guided: hi.guided, cheer: cheer(hi), upcoming: hi.upcoming('{name}'), last: hi.upcoming(null) }),
+  ...pairs('say', moving('en-IN'), moving('hi-IN')),
+  ...pairs('say', { why: en.why, aside: en.aside, ask: en.ask, hands: en.hands, cue: en.cue, place: en.place, held: en.held, small: en.small, waiting: en.waiting, guided: en.guided, mirror: en.mirror, talk: en.talk, ways: en.ways, cheer: cheer(en), upcoming: en.upcoming('{name}'), last: en.upcoming(null) }, { why: hi.why, aside: hi.aside, ask: hi.ask, hands: hi.hands, cue: hi.cue, place: hi.place, held: hi.held, small: hi.small, waiting: hi.waiting, guided: hi.guided, mirror: hi.mirror, talk: hi.talk, ways: hi.ways, cheer: cheer(hi), upcoming: hi.upcoming('{name}'), last: hi.upcoming(null) }),
 ]
 export const fileOf = (l: Far) => new URL(`../src/shared/tongues/${l}.json`, import.meta.url)
 export function broken(t: Tongue, lang: Far): string[] {

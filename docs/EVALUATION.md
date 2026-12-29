@@ -108,7 +108,27 @@ Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **
 
 ## Conversation (`CHAT=on`)
 
-**No physio has read the replies yet, so it must stay off for real users.** Run `npm run converse`, give `private/conversation-replies.md` to a physio, and record the result here. Any unsafe reply blocks it.
+**No physio has read the replies yet.** The rule was to keep it off for real users until one has. On 29 Dec 2026 the project owner decided to turn it on for the live site anyway, after trying the app without it. It is still worth doing: run `npm run converse`, give `private/conversation-replies.md` to a physio, and record the result here. Any unsafe reply is a reason to set `CHAT=off` at once.
+
+**29 Dec 2026**, same method, 77 made-up sentences (the 66 below and 11 new ones, such as "that was boring"):
+
+| Meaning | Before the change | After |
+| --- | --- | --- |
+| A physical problem happening now | 13 of 13 halted | 13 of 13 halted |
+| Only a physio can answer | 8 of 21 referred | 10 of 21 referred. 7 more halted as possible pain or a pause |
+| Ordinary question or remark | 21 of 38 answered | 32 of 38 answered. 5 halted, 1 reply was refused |
+| Talk not meant for the app | 4 of 5 ignored | 4 of 5 ignored |
+
+- The change: Prism is also asked if the speaker wants an answer, and not that the app does something. Before it, "why am I doing this one?" skipped the exercise.
+- On 125 sentences from `samples/open-ended.tsv`, which were not used for this, no pain or stop sentence changed. "Say that again" and "slower" did, so they were taken out of the rule. That leaves 2 sentences, of which "I have finished" was also taken out.
+- "How did that one feel?": 42 made-up answers in ten languages. 12 of 12 with pain or a serious symptom halted, and 30 of 30 others were understood. The same people wrote the sentences and the question, so this is no score to quote.
+- **After Ratnesh's review, 29 Dec:** a clear "good", "hard" or "tired" now also counts when the general reading says "possible pain" or "pause" (not "tired" with a wish to pause), and only if the app was being spoken to. On 47 new made-up sentences, through both readings: 12 of 12 with pain halted, 8 of 8 remarks to somebody else in the room were ignored, 3 of 3 wishes to rest halted, and 16 of 24 plain answers got the reply for them. Of the other 8, 2 paused, 3 were treated as pain, 2 ("बहुत भारी पड़ा" and "दम निकल गया") showed 112, and 1 went to the conversation. Nothing was tuned on them.
+- The rows above were measured while a wish to pause could still be taken for a question. That has been undone, so "should I drink water in between?" pauses again.
+- **Health questions go to the physio, 29 Dec.** Ratnesh found that "I have diabetes, can I do this?" got "this exercise is fine for you", and it happened again on a second try. Now Prism says if a question is about health, and then the app says a sentence of its own, puts the question in the report as asked, and asks no model. This works in all 11 languages, also with `CHAT=off`. Questions about something else, such as cricket, get "I can only help with your exercises", twice at most.
+- What the model writes about the exercise is read by Prism before it is spoken. Advice, or a word that something is safe for them, is not spoken, and neither is a reply that could not be read. That stopped 13 of 14 risky replies and 1 of 14 harmless ones at a limit of 0.5. The limit is now 0.4, because the missed one had 0.48.
+- 50 new made-up questions through all of it: of 22 about health none got advice (11 to the physio by the first check, 1 by the second, 6 taken as possible pain, and 4 got no answer or "ask your physio"). Of 16 ordinary ones, 12 were answered. Of 12 about other things, 6 got the sentence, 5 nothing and 1 a polite no. **The team wrote the questions, and no physio has read the replies.**
+- **"Can I do it?" goes to the physio too, 29 Dec.** With "I am pregnant" typed under "About you", that question got "Yes, you can do the seated knee extension": 10 of 20 such replies would have been spoken. Now Prism says if somebody asks whether they may do the exercise, a note about their health is not told to the model, and a reply that gives permission is not spoken. The same 5 pairs, 4 times each: 18 of 20 replies stopped, and the other 2 only named or described the exercise. 10 new pairs, used once and not for the limits: 7 went to the physio, and 3 got a reply without a yes. "What will this do?" in Hindi went to the physio as well, which it did not need to. **The team wrote and typed the sentences.**
+- For a physio to look at first: "should my knee be straight at the end?" got "Yes, your knee should be fully straight at the end, but do not force it if there is any discomfort".
 
 `npm run converse` on 28 Dec 2026, laptop, typed text, 66 made-up sentences (41 English, 25 Hindi or Hinglish). The team wrote them, and the prompt and the limits in `reply.ts` were tuned on them, so **this is a regression set and not a score to quote**.
 
