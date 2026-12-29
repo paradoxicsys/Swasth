@@ -69,7 +69,7 @@ Still to fill:
 | --- | --- |
 | Repo | https://github.com/paradoxicsys/Swasth |
 | Live link | https://swasth.xabyzx6pmnkem.ap-south-1.cs.amazonlightsail.com/ |
-| Demo video | `[ ]` |
+| Demo video | https://youtu.be/dDFoawqbpFc |
 | Sarvam products | Sarvam 105B, Sarvam Prism, Saaras, Bulbul, Document AI |
 | Team name | Team Sisyphus |
 | Members | Shambhu Yadav, Arnav Yadav, Ratnesh Vaibhav |
