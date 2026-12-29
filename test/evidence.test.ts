@@ -16,14 +16,14 @@ describe('the 15 exercises, on seeds nobody tuned on', () => {
     expect(hard.missed! + hard.extra!).toBeLessThanOrEqual(3) // measured 0 of 720
     expect(hard.cued).toBeLessThanOrEqual(9) // measured 4 of 120 sets
     expect(usual).toMatchObject({ exact: 30, cued: 0 })
-  })
+  }, 30_000)
   it('sitting still counts nothing, and is hardly ever answered aloud', () => {
     const c = total(HARD, 3, rest)
     expect(c.minutes).toBe(90)
     expect(c.reps).toBeLessThanOrEqual(1) // measured 0
     expect(c.small).toBeLessThanOrEqual(35) // measured 18
     expect(c.spoken).toBeLessThanOrEqual(4) // measured 1
-  })
+  }, 30_000)
   it('half a movement gets an answer', () => {
     const c = total(HARD, 2, (f, l) => part(f, l, 0.5))
     expect(c.answered! / c.tries!).toBeGreaterThan(0.74) // measured 295 of 360

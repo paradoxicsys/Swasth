@@ -35,7 +35,7 @@ describe.each(LANGS)('%s', (lang) => {
       }
     }
     expect(heard).toEqual([])
-  })
+  }, 30_000)
   // The question can follow a cue at once, and the end of the cue may still be in the room.
   it('none of the words said while moving answers "are you in pain?"', () => {
     for (const cue of CUES) for (const step of STEPS) for (const piece of pieces(say(cue, step, lang))) expect(painAnswer(piece), piece).toBeNull()

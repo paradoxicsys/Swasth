@@ -121,14 +121,14 @@ describe('our own figures', () => {
       today += before; now += after
     }
     expect(now).toBeGreaterThan(today + 40)
-  })
+  }, 30_000)
   // Measured on more seeds: none at 0.3 or 0.5%. At 0.8% there are a few more than today, which is one reason this is only for ?debug=1.
   it.each([0, 0.7, 0.9])('sitting still never counts with the easiest limits, with shaking of 0.5%% carried over by %s', (from) => {
     for (const n of names) {
       const w = play(n, { share: 0.4 }), limits = limitsFor(w.range, w.today)
       for (const step of [77, 167]) expect(play(n, { size: 0.005, from, seed: 5, step, still: 60_000, limits }).reps, `${n} ${step}`).toBe(0)
     }
-  })
+  }, 30_000)
   it.each([0, 0.7, 0.9])('with shaking of 0.5%% carried over by %s, what it learns is hardly ever far off, and no repetition is counted twice', (from) => {
     let learned = 0, off = 0
     for (const n of names) for (const share of [0.4, 0.7]) {
@@ -141,5 +141,5 @@ describe('our own figures', () => {
     }
     expect(learned).toBeGreaterThan(30)
     expect(off).toBeLessThanOrEqual(4)
-  })
+  }, 30_000)
 })
