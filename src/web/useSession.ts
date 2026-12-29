@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { asksHow, createSession, current, nextUp, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
+import { asksHow, createSession, current, hasHurt, nextUp, restOffered, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, cuesOf, FormTracker, limitsOf, VIEW_CUES, ViewCheck, viewOf, type Cue, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
 import { ProposedChecks } from '../shared/checks.ts'
@@ -11,7 +11,7 @@ import { contextOf, NO_PROFILE, TURNS, type Profile, type Turn } from '../shared
 import { byTouch, cueClips, placePrompts, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter, type Routed } from '../shared/router.ts'
 import { minutesIn, type AskReply, type FeelsReply } from '../shared/asks.ts'
-import { isSafetyIntent, phraseFor, type PainReply } from '../shared/safety.ts'
+import { isSafetyIntent, onlyYes, phraseFor, type PainReply } from '../shared/safety.ts'
 import { breakFor, choose, clearlyTheirs, onlyFeels, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, MIC_SOUND, Speaker, type MicStatus } from './audio.ts'
@@ -200,6 +200,9 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     }
     if (!out) return m.type === 'final' ? note('ignored: our own voice, or already handled') : undefined
     if ('handled' in out) return m.type === 'final' ? note('already handled') : undefined
+    // "You can rest for a moment if you like." "Yes."
+    const plainYes = m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && out.event.intent === 'resume')) && restOffered(live.current, Date.now()) && onlyYes(m.text)
+    if (plainYes) { turn.current++; acted.current++; setHeard(m.text); note('yes to a rest'); return command('pause', 'voice') }
     if ('event' in out) {
       turn.current++
       acted.current++
@@ -371,7 +374,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       const { line } = live.current
       if (live.current.seq !== before.seq && line?.kind === 'small' && line.n > 0) coach.current.coach.heard(line.n === 2 ? 'rest' : 'smaller')
       // The engine decides whether it was the time for one. Lying down nobody sees the screen, so there is a soft sound too.
-      if (live.current !== before) {
+      // After pain nobody is shown or played "a little more".
+      if (live.current !== before && !hasHurt(live.current)) {
         clearTimeout(nearly.current)
         setNear(true)
         nearly.current = setTimeout(() => setNear(false), NEAR_MS)

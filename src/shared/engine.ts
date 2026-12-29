@@ -157,6 +157,8 @@ export interface Session {
   felt?: string[]
   nudged?: string[]
   greeted?: boolean
+  /** When a rest was last offered while they moved. A plain "yes" soon after is a yes to that. */
+  rest_offered?: number
   /** The exercise whose name and amounts have just been said in full. */
   named?: string
   /** How the sets of an exercise are counted, once that has been said. It is said again only when it changes. */
@@ -299,6 +301,11 @@ export const stateOf = (s: Session, i: number): State =>
   i === s.index && s.offer == null ? 'now' : doneWith(s, i) === 'completed' ? 'done' : doneWith(s, i) === 'not_started' && i > s.index ? 'later' : 'left_out'
 
 const guided = (s: Session): Line => ({ kind: 'guided', ...(s.mirror && { mirror: true as const }) })
+/** Something has hurt in this session, so nobody is encouraged to do more. */
+export const hasHurt = (s: Session): boolean => s.log.some((l) => l.type === 'pain')
+/** How long a "yes" still answers the offer of a rest. */
+export const OFFER_MS = 12_000
+export const restOffered = (s: Session, now: number): boolean => s.phase === 'exercising' && !s.asking_pain && !s.ask && s.rest_offered !== undefined && now - s.rest_offered <= OFFER_MS
 const hurtIn = (s: Session, id: string): boolean => s.log.some((l) => l.type === 'pain' && l.exercise_id === id)
 /** It hurt in this exercise, and they have not said since then that they can go on with it. */
 const unsettled = (s: Session): boolean => {
@@ -581,9 +588,9 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       if (s.phase !== 'exercising' || !s.watching || (paced(s) && s.cue !== 'move')) return s
       const n = log({ ...s, small: s.idle_ms > SMALL_ROW_MS ? 1 : s.small + 1, idle_ms: 0 }, 'camera_small', 'app')
       // Nobody who was offered a rest is asked for more, and a rest is offered once.
-      const due = Math.max(s.small_said, ev.fine || ev.rested ? 1 : 0) as 0 | 1 | 2
+      const due = Math.max(s.small_said, ev.fine || ev.rested || hasHurt(s) ? 1 : 0) as 0 | 1 | 2
       if (!ev.aloud || current(s).duration_seconds || (due === 2 && ev.rested) || due >= SMALL_AT.length || n.small < SMALL_AT[due]!) return n
-      return say({ ...n, small_said: due + 1 }, { kind: 'small', n: due })
+      return say({ ...n, small_said: due + 1, ...(due === 2 && { rest_offered: at }) }, { kind: 'small', n: due })
     }
 
     case 'CAMERA_REACHED':
@@ -642,6 +649,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       // When the app keeps the time, the count waits until this has been said.
       const timed = s.phase === 'exercising' && s.remaining_ms !== null && !current(s).duration_seconds
       const x = say(timed ? { ...s, remaining_ms: Math.max(s.remaining_ms!, MOVE_MS) } : isFormCue(cue) ? { ...s, idle_ms: 0 } : s, { kind: 'cue', cue, ...(step && { step }) })
+      if (step && (step === 'rest' || cue === 'shallow')) return { ...x, rest_offered: at, log: [...s.log, { ...log(s, 'cue', 'app').log.at(-1)!, cue: cue as FormCue }] }
       if (!isFormCue(cue)) return x
       return { ...x, log: [...s.log, { ...log(s, 'cue', 'app').log.at(-1)!, cue }] }
     }

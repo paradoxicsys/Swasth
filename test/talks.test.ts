@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { feelsMeant } from '../src/shared/asks.ts'
-import { createSession, current, HINT_TIMES, reduce, type Session, type SessionEvent } from '../src/shared/engine.ts'
+import { createSession, current, HINT_TIMES, OFFER_MS, reduce, restOffered, type Session, type SessionEvent } from '../src/shared/engine.ts'
 import { ALL, promptsFor, render, talkPrompts } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { decide, matchKeyword, painAnswer } from '../src/shared/safety.ts'
@@ -160,4 +160,26 @@ it('"I am good" is an answer, and "good, start" is a start', () => {
   expect(onlyFeels({ talk: true, refer: false, otherwise: 'question' }, 'a bit tired')).toBe(true)
   expect(onlyFeels({ talk: true, refer: false, otherwise: 'question' }, 'good, but why do I have to do this one')).toBe(false)
   for (const intent of ['pause', 'stop', 'possible_pain', 'pain_or_problem', 'severe_symptom', 'skip', 'next'] as const) expect(onlyFeels({ intent }, 'tired')).toBe(false)
+})
+
+describe('small movements, after pain and when a rest is offered', () => {
+  const small: SessionEvent = { type: 'CAMERA_SMALL', aloud: true }, many = (s: Session, n: number) => run(s, ...Array<SessionEvent>(n).fill(small))
+  const said = (s: Session, n: number) => { const out: number[] = []; for (let i = 0; i < n; i++) { const x = run(s, small); if (x.seq !== s.seq && x.line?.kind === 'small') out.push(x.line.n); s = x } return out }
+  it('nobody who has reported pain is asked for a little more, in this exercise or a later one', () => {
+    expect(said(run(start(), go), 8)[0]).toBe(0)
+    const on = run(start(1), go, say('pain_or_problem'), { type: 'ANSWER', to: 'feel', answer: 'go_on', via: 'voice' })
+    const again = on.phase === 'exercising' ? on : run(ready(on), go)
+    expect(again.phase).toBe('exercising')
+    expect(said(again, 12)).not.toContain(0)
+    expect(said(run(ready(run(again, rep, rep, rep)), go), 12)).not.toContain(0)
+  })
+  it('a rest that was offered can be taken for a while, and only while they move', () => {
+    const s = many(run(start(), go), 8)
+    expect(s.line).toMatchObject({ kind: 'small', n: 2 })
+    expect([restOffered(s, 0), restOffered(s, OFFER_MS), restOffered(s, OFFER_MS + 1)]).toEqual([true, true, false])
+    expect(restOffered(run(s, say('pause')), 0)).toBe(false)
+    expect(restOffered(run(s, say('pain_or_problem')), 0)).toBe(false)
+    expect(restOffered(many(run(start(), go), 2), 0)).toBe(false)
+    expect(restOffered(run(run(start(), go), { type: 'CAMERA_CUE', cue: 'fast', step: 'rest' }), 0)).toBe(true)
+  })
 })
