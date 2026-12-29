@@ -15,7 +15,7 @@ import { VoiceRouter, type Routed } from '../shared/router.ts'
 import { minutesIn, type AskReply, type FeelsReply } from '../shared/asks.ts'
 import { isSafetyIntent, onlyYes, phraseFor, type PainReply } from '../shared/safety.ts'
 import { breakFor, choose, clearlyTheirs, FEELS_TO_APP, onlyFeels, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
-import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
+import type { Classification, Intent, Lang, Plan, Sounds, SttMessage } from '../shared/types.ts'
 import { Mic, MIC_SOUND, Speaker, type MicStatus } from './audio.ts'
 import { Camera, type CameraStatus } from './camera.ts'
 import { leaveVoice } from './useReportVoice.ts'
@@ -65,7 +65,7 @@ export interface Talk { on: boolean; profile: Profile }
 export interface DebugRow { heard: string; result: string; ms: number | null }
 
 /** Connects the engine to the speaker, the microphone and the clock. The engine makes every decision. */
-export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: string[], earlier?: Session, talk: Talk = { on: false, profile: NO_PROFILE }) {
+export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: string[], earlier?: Session, talk: Talk = { on: false, profile: NO_PROFILE }, sounds: Sounds = 'woman') {
   /** The language the user picked. It stays the same for the whole session, whatever language they speak. */
   const tongue = useRef(lang)
   const [session, setSession] = useState(() => (earlier ? suspend(earlier) : createSession(plan, figures)))
@@ -452,7 +452,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   /** Must run inside a tap. */
   const start = useCallback((withMic: boolean, withCamera = false) => {
     voiced.current = withMic
-    const sp = (speaker.current = new Speaker(tongue.current, sarvam))
+    const sp = (speaker.current = new Speaker(tongue.current, sarvam, sounds))
     sp.onFallback = () => setBackupVoice(true)
     sp.unlock()
     // A pain message must be ready at once.
@@ -480,7 +480,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     }
     if (again) return dispatch({ type: 'INTENT', intent: 'resume', via: 'touch' })
     begin()
-  }, [begin, dispatch, hear, level, sarvam, watch])
+  }, [begin, dispatch, hear, level, sarvam, sounds, watch])
 
   useEffect(() => {
     let last = performance.now()

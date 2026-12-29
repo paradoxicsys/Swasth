@@ -2,6 +2,8 @@ import type { Trial } from './trial.ts'
 
 // The contract between all three lanes. Change it only with everyone's agreement.
 
+/** Whose voice speaks: it follows the figure they chose. */
+export type Sounds = 'man' | 'woman'
 export type Lang = 'hi-IN' | 'en-IN' | 'kn-IN' | Trial
 export type Side = 'left' | 'right' | 'both'
 

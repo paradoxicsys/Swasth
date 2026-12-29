@@ -138,7 +138,7 @@ describe('does not repeat itself', () => {
   })
   it('every later line is loaded ahead', () => {
     const p = plan(3), e = p.exercises[0]!, ahead = promptsFor(e, 'en-IN', { watched: true, first: true })
-    for (const t of ['This is set 2 of 3. 3 times.', '2. This is the last rep.', 'Very nice work. That set is over.', 'All right, let us carry on.']) expect(ahead).toContain(t)
+    for (const t of ['This is set 2 of 3. 3 times.', '2. This is the last rep.', 'Strong work. That set is over.', 'All right, let us carry on.']) expect(ahead).toContain(t)
   })
 })
 

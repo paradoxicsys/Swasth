@@ -50,7 +50,7 @@ function useWide() {
 const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start', 'place'])
 
 export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, asked, figures, who, earlier, onChange, onDone }: { talk: Talk; earlier?: Session; onChange: (s: Session) => void; plan: Plan; lang: Lang; sarvam: boolean; withMic: boolean; withCamera: boolean; asked: boolean; figures: string[]; who: Who; onDone: (s: Session) => void }) {
-  const { turned, seeFrom, camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, heard, pulse, begin, thinking } = useSession(plan, lang, sarvam, figures, earlier, talk)
+  const { turned, seeFrom, camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, heard, pulse, begin, thinking } = useSession(plan, lang, sarvam, figures, earlier, talk, who === 'woman' ? 'woman' : 'man')
   // The tap that opened this screen is still under way, and that is what lets the phone play sound and open the microphone.
   useLayoutEffect(() => { start(withMic, withCamera) }, [])
   const [noFigure, setNoFigure] = useState(false)
