@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { Lang } from '../shared/types.ts'
 import { MAX_DAYS } from '../shared/saved.ts'
 import { lastDay, type Span } from './days.ts'
@@ -11,9 +11,12 @@ const USUAL = [7, 14, 28, 42]
 export function Length({ span, onDays, lang }: { span: Span; onDays: (days: number) => void; lang: Lang }) {
   const [days, setDays] = useState(span.days)
   const w = words(lang)
-  const set = (n: number) => { if (Number.isInteger(n) && n >= 1 && n <= MAX_DAYS) { setDays(n); onDays(n) } }
+  // The first choice fills the day above with exercises. What is under the finger stays where it was.
+  const box = useRef<HTMLElement>(null), was = useRef<number | null>(null)
+  useLayoutEffect(() => { if (was.current !== null) scrollBy({ top: box.current!.getBoundingClientRect().top - was.current, behavior: 'instant' }); was.current = null })
+  const set = (n: number) => { if (Number.isInteger(n) && n >= 1 && n <= MAX_DAYS) { was.current = box.current!.getBoundingClientRect().top; setDays(n); onDays(n) } }
   return (
-    <section className="length">
+    <section className="length" ref={box}>
       <h2 id="length">{w('For how many days')}</h2>
       <div className="usual" role="group" aria-labelledby="length">{USUAL.map((n) => <button key={n} aria-pressed={days === n} onClick={() => set(n)}>{lasting(n, w)}</button>)}</div>
       <div className="stepper">
