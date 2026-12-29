@@ -740,8 +740,8 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       return say(ev.how === 'hard' ? { ...s, pace: Math.max(s.pace, 1.5) } : s, { kind: ev.how })
     case 'ANGLE': {
       if (s.seq === 0 || s.asking_pain || s.ask || s.hurting || greeting(s) || s.phase === 'placing' || (!isActive(s) && s.phase !== 'paused')) return s
-      // An explanation that this would cut short starts again.
-      if (!ev.lost && s.phase !== 'instructing') return say(s, { kind: 'angle', seen: ev.seen })
+      // An explanation that this would cut short starts again. While a skipped exercise is offered, the one on the screen is over: explaining it would start it again.
+      if (s.offer != null || (!ev.lost && s.phase !== 'instructing')) return say(s, { kind: 'angle', seen: ev.seen })
       const n = instruct(s, true)
       return n.line?.kind === 'instruction' ? { ...n, line: { ...n.line, seen: ev.seen } } : n
     }
