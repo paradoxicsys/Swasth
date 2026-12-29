@@ -260,7 +260,8 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
     )
   }
 
-  const angle = move && !waiting && !placing && !large && !s.asking_pain && !s.ask && <button className="angle" aria-label={info.angle[turned ? 'usual' : OTHER_ANGLE[move.id]]} lang={infoLang} onClick={() => seeFrom('other')}><Icon name="around" /><span>{info.angle[turned ? 'usual' : OTHER_ANGLE[move.id]]}</span></button>
+  // On a phone the question about the camera lies where the button would be.
+  const angle = move && !waiting && !placing && !large && (duo || !asking) && !s.asking_pain && !s.ask && <button className="angle" aria-label={info.angle[turned ? 'usual' : OTHER_ANGLE[move.id]]} lang={infoLang} onClick={() => seeFrom('other')}><Icon name="around" /><span>{info.angle[turned ? 'usual' : OTHER_ANGLE[move.id]]}</span></button>
 
   return (
     <main ref={stage} className={`stage ${s.phase} call ${duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''} ${fix && chip?.tone !== 'near' ? 'fixing' : ''} ${s.asking_pain || s.ask ? 'asks' : ''}`} onClick={touch} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
