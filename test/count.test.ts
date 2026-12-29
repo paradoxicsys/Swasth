@@ -111,9 +111,9 @@ describe('around a hold, the camera leads', () => {
 })
 
 describe('without a camera', () => {
-  it('says that it cannot see, before anything is timed, and only once for an exercise', () => {
+  it('asks them to follow the count, before anything is timed, and only once for an exercise', () => {
     const s = kneeWith()
-    expect(says(s)).toBe('I cannot see you, so please follow my count.')
+    expect(says(s)).toBe('Please follow my count.')
     expect(run(s, tick(5000))).toMatchObject({ rep: 1, remaining_ms: null })
     const one = spoken(s)
     expect(one).toMatchObject({ rep: 1, remaining_ms: MOVE_MS, line: { kind: 'count', n: 1 } })
