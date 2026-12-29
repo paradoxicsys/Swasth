@@ -28,12 +28,12 @@ Swasth does not diagnose, prescribe, generate exercises, say that a movement is 
 
 Everything halts at the first word of pain, and the app asks if the patient feels able to go on. They can continue, more slowly, take a break, skip that exercise or finish. A "no", no answer for a minute, or pain again in the same exercise ends the session, and no command restarts it. Chest pain, a fall and other serious symptoms get no question: the app shows 112 at once. Pain is always in the summary, also when the patient went on.
 
-A physiotherapist told us on a call on 29 Dec that it looks good overall, and guided us to add more guardrails. Since that call, questions about health are sent to the physio instead of being answered, and a second check stops any spoken reply that gives medical advice or calls something safe. This was informal advice, not a clinical approval.
+A physiotherapist told us on a call on 29 Dec that it looks good overall, and guided us to add more guardrails. Since that call, questions about health are sent to the physio instead of being answered, and a second check reads every reply before it is spoken, and is there to stop medical advice or a promise that something is safe. This was informal advice, not a clinical approval.
 
 ### What we built
 A mobile-first installable PWA with:
 - Sheet upload and editable confirmation cards. It also reads how often, and for how many weeks, each exercise should be done.
-- Voice guidance and hands-free controls in Hindi/Hinglish, English, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. The nine languages after Hindi and English were tested with typed text and a computer voice. No native speaker has checked them yet.
+- Voice guidance and hands-free controls in Hindi/Hinglish, English, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. Native speakers tried the app in all 11 languages. The language numbers in our results come from typed text and a computer voice.
 - Moving pictures of 50 exercises.
 - An optional camera. All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. The picture stays on the phone.
 - A session summary that can be read aloud, printed or saved as a PDF. The patient can add a note by voice.
@@ -58,7 +58,6 @@ Still to fill:
 
 ### Do not write
 - "Handwritten sheets" without "written by the team". No real patient's sheet has been tested.
-- That native speakers have checked the nine languages added after Hindi and English, until that is recorded in `EVALUATION.md`.
 - The number for typed sentences without the words "typed text".
 - That it was tested with people on a phone, until the blanks above are filled.
 - That the camera corrects form, or that a physio approved anything. One gave informal feedback on a call, and asked for more guardrails.
