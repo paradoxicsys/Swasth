@@ -148,7 +148,8 @@ export function Calendar({ mine, lang, who, onDays, onKeep }: { mine: Mine | nul
         </div>
       </div>
 
-      {mine && span && (longer || !span.days ? <Length span={span} onDays={onDays} lang={lang} /> : (
+      {/* Stays open once a number is chosen, or typing "10" would close it at the 1. */}
+      {mine && span && (longer || !span.days ? <Length span={span} onDays={(days) => { setLonger(true); onDays(days) }} lang={lang} /> : (
         <p className="until"><span><b>{lasting(span.days, w)}</b> {w('Last day: {day}', { day: dateIn(end!, lang, 'day') })}</span><button className="link" onClick={() => setLonger(true)}>{w('Change')}</button></p>
       ))}
       <div className="under">
