@@ -1024,14 +1024,15 @@ html:has(.finish) { overflow-x: clip; }
 
 /* The exercises stand in front of round suns, as they do on the welcome page. */
 .library li button.see { background: none; box-shadow: none; padding: .2rem .2rem .7rem; }
-.library .pic { padding: 9% 0 7%; isolation: isolate; }
-.library .pic::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 0; height: 100%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: linear-gradient(#ffbd8c, #ffe3c8 78%); transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
+/* The circle is one piece: it grows whole, and nothing in it, not even a shadow, falls outside. */
+.library .pic { padding: 9% 0 7%; isolation: isolate; clip-path: circle(closest-side); transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
+.library:not(.all) ul { margin-top: 0; padding-top: 1rem; }
+.library .pic::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 0; height: 100%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: linear-gradient(#ffbd8c, #ffe3c8 78%); }
 .library .pic .figure { inset: auto; left: 0; top: 0; width: 100%; height: 100%; padding: 0; }
-.library .pic img, .library .pic .figure { transition: transform .35s cubic-bezier(.2, .8, .3, 1); }
-@media (hover: hover) { .library .see:hover .pic::before { transform: translateX(-50%) scale(1.07); } .library .see:hover .pic :is(img, .figure) { transform: scale(1.09); } }
-.library .picked .see { box-shadow: none; } .library .picked .pic::before { box-shadow: 0 0 0 4px var(--brand); }
+@media (hover: hover) { .library .see:hover .pic { transform: scale(1.06); } }
+.library .picked .see { box-shadow: none; } .library .picked .pic::after { content: ''; position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; box-shadow: inset 0 0 0 4px var(--brand); pointer-events: none; }
 .library li .plus:not(.have) .icon { background: var(--paper); }
-@media (prefers-reduced-motion: reduce) { .library .pic *, .library .pic::before { transition: none; } .pattern path { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .library .pic { transition: none; } .pattern path { animation: none; } }
 @media (max-width: 20rem) { .bar:has(+ .setup) { background: none; } .setup { margin-top: -4rem; padding-top: 4rem; } }
 /* The warning is read over a live picture, so the glass there is nearly white and the words are dark. */
 /* The camera fills the screen as one picture: the glass lies on it, and the three panes match. Watch.tsx places it. */
