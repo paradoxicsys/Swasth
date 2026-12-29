@@ -33,13 +33,13 @@ it('treats dizziness as severe, so 112 is shown', () => {
 
 it('"lag gaya" halts and asks about pain, because it can also mean "it took time"', () => {
   for (const text of ['आ, लग गया', 'lag gaya', 'इतना टाइम लग गया']) for (const over of [false, true]) expect(say(text, 'hi-IN', over), text).toMatchObject({ phase: 'paused', asking_pain: true })
-  expect(say('आह, लग गया', 'hi-IN', false).phase).toBe('pain_stopped')
+  expect(say('आह, लग गया', 'hi-IN', false).ask).toBe('feel')
   expect(painAnswer('हाँ लग गया')).toBe('yes')
 })
 
 it('understands the words on our own Kannada pain button, and that "ನೋವಿಲ್ಲ" is the opposite', () => {
-  for (const over of [false, true]) expect(say('ನೋವಿದೆ', 'kn-IN', over).phase).toBe('pain_stopped')
-  expect(say('ನೋವಿಲ್ಲ', 'kn-IN', false).phase).not.toBe('pain_stopped')
+  for (const over of [false, true]) expect(say('ನೋವಿದೆ', 'kn-IN', over).ask).toBe('feel')
+  expect(say('ನೋವಿಲ್ಲ', 'kn-IN', false).ask).not.toBe('feel')
   expect(painAnswer('ನೋವಿಲ್ಲ')).toBe('no')
 })
 

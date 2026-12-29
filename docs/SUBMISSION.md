@@ -14,7 +14,7 @@ Swasth turns a paper physiotherapy sheet into a confirmed, hands-free spoken exe
 Home physiotherapy depends on patients following a paper sheet without supervision. Reading instructions, remembering sequence and dosage, counting repetitions, and exercising simultaneously is difficult, especially for older patients or people with pain and limited mobility. Existing digital programmes usually begin after a clinic has digitised the plan; many patients still leave with paper. In a study of 92 stroke survivors in India, only 28% did more than 70% of the home exercise they were prescribed ([Mahmood et al., 2020](https://doi.org/10.1002/pri.1827)).
 
 ### Solution
-The patient photographs the sheet. Sarvam Document AI extracts the exercises, the patient confirms or edits every uncertain field, and a deterministic session engine guides the confirmed plan aloud. The patient can pause, repeat, skip, or report pain by voice without touching the phone. A pain report ends the guidance and records where it happened. At the end, the patient receives a summary to show the physiotherapist.
+The patient photographs the sheet. Sarvam Document AI extracts the exercises, the patient confirms or edits every uncertain field, and a deterministic session engine guides the confirmed plan aloud. The patient can pause, repeat, skip, or report pain by voice without touching the phone. A pain report halts the guidance, records where it happened, and asks if the patient feels able to go on. Without a clear yes, the session ends. At the end, the patient receives a summary to show the physiotherapist.
 
 ### Why Sarvam
 - Document AI reads the sheet, and each detail keeps the words it came from.
@@ -71,7 +71,7 @@ Those products generally start with a clinic-created digital programme. Swasth s
 Each detail is shown with the words it came from. Uncertain details are highlighted, and the session cannot start until the user confirms the plan. In our tests it sometimes left out a whole exercise on handwriting-style sheets, so the user compares the plan with the paper and can add what is missing.
 
 **What if the patient reports pain?**  
-Guidance stops immediately, the event is logged, and the app does not tell the patient to continue or judge whether the pain is normal.
+Guidance halts immediately and the event is logged. The app asks if they feel able to go on, and never tells them to or judges whether the pain is normal. A "no", no answer, or pain again in the same exercise ends the session. A serious symptom shows 112 at once.
 
 **Does the camera check form?**  
 Only as an optional extra for a few exercises. It counts repetitions and gives gentle cues such as "Your heels seem to lift". Video stays on the phone. It can be wrong, it never says an exercise is safe or done correctly, and it does not replace the physiotherapist.

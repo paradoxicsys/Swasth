@@ -1,3 +1,4 @@
+import { askAnswer, type Ask, type AskReply } from './asks.ts'
 import type { Session, SessionEvent } from './engine.ts'
 import { asHeard, languageOf } from './language.ts'
 import { haltsAndMore, heardWords, interpret, isSafetyIntent, matchKeyword, painAnswer, saysMore, withoutOurs } from './safety.ts'
@@ -7,12 +8,13 @@ import { withoutWarning } from './warning.ts'
 /**
  * `ask`: with a halt, the whole sentence, because the model may find more in it than "stop". `halted`: the same, when the halt came earlier.
  * `pain`: a reply to "Are you in pain?". `answer` is what the words alone suggest, for when the model cannot be reached.
+ * `reply`: to one of the questions in asks.ts. `answer` is the same as with pain, and `plain` when a word or two say it all.
  * `safetyOnly`: this may be our own voice misheard, so the model may report pain or pause, but give no other command.
  * `by`: the user's own words, when they are surely theirs. They decide the language of the reply.
  * `handled`: already acted on, but the next words may show the language better than the first ones did.
  * `word`: the command one word of the sentence suggests. If the model is unsure or cannot be reached, the app pauses.
  */
-export type Routed = { event: SessionEvent; by?: string; ask?: string; word?: Intent; safetyOnly?: true } | { classify: string; by?: string; safetyOnly?: true; word?: Intent; halted?: true } | { pain: string; answer: 'yes' | 'no' | 'stop' | null; by?: string } | { handled: true; by: string } | null
+export type Routed = { event: SessionEvent; by?: string; ask?: string; word?: Intent; safetyOnly?: true } | { classify: string; by?: string; safetyOnly?: true; word?: Intent; halted?: true } | { pain: string; answer: 'yes' | 'no' | 'stop' | null; by?: string } | { reply: string; to: Ask; answer: AskReply; plain: boolean; by?: string } | { handled: true; by: string } | null
 
 const RANK: Partial<Record<Intent, number>> = { pause: 1, possible_pain: 2, stop: 3, pain_or_problem: 4, severe_symptom: 5 }
 
@@ -61,6 +63,13 @@ export class VoiceRouter {
       // The question ends in the very words people use for pain. If somebody spoke over it, believe them.
       if (s.asking_pain && someone && painAnswer(text) === 'yes') return { event: { type: 'PAIN_ANSWER', pain: true, via: 'voice' }, by: text }
       return null
+    }
+
+    if (s.ask && hit?.intent !== 'severe_symptom') {
+      // Everything has halted, so hear the sentence out. The one that made us ask is no answer.
+      if (!final || u.rank || (!theirs && !someone)) return null
+      const answer = askAnswer(s.ask, text)
+      return { reply: text.trim().slice(0, 300), to: s.ask, answer, plain: answer !== null && heardWords(text).length < 3 && s.ask !== 'reason', ...by }
     }
 
     // "End session" is obeyed. In a longer sentence, such as "stop, it hurts", the pain comes first.
@@ -125,7 +134,7 @@ export class VoiceRouter {
       if (!warning || !prompt.includes(warning)) continue
       const echo = withoutWarning(text, prompt, warning, this.reached?.prompt === prompt ? this.reached.at : -1)
       if (!echo || (!echo.sure && someone && !echo.led)) continue
-      const out = echo.rest ? this.settle(echo.rest, null, said, someone, s.asking_pain) : { hit: 'echo' as const, text: '' }
+      const out = echo.rest ? this.settle(echo.rest, null, said, someone, s.asking_pain || !!s.ask) : { hit: 'echo' as const, text: '' }
       if (final) this.reached = { prompt, at: echo.at }
       if (echo.sure && echo.scrap && !someone && !out.hit) return { hit: 'echo', text: '' }
       const theirs = out.hit && out.hit !== 'echo' && isSafetyIntent(out.hit.intent)
@@ -137,7 +146,7 @@ export class VoiceRouter {
       if (!hit || !isSafetyIntent(hit.intent)) return out
       return { hit: { ...hit, intent: hit.intent === 'stop' || hit.intent === 'pause' ? 'pause' : 'possible_pain' }, text, unsure: true }
     }
-    return this.settle(text, speaking, said, someone, s.asking_pain)
+    return this.settle(text, speaking, said, someone, s.asking_pain || !!s.ask)
   }
 
   /** One transcript can hold our prompt and the user's words together. Judge the user's part. */

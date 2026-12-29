@@ -28,7 +28,7 @@ function listen(warning: string, text: string, { someone = false, lang = 'hi-IN'
   const prompt = render(s.line!, s.exercises[0]!, lang)
   for (let n = 1; n <= text.length + (finish ? 1 : 0); n++) {
     const out = r.route({ type: n > text.length ? 'final' : 'partial', text: text.slice(0, n), utterance: 1 }, prompt, s, someone, before || null)
-    if (out && !('handled' in out)) did.push('event' in out ? (out.event.type === 'INTENT' ? out.event.intent : out.event.type) : 'pain' in out ? `pain:${out.answer}` : `ask:${out.classify}`)
+    if (out && !('handled' in out)) did.push('event' in out ? (out.event.type === 'INTENT' ? out.event.intent : out.event.type) : 'pain' in out ? `pain:${out.answer}` : 'reply' in out ? `reply:${out.answer}` : `ask:${out.classify}`)
   }
   return did
 }
@@ -198,7 +198,7 @@ describe('what is next, and why did you stop', () => {
     expect(reason(run(go, say('ruko'), say('shuru'), { type: 'INTENT', intent: 'pause', via: 'touch' }))).toBe('button')
   })
   it('after a pain stop it explains, and nothing starts again', () => {
-    const s = run(ready(), say('shuru'), say('dard ho raha hai'), say('why did you stop'))
+    const s = run(ready(), say('shuru'), say('dard ho raha hai'), { type: 'ANSWER', to: 'feel', answer: 'no', via: 'voice' }, say('why did you stop'))
     expect(s).toMatchObject({ phase: 'pain_stopped', line: { kind: 'pain', why: true } })
     expect(text(s)).toMatch(/^You told me about pain or a problem\. We have stopped\./)
     const severe = run(ready(), say('chest pain'), say('kyun ruke'))

@@ -50,10 +50,12 @@ it('takes a cut-off session up again as a pause, at the same exercise and set', 
   expect(does(s, { type: 'TICK', ms: 60_000 })).toEqual(s)
 })
 it('never restarts after a pain stop, and still asks an open pain question', () => {
-  const hurt = does(moving, say('pain_or_problem'))
+  const hurt = does(moving, say('pain_or_problem'), say('stop'))
   expect([underWay(hurt), ended(hurt)]).toEqual([false, true])
   expect(suspend(hurt)).toEqual(hurt)
   const asked = suspend(does(moving, say('possible_pain')))
   expect(asked.asking_pain).toBe(true)
   expect(does(asked, say('resume'))).toMatchObject({ phase: 'paused', asking_pain: true, line: { kind: 'ask_pain' } })
+  // The same for how it feels: taking the session up again does not answer that.
+  expect(does(suspend(does(moving, say('pain_or_problem'))), say('resume'))).toMatchObject({ phase: 'paused', ask: 'feel', line: { kind: 'feel' } })
 })

@@ -1,3 +1,4 @@
+import { BREAKS, type Ask } from './asks.ts'
 import type { Line, Reason } from './engine.ts'
 import type { Cue, View } from './form.ts'
 import { agreedName } from './library.ts'
@@ -31,6 +32,8 @@ type Copy = {
   why: Record<Reason | 'rest' | 'ready' | 'going', string>
   told: Record<'pain' | 'severe', string>
   aside: Record<'slower' | 'own_pace' | 'volume', string>
+  /** Before anything ends: see asks.ts. None of them says pain or stop, which the microphone would hear. */
+  ask: Record<Ask | 'choices' | 'break' | 'break_over', string>
   /** For doing everything by voice, up to the report. */
   hands: Record<'offer' | 'which' | 'ready' | 'saved' | 'tap' | 'note' | 'noted' | 'failed', string>
   /** From the camera. Always "seems", never "wrong", and never told to push further. */
@@ -45,7 +48,7 @@ type Copy = {
   planNotSheet: [string, string]
 }
 
-export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'aside' | 'hands' | 'cue' | 'place' | 'waiting' | 'guided'> & { cue: Partial<Copy['cue']> } } = {
+export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'aside' | 'ask' | 'hands' | 'cue' | 'place' | 'waiting' | 'guided'> & { cue: Partial<Copy['cue']> } } = {
   'en-IN': {
     side: { left: 'Left side.', right: 'Right side.', both: 'Both sides.' },
     reps: (n) => `${n} times.`, duration: (n) => `For ${n} seconds.`, hold: (n) => `Hold each one for ${n} seconds.`,
@@ -68,6 +71,14 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
     },
     told: { pain: 'You told me about pain or a problem.', severe: 'You told me about a serious symptom.' },
     hands: { offer: 'You have not finished {name}. We can do it now.', which: 'Which exercise? Say its name or its number.', ready: 'Your report is ready. I can read it aloud, save it as a PDF, write a note, or open it to send.', saved: 'The PDF is saved on this phone.', tap: 'Your report is open. To send it, the phone needs one tap on the green button.', note: 'Tell me your note now.', noted: 'I have added it to your report.', failed: 'That did not work. Please use the buttons on the screen.' },
+    ask: {
+      feel: 'Okay, rest for a moment. How does it feel now? Do you feel able to go on, gently?',
+      end: 'You can rest a little and carry on. Or shall we finish for today?',
+      reason: 'Okay, that is all for today. May I ask why? Are you tired, short of time, or is there any discomfort?',
+      later: 'All right. How long a break would you like? Five minutes, fifteen, or half an hour?',
+      choices: 'Okay, taking a break. Shall we go on in a moment, rest for longer, leave out this set, or finish for today? If anything feels uncomfortable, tell me.',
+      break: 'Rest well. I will remind you in {n} minutes. Please keep this app open.', break_over: 'Your break is over. Shall we go on? Say start when you are ready.',
+    },
     aside: { slower: 'Okay, I will count more slowly.', own_pace: 'Take your time. This one goes at your own speed.', volume: 'Please use the volume buttons on your phone.' },
     cue: {
       heels: 'Your heels seem to lift. Try keeping them down, if that is comfortable.',
@@ -126,6 +137,14 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
     },
     told: { pain: 'आपने दर्द या परेशानी बताई थी।', severe: 'आपने एक गंभीर लक्षण बताया था।' },
     hands: { offer: '{name} अभी पूरी नहीं हुई है। हम इसे अब कर सकते हैं।', which: 'कौन सी एक्सरसाइज़? उसका नाम या नंबर बोलिए।', ready: 'आपकी रिपोर्ट तैयार है। मैं इसे पढ़कर सुना सकती हूँ, PDF में सेव कर सकती हूँ, नोट लिख सकती हूँ, या भेजने के लिए खोल सकती हूँ।', saved: 'PDF इस फ़ोन पर सेव हो गई है।', tap: 'रिपोर्ट खुल गई है। भेजने के लिए फ़ोन पर हरा बटन एक बार दबाना होगा।', note: 'अब अपना नोट बोलिए।', noted: 'मैंने इसे रिपोर्ट में जोड़ दिया है।', failed: 'यह नहीं हो पाया। स्क्रीन के बटन इस्तेमाल कीजिए।' },
+    ask: {
+      feel: 'ठीक है, थोड़ा आराम कीजिए। अब कैसा लग रहा है? क्या आप धीरे-धीरे आगे कर पाएँगे?',
+      end: 'आप चाहें तो थोड़ा आराम करके आगे कर सकते हैं। या आज के लिए यहीं समाप्त करें?',
+      reason: 'ठीक है, यहीं समाप्त करते हैं। क्या वजह है? थकान है, समय कम है, या कोई असुविधा हो रही है?',
+      later: 'ठीक है। कितनी देर आराम करना है? पाँच मिनट, पंद्रह मिनट, या आधा घंटा?',
+      choices: 'ठीक है, थोड़ा आराम। अभी आगे करेंगे, ज़्यादा देर आराम करेंगे, यह सेट रहने दें, या आज के लिए समाप्त करें? कोई असुविधा हो, तो बताइए।',
+      break: 'आराम कीजिए। {n} मिनट बाद याद दिलाया जाएगा। यह ऐप खुला रखिए।', break_over: 'आराम का समय पूरा हुआ। आगे करें? तैयार होने पर बोलिए, शुरू।',
+    },
     aside: { slower: 'ठीक है, मैं धीरे गिनूँगा।', own_pace: 'आराम से कीजिए। यह आपकी अपनी रफ़्तार से होता है।', volume: 'फ़ोन के वॉल्यूम बटन से आवाज़ बदलिए।' },
     cue: {
       heels: 'लगता है एड़ियाँ उठ रही हैं। आराम से हो सके, तो उन्हें ज़मीन पर रखिए।',
@@ -200,10 +219,10 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
 }
 
 // Where a language has no line of its own yet, the one from tongues.ts is used, and the English one if that is missing too.
-const { upcoming, why, aside, hands, cue, place, waiting, guided } = ALL['en-IN']
+const { upcoming, why, aside, ask, hands, cue, place, waiting, guided } = ALL['en-IN']
 const WRITTEN: Record<Lang, Copy> = {
-  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, aside, hands, place, waiting, guided, cue: { ...cue, ...ALL['kn-IN'].cue } },
-  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, hands, place, waiting, guided, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
+  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, aside, ask, hands, place, waiting, guided, cue: { ...cue, ...ALL['kn-IN'].cue } },
+  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, ask, hands, place, waiting, guided, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
 }
 
 const complete = new WeakMap<Tongue, Copy>()
@@ -215,7 +234,7 @@ function copyIn(lang: Lang): Copy {
     const mapped = <K extends string>(at: string, lines: Record<K, string>, mine: Partial<Record<K, string>> = {}) => Object.fromEntries(Object.entries<string>(lines).map(([k, en]) => [k, mine[k as K] ?? own.say[`${at}.${k}`] ?? en])) as Record<K, string>
     const next = own.say.upcoming, last = own.say.last, kind = (k: string) => own.say[`cheer.${k}`], { half, more, last: end, praise, watched } = { half: kind('half'), more: kind('more'), last: kind('last'), praise: kind('praise'), watched: kind('watched') }
     all = {
-      ...c, why: mapped('why', why), aside: mapped('aside', aside), hands: mapped('hands', hands), place: mapped('place', place), waiting: own.say.waiting ?? waiting, guided: own.say.guided ?? guided,
+      ...c, why: mapped('why', why), aside: mapped('aside', aside), ask: mapped('ask', ask), hands: mapped('hands', hands), place: mapped('place', place), waiting: own.say.waiting ?? waiting, guided: own.say.guided ?? guided,
       ...(half && more && end && praise && watched && { cheer: { half, last: end, praise, more: (n: number) => more.replace('{n}', `${n}`), watched: (n: number) => watched.replace('{n}', `${n}`) } }), cue: mapped('cue', cue, (lang === 'kn-IN' ? ALL['kn-IN'] : TRIAL_COPY[lang]).cue),
       upcoming: next && last ? (name) => (name ? next.replace('{name}', name) : last) : upcoming,
     }
@@ -273,6 +292,13 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
     case 'pain':
     case 'severe': return line.why ? `${c.told[line.kind]} ${c.fixed[line.kind]}` : c.fixed[line.kind]
     case 'cue': return c.cue[line.cue]
+    case 'feel':
+    case 'end':
+    case 'reason':
+    case 'later':
+    case 'choices':
+    case 'break_over': return c.ask[line.kind]
+    case 'break': return c.ask.break.replace('{n}', `${line.minutes}`)
     case 'which': return c.hands.which
     // The paused line ends with how to go on and how to finish, which is just what is asked here.
     case 'offer': return `${c.hands.offer.replace('{name}', agreedName(line.next, lang, shown) ?? line.next.name ?? '')} ${c.fixed.paused.replace(/^[^.।]+[.।]\s*/u, '')}`
@@ -301,7 +327,7 @@ export const byTouch = (text: string) => text
 /** Prompts that contain nothing from the user's sheet, so the server may cache them. */
 export function fixedPrompts(lang: Lang): string[] {
   const c = copyIn(lang)
-  const all = [...Object.values(c.fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...Object.values(c.place), c.waiting, c.guided, ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  const all = [...Object.values(c.fixed), ...cuePrompts(lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...askPrompts(lang), ...Object.values(c.place), c.waiting, c.guided, ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
   return [...new Set([...all, ...all.map(byTouch)])]
 }
 
@@ -339,4 +365,5 @@ export const reportLine = (lang: Lang, k: Exclude<keyof Copy['hands'], 'offer' |
 const formPrompts = (id: MoveId, lang: Lang) => { const p = teaching(id, lang), brief = `${p[1]} ${p[2]}`; return [...p, p[2], brief, `${brief} ${copyIn(lang).whenReady}`, `${p[POINTS - 1]} ${copyIn(lang).whenReady}`] }
 export const placePrompts = (lang: Lang) => { const { place, waiting, guided } = copyIn(lang); return [...Object.values(place), waiting, guided] }
 export const cuePrompts = (lang: Lang) => Object.values(copyIn(lang).cue)
-export const urgentPrompts = (lang: Lang) => Object.values(copyIn(lang).fixed)
+export const urgentPrompts = (lang: Lang) => [...Object.values(copyIn(lang).fixed), ...askPrompts(lang)]
+const askPrompts = (lang: Lang) => { const { break: rest, ...asks } = copyIn(lang).ask; return [...Object.values(asks), ...BREAKS.map((n) => rest.replace('{n}', `${n}`))] }

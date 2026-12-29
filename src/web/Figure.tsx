@@ -8,12 +8,14 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * The moving figure. `at` is where the movement should be, from 0 to 1;
- * 'demo' loops a slow example and 'freeze' stays put. `filled` is how much of the mat's pattern is drawn, 0 to 1. `mat` puts the round mat there.
+ * 'demo' loops a slow example and 'freeze' stays put. `pace`: 2 shows the example at half the speed. `filled` is how much of the mat's pattern is drawn, 0 to 1. `mat` puts the round mat there.
  */
-export function Figure({ move, who, at, filled = 1, mat = true, label, onFail, onShown }: { move: Move; who: Who; at: number | 'demo' | 'freeze'; filled?: number; mat?: boolean; label: string; onFail?: () => void; onShown?: () => void }) {
+export function Figure({ move, who, at, pace = 1, filled = 1, mat = true, label, onFail, onShown }: { move: Move; who: Who; at: number | 'demo' | 'freeze'; pace?: number; filled?: number; mat?: boolean; label: string; onFail?: () => void; onShown?: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const want = useRef(at)
   want.current = at
+  const slowness = useRef(pace)
+  slowness.current = pace
   const pattern = useRef(filled)
   pattern.current = filled
   const fail = useRef(onFail)
@@ -44,7 +46,7 @@ export function Figure({ move, who, at, filled = 1, mat = true, label, onFail, o
         if (ms < 30) return
         last = now
         const w = want.current
-        if (w === 'demo') shownFor += Math.min(ms, 100)
+        if (w === 'demo') shownFor += Math.min(ms, 100) / slowness.current
         else if (w !== 'freeze') shownFor = 0
         const goal = w === 'freeze' ? k : w === 'demo' ? (still() ? 1 : demo(shownFor)) : w
         // The session clock moves in steps, so glide between them.

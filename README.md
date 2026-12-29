@@ -2,7 +2,7 @@
 
 Your physio's sheet, spoken in your language.
 
-Photograph a home exercise sheet, check what was read, put the phone down, and exercise to spoken guidance. Say "ruko" to pause, or "dard ho raha hai" to stop. It repeats a confirmed plan and never changes its amounts. For exercises we have drawn, it also says how to do the movement.
+Photograph a home exercise sheet, check what was read, put the phone down, and exercise to spoken guidance. Say "ruko" to pause. Say "dard ho raha hai", and it halts and asks how you feel. It repeats a confirmed plan and never changes its amounts. For exercises we have drawn, it also says how to do the movement.
 
 ## Run it
 
@@ -31,6 +31,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | --- | --- |
 | `src/shared/types.ts` | The contract between everyone's work |
 | `src/shared/engine.ts` | The session state machine. Decides everything that happens |
+| `src/shared/asks.ts` | What it asks before anything ends, and what the answers mean |
 | `src/shared/safety.ts` | Pain and stop words, echo handling, Prism thresholds |
 | `src/shared/plan.ts` | Checks extracted fields against the sheet's own words |
 | `src/shared/numbers.ts` | Works out which field each number on the sheet belongs to |
@@ -51,7 +52,11 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 - Missing details stay empty. With no hold, count or rest on the sheet, the user sets the pace and says "done".
 - A session cannot be created from an unconfirmed plan.
 - Pain and stop words act on partial transcripts, with no model involved.
-- After a pain report, no command restarts guidance.
+- A pain report halts everything and asks: do you feel able to go on? Only a clear yes goes on, and more slowly. Pain a second time in the same exercise, a "no", or no answer for a minute ends the session. A serious symptom never gets a question: it shows 112 at once.
+- After a pain stop, no command restarts guidance. Pain is always in the report, also when the user went on.
+- An exercise that hurt is not offered again at the end. If the user comes back to it, it asks how it feels before it starts.
+- "Enough for today" gets at most two questions: rest or finish, and why. Asking to end a second time is never argued with.
+- A break can be 2 minutes to an hour. The app says when it is over, twice. This needs the app to stay open: there are no notifications.
 - "No pain" pauses and asks. It is never ignored.
 - A translated instruction that changes a number is rejected.
 - The only timing the app adds is a 3-second gap around holds, and the app tells the user so.

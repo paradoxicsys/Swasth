@@ -89,7 +89,7 @@ it('never lets a named exercise overrule stop, pain, skip or done', () => {
 })
 
 it('shows the report after a pain stop when asked, and only explains in the middle of an exercise', () => {
-  expect(run(four(), START, say('pain_or_problem'), say('report')).phase).toBe('summary')
+  expect(run(four(), START, say('pain_or_problem'), say('stop'), say('report')).phase).toBe('summary')
   expect(run(four(), START, say('resume'), say('report'))).toMatchObject({ phase: 'paused', line: { kind: 'paused' } })
 })
 
