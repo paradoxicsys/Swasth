@@ -85,7 +85,7 @@ export type Intent =
 export interface Classification {
   intent: Intent
   /** Raw model output, kept for debugging. */
-  probabilities: { pain: number; severe: number; unclear: number; intent: number; halt?: number }
+  probabilities: { pain: number; severe: number; unclear: number; intent: number; halt?: number; to_app?: number }
   thresholds: Record<string, number>
   /** Meant for the app, so the voice may answer if conversation is on. */
   talk: boolean

@@ -270,10 +270,11 @@ const GENTLE = new Set<Intent>(['repeat', 'slower', 'louder', 'quieter', 'questi
 
 /** What a question or a remark is easily mistaken for. Pain, a possible pain and ending are never among them.
  * "Say that again" and "slower" ask for words too, and are understood already. */
-const MISTAKEN = new Set<Intent>(['skip', 'next', 'previous', 'resume', 'go_to', 'pause'])
+const MISTAKEN = new Set<Intent>(['skip', 'next', 'previous', 'resume', 'go_to'])
 /** Between the least of 13 questions and remarks (0.66) and the most of 20 requests (0.51), 29 Dec 2026. */
 const WORDS = 0.6
-/** "Why am I doing this one?" must not skip it. Answering halts just like a pause does, so nobody is kept moving. */
+/** "Why am I doing this one?" must not skip it. Answering halts just like a pause does, so nobody is kept moving.
+ * A wish for a pause stays one: "I feel like resting now" is a remark too. */
 export const wantsWords = (intent: Intent, words = 0): Intent => (words >= WORDS && MISTAKEN.has(intent) ? 'question' : intent)
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { feelsMeant } from '../src/shared/asks.ts'
-import { createSession, current, HINT_TIMES, OFFER_MS, reduce, restOffered, type Session, type SessionEvent } from '../src/shared/engine.ts'
+import { createSession, current, CALL_MS, HELLO_MS, HINT_TIMES, OFFER_MS, reduce, restOffered, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
 import { ALL, promptsFor, render, talkPrompts } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { decide, matchKeyword, painAnswer } from '../src/shared/safety.ts'
@@ -24,11 +24,20 @@ const start = (sets = 2) => ready(run(createSession(plan(sets)), { type: 'START'
 const whole = (s: Session) => run(s, go, rep, rep, rep)
 
 describe('asks how it is going', () => {
-  it('says hello once, when the first exercise has been explained', () => {
-    const s = run(start(), ask)
-    expect(s).toMatchObject({ phase: 'ready', line: { kind: 'hello' } })
-    expect(run(spoken(s), ask)).toMatchObject({ line: { kind: 'hello' }, seq: s.seq })
+  it('says hello first, when somebody can answer, and explains after the answer or a short silence', () => {
+    const s = run(createSession(plan()), { type: 'START', greet: true }, sees), quiet: SessionEvent = { type: 'TICK', ms: HELLO_MS }
+    expect(s).toMatchObject({ phase: 'instructing', line: { kind: 'hello' } })
+    expect(spoken(s)).toBe(s)
+    expect(run(s, { ...quiet, busy: true }, { type: 'TICK', ms: HELLO_MS - 1 }).line?.kind).toBe('hello')
+    expect(run(s, quiet).line?.kind).toBe('instruction')
+    const good = run(s, { type: 'FEELS', how: 'good' })
+    expect([good.line?.kind, spoken(good).line?.kind]).toEqual(['good', 'instruction'])
     expect(run(s, go).phase).toBe('exercising')
+    expect(run(createSession(plan()), { type: 'START' }).line?.kind).toBe('instruction')
+  })
+  it('hello never skips the warning on the sheet', () => {
+    const p = confirmPlan(samplePlan(), 1), s = run(createSession(p), { type: 'START', greet: true })
+    expect(run(s, go).line?.kind).toBe('warning')
   })
   it('asks about an exercise once, in the rest after a set', () => {
     const s = run(whole(start()), ask)
@@ -37,7 +46,11 @@ describe('asks how it is going', () => {
     expect(next.index).toBe(1)
     expect(run(next, ask)).toBe(next)
   })
-  it('asks before the next exercise when there was no rest', () => expect(run(ready(whole(start(1))), ask)).toMatchObject({ index: 1, phase: 'ready', line: { kind: 'how' } }))
+  it('never once the next exercise has begun, or "it hurt" would be written under the wrong one', () => {
+    for (const next of [run(whole(start(1))), ready(whole(start(1)))]) { expect(next.index).toBe(1); expect(run(next, ask)).toBe(next) }
+    const s = run(whole(start()), ask, say('pain_or_problem'), { type: 'ANSWER', to: 'feel', answer: 'no', via: 'voice' }), rows = summarise(s)
+    expect(rows.map((r) => r.outcome)).toEqual(['stopped_pain', 'not_started'])
+  })
   it('never while moving, in a pause, over a question, or after pain', () => {
     const moving = run(start(), go)
     for (const s of [moving, run(moving, rep), run(moving, say('pause')), run(moving, say('possible_pain')), run(moving, say('pain_or_problem')), run(moving, say('stop')), run(moving, say('severe_symptom'))]) expect(run(s, ask)).toBe(s)
@@ -145,21 +158,47 @@ it('has two more ways for each of the lines that come back', () => { for (const 
 describe('a question is not a command', () => {
   const p = (words: number, pain = 0) => ({ pain, severe: 0, unclear: 0, intent: 0.9, to_app: 0.9, words })
   it('"why am I doing this one?" is answered, and does not skip it', () => {
-    for (const top of ['skip', 'next', 'resume', 'pause', 'go_to'] as const) { expect(decide(p(0.8), top)).toBe('question'); expect(decide(p(0.5), top)).toBe(top) }
+    for (const top of ['skip', 'next', 'resume', 'go_to'] as const) { expect(decide(p(0.8), top)).toBe('question'); expect(decide(p(0.5), top)).toBe(top) }
   })
-  it('ending, saying it again, slower and finishing stay what they are', () => { for (const top of ['stop', 'repeat', 'slower', 'completed'] as const) expect(decide(p(0.99), top)).toBe(top) })
+  it('ending, a pause, saying it again, slower and finishing stay what they are', () => { for (const top of ['stop', 'pause', 'repeat', 'slower', 'completed'] as const) expect(decide(p(0.99), top)).toBe(top) })
   it('pain comes first, also inside a question', () => {
     expect(decide(p(0.99, 0.7), 'skip')).toBe('pain_or_problem')
     expect(decide(p(0.99, 0.3), 'question')).toBe('possible_pain')
     expect(decide({ ...p(0.99), severe: 0.7 }, 'next')).toBe('severe_symptom')
   })
 })
-it('"I am good" is an answer, and "good, start" is a start', () => {
-  expect(onlyFeels({ intent: 'resume' }, 'I am good')).toBe(true)
-  expect(onlyFeels({ intent: 'resume' }, 'good, start', 'resume')).toBe(false)
-  expect(onlyFeels({ talk: true, refer: false, otherwise: 'question' }, 'a bit tired')).toBe(true)
-  expect(onlyFeels({ talk: true, refer: false, otherwise: 'question' }, 'good, but why do I have to do this one')).toBe(false)
-  for (const intent of ['pause', 'stop', 'possible_pain', 'pain_or_problem', 'severe_symptom', 'skip', 'next'] as const) expect(onlyFeels({ intent }, 'tired')).toBe(false)
+describe('what counts as the answer to "how did that one feel?"', () => {
+  it('"I am good" is one, and "good, start" is a start', () => {
+    expect(onlyFeels('good', { intent: 'resume' }, 'I am good')).toBe(true)
+    expect(onlyFeels('good', { intent: 'resume' }, 'good, start', 'resume')).toBe(false)
+    expect(onlyFeels('tired', { talk: true, refer: false, otherwise: 'question' }, 'a bit tired')).toBe(true)
+    expect(onlyFeels('good', { talk: true, refer: false, otherwise: 'question' }, 'good, but why do I have to do this one')).toBe(false)
+  })
+  it('"it was really hard" is one, also when it sounds a little like pain', () => { for (const intent of ['possible_pain', 'question', 'pause', 'slower'] as const) expect(onlyFeels('hard', { intent }, 'it was really hard')).toBe(true) })
+  it('reported pain, a serious symptom, ending and skipping never are', () => { for (const how of ['good', 'hard', 'tired'] as const) for (const intent of ['pain_or_problem', 'severe_symptom', 'stop', 'skip', 'next'] as const) expect(onlyFeels(how, { intent }, 'x')).toBe(false) })
+  it('nor is anything with a word that halts', () => { for (const word of ['possible_pain', 'pause', 'stop', 'pain_or_problem'] as const) expect(onlyFeels('hard', { intent: 'possible_pain' }, 'x', word)).toBe(false) })
+  it('tired, and wanting a pause, is a pause', () => expect(onlyFeels('tired', { intent: 'pause' }, 'I feel like resting now')).toBe(false))
+})
+describe('nobody is left in silence', () => {
+  const quiet: SessionEvent = { type: 'TICK', ms: CALL_MS }
+  it('says once more how to start, before an exercise and in an open rest', () => {
+    for (const s of [{ ...start(), hints: 9 }, { ...whole(start()), hints: 9 }]) {
+      expect(run(s, { ...quiet, busy: true })).toMatchObject({ seq: s.seq })
+      const called = run(s, quiet)
+      expect(says(called)).toBe('Say start when you are ready.')
+      expect(called.phase).toBe(s.phase)
+      expect(run(called, quiet, quiet, quiet).seq).toBe(called.seq)
+    }
+  })
+  it('a pause always says how to go on, however often it has been said', () => {
+    for (const lang of LANGS) for (const by of [say('pause'), { type: 'INTENT', intent: 'pause', via: 'app' } as SessionEvent]) {
+      const first = run({ ...start(), log: [], hints: 0 }, go, by), later = run({ ...run(start(), go, say('pause'), go), hints: 99 }, by)
+      expect(later.line?.quiet).toBeUndefined()
+      expect(says(later, lang)).toBe(render({ kind: 'paused' }, current(later), lang))
+      expect(first.phase).toBe('paused')
+    }
+    expect(says(run({ ...start(), hints: 99 }, go, say('pause'), { type: 'INTENT', intent: 'question', via: 'voice', phrase: 'what is next' }))).toMatch(/Say start to go on/)
+  })
 })
 
 describe('small movements, after pain and when a rest is offered', () => {

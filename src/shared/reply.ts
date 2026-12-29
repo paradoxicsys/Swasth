@@ -1,5 +1,5 @@
 import type { TalkContext } from './context.ts'
-import type { Session } from './engine.ts'
+import type { Feels, Session } from './engine.ts'
 import { asHeard, languageOf } from './language.ts'
 import { foldScript, numbersOnSheet } from './numbers.ts'
 import { normalise } from './plan.ts'
@@ -96,9 +96,20 @@ export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer' | 'as
   return intent && { intent }
 }
 
-/** "I am good" sounds like being ready, and "a bit tired" like a wish for a break. Asked how it felt, they are only the answer. A command word, a wish to stop, or a longer sentence with a question in it is more than that. */
-export const onlyFeels = (what: Decision, text: string, word?: Intent): boolean =>
-  !what || (!word && ('talk' in what ? what.otherwise !== 'question' || heardWords(text).length <= 6 : what.intent === 'resume' || what.intent === 'completed' || what.intent === 'slower'))
+/**
+ * "I am good" sounds like being ready, and "a bit tired" like a wish for a break. Asked how it felt, they are only the answer.
+ * "It was really hard" also sounds like a possible pain, but `how` comes from a question of its own about pain, so a clear answer to it counts.
+ * A reported pain, a serious symptom, ending, a command word or a longer sentence with a question in it is more than an answer. So is being tired and wanting a pause.
+ */
+export const onlyFeels = (how: Feels, what: Decision, text: string, word?: Intent): boolean => {
+  if (!what) return true
+  if (word) return false
+  if ('talk' in what) return what.otherwise !== 'question' || heardWords(text).length <= 6
+  return LIKE_FEELING.has(what.intent) || (what.intent === 'pause' && how !== 'tired')
+}
+const LIKE_FEELING = new Set<Intent>(['resume', 'completed', 'slower', 'question', 'possible_pain', 'repeat'])
+/** Talk in the room is no answer: "the curry came out great". Measured by Ratnesh on 32 answers (all kept) and 18 room sentences (15 left alone), 29 Dec 2026. */
+export const FEELS_TO_APP = 0.2
 
 /** While paused, "in half an hour" is an answer whatever else is in the sentence. A shorter time is one only for somebody who asked to wait. */
 export const breakFor = (intent: Intent | null, minutes: number | null | undefined): number | null =>

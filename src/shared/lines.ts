@@ -307,6 +307,7 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
     }
     case 'place': return c.place[line.view]
     case 'waiting': return c.ways.waiting[(line.way ?? 0) - 1] ?? c.waiting
+    case 'call': return all.whenReady
     case 'hello':
     case 'how':
     case 'good':
@@ -376,7 +377,7 @@ export function fixedPrompts(lang: Lang): string[] {
 /** Everything this exercise can need, so audio is ready before the user is. */
 export function promptsFor(e: Exercise, lang: Lang, { teach = false, watched = false, first = false, /** Sets finished before this exercise, which decide whose turn each wording is. */ done = 0 } = {}): string[] {
   const turn = (n: number) => { const way = Math.max(0, done + n) % WAYS; return way ? { way } : {} }, sets = [...Array(Math.min(e.sets ?? 1, WAYS)).keys()]
-  const lines: Line[] = [{ kind: 'instruction' }]
+  const lines: Line[] = [{ kind: 'instruction' }, { kind: 'call' }]
   if (teach) {
     lines.unshift({ kind: 'instruction', more: true }, { kind: 'brief', ...(!!e.precautions_text?.trim() && { more: true as const }) })
     for (let n = 0; n < POINTS; n++) lines.push({ kind: 'form', n, ...((n < POINTS - 1 || !!e.precautions_text?.trim()) && { more: true as const }) })

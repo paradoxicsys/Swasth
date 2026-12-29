@@ -86,6 +86,8 @@ export type Line = { praise?: true; /** Which of the wordings, so that nobody he
   | { kind: Feels }
   /** Meant for the app, but not understood. */
   | { kind: 'unclear' }
+  /** How to start, once more, after a long silence. */
+  | { kind: 'call' }
   /** After a pause, instead of explaining everything again. */
   | { kind: 'resumed' }
 )
@@ -157,6 +159,9 @@ export interface Session {
   felt?: string[]
   nudged?: string[]
   greeted?: boolean
+  /** How long it has been quiet while the user is waited for, and where they have been called already. */
+  quiet_ms?: number
+  called?: string
   /** When a rest was last offered while they moved. A plain "yes" soon after is a yes to that. */
   rest_offered?: number
   /** The exercise whose name and amounts have just been said in full. */
@@ -193,9 +198,10 @@ export interface Session {
 }
 
 export type SessionEvent =
-  | { type: 'START' }
+  /** `greet`: somebody can answer by voice, so ask first how they are. */
+  | { type: 'START'; greet?: boolean }
   /** `unseen`: the camera does not see enough, so standing still means nothing. */
-  | { type: 'TICK'; ms: number; unseen?: boolean }
+  | { type: 'TICK'; ms: number; unseen?: boolean; /** Somebody is speaking, or an answer is being looked up. */ busy?: boolean }
   | { type: 'SPEECH_DONE'; seq: number }
   | { type: 'INTENT'; intent: Intent; via: Via; phrase?: string }
   | { type: 'PAIN_ANSWER'; pain: boolean; via: Via }
@@ -314,11 +320,15 @@ const unsettled = (s: Session): boolean => {
 }
 
 /** These end by telling the user to say start. */
-const HINTS = new Set<Line['kind']>(['instruction', 'brief', 'form', 'warning', 'upcoming', 'why', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'rest_open', 'slower', 'own_pace', 'volume', 'reply', 'paused'])
+const HINTS = new Set<Line['kind']>(['instruction', 'brief', 'form', 'warning', 'upcoming', 'why', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'rest_open', 'slower', 'own_pace', 'volume', 'reply'])
 const ONLY_WITH_GO = new Set<Line['kind']>(['slower', 'own_pace', 'volume', 'reply'])
 const hinting = (l: Line) => HINTS.has(l.kind) && !('more' in l && l.more) && (ONLY_WITH_GO.has(l.kind) ? 'go' in l && !!l.go : l.kind !== 'warning' || !l.go)
 /** How often it is said how to go on. */
 export const HINT_TIMES = 2
+/** Nothing is said and nothing happens: say once more how to start. */
+export const CALL_MS = 15_000
+/** How long an answer to "how are you feeling?" is waited for, before the first exercise is explained. */
+export const HELLO_MS = 5000
 /** Wordings that take turns. */
 export const WAYS = 3
 /** Which wording it is the turn of. It changes with every finished set, and praise is for the one just finished. */
@@ -328,10 +338,12 @@ const cheers = (s: Session, l: Line) => {
   const all = current(s).repetitions ?? 0, left = l.kind === 'count' ? all - l.n + 1 : l.kind === 'tally' ? all - l.n : 0
   return left === 1 || (left > 0 && left === Math.floor(all / 2))
 }
-const say = (s: Session, line: Line | null): Session => {
+const say = (x: Session, line: Line | null): Session => {
+  const s: Session = { ...x, quiet_ms: 0 }
   if (!line) return { ...s, line, seq: s.seq + 1 }
+  // In a pause it is always said how to go on. Somebody away from the phone has nothing else to go by.
   const hints = s.hints ?? 0, hint = hinting(line), asked = 'full' in line && line.full, way = turnOf(s, !!line.praise)
-  return { ...s, seq: s.seq + 1, ...(hint && { hints: hints + 1 }), line: { ...line, ...(hint && !asked && hints >= HINT_TIMES && { quiet: true as const }), ...(way && cheers(s, line) && { way }) } }
+  return { ...s, seq: s.seq + 1, ...(hint && { hints: hints + 1 }), line: { ...line, ...(hint && !asked && hints >= HINT_TIMES && s.phase !== 'paused' && { quiet: true as const }), ...(way && cheers(s, line) && { way }) } }
 }
 const patch = (s: Session, p: Partial<Progress>): Session => {
   const id = current(s).id
@@ -341,9 +353,11 @@ const patch = (s: Session, p: Partial<Progress>): Session => {
 /** Whether something about form may be said now. A hold is never made longer, so near its end there is no time left to speak. */
 export const mayAdvise = (s: Session) => s.phase === 'exercising' || (s.phase === 'holding' && (s.remaining_ms ?? 0) >= MOVE_MS && s.hold === 'in' && !s.lost)
 
-const EXPLAINS = new Set<Line['kind']>(['instruction', 'brief', 'form', 'warning'])
+const FEELS = new Set<Line['kind']>(['good', 'hard', 'tired'])
+/** The first question and its answer come before anything is explained. */
+export const greeting = (s: Session) => s.phase === 'instructing' && !!s.line && (s.line.kind === 'hello' || FEELS.has(s.line.kind))
 /** "How did that feel?" is still open. */
-export const asksHow = (s: Session) => (s.line?.kind === 'hello' || s.line?.kind === 'how') && (s.phase === 'ready' || s.phase === 'resting')
+export const asksHow = (s: Session) => (s.line?.kind === 'hello' && s.phase === 'instructing') || (s.line?.kind === 'how' && s.phase === 'resting')
 
 export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   const log = (x: Session, type: LogEntry['type'], via: Via, phrase?: string): Session => ({
@@ -513,7 +527,8 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
 
   switch (ev.type) {
     case 'START':
-      return s.seq === 0 ? goTo(log(s, 'start', 'touch'), 0) : s
+      if (s.seq > 0) return s
+      return ev.greet ? say({ ...goTo(log(s, 'start', 'touch'), 0), greeted: true }, { kind: 'hello' }) : goTo(log(s, 'start', 'touch'), 0)
 
     case 'TICK': {
       if (s.phase === 'paused' && s.break_until && at >= s.break_until) {
@@ -525,6 +540,13 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
         const idle = s.idle_ms + ev.ms
         if (idle < NO_ANSWER_MS[s.ask]) return { ...s, idle_ms: idle }
         return s.ask === 'feel' ? painStop(s, false, 'app', undefined, true) : endFor(s)
+      }
+      const hello = s.phase === 'instructing' && s.line?.kind === 'hello'
+      if (hello || s.phase === 'ready' || (s.phase === 'resting' && s.remaining_ms === null)) {
+        const quiet_ms = ev.busy ? 0 : (s.quiet_ms ?? 0) + ev.ms, here = `${s.index}:${s.set}:${s.phase}`
+        if (hello) return quiet_ms < HELLO_MS ? { ...s, quiet_ms } : instruct(s)
+        if (s.called === here) return s
+        return quiet_ms < CALL_MS ? { ...s, quiet_ms } : say({ ...s, called: here }, { kind: 'call' })
       }
       // After a gap the way back cannot be recognised as a whole. Being out of the position for a while has to do.
       if (s.phase === 'exercising' && s.cue === 'return' && s.watching && s.hold === 'left' && !s.lost) {
@@ -554,6 +576,9 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     case 'SPEECH_DONE':
       if (ev.seq !== s.seq) return s
       if (s.phase === 'instructing') {
+        // The question waits for an answer. After the answer to it, the exercise is explained.
+        if (s.line?.kind === 'hello') return s
+        if (s.line && FEELS.has(s.line.kind)) return instruct(s)
         if (s.line?.kind === 'warning') return s.line.go ? beginSet(warned(s)) : { ...warned(s), phase: 'ready' }
         const { line } = s
         if (line?.kind === 'instruction' && teaches(s) && !line.full) return say({ ...s, named: current(s).id }, { kind: 'brief', ...(toWarn(s) && { more: true as const }) })
@@ -691,13 +716,12 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       return ev.index === s.index && s.offer == null ? instruct(s) : goTo(s, ev.index)
     }
 
-    // Only in a quiet moment, once for each exercise, and never about one that hurt.
+    // Only in the rest after a set, once for each exercise, and never about one that hurt. Later, an answer such as
+    // "it hurt" would be written down under the next exercise.
     case 'CHECK_IN': {
-      if (s.asking_pain || s.ask || s.hurting || s.offer != null || !s.line) return s
-      const last = s.log.findLast((l) => l.type === 'set_done')?.exercise_id
-      if (s.phase === 'ready' ? !EXPLAINS.has(s.line.kind) || s.set > 1 : s.phase !== 'resting' || !(s.remaining_ms === null || s.remaining_ms >= BETWEEN_MS) || !(s.line.kind === 'rest_timed' || s.line.kind === 'rest_open')) return s
-      if (!last) return s.greeted || s.phase !== 'ready' || s.log.some((l) => l.type === 'pain') ? s : say({ ...s, greeted: true }, { kind: 'hello' })
-      return s.felt?.includes(last) || hurtIn(s, last) ? s : say({ ...s, greeted: true, felt: [...(s.felt ?? []), last] }, { kind: 'how' })
+      const { id } = current(s)
+      if (s.phase !== 'resting' || s.asking_pain || s.ask || s.hurting || s.offer != null || !(s.line?.kind === 'rest_timed' || s.line?.kind === 'rest_open') || !(s.remaining_ms === null || s.remaining_ms >= BETWEEN_MS)) return s
+      return s.felt?.includes(id) || hurtIn(s, id) ? s : say({ ...s, felt: [...(s.felt ?? []), id] }, { kind: 'how' })
     }
     case 'FEELS':
       if (!asksHow(s)) return s

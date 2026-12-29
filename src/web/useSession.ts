@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { asksHow, createSession, current, hasHurt, nextUp, restOffered, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
+import { asksHow, createSession, current, greeting, hasHurt, nextUp, restOffered, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, cuesOf, FormTracker, limitsOf, VIEW_CUES, ViewCheck, viewOf, type Cue, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
 import { ProposedChecks } from '../shared/checks.ts'
@@ -12,7 +12,7 @@ import { byTouch, cueClips, placePrompts, promptsFor, render, urgentPrompts } fr
 import { VoiceRouter, type Routed } from '../shared/router.ts'
 import { minutesIn, type AskReply, type FeelsReply } from '../shared/asks.ts'
 import { isSafetyIntent, onlyYes, phraseFor, type PainReply } from '../shared/safety.ts'
-import { breakFor, choose, clearlyTheirs, onlyFeels, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
+import { breakFor, choose, clearlyTheirs, FEELS_TO_APP, onlyFeels, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, MIC_SOUND, Speaker, type MicStatus } from './audio.ts'
 import { Camera, type CameraStatus } from './camera.ts'
@@ -29,6 +29,8 @@ const GOOD_MS = 1500
 const WAITS_MS = 3500
 /** No answer from the camera for this long is like not being in the picture. */
 const BLIND_MS = 1500
+/** After the rest has been announced. */
+const CHECK_IN_MS = 1500
 /** How long the word about a small movement stays, to be read. */
 const NEAR_MS = 2000
 /** They have been asked to move into the picture. After this long the voice guides them where they are, and does not ask again. */
@@ -69,6 +71,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const cueClipsFor = useCallback((s: Session) => { const move = follows(s); return move ? cueClips(cuesOf(move), tongue.current) : [] }, [follows])
   const [mic, setMic] = useState<MicStatus>('off')
   const listens = useRef(false)
+  const checkIn = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   listens.current = mic === 'listening'
   /** False without a microphone: then no line may ask for a word to be said. */
   const voiced = useRef(false)
@@ -90,6 +93,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   /** When a voice that was not our speaker was last heard. */
   const voiceAt = useRef(-Infinity)
   const [thinking, setThinking] = useState(false)
+  const busy = useRef(false)
+  busy.current = thinking
   const talkRef = useRef(talk)
   talkRef.current = talk
   /** Which place the user was last shown for the camera. */
@@ -136,7 +141,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     live.current = next
     setSession(next)
     if (next.seq === before.seq) return
-    const { seq, line } = next
+    const { seq, line } = next, said = turn.current
     talking.current = !!line
     if (!line) return speaker.current?.stop()
     speaker.current?.pace(next.pace)
@@ -150,7 +155,11 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       const { phase, seq: now, index, set } = live.current, late = finished && now === seq && phase === 'resting' && coach.current?.key === `${index}:${set - 1}` ? coach.current.coach.between() : null
       if (late) dispatch({ type: 'CAMERA_CUE', cue: late, between: true })
       // One thing at a time, and only somebody who can be heard is asked.
-      else if (finished && now === seq && listens.current && (phase === 'ready' || phase === 'resting')) dispatch({ type: 'CHECK_IN' })
+      // They may be about to speak themselves, so it waits a moment, and then only asks into silence.
+      else if (finished && now === seq && phase === 'resting') {
+        clearTimeout(checkIn.current)
+        checkIn.current = setTimeout(() => { if (live.current.seq === seq && listens.current && !talking.current && !bargeIn.current.someone && turn.current === said) dispatch({ type: 'CHECK_IN' }) }, CHECK_IN_MS)
+      }
       // A cue that came together with a number or with "hold" has waited for it.
       const next = waiting.current
       waiting.current = null
@@ -168,7 +177,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   /** Before an exercise that needs the camera somewhere else, say where. Once for each place, unless the user asks. */
   const toPlace = useCallback((again = false) => {
     const s = live.current, move = follows(s)
-    if (!camera.current || !move || s.seq === 0) return
+    if (!camera.current || !move || s.seq === 0 || greeting(s)) return
     const view = viewOf(move)
     if (!again && (placedFor.current === view || !(s.phase === 'instructing' || s.phase === 'ready'))) return
     placedFor.current = view
@@ -177,7 +186,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const begin = useCallback(() => {
     if (live.current.seq > 0) return
     clearTimeout(soon.current)
-    dispatch({ type: 'START' })
+    dispatch({ type: 'START', greet: listens.current })
     toPlace()
   }, [dispatch])
 
@@ -281,7 +290,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       // Pain counts however late it is known. A command or a question in the same sentence comes before small talk.
       if (how === 'severe') return command('severe_symptom', 'model')
       if (how === 'pain' && !serious) return command('pain_or_problem', 'model')
-      if (how && how !== 'pain' && onlyFeels(what, heardAll.classify, heardAll.word)) { if (late()) return; acted.current++; return dispatch({ type: 'FEELS', how }) }
+      if (how && how !== 'pain' && (c?.probabilities.to_app ?? 0) >= FEELS_TO_APP && onlyFeels(how, what, heardAll.classify, heardAll.word)) { if (late()) return; acted.current++; return dispatch({ type: 'FEELS', how }) }
       if (!what) {
         note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
         // It sounded as if it was for us. Say once that it was not understood, instead of nothing.
@@ -428,6 +437,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     if (withMic) {
       micRef.current = new Mic(tongue.current, hear, (status) => {
         setMic(status)
+        listens.current = status === 'listening'
         voiced.current = status !== 'denied' && status !== 'lost'
         if (!again && status !== 'starting') begin()
       }, level)
@@ -453,7 +463,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       const ending = s.remaining_ms !== null && s.remaining_ms <= ms && !current(s).duration_seconds && (s.phase === 'exercising' || s.phase === 'resting')
       if (ending && talking.current && ms <= 2000 && waited.current < FINISH_MS) { waited.current += ms; return }
       waited.current = 0
-      if (ms <= 2000) dispatch({ type: 'TICK', ms, unseen: unseen.current })
+      if (ms <= 2000) dispatch({ type: 'TICK', ms, unseen: unseen.current, busy: talking.current || bargeIn.current.someone || busy.current })
       else if (TIMED.has(live.current.phase)) command('pause', 'app')
       // When the camera stops answering in a hold, nobody knows whether it is still held.
       const { watching, phase } = live.current, blind = now - answered.current
@@ -483,6 +493,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const over = session.phase === 'pain_stopped' || session.phase === 'completed' || session.phase === 'summary'
   useEffect(() => () => {
     clearTimeout(soon.current)
+    clearTimeout(checkIn.current)
     camera.current?.stop()
     // The report can be asked for by voice too, so the microphone goes there. Any other way out turns it off.
     if (live.current.phase === 'summary' && micRef.current?.alive && speaker.current && sarvam) return leaveVoice(micRef.current, speaker.current)
@@ -499,14 +510,14 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   /** The camera is on, and this is an exercise it cannot check. */
   const mirror = !over && cameraStatus === 'on' && !follows(session)
   useEffect(() => { if (session.mirror !== mirror) dispatch({ type: 'CAMERA_MIRROR', on: mirror }) }, [mirror, session.mirror, dispatch])
-  const { phase, index } = session
+  const { phase, index } = session, hello = greeting(session)
   useEffect(() => {
     if (cameraStatus === 'on' || cameraStatus === 'starting') return toPlace()
     // The camera may have been asked for a moment ago, before its first status arrives.
     if (cameraStatus === 'off' && camera.current) return
     placedFor.current = null
     if (phase === 'placing') dispatch({ type: 'PLACED' })
-  }, [cameraStatus, dispatch, index, phase, toPlace])
+  }, [cameraStatus, dispatch, index, phase, toPlace, hello])
   // It goes on by itself once the camera sees enough and the voice has finished.
   useEffect(() => {
     if (phase !== 'placing' || seeing !== 'ok') return

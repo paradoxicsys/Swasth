@@ -17,7 +17,7 @@
 - No accounts, database, dashboard, or medical Q&A
 - Changed 28 Dec: accounts are optional and use a small database (#63). The app works the same without one
 - Changed 26 Dec: optional on-device camera cues, off by default. If squats have not passed on real phones by 27 Dec 18:00 IST, the option is hidden
-- Changed 28 Dec, for after the submission: the voice may hold a general conversation (`CHAT=on`, off by default). It never changes amounts or the session, and stays off for real users until a physio has read the replies
+- Changed 28 Dec, for after the submission: the voice may hold a general conversation (`CHAT=on`, off by default). It never changes amounts or the session, and was to stay off for real users until a physio has read the replies. On 29 Dec the project owner decided to try it on the live site first
 - Hindi/Hinglish + English first; Kannada only if proven by 27 Dec noon
 - Deterministic session engine; LLM never improvises session instructions
 - Sample/manual fallback always available

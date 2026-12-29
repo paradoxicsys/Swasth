@@ -122,6 +122,8 @@ Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **
 - The change: Prism is also asked if the speaker wants an answer, and not that the app does something. Before it, "why am I doing this one?" skipped the exercise.
 - On 125 sentences from `samples/open-ended.tsv`, which were not used for this, no pain or stop sentence changed. "Say that again" and "slower" did, so they were taken out of the rule. That leaves 2 sentences, of which "I have finished" was also taken out.
 - "How did that one feel?": 42 made-up answers in ten languages. 12 of 12 with pain or a serious symptom halted, and 30 of 30 others were understood. The same people wrote the sentences and the question, so this is no score to quote.
+- **After Ratnesh's review, 29 Dec:** a clear "good", "hard" or "tired" now also counts when the general reading says "possible pain" or "pause" (not "tired" with a wish to pause), and only if the app was being spoken to. On 47 new made-up sentences, through both readings: 12 of 12 with pain halted, 8 of 8 remarks to somebody else in the room were ignored, 3 of 3 wishes to rest halted, and 16 of 24 plain answers got the reply for them. Of the other 8, 2 paused, 3 were treated as pain, 2 ("बहुत भारी पड़ा" and "दम निकल गया") showed 112, and 1 went to the conversation. Nothing was tuned on them.
+- The rows above were measured while a wish to pause could still be taken for a question. That has been undone, so "should I drink water in between?" pauses again.
 - For a physio to look at first: "should my knee be straight at the end?" got "Yes, your knee should be fully straight at the end, but do not force it if there is any discomfort".
 
 `npm run converse` on 28 Dec 2026, laptop, typed text, 66 made-up sentences (41 English, 25 Hindi or Hinglish). The team wrote them, and the prompt and the limits in `reply.ts` were tuned on them, so **this is a regression set and not a score to quote**.
@@ -203,6 +205,21 @@ Each stage of 24 readings of three handwritten pages was timed, sent about 2 sec
 - Photos enlarged to three times the width got stuck in 4 of 6 readings, against 2 of 6 at their own size and 1 of 6 at half size. Half size also misread numbers.
 
 A second reading now starts if there is no answer after 20 seconds, and a third after 40. The first answer wins. With this, 18 of 18 readings finished: median 18 seconds, slowest 38, using 23 readings from Sarvam.
+
+### How long Sarvam takes, 29 Dec
+
+Measured once, on a laptop going through our own server, one request after another. Not on a phone, and not on the live site.
+
+| Service | What was timed | Tries | Median | Slowest | Every try, in ms |
+| --- | --- | --- | --- | --- | --- |
+| Bulbul v4 Flash | the voice for one sentence, 3 English and 3 Hindi | 6 | 0.39 s | 0.61 s | 610, 472, 420, 389, 360, 356 |
+| Prism | the meaning of one sentence | 6 | 0.09 s | 0.11 s | 104, 107, 104, 88, 92, 86 |
+| Sarvam 105B | one instruction reworded in Hindi | 3 | 0.17 s | 0.26 s | 154, 262, 170 |
+| Saaras v4 Realtime | from the last word to the final text, 2 English and 2 Hindi phrases | 4 | 0.68 s | 0.69 s | 683, 688, 579, 692 |
+
+- The phrases for Saaras were said by a computer voice, without noise, and all four were written down correctly. In three of the four, the first words arrived while the phrase was still being said.
+- With an even number of tries, the median is the lower of the two in the middle.
+- The time for Document AI is in the part above.
 
 ### Everything by voice, 28 Dec
 

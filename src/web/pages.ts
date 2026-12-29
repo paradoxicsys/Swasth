@@ -13,7 +13,7 @@ export interface Now {
   unopened?: boolean
   /** Pictures the user has said yes to, and the plan they said it about. */
   approved?: { plan: Plan; figures: string[] }
-  start?: { mic: boolean; camera: boolean; figures: string[] }
+  start?: { mic: boolean; camera: boolean; /** The camera was offered before the session. */ asked?: boolean; figures: string[] }
   session?: Session
   notes?: string
   /** Asked for the camera on the first page. */

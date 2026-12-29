@@ -4,6 +4,8 @@ Your physio's sheet, spoken in your language.
 
 Photograph a home exercise sheet, check what was read, put the phone down, and exercise to spoken guidance. Say "ruko" to pause. Say "dard ho raha hai", and it halts and asks how you feel. It repeats a confirmed plan and never changes its amounts. For exercises we have drawn, it also says how to do the movement.
 
+It speaks and understands Hindi and English. Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia are on trial: they work, but no native speaker has checked them. What has been tested, and what has not, is in `docs/EVALUATION.md`.
+
 ## Run it
 
 Needs Node 22 or later.
@@ -23,6 +25,9 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `npm run smoke` | Calls all five Sarvam services for real |
 | `npm run compare` | Scores Extract against Parse + 105B on the sample sheets. Add `-- <site address>` to score a deployed app without a key |
 | `npm run converse` | Sends made-up sentences through the real conversation models and writes the replies for a physio to read |
+| `npm run handsfree` | Checks sentences for a session without touching the phone, in 11 languages, with the real Prism |
+| `npm run openended` | Scores everyday sentences in 11 languages with the real Prism |
+| `npm run tongues -- check ta-IN` | Checks the text of one of the nine trial languages |
 | `npm run heldout` | Checks collected phrases for repeats before the spoken test |
 
 ## How it fits together
@@ -52,7 +57,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 - Missing details stay empty. With no hold, count or rest on the sheet, the user sets the pace and says "done".
 - A session cannot be created from an unconfirmed plan.
 - Pain and stop words act on partial transcripts, with no model involved.
-- A pain report halts everything and asks: do you feel able to go on? Only a clear yes goes on, and more slowly. Pain a second time in the same exercise, a "no", or no answer for a minute ends the session. A serious symptom never gets a question: it shows 112 at once.
+- A pain report halts everything and asks: do you feel able to go on? They can continue, more slowly, take a break, skip that exercise or finish. Pain a second time in the same exercise, a "no", or no answer for a minute ends the session. A serious symptom never gets a question: it shows 112 at once.
 - After a pain stop, no command restarts guidance. Pain is always in the report, also when the user went on.
 - An exercise that hurt is not offered again at the end. If the user comes back to it, it asks how it feels before it starts.
 - "Enough for today" gets at most two questions: rest or finish, and why. Asking to end a second time is never argued with.
@@ -63,9 +68,10 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 
 ## Talking with people
 
-- The app asks a short question in quiet moments: "How are you feeling today?" before the first exercise, and "How did that one feel?" once for each exercise. It never asks while somebody moves, in a pause, or about an exercise that hurt, and it does not wait for an answer.
+- The app asks a short question in quiet moments: "How are you feeling today?" before the first exercise is explained, and "How did that one feel?" once for each exercise, in the rest after a set. It never asks while somebody moves or speaks, in a pause, or about an exercise that hurt. Without an answer it goes on.
+- A clear "it was hard" counts as that, also when the general reading takes it for a possible pain, because this question asks about pain separately. Reported pain and serious symptoms always come first.
 - "Good", "hard" and "tired" get a fixed reply in all 11 languages. "Hard" also makes the app go slower. Pain in the answer halts everything, as always.
-- It avoids repeating itself: "say start" is spoken twice and then left to the button, later sets are announced in a few words, praise has three wordings, and after a pause it goes on instead of explaining everything again. Pain, 112 and the sheet's warning are always said in full.
+- It avoids repeating itself: "say start" is spoken twice and then only after 15 seconds of silence. A pause always says how to go on. Later sets are announced in a few words, praise has three wordings, and after a pause it goes on instead of explaining everything again. Pain, 112 and the sheet's warning are always said in full.
 
 ## Conversation (off unless `CHAT=on`)
 
@@ -76,7 +82,7 @@ With `CHAT=on`, people can ask the voice anything in English or Hindi: "why am I
 3. Only then does `sarvam-105b-conversations` write a reply of one or two sentences. If Prism cannot be reached, nobody has checked the sentence for pain, so there is no reply.
 4. `reply.ts` refuses a reply with a number that is not on the sheet, a word that would halt the session by echo, or the wrong language. After two refusals the app uses its own sentences.
 
-The model never changes the session. It cannot speak during the pain question or after a pain stop. **Code cannot check whether advice is right. Keep it off for real users until a physio has read the replies** (`npm run converse`, then `docs/EVALUATION.md`).
+The model never changes the session. It cannot speak during the pain question or after a pain stop. **Code cannot check whether advice is right, and no physio has read the replies yet.** The project owner has decided to try it on the live site (29 Dec 2026). `CHAT=off` turns it off again without a new version. See `docs/EVALUATION.md`, and give a physio the output of `npm run converse`.
 
 ## Camera (optional, off by default)
 
@@ -92,7 +98,7 @@ The phone's camera follows the body all through a session. It counts repetitions
 - The points are found in a worker (`pose.worker.ts`), one picture at a time and always the newest, so the voice and the buttons never wait. If the worker cannot start or stops, the page does it as before. It times the graphics chip and the processor on the phone and remembers the faster one.
 - MediaPipe tries to send how often and how fast it runs to Google. The page's Content-Security-Policy, `stayHome` in `pose.ts` and a header for the worker each block that. Pictures and points never leave the phone.
 - It never speaks during a pause, the pain question or after a pain stop. It never makes a hold longer.
-- **While the camera is on, only movement counts.** Time alone never counts a repetition. If nobody moves the app says there is no hurry, twice, and an exercise with a hold is paused after a minute. The seconds of a hold start when the user has reached the position. If they leave it for more than half a second the time stands still, and carries on when they are back. This is said once for each hold, and shown every time. After about 4 seconds away that hold is over. It uses up one repetition, and the report tells full and shorter holds apart. Out of the picture the time runs on, the app says so, and it waits before the next one.
+- **While the camera is on, only movement counts.** Time alone never counts a repetition. If nobody moves the app says there is no hurry, once for each exercise, and an exercise with a hold is paused after a minute. The seconds of a hold start when the user has reached the position. If they leave it for more than half a second the time stands still, and carries on when they are back. This is said once for each hold, and shown every time. After about 4 seconds away that hold is over. It uses up one repetition, and the report tells full and shorter holds apart. Out of the picture the time runs on, the app says so, and it waits before the next one.
 - A movement too small to count is answered with "Nearly" on the screen, and with a soft sound for exercises on the floor. The voice waits for two within 20 seconds, then says that smaller is fine, then offers a rest, each once in a set and never after the coach has offered one. It never counts them.
 - It says each number, and something kind halfway, with three to go and at the last one. When all are counted the set ends by itself. "Done" still works at any time.
 - Without the camera, or for an exercise it cannot follow, a set with holds runs on the clock, and the app says first: "I cannot see you, so please follow my count." If the camera is on but cannot check the exercise, it says: "For this one, watch the figure and follow my count."
@@ -110,14 +116,16 @@ Before the first repetition the app says in a sentence or two how to move and wh
 
 | Service | Model | Used for | Measured latency |
 | --- | --- | --- | --- |
-| Document AI | `sarvam-vision-v1` | Reading the sheet | not yet run |
-| Saaras v4 Realtime | `saaras:v4` | Hearing commands | not yet run |
-| Prism | `sarvam-prism` | Speech with no keyword | not yet run |
-| Bulbul v4 Flash | `bulbul:v4-flash` | Speaking | not yet run |
+| Document AI | `sarvam-vision-v1` | Reading the sheet | median 18 s, slowest 38 s (18 readings) |
+| Saaras v4 Realtime | `saaras:v4` | Hearing commands | final text about 0.7 s after the last word (4 phrases) |
+| Prism | `sarvam-prism` | Speech with no keyword | median 0.1 s (6 sentences) |
+| Bulbul v4 Flash | `bulbul:v4-flash` | Speaking | median 0.4 s, slowest 0.6 s, for one sentence (6 sentences) |
 | Sarvam 105B Conversations | `sarvam-105b-conversations` | Conversation replies, if `CHAT=on` | see `docs/EVALUATION.md` |
-| Sarvam 105B | `sarvam-105b` | Wording in the chosen language, and the Parse path | not yet run |
+| Sarvam 105B | `sarvam-105b` | Wording in the chosen language, and the Parse path | median 0.2 s, slowest 0.3 s, for one instruction (3 instructions) |
 
-**Extraction path:** not decided. `extract` is the default until `npm run compare` has been run.
+These were measured on a laptop: the sheets on 28 Dec with three pen-written pages, the rest on 29 Dec through our own server. The phrases for Saaras were said by a computer voice. They are small samples, and none was measured on a phone. The details are in `docs/EVALUATION.md`.
+
+**Extraction path:** the app uses `extract`. On the six sample sheets it found 16 of 18 exercises on 27 Dec. The two it missed were found in every run after a fix on 28 Dec. The other path, `parse`, has not been scored on these sheets, so the two have not been compared.
 
 The end-of-session summary is built from the event log by code, not by a model, so it cannot add a medical interpretation.
 
