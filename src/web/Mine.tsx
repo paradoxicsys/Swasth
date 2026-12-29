@@ -4,6 +4,8 @@ import { moveFor } from '../shared/moves.ts'
 import type { Mine } from '../shared/saved.ts'
 import type { Exercise, Lang } from '../shared/types.ts'
 import type { Who } from './person.ts'
+import { keyOf } from './done.ts'
+import { Icon } from './Icon.tsx'
 import { dateIn, inOwnWords, words } from './words.ts'
 
 type Words = ReturnType<typeof words>
@@ -29,10 +31,11 @@ export const lasting = (days: number, w: Words) => (days === 7 ? w('For 1 week')
 export const Schedule = ({ e, w }: { e: Exercise; w: Words }) => <>{schedule(e, w) && <small>{schedule(e, w)}</small>}{e.frequency_text && <small lang="und">{e.frequency_text}</small>}</>
 
 /** The exercises from last time, ready to start with one tap. */
-export function MineCard({ mine, unsaved, ready, sarvam, lang, who, onStart, onChange, onRemove }: { mine: Mine; unsaved: boolean; ready: boolean; sarvam: boolean; lang: Lang; who: Who; onStart: () => void; onChange: () => void; onRemove: () => void }) {
+export function MineCard({ done, mine, unsaved, ready, sarvam, lang, who, onStart, onChange, onRemove }: { done: string[]; mine: Mine; unsaved: boolean; ready: boolean; sarvam: boolean; lang: Lang; who: Who; onStart: () => void; onChange: () => void; onRemove: () => void }) {
   const [sure, setSure] = useState(false)
   const w = words(lang)
   const active = mine.plan.exercises.filter((e) => !e.excluded)
+  const all = active.every((e) => done.includes(keyOf(e)))
   const day = dateIn(mine.plan.confirmed_at!, lang, 'day')
   return (
     <section className="mine" aria-labelledby="mine">
@@ -42,15 +45,16 @@ export function MineCard({ mine, unsaved, ready, sarvam, lang, who, onStart, onC
         {active.map((e) => {
           const move = mine.figures.includes(e.id) ? moveFor(e) : null
           return (
-            <li key={e.id}>
+            <li key={e.id} className={done.includes(keyOf(e)) ? 'finished' : ''}>
               {move && <img className={`movepic ${move.side === 'left' ? 'flip' : ''}`} src={`/moves/${who}-${move.id}.webp`} alt="" width="480" height="400" />}
-              <span><b>{agreedName(e, lang, mine.figures) ?? e.name}</b><small>{amounts(e, w, lang)}</small><Schedule e={e} w={w} /></span>
+              <span><b>{agreedName(e, lang, mine.figures) ?? e.name}</b><small>{amounts(e, w, lang)}</small><Schedule e={e} w={w} />{done.includes(keyOf(e)) && <small className="today"><Icon name="check" />{w('Done today')}</small>}</span>
             </li>
           )
         })}
       </ul>
       {unsaved && <p className="notice bad" role="alert">{w('This phone would not save it.')}</p>}
-      <button className="primary" disabled={!ready} onClick={onStart}>{w('Start my exercises')}</button>
+      {all && <p className="alldone" role="status"><Icon name="check" />{w('All done for today')}</p>}
+      <button className={all ? '' : 'primary'} disabled={!ready} onClick={onStart}>{w(all ? 'Do them again' : 'Start my exercises')}</button>
       {mine.mic && sarvam && <p className="small">{w('Starts with the microphone, as you did last time.')}</p>}
       {sure ? (
         <div className="sure" role="group" aria-label={w('Remove these exercises from this phone?')}>

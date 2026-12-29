@@ -66,35 +66,49 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 - A translated instruction that changes a number is rejected.
 - The only timing the app adds is a 3-second gap around holds, and the app tells the user so.
 
+## Talking with people
+
+- The app asks a short question in quiet moments: "How are you feeling today?" before the first exercise is explained, and "How did that one feel?" once for each exercise, in the rest after a set. It never asks while somebody moves or speaks, in a pause, or about an exercise that hurt. Without an answer it goes on.
+- A clear "it was hard" counts as that, also when the general reading takes it for a possible pain, because this question asks about pain separately. Reported pain and serious symptoms always come first.
+- "Good", "hard" and "tired" get a fixed reply in all 11 languages. "Hard" also makes the app go slower. Pain in the answer halts everything, as always.
+- It avoids repeating itself: "say start" is spoken twice and then only after 15 seconds of silence. A pause always says how to go on. Later sets are announced in a few words, praise has three wordings, and after a pause it goes on instead of explaining everything again. Pain, 112 and the sheet's warning are always said in full.
+
 ## Conversation (off unless `CHAT=on`)
 
 With `CHAT=on`, people can ask the voice anything in English or Hindi: "why am I doing this one?", then "and can I do it on my bed?". It knows the current exercise, the count, the last few things said, and what the user chose to write about themselves.
 
 1. Pain and stop words act first, on partial transcripts, with no model.
 2. Prism reads every other sentence. Pain, stop and commands act as before. It also judges whether the app was being spoken to, and whether only a physio can answer.
-3. Only then does `sarvam-105b-conversations` write a reply of one or two sentences. If Prism cannot be reached, nobody has checked the sentence for pain, so there is no reply.
-4. `reply.ts` refuses a reply with a number that is not on the sheet, a word that would halt the session by echo, or the wrong language. After two refusals the app uses its own sentences.
+3. Questions about health go to the physio: the app says so in its own words, and the report says that a question was asked. Anything that has nothing to do with the exercises gets "I can only help with your exercises". No model is asked in either case.
+4. Only then does `sarvam-105b-conversations` write a reply of one or two sentences, about the exercise and the session. If Prism cannot be reached, nobody has checked the sentence for pain, so there is no reply.
+5. Prism reads that reply before it is spoken. Health advice, or saying that something is safe for them, is never spoken. The screen says that a computer answered.
+6. `reply.ts` refuses a reply with a number that is not on the sheet, a word that would halt the session by echo, or the wrong language. After two refusals the app uses its own sentences.
 
-The model never changes the session. It cannot speak during the pain question or after a pain stop. **Code cannot check whether advice is right. Keep it off for real users until a physio has read the replies** (`npm run converse`, then `docs/EVALUATION.md`).
+The model never changes the session. It cannot speak during the pain question or after a pain stop. **Code cannot check whether advice is right, and no physio has read the replies yet.** The project owner has decided to try it on the live site (29 Dec 2026). `CHAT=off` turns it off again without a new version. See `docs/EVALUATION.md`, and give a physio the output of `npm run converse`.
 
 ## Camera (optional, off by default)
 
 The phone's camera follows the body all through a session. It counts repetitions, shows one short word the moment something needs attention, and says it gently ("Gently. Try taking a little more time."). MediaPipe Pose Landmarker Lite (`@mediapipe/tasks-vision`, Apache-2.0) finds body points on the phone. Plain rules in `form.ts` do the rest, and no AI model writes the advice.
 
-- Follows 22 of the 50 drawn exercises. For the others it is only a mirror and says so: a shoulder blade squeeze hardly shows from any side, and the 27 newest have not been tested with the camera. Lunges and push-ups appear only with `/app?debug=1`.
+- Follows 15 of the 50 drawn exercises. For the others the figure is shown large, the voice guides, and the picture is only there to look at. The list marks the ones it can count. The reasons: a shoulder blade squeeze, a quad set and a cat camel hardly show from any side, a pelvic tilt is too small to count reliably, a heel raise, a calf raise, an ankle pump and a neck rotation are measured on a foot or a head, which drifts so much in the picture that somebody sitting still was counted, and the 27 newest have not been tested with the camera. Those last four, lunges and push-ups are followed only with `/app?debug=1`.
 - On a real sheet it teaches and judges only after the user says that our figure is what their physio showed them.
-- Cat camel and quad set also use SpinePose small, which finds points along the back (`spine.worker.ts`). It runs on the phone in its own thread and is downloaded, about 16 MB, only for those two. If it cannot load, they are mirror-only.
-- **SpinePose's weights may not be used commercially** (CC BY-NC 4.0, `public/models/SPINEPOSE-LICENSE.txt`). Take them out before Swasth is sold.
-- Pelvic tilt and quad set are small movements, so they are measured from where each person rests. Knee to chest follows the hands, because they hide the knee: it cannot tell if the knee comes along.
-- Most movements are done side-on. Neck rotation and hip abduction face the camera. It asks the user to turn or move if it cannot see enough.
-- A problem has to last about a third of a second. The voice then waits at least 4.5 seconds between cues, and repeats the same one at most three times in a set. The screen always shows it.
+- Knee to chest follows the hands, because they hide the knee: it cannot tell if the knee comes along.
+- Most movements are done side-on. Hip abduction faces the camera. It asks the user to turn or move if it cannot see enough.
+- Body points shake, so `smooth.ts` smooths them first (a One Euro filter, after dropping single wild pictures). Whether a repetition was too fast is judged from its whole length, when it is over. These settings are provisional: they were set on our figures with made-up shaking.
+- A problem has to last about a third of a second. The voice then says two or three words while they move ("Heels down"), all from one list in `cues.ts` that the screen uses too. `coach.ts` decides what to say: the short cue, then other words, then a smaller or slower movement, then a rest, and after that nothing more about it in this set. It waits at least 4.5 seconds between cues, speaks about one thing at a time, and says so when it is better. What was never put right is said once, as a whole sentence, in the rest before the next set of the same exercise. The screen always shows it.
+- `turn.ts` estimates from the points in depth how far somebody is turned. It is only used to ask them to turn, never to judge or to count.
+- The points are found in a worker (`pose.worker.ts`), one picture at a time and always the newest, so the voice and the buttons never wait. If the worker cannot start or stops, the page does it as before. It times the graphics chip and the processor on the phone and remembers the faster one.
+- MediaPipe tries to send how often and how fast it runs to Google. The page's Content-Security-Policy, `stayHome` in `pose.ts` and a header for the worker each block that. Pictures and points never leave the phone.
 - It never speaks during a pause, the pain question or after a pain stop. It never makes a hold longer.
-- **While the camera is on, only movement counts.** Time alone never counts a repetition. If nobody moves the app says there is no hurry, twice, and an exercise with a hold is paused after a minute. The seconds of a hold start when the user has reached the position.
+- **While the camera is on, only movement counts.** Time alone never counts a repetition. If nobody moves the app says there is no hurry, once for each exercise, and an exercise with a hold is paused after a minute. The seconds of a hold start when the user has reached the position. If they leave it for more than half a second the time stands still, and carries on when they are back. This is said once for each hold, and shown every time. After about 4 seconds away that hold is over. It uses up one repetition, and the report tells full and shorter holds apart. Out of the picture the time runs on, the app says so, and it waits before the next one.
+- A movement too small to count is answered with "Nearly" on the screen, and with a soft sound for exercises on the floor. The voice waits for two within 20 seconds, then says that smaller is fine, then offers a rest, each once in a set and never after the coach has offered one. It never counts them.
 - It says each number, and something kind halfway, with three to go and at the last one. When all are counted the set ends by itself. "Done" still works at any time.
-- Without the camera, or for an exercise it cannot follow, a set with holds runs on the clock, and the app says first: "I cannot see you, so please follow my count."
+- Without the camera, or for an exercise it cannot follow, a set with holds runs on the clock, and the app says first: "I cannot see you, so please follow my count." If the camera is on but cannot check the exercise, it says: "For this one, watch the figure and follow my count."
 - Before the first exercise, and again when the next one needs another place, it shows where to put the phone (`Place.tsx`) and goes on by itself once it can see enough.
 - **The limits are the team's guesses.** They were set on our own 3D figures (`test/fixtures/figure-moves.json`). No physio has reviewed them, and they have not been tested on real phones or enough real people.
-- `/app?debug=1` shows the measured number and can save body points, never pictures, for tuning.
+- `/app?debug=1` shows the measured number and can save body points, never pictures, for tuning. They are saved before smoothing, so `replay` in `record.ts` can play the last two minutes through a later version of the rules.
+- **Only with `/app?debug=1`, until a physio approves them:** a comfortable range learned from two slow repetitions made before pressing Start (`range.ts`), and proposed checks for sit to stand and bridge (`checks.ts`, for review in `docs/PROPOSED-CHECKS.md`). On our figures the learned range counted more small repetitions and also a few false ones.
+- To record real people and score the rules on them, see `docs/RECORDINGS.md` and `npm run recordings`.
 
 ## Teaching the movement
 

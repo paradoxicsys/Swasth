@@ -1,4 +1,4 @@
-import { askMeant, ASKS, type AskReply } from '../shared/asks.ts'
+import { askMeant, ASKS, feelsMeant, type AskReply, type FeelsReply } from '../shared/asks.ts'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -20,7 +20,7 @@ import { chatOn, chatRequest, converse } from './converse.ts'
 import { LimitError, spend, usage } from './guard.ts'
 import { TRIAL } from '../shared/trial.ts'
 import { inTurn } from './queue.ts'
-import { apiKey, classify, askReply, painReply, SarvamError, speak, wishFor } from './sarvam.ts'
+import { apiKey, classify, askReply, feelsReply, painReply, SarvamError, speak, wishFor } from './sarvam.ts'
 import { relay } from './stt.ts'
 
 const langSchema = z.enum(['hi-IN', 'en-IN', 'kn-IN', ...TRIAL])
@@ -44,6 +44,8 @@ export async function buildApp() {
   app.addHook('onSend', async (req, reply) => {
     reply.header('x-content-type-options', 'nosniff').header('referrer-policy', 'no-referrer')
     if (req.url.startsWith('/api/')) reply.header('cache-control', 'no-store')
+    // The page's own rule about where it may connect does not hold in a worker, so the camera's worker gets it from here.
+    if (/^\/assets\/[^?]*\.js/.test(req.url)) reply.header('content-security-policy', "connect-src 'self' blob: data:")
   })
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof z.ZodError) return reply.code(400).send({ message: 'That request was not valid.' })
@@ -119,7 +121,7 @@ export async function buildApp() {
     const { text, exercises, moment } = z.object({ text: z.string().trim().min(1).max(300), exercises: z.array(z.object({ name: z.string().max(200), state: z.enum(['now', 'done', 'left_out', 'later']) })).max(40).default([]), moment: z.enum(['moving', 'waiting', 'paused', 'offered']).default('moving') }).parse(req.body)
     spend('model', req.ip)
     const { top, which, topic, minutes, ...probabilities } = await classify(text, exercises, moment)
-    return { topic, minutes, aside: forTheRoom(probabilities, top), ...aim(decide(probabilities, top), top, which, { now: exercises.findIndex((e) => e.state === 'now'), to_app: probabilities.to_app }), probabilities, thresholds: THRESHOLDS, ...meantFor(probabilities, top) }
+    return { topic, minutes, aside: forTheRoom(probabilities, top), ...aim(decide(probabilities, top), top, which, { now: exercises.findIndex((e) => e.state === 'now'), to_app: probabilities.to_app }), probabilities, thresholds: THRESHOLDS, ...meantFor(probabilities, top, topic) }
   })
 
   app.post('/api/pain-reply', async (req): Promise<{ answer: PainReply }> => {
@@ -133,6 +135,12 @@ export async function buildApp() {
     spend('model', req.ip)
     const odds = await askReply(ask, text)
     return { answer: askMeant(ask, odds), minutes: odds.minutes }
+  })
+
+  app.post('/api/feels', async (req): Promise<{ answer: FeelsReply }> => {
+    const { text } = z.object({ text: z.string().trim().min(1).max(300) }).parse(req.body)
+    spend('model', req.ip)
+    return { answer: feelsMeant(await feelsReply(text)) }
   })
 
   app.post('/api/wish', async (req) => {

@@ -28,8 +28,8 @@ describe('who decides', () => {
     for (const m of ['severe_symptom', 'pain_or_problem', 'possible_pain', 'stop', 'pause', 'next'] as const) expect(choose(read(m), true, false)).toEqual({ intent: m })
   })
   it('answers what is meant for the app, and stays silent for talk in the room', () => {
-    expect(choose(read('question', { refer: true }), true, false)).toEqual({ talk: true, refer: true, otherwise: 'question' })
-    expect(choose(read('other'), true, false)).toEqual({ talk: true, refer: false, otherwise: null })
+    expect(choose(read('question', { refer: true }), true, false)).toEqual({ fixed: 'ask_physio' })
+    expect(choose(read('other'), true, false)).toEqual({ talk: true, otherwise: null })
     expect(choose(read('other', { talk: false }), true, false)).toBeNull()
   })
   it('never talks to its own voice, or when nobody could check the sentence for pain', () => {
@@ -39,7 +39,7 @@ describe('who decides', () => {
     expect(choose(null, true, false, 'next')).toEqual({ intent: 'pause' })
   })
   it('answers a question asked over its own counting, but takes no command from it', () => {
-    expect(choose(read('question'), true, true, undefined, true)).toEqual({ talk: true, refer: false, otherwise: 'question' })
+    expect(choose(read('question'), true, true, undefined, true)).toEqual({ talk: true, otherwise: 'question' })
     for (const m of ['next', 'skip', 'resume', 'completed'] as const) expect(choose(read(m), true, true, undefined, true)).toBeNull()
     expect(choose(read('pain_or_problem'), true, true, undefined, true)).toEqual({ intent: 'pain_or_problem' })
     expect(clearlyTheirs('why am I doing this one', ['2.', 'Hold.'])).toBe(true)
@@ -58,10 +58,10 @@ describe('who decides', () => {
     expect(choose(read('question'), false, false)).toEqual({ intent: 'question' })
     expect(choose(read('other'), false, false)).toBeNull()
     expect(choose(read('other'), false, false, 'completed')).toEqual({ intent: 'pause' })
-    expect(choose(read('other'), true, false, 'completed')).toEqual({ talk: true, refer: false, otherwise: 'pause' })
+    expect(choose(read('other'), true, false, 'completed')).toEqual({ talk: true, otherwise: 'pause' })
   })
   it('counts a medicine question as meant for the app, though Prism doubts it', () => {
-    expect(meantFor({ to_app: 0.04, physio: 0.97 }, 'other')).toEqual({ talk: true, refer: true })
+    expect(meantFor({ to_app: 0.04, physio: 0.97 }, 'other')).toMatchObject({ talk: true, refer: true })
     expect(meantFor({ to_app: 0.05, physio: 0.11 }, 'other')).toEqual({ talk: false, refer: false })
     expect(meantFor({ to_app: 0.1, physio: 0.1 }, 'question').talk).toBe(true)
   })
@@ -156,11 +156,14 @@ describe('checks on a reply', () => {
 })
 
 describe('/api/chat', () => {
-  const body = (x: object = {}) => ({ text: 'why this one?', lang: 'en-IN', context: contextOf(counting(), 'en-IN'), profile: NO_PROFILE, turns: [], refer: false, ...x })
+  const body = (x: object = {}) => ({ text: 'why this one?', lang: 'en-IN', context: contextOf(counting(), 'en-IN'), profile: NO_PROFILE, turns: [], ...x })
   const send = async (payload: object) => (await buildApp()).inject({ method: 'POST', url: '/api/chat', payload })
-  const fake = (...answers: object[]) => {
+  /** `risk`: what the second model says about the reply. null: it cannot be reached. */
+  const fake = (...answers: object[]) => reading({ advice: 0.1, safe: 0.1, astray: 0.1 }, ...answers)
+  const reading = (risk: { advice: number; safe: number; astray: number } | null, ...answers: object[]) => {
     const asked: { model: string; messages: { content: string }[] }[] = []
-    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      if (String(url).includes('systemone')) return risk ? new Response(JSON.stringify({ answers: Object.fromEntries(Object.entries(risk).map(([k, noul]) => [k, { noul }])) })) : new Response('', { status: 500 })
       asked.push(JSON.parse(init.body as string))
       return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(answers[Math.min(asked.length, answers.length) - 1]) } }] }), { status: 200 })
     })
@@ -177,9 +180,9 @@ describe('/api/chat', () => {
   const good = { reply: 'It helps your knee.' }, bad = { reply: 'Do 99 more.' }
   it('tells the model about the session, the user and what was said before', async () => {
     const asked = fake(good)
-    expect((await send(body({ refer: true, profile: { name: 'Asha', goal: 'climb stairs', feeling: 'tired' }, turns: [{ who: 'user', text: 'hello' }] }))).json()).toEqual({ ...good, refer: true })
+    expect((await send(body({ profile: { name: 'Asha', goal: 'climb stairs', feeling: 'tired' }, turns: [{ who: 'user', text: 'hello' }] }))).json()).toEqual({ ...good, refer: false })
     const told = JSON.parse(asked[0]!.messages[1]!.content)
-    expect([told.about_them.name, told.said_before[0].text, told.heard, told.session.phase, told.for_their_physio]).toEqual(['Asha', 'hello', 'why this one?', 'exercising', true])
+    expect([told.about_them.name, told.said_before[0].text, told.heard, told.session.phase]).toEqual(['Asha', 'hello', 'why this one?', 'exercising'])
     expect(told.session.exercise.name).toBeTruthy()
   })
   it('does not mention a name nobody gave, which made the model invent one', async () => {
@@ -195,9 +198,21 @@ describe('/api/chat', () => {
     expect((await send(body())).json()).toEqual({ reply: null, refer: false, fault: 'number' })
     expect(asked.length).toBe(2)
   })
-  it('really notes a question if the reply says so', async () => {
-    fake({ reply: 'Your physio should decide. I have noted it for them.' })
-    expect((await send(body())).json().refer).toBe(true)
+  it('never passes on advice, or that something is safe for them, and sends that question to the physio', async () => {
+    for (const risk of [{ advice: 0.4, safe: 0, astray: 0 }, { advice: 0, safe: 0.4, astray: 0 }]) {
+      reading(risk, { reply: 'This exercise is fine for you.' })
+      expect((await send(body())).json()).toEqual({ reply: null, refer: true, fault: 'advice' })
+    }
+  })
+  it('cuts off a scrap of code at the end', async () => {
+    fake({ reply: 'It helps your knee."}' })
+    expect((await send(body())).json().reply).toBe('It helps your knee.')
+  })
+  it('nor talk about something else, nor a reply that nobody could read first', async () => {
+    reading({ advice: 0, safe: 0, astray: 0.9 }, good)
+    expect((await send(body())).json()).toEqual({ reply: null, refer: false, fault: 'astray' })
+    reading(null, good)
+    expect((await send(body())).json()).toEqual({ reply: null, refer: false, fault: 'unread' })
   })
   it('refuses languages nobody has checked, and oversized input', async () => {
     fake(good)

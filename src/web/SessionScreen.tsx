@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AskAnswer } from '../shared/asks.ts'
 import { correctionLeads, isSecondTap } from '../shared/screen.ts'
 import { current, nextUp, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
-import { cameraMove, spineFor, viewOf } from '../shared/form.ts'
+import { cameraMove, viewOf } from '../shared/form.ts'
 import { byTouch, isPlainCount, PRACTICE_WORD, render as line } from '../shared/lines.ts'
 import { ease, moveFor, moveWords } from '../shared/moves.ts'
 import { normalise } from '../shared/plan.ts'
@@ -131,7 +131,8 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
   const caption = s.line && (counting ? !isPlainCount(render(s.line, e, lang)) : !SHOWN.has(s.line.kind))
   const pacing = counted && s.phase === 'exercising'
   const [out, back] = (move && moveWords(move.id, lang)) ?? []
-  const word = (pacing && (s.cue === 'move' ? out : back)) || t[PHASE[s.phase] ?? 'ready']
+  // Out of a hold too soon: its time stands still until they are back.
+  const word = (s.phase === 'holding' && s.hold === 'left' && t.paused) || (pacing && (s.cue === 'move' ? out : back)) || t[PHASE[s.phase] ?? 'ready']
 
   // Where the figure should be. It follows the session clock, so it can never run ahead of the voice.
   // While the camera waits for the user there is no clock, so the figure shows the movement over and over.
@@ -187,19 +188,24 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
     return () => watch.disconnect()
   }, [stopped, s.phase, waiting, duo, asking, broken])
 
-  const swap = !duo ? () => setSwapped((l) => !l) : undefined
-  const drawn = cameraMove(e, DEBUG, figures.includes(e.id)), spot = camera.spineLost && spineFor(drawn) ? null : drawn
+  const spot = cameraMove(e, DEBUG, figures.includes(e.id))
+  // Only where the camera counts is there a reason to see oneself large. Anywhere else a tap would hide the figure they are meant to follow.
+  const swap = !duo && spot ? () => setSwapped((l) => !l) : undefined
+  // Every such exercise begins with the figure large.
+  useEffect(() => { if (!spot) setSwapped(false) }, [spot, s.index])
   const seen = camera.noticing
   /** One short word over the picture, always up to date. The voice says the rest. */
   const chip = camera.check ? { tone: camera.check, text: info.check[camera.check] }
-    : !working || camera.status !== 'on' ? null
-    : !spot ? { tone: 'mirror', text: info.onlyMirror }
+    : camera.status !== 'on' ? null
+    // Where the camera cannot count, the figure and the voice lead, and the picture is only there to look at.
+    : !spot || !working ? null
     : !seen ? null
     : seen.view !== 'ok' ? { tone: seen.view, text: info.check[seen.view] }
-    : seen.live ? { tone: 'fix', text: info.live[seen.live] } : { tone: 'ok calm', text: info.following }
+    : seen.live ? { tone: 'fix', text: info.live[seen.live] }
+    : camera.near && s.phase === 'exercising' ? { tone: 'near', text: info.near } : { tone: 'ok calm', text: info.following }
   const reopen = (closed || broken) && !camera.view && !asking && !s.asking_pain && !s.ask && !waiting
   // A correction takes the place of the main word, so there is one thing to read and one place to look.
-  const wrong = chip && !chip.tone.startsWith('ok') && chip.tone !== 'mirror' ? chip.text : null
+  const wrong = chip && !chip.tone.startsWith('ok') ? chip.text : null
   const fix = correctionLeads(s.phase, s.asking_pain || !!s.ask) ? wrong : null
   // Before moving it is only a note under the word. While paused the words there matter more.
   const note = working || s.phase === 'paused' ? null : wrong
@@ -254,7 +260,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
   }
 
   return (
-    <main ref={stage} className={`stage ${s.phase} call ${duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''} ${fix ? 'fixing' : ''} ${s.asking_pain || s.ask ? 'asks' : ''}`} onClick={touch} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
+    <main ref={stage} className={`stage ${s.phase} call ${duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''} ${fix && chip?.tone !== 'near' ? 'fixing' : ''} ${s.asking_pain || s.ask ? 'asks' : ''}`} onClick={touch} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
       <div className="top">
         <p className={`mic ${mic} ${camera.status === 'denied' || camera.status === 'lost' ? 'trouble' : ''}`} role="status" lang={infoLang}>{heard ? <b className="heard" aria-hidden="true">“{heard}”</b> : <>{status}{hint && <span className="hint" aria-hidden="true"> · {hint}</span>}</>}</p>
         <p className="count" lang={infoLang} aria-label={info.of(s.index + 1, s.exercises.length)}>{s.index + 1} / {s.exercises.length}</p>
@@ -300,13 +306,13 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
               {english && <p className="small" lang="en">{render({ kind: s.ask ?? 'ask_pain' }, e, 'en-IN')}</p>}
               </> : <>
               <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{fix ?? (brief ? info.learn : lesson === null ? word : `${info.learn} · ${lesson + 1}/${POINTS}`)}</p>
-              {chip?.tone === 'mirror' && <p className="caption only" lang={lang}>{chip.text}</p>}
               {note && <p className="caption note" lang={lang}>{note}</p>}
               {brief && move && <p className="caption" lang={lang}>{teaching(move.id, lang)[0]}</p>}
               {tip && <p className="caption" lang={lang}>{tip}</p>}
               {camera.check && camera.check !== 'ok' && s.phase === 'ready' && spot && <p className="caption" lang={infoLang}>{info.watch[viewOf(spot)]}</p>}
               {s.phase === 'paused' && s.break_until && !s.reminded && <p className="caption only" lang={infoLang}>{info.breakUntil.replace('{t}', new Date(s.break_until).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }))}</p>}
               {caption && <p className="caption">{render(s.line!, e, lang, figures)}</p>}
+              {caption && s.line?.kind === 'reply' && <p className="small bycomputer" lang={infoLang}>{info.byComputer}</p>}
               {mic === 'listening' && s.phase === 'instructing' && s.index === 0 && s.set === 1 && <p className="caption hintword" lang={infoLang}><b lang={lang}>“{PRACTICE_WORD[lang]}”</b> {info.anyTime}</p>}
               <p className="where">
                 {counted && !pacing && !kept && s.phase !== 'resting' && <span>{t.rep} {s.rep}/{e.repetitions}</span>}

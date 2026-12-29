@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { LIBRARY, type Part } from '../shared/library.ts'
+import { counts } from '../shared/form.ts'
 import { CLOSE_UP, moveFor, type MoveId } from '../shared/moves.ts'
 import type { Exercise, Lang } from '../shared/types.ts'
 import { Figure } from './Figure.tsx'
@@ -105,12 +106,15 @@ export function Peek({ who, setWho, w, onAll }: { who: Who; setWho: (who: Who) =
 }
 
 /** For looking, and for picking the ones already on the user's sheet. It never suggests an exercise. */
-export function Library({ who, setWho, w, have, picked, setPicked, onUse }: { who: Who; setWho: (who: Who) => void; w: Words; /** Already among the user's exercises. */ have: string[]; picked: string[]; setPicked: (p: string[]) => void; onUse: (names: string[]) => void }) {
+export function Library({ done, removed, onRemove, onUndo, who, setWho, w, have, picked, setPicked, onUse }: { /** Names of what was finished today. */ done: string[]; /** Just taken out of the user's exercises. */ removed: string | null; onRemove: (name: string) => void; onUndo: () => void; who: Who; setWho: (who: Who) => void; w: Words; /** Already among the user's exercises. */ have: string[]; picked: string[]; setPicked: (p: string[]) => void; onUse: (names: string[]) => void }) {
   const { box, open, setOpen, show, close } = useLarge()
   const [part, setPart] = useState<Part | 'All'>('All')
   const [find, setFind] = useState('')
   const wanted = find.trim().toLowerCase()
   const found = LIBRARY.filter((m) => (wanted ? m.name.toLowerCase().includes(wanted) || w(m.name).toLowerCase().includes(wanted) : part === 'All' || partOf(m) === part))
+    // The ones the camera can count come first. The rest keep their order.
+    .sort((a, b) => Number(counts(b.id)) - Number(counts(a.id)))
+  const flip = (name: string) => (have.includes(name) ? onRemove(name) : toggle(name))
   const toggle = (name: string) => setPicked(picked.includes(name) ? picked.filter((x) => x !== name) : [...picked, name])
   return (
     <section className="library all" aria-labelledby="library">
@@ -120,19 +124,23 @@ export function Library({ who, setWho, w, have, picked, setPicked, onUse }: { wh
       <div className="parts" role="group" aria-label={w('Body part')}>
         {(['All', ...PARTS] as const).map((x) => <button key={x} aria-pressed={!wanted && part === x} onClick={() => { setPart(x); setFind('') }}>{w(x)}</button>)}
       </div>
+      <p className="small legend"><Icon name="camera" />{w('The camera can count the ones with this sign. For the others, the figure and the voice guide you.')}</p>
       <ul>
         {found.map((m) => (
           <li key={m.id} className={picked.includes(m.name) ? 'picked' : ''}>
             <Card m={m} who={who} label={w(m.name)} onOpen={() => show(m)} />
-            {have.includes(m.name) ? <span className="plus have"><Icon name="check" />{w('Added')}</span> : <button className={`plus ${picked.includes(m.name) ? 'out' : ''}`} aria-label={`${w(picked.includes(m.name) ? 'Take it out' : 'It is on my sheet')}: ${w(m.name)}`} onClick={() => toggle(m.name)}><Icon name={picked.includes(m.name) ? 'bin' : 'plus'} /></button>}
+            {counts(m.id) && <span className="counts"><Icon name="camera" /><span className="hidden">{w('Camera can count')}</span></span>}
+            {done.includes(m.name) && <span className="today"><Icon name="check" />{w('Done today')}</span>}
+            {have.includes(m.name) ? <button className="plus have" aria-label={`${w('Take it out')}: ${w(m.name)}`} onClick={() => onRemove(m.name)}><Icon name="check" />{w('Added')}</button> : <button className={`plus ${picked.includes(m.name) ? 'out' : ''}`} aria-label={`${w(picked.includes(m.name) ? 'Take it out' : 'It is on my sheet')}: ${w(m.name)}`} onClick={() => toggle(m.name)}><Icon name={picked.includes(m.name) ? 'bin' : 'plus'} /></button>}
           </li>
         ))}
       </ul>
       {!found.length && <p className="notice" role="status">{w('No picture with that name. You can type the exercise in instead.')}</p>}
+      {removed && <p className="notice undo" role="status">{w('Removed: {x}', { x: w(removed) })}<button className="link" onClick={onUndo}>{w('Undo')}</button></p>}
       {picked.length > 0 && <button className="primary use" onClick={() => onUse(LIBRARY.filter((m) => picked.includes(m.name)).map((m) => m.name))}>{w(have.length ? 'Add {n} to my exercises' : 'Continue with {n}', { n: picked.length })}</button>}
 
       <Large box={box} open={open} who={who} setWho={setWho} w={w} close={close} onClosed={() => setOpen(null)}>
-        {open && <button className="primary" disabled={have.includes(open.name)} onClick={() => { toggle(open.name); close() }}>{w(have.includes(open.name) ? 'Added' : picked.includes(open.name) ? 'Take it out' : 'It is on my sheet')}</button>}
+        {open && <button className="primary" onClick={() => { flip(open.name); close() }}>{w(have.includes(open.name) || picked.includes(open.name) ? 'Take it out' : 'It is on my sheet')}</button>}
       </Large>
     </section>
   )
