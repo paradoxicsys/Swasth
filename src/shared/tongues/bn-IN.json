@@ -495,7 +495,8 @@
   "Copied. You can paste it in a message.": "কপি হয়েছে। এটি কোনো মেসেজে পেস্ট করতে পারেন।",
   "That did not work. Please try again.": "এটি হয়নি। আবার চেষ্টা করুন।",
   "Today": "আজ",
-  "Not done yet": "এখনও হয়নি"
+  "Not done yet": "এখনও হয়নি",
+  "Choose a day to see what you did.": "কী করেছেন দেখতে একটি দিন বেছে নিন।"
  },
  "stage": {
   "cam": "ক্যামেরা",

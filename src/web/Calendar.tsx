@@ -110,6 +110,8 @@ export function Calendar({ mine, lang, who, onKeep, onDelete }: { mine: Mine | n
         {own.length > 0 && <ul className="legend">{(Object.keys(NAMES) as DayState[]).map((s) => <li key={s}><Round is={s} />{w(NAMES[s])}</li>)}</ul>}
       </div>
 
+      <div className="beside">
+      {own.length > 0 && !sessions.length && <p className="small">{w('Choose a day to see what you did.')}</p>}
       {sessions.map((p) => (
         <div key={p.at} className="held">
           <p><b>{dateIn(p.at, lang, 'moment')}</b>{p.sample && <span className="pill">{w('Sample')}</span>}</p>
@@ -138,6 +140,7 @@ export function Calendar({ mine, lang, who, onKeep, onDelete }: { mine: Mine | n
           ) : <button className="link remove" onClick={() => setSure(true)}>{w('Delete all')}</button>)}
         </>
       )}
+      </div>
     </section>
   )
 }
