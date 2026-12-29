@@ -323,7 +323,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       const meant = seen ? choose(c, false, true) : choose(c, talkRef.current.on && TALKS.includes(tongue.current), !!heardAll.safetyOnly, heardAll.word ?? (c ? undefined : heardAll.unread), theirs, paused)
       const what = resting ? fromBreak(meant, c) : meant
       // "I will carry on in half an hour": the app keeps the time.
-      const wants = meant && 'intent' in meant ? meant.intent : null
+      // In a pause a halting word has halted nothing, so "did you turn off the gas?" must not become a wish for a break.
+      const wants = c && moment === 'paused' ? c.intent : meant && 'intent' in meant ? meant.intent : null
       const rest = (heardAll.safetyOnly && !theirs) || live.current.seq === 0 ? null : resting ? moreBreak(wants, c?.minutes, c) : moment !== 'paused' ? firstBreak(wants, c?.minutes) : live.current.phase !== 'paused' ? null : (breakOver(now) ? nextBreak : breakFor)(wants, c?.minutes)
       if (rest) { if (late()) return; obey(then.turn); return dispatch({ type: 'BREAK', minutes: rest, via: 'voice' }) }
       const how = await feels
