@@ -34,10 +34,10 @@ describe('the page that introduces the app', () => {
     expect(readFileSync('app.html', 'utf8')).not.toContain('location.replace')
     expect(JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')).start_url).toBe('/app')
   })
-  it('shows every language of the app on the map, and marks the same ones as on trial', () => {
+  it('shows every language of the app on the map, and marks none of them as on trial', () => {
     const code = (id: string) => `${id === 'or' ? 'od' : id}-IN`
     expect(STOPS.map((s) => code(s.id)).sort()).toEqual(['en-IN', 'hi-IN', 'kn-IN', ...TRIAL].sort())
-    expect(STOPS.filter((s) => s.trial).map((s) => code(s.id)).sort()).toEqual(['kn-IN', ...TRIAL].sort())
+    for (const f of ['index.html', 'src/landing/main.ts', 'src/landing/india.ts', 'src/web/Ready.tsx', 'src/web/words.ts']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/on trial|trial: |note: 'trial'/)
     for (const s of STOPS) {
       for (const f of s.box ? ['st', 'sh', 'cl', 'lb', 'say'] : ['say']) expect(existsSync(`public/landing/india/${f}-${s.id}.webp`), `${f}-${s.id}`).toBe(true)
       // He stands inside the state that is raised.

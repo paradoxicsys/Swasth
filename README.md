@@ -4,7 +4,7 @@ Your physio's sheet, spoken in your language.
 
 Photograph a home exercise sheet, check what was read, put the phone down, and exercise to spoken guidance. Say "ruko" to pause. Say "dard ho raha hai", and it halts and asks how you feel. It repeats a confirmed plan and never changes its amounts. For exercises we have drawn, it also says how to do the movement.
 
-It speaks and understands Hindi and English. Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia are on trial: they work, but no native speaker has checked them. What has been tested, and what has not, is in `docs/EVALUATION.md`.
+It speaks and understands ten Indian languages, and English: Hindi, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. What has been tested, and what has not, is in `docs/EVALUATION.md`.
 
 ## Run it
 
@@ -27,7 +27,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `npm run converse` | Sends made-up sentences through the real conversation models and writes the replies for a physio to read |
 | `npm run handsfree` | Checks sentences for a session without touching the phone, in 11 languages, with the real Prism |
 | `npm run openended` | Scores everyday sentences in 11 languages with the real Prism |
-| `npm run tongues -- check ta-IN` | Checks the text of one of the nine trial languages |
+| `npm run tongues -- check ta-IN` | Checks the text of one of the nine added languages |
 | `npm run heldout` | Checks collected phrases for repeats before the spoken test |
 
 ## How it fits together

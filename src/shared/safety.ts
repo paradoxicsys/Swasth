@@ -128,7 +128,7 @@ const unbearable = (t: string) => CANNOT_BEAR.test(t) || BEAR.some((p) => t.incl
 const saysNoPain = (t: string) => NO_PAIN.test(t) || NO_PAIN_TRIAL.some((p) => ` ${t}`.endsWith(` ${p}`))
 
 const WHY = QUESTIONS.why.map(normalise)
-// The languages on trial add their words to the last list of each kind.
+// The added languages add their words to the last list of each kind.
 const COMPILED = P.map(([intent, phrases], i) => [intent, [...phrases, ...(P.some(([x], j) => j > i && x === intent) ? [] : trialPhrases(intent))].map(normalise)] as const)
 
 /** Indic words take suffixes, so those phrases also match as a word prefix. */

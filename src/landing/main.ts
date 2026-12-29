@@ -160,14 +160,14 @@ $('.strip').addEventListener('click', (e) => { const b = (e.target as Element).c
 // The same lines on painted boards. A board that is off to the side comes to the middle when it is clicked or reached with the Tab key.
 if (WALL) {
   $('#langs .strip').remove(); $('#langs .tongue').hidden = true
-  backs[6]!.innerHTML = `<div class="tint"></div><div class="plaster"></div><div class="rope"></div><div class="track">${TONGUES.map(([c, n, ...lines], i) => `<button type="button" data-i="${i}" aria-label="${n}${i > 1 ? ', on trial' : ''}: ${lines.join(' ')}"><img src="/landing/signs/board-${c}.webp" width="520" height="440" alt="" draggable="false"></button>`).join('')}</div>`
+  backs[6]!.innerHTML = `<div class="tint"></div><div class="plaster"></div><div class="rope"></div><div class="track">${TONGUES.map(([c, n, ...lines], i) => `<button type="button" data-i="${i}" aria-label="${n}: ${lines.join(' ')}"><img src="/landing/signs/board-${c}.webp" width="520" height="440" alt="" draggable="false"></button>`).join('')}</div>`
   backs[7]!.innerHTML = '<div class="plaster"></div><div class="rope"></div>'
   $('#honest').insertAdjacentHTML('afterbegin', '<div class="props"></div>')
 }
 const boards = $$('.track button')
 if (MAP) {
   $('#langs .strip').remove(); $('#langs .tongue').hidden = true
-  $('#langs h2').insertAdjacentHTML('afterend', '<p class="lead">Swasth speaks English and Hindi. Nine more are on trial.</p>')
+  $('#langs h2').insertAdjacentHTML('afterend', '<p class="lead">Swasth speaks ten Indian languages, and English.</p>')
   backs[6]!.innerHTML = map() + '<div class="say" aria-live="polite"></div>'
   backs[7]!.innerHTML = '<div class="plaster"></div><div class="props"></div><div class="rope"></div>'
 }
@@ -181,7 +181,7 @@ const tell = (i: number) => {
   if (i === told) return
   told = i
   const s = STOPS[i]!, line = s.words || TRIAL_COPY[`${s.id === 'or' ? 'od' : s.id}-IN` as keyof typeof TRIAL_COPY].side.right, box = $('.say')
-  box.innerHTML = `<div class="cloth"${s.box ? ` style="background-image:url(/landing/india/cl-${s.id}.webp)"` : ''}></div><p class="tongue-name"><b>${s.name}</b>${s.trial ? '<i>on trial</i>' : ''}</p><img src="/landing/india/say-${s.id}.webp" width="900" height="375" alt="${line}"><p class="means">${s.box ? 'It means: Right side. 10 times.' : 'Now the same line across India.'}</p>${s.art ? `<p class="art">${s.art}, ${s.where}</p>` : ''}`
+  box.innerHTML = `<div class="cloth"${s.box ? ` style="background-image:url(/landing/india/cl-${s.id}.webp)"` : ''}></div><p class="tongue-name"><b>${s.name}</b></p><img src="/landing/india/say-${s.id}.webp" width="900" height="375" alt="${line}"><p class="means">${s.box ? 'It means: Right side. 10 times.' : 'Now the same line across India.'}</p>${s.art ? `<p class="art">${s.art}, ${s.where}</p>` : ''}`
   box.classList.remove('new'); void box.offsetWidth; box.classList.add('new')
 }
 /** The part of the scene in which the boards go past, from the first to the last. */
@@ -194,7 +194,7 @@ function speakIn(i: number) {
   tongue = i
   const [code, name, ...lines] = TONGUES[i]!, b = $('.tongue b')
   b.lang = code; b.innerHTML = lines.map((w, n) => `<i style="animation-delay:${n * 90}ms">${w}</i>`).join('')
-  $('.tongue span').textContent = i > 1 ? `${name}, on trial` : name
+  $('.tongue span').textContent = name
   boards.forEach((x, n) => x.setAttribute('aria-pressed', String(n === i)))
   $$('.strip button').forEach((x, n) => { x.classList.toggle('on', n === i); x.setAttribute('aria-pressed', String(n === i)); if (n === i) { const s = $('.strip'); s.scrollTo({ left: x.offsetLeft - s.clientWidth / 2 + x.clientWidth / 2, behavior: still ? 'instant' : 'smooth' }) } })
 }

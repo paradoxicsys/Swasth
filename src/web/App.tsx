@@ -263,7 +263,7 @@ export function App() {
     change({ ...mine.plan, exercises: [...mine.plan.exercises, ...fresh.exercises.filter((e) => !have.has(e.name)).map((e, i) => ({ ...e, id: `ex${Date.now() + i}` }))] })
   }
   // Only our own samples may skip the checks: they are already typed in, and they are nobody's treatment.
-  // A language on trial has no reviewed wording for them, so its plan page writes it and says it is new.
+  // An added language has no ready wording for them, so its plan page writes it.
   const tryPlan = (plan: Plan, camera = false) => (isTrial(lang) ? open('ready', plan, camera) : launch(plan, sarvam, undefined, camera, false))
   const tryNow = () => { showImage(SAMPLE_IMAGE); tryPlan(confirmPlan(samplePlan(), Date.now())) }
   const tryCamera = () => {
@@ -285,7 +285,7 @@ export function App() {
         {page.at !== 'session' && (
           <span className="lang"><Icon name="globe" /><span lang={lang}>{LANGS.find((l) => l.id === lang)?.name}</span><Icon name="down" />
           <select className="tongue" aria-label={w('Language')} value={choice} onChange={(e) => setLang(e.target.value as Lang)}>
-            {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
+            {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}</option>)}
           </select></span>
         )}
         {accounts && page.at === 'setup' && <button className="me" onClick={() => { fresh.current = false; go('account') }}><Icon name="person" /><span>{name ? name.split(' ')[0] : w('Log in')}</span></button>}

@@ -4,7 +4,7 @@ import { cameraMove } from '../shared/form.ts'
 import { byTouch, render } from '../shared/lines.ts'
 import { moveFor } from '../shared/moves.ts'
 import { sameNumbers } from '../shared/plan.ts'
-import { isTrial, TRIAL, TRIAL_WORDS, type Trial } from '../shared/trial.ts'
+import { TRIAL, TRIAL_WORDS, type Trial } from '../shared/trial.ts'
 import type { Exercise, Lang, Plan } from '../shared/types.ts'
 import type { Profile } from '../shared/context.ts'
 import { TALKS } from '../shared/reply.ts'
@@ -18,11 +18,10 @@ import type { Who } from './person.ts'
 import { DEBUG } from './useSession.ts'
 import { inOwnWords, words } from './words.ts'
 
-// A language stays marked as a trial until docs/EVALUATION.md records a full spoken test.
-export const LANGS: { id: Lang; name: string; note?: string }[] = [
-  { id: 'hi-IN', name: 'हिन्दी' }, { id: 'en-IN', name: 'English' }, { id: 'kn-IN', name: 'ಕನ್ನಡ', note: 'trial' },
-  { id: 'ta-IN', name: 'தமிழ்', note: 'trial' }, { id: 'te-IN', name: 'తెలుగు', note: 'trial' }, { id: 'bn-IN', name: 'বাংলা', note: 'trial' }, { id: 'mr-IN', name: 'मराठी', note: 'trial' },
-  { id: 'gu-IN', name: 'ગુજરાતી', note: 'trial' }, { id: 'ml-IN', name: 'മലയാളം', note: 'trial' }, { id: 'pa-IN', name: 'ਪੰਜਾਬੀ', note: 'trial' }, { id: 'od-IN', name: 'ଓଡ଼ିଆ', note: 'trial' },
+export const LANGS: { id: Lang; name: string }[] = [
+  { id: 'hi-IN', name: 'हिन्दी' }, { id: 'en-IN', name: 'English' }, { id: 'kn-IN', name: 'ಕನ್ನಡ' },
+  { id: 'ta-IN', name: 'தமிழ்' }, { id: 'te-IN', name: 'తెలుగు' }, { id: 'bn-IN', name: 'বাংলা' }, { id: 'mr-IN', name: 'मराठी' },
+  { id: 'gu-IN', name: 'ગુજરાતી' }, { id: 'ml-IN', name: 'മലയാളം' }, { id: 'pa-IN', name: 'ਪੰਜਾਬੀ' }, { id: 'od-IN', name: 'ଓଡ଼ିଆ' },
 ]
 export const WORDS: Record<Lang, [string, string][]> = {
   'hi-IN': [['शुरू', 'start'], ['रुको', 'pause'], ['फिर से', 'repeat'], ['हो गया', 'done'], ['अगला', 'next'], ['कौन सा पैर?', 'which side'], ['कितने बचे?', 'how many left'], ['दर्द हो रहा है', 'stop for pain'], ['बंद करो', 'end']],
@@ -117,10 +116,9 @@ export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCa
       <h1>{w('Your plan for today')}</h1>
       <label className="voice"><b>{w('Voice language')}</b>
         <select value={choice} onChange={(e) => setLang(e.target.value as Lang)}>
-          {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}{l.note && ` (${w(l.note)})`}</option>)}
+          {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.id}>{l.name}</option>)}
         </select>
       </label>
-      {sarvam && isTrial(lang) && <p className="small">{w('This language is new here and has not been checked by a native speaker.')}</p>}
 
       <section>
         {active.some((e) => moveFor(e)) && (

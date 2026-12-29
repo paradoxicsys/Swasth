@@ -1,7 +1,7 @@
 import type { Cue } from './form.ts'
 import type { Intent, Side } from './types.ts'
 
-// The languages on trial. No native speaker has checked them yet, so the app marks each one "trial".
+// The languages added after Hindi, English and Kannada.
 // Their safety words are matched whatever language was chosen, like all the others.
 
 export const TRIAL = ['ta-IN', 'te-IN', 'bn-IN', 'mr-IN', 'gu-IN', 'ml-IN', 'pa-IN', 'od-IN'] as const

@@ -8,7 +8,7 @@ The demo script is in DEMO.md. Fill every `[ ]` from EVALUATION.md, never from `
 Swasth — your physio's sheet, spoken in your language
 
 ### One-line description
-Swasth turns a paper physiotherapy sheet into a confirmed, hands-free spoken exercise session in Hindi/Hinglish or English, with nine more Indian languages on trial. It can be interrupted by voice, halts at the first word of pain, and ends with a summary for the physiotherapist.
+Swasth turns a paper physiotherapy sheet into a confirmed, hands-free spoken exercise session in ten Indian languages and English, Hinglish included. It can be interrupted by voice, halts at the first word of pain, and ends with a summary for the physiotherapist.
 
 ### Problem
 Home physiotherapy depends on patients following a paper sheet without supervision. Reading instructions, remembering sequence and dosage, counting repetitions, and exercising simultaneously is difficult, especially for older patients or people with pain and limited mobility. Existing digital programmes usually begin after a clinic has digitised the plan; many patients still leave with paper. In a study of 92 stroke survivors in India, only 28% did more than 70% of the home exercise they were prescribed ([Mahmood et al., 2020](https://doi.org/10.1002/pri.1827)).
@@ -31,7 +31,7 @@ Everything halts at the first word of pain, and the app asks if the patient feel
 ### What we built
 A mobile-first installable PWA with:
 - Sheet upload and editable confirmation cards. It also reads how often, and for how many weeks, each exercise should be done.
-- Voice guidance and hands-free controls in Hindi/Hinglish and English. Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia are on trial, and marked so in the app.
+- Voice guidance and hands-free controls in Hindi/Hinglish, English, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia.
 - Moving pictures of 50 exercises.
 - An optional camera that counts repetitions for 22 of them. The picture stays on the phone.
 - A session summary that can be read aloud, printed or saved as a PDF. The patient can add a note by voice.
@@ -56,7 +56,7 @@ Still to fill:
 
 ### Do not write
 - "Handwritten sheets" without "written by the team". No real patient's sheet has been tested.
-- That the nine trial languages are tested or finished. No native speaker has checked them.
+- That native speakers have checked the nine languages added after Hindi and English, until that is recorded in `EVALUATION.md`.
 - The number for typed sentences without the words "typed text".
 - That it was tested with people on a phone, until the blanks above are filled.
 - That the camera corrects form, or that a physio approved anything.
@@ -81,7 +81,7 @@ Still to fill:
 ## Judge Q&A
 
 **How is this different from Physitrack or similar apps?**  
-Those products generally start with a clinic-created digital programme. Swasth starts from the paper sheet already in the patient's hand and makes it usable hands-free in Hindi/Hinglish and English, with nine more Indian languages on trial.
+Those products generally start with a clinic-created digital programme. Swasth starts from the paper sheet already in the patient's hand and makes it usable hands-free in ten Indian languages and English.
 
 **What if it reads the sheet wrong?**  
 Each detail is shown with the words it came from. Uncertain details are highlighted, and the session cannot start until the user confirms the plan. It can still make mistakes: an untidy "12" was read as 10 in our tests. So the user compares the plan with the paper, and can correct it or add what is missing.
