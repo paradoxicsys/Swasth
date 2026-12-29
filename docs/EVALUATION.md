@@ -190,6 +190,21 @@ Each stage of 24 readings of three handwritten pages was timed, sent about 2 sec
 
 A second reading now starts if there is no answer after 20 seconds, and a third after 40. The first answer wins. With this, 18 of 18 readings finished: median 18 seconds, slowest 38, using 23 readings from Sarvam.
 
+### How long Sarvam takes, 29 Dec
+
+Measured once, on a laptop going through our own server, one request after another. Not on a phone, and not on the live site.
+
+| Service | What was timed | Tries | Median | Slowest | Every try, in ms |
+| --- | --- | --- | --- | --- | --- |
+| Bulbul v4 Flash | the voice for one sentence, 3 English and 3 Hindi | 6 | 0.39 s | 0.61 s | 610, 472, 420, 389, 360, 356 |
+| Prism | the meaning of one sentence | 6 | 0.09 s | 0.11 s | 104, 107, 104, 88, 92, 86 |
+| Sarvam 105B | one instruction reworded in Hindi | 3 | 0.17 s | 0.26 s | 154, 262, 170 |
+| Saaras v4 Realtime | from the last word to the final text, 2 English and 2 Hindi phrases | 4 | 0.68 s | 0.69 s | 683, 688, 579, 692 |
+
+- The phrases for Saaras were said by a computer voice, without noise, and all four were written down correctly. In three of the four, the first words arrived while the phrase was still being said.
+- With an even number of tries, the median is the lower of the two in the middle.
+- The time for Document AI is in the part above.
+
 ### Everything by voice, 28 Dec
 
 The user can ask for an exercise by name, by number or as "the one I skipped", and can use the report without touching the phone. Prism is given the list of exercises for that one question only.

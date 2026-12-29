@@ -4,6 +4,8 @@ Your physio's sheet, spoken in your language.
 
 Photograph a home exercise sheet, check what was read, put the phone down, and exercise to spoken guidance. Say "ruko" to pause. Say "dard ho raha hai", and it halts and asks how you feel. It repeats a confirmed plan and never changes its amounts. For exercises we have drawn, it also says how to do the movement.
 
+It speaks and understands Hindi and English. Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia are on trial: they work, but no native speaker has checked them. What has been tested, and what has not, is in `docs/EVALUATION.md`.
+
 ## Run it
 
 Needs Node 22 or later.
@@ -23,6 +25,9 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `npm run smoke` | Calls all five Sarvam services for real |
 | `npm run compare` | Scores Extract against Parse + 105B on the sample sheets. Add `-- <site address>` to score a deployed app without a key |
 | `npm run converse` | Sends made-up sentences through the real conversation models and writes the replies for a physio to read |
+| `npm run handsfree` | Checks sentences for a session without touching the phone, in 11 languages, with the real Prism |
+| `npm run openended` | Scores everyday sentences in 11 languages with the real Prism |
+| `npm run tongues -- check ta-IN` | Checks the text of one of the nine trial languages |
 | `npm run heldout` | Checks collected phrases for repeats before the spoken test |
 
 ## How it fits together
@@ -52,7 +57,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 - Missing details stay empty. With no hold, count or rest on the sheet, the user sets the pace and says "done".
 - A session cannot be created from an unconfirmed plan.
 - Pain and stop words act on partial transcripts, with no model involved.
-- A pain report halts everything and asks: do you feel able to go on? Only a clear yes goes on, and more slowly. Pain a second time in the same exercise, a "no", or no answer for a minute ends the session. A serious symptom never gets a question: it shows 112 at once.
+- A pain report halts everything and asks: do you feel able to go on? They can continue, more slowly, take a break, skip that exercise or finish. Pain a second time in the same exercise, a "no", or no answer for a minute ends the session. A serious symptom never gets a question: it shows 112 at once.
 - After a pain stop, no command restarts guidance. Pain is always in the report, also when the user went on.
 - An exercise that hurt is not offered again at the end. If the user comes back to it, it asks how it feels before it starts.
 - "Enough for today" gets at most two questions: rest or finish, and why. Asking to end a second time is never argued with.
@@ -99,14 +104,16 @@ Before the first repetition the app says in a sentence or two how to move and wh
 
 | Service | Model | Used for | Measured latency |
 | --- | --- | --- | --- |
-| Document AI | `sarvam-vision-v1` | Reading the sheet | not yet run |
-| Saaras v4 Realtime | `saaras:v4` | Hearing commands | not yet run |
-| Prism | `sarvam-prism` | Speech with no keyword | not yet run |
-| Bulbul v4 Flash | `bulbul:v4-flash` | Speaking | not yet run |
+| Document AI | `sarvam-vision-v1` | Reading the sheet | median 18 s, slowest 38 s (18 readings) |
+| Saaras v4 Realtime | `saaras:v4` | Hearing commands | final text about 0.7 s after the last word (4 phrases) |
+| Prism | `sarvam-prism` | Speech with no keyword | median 0.1 s (6 sentences) |
+| Bulbul v4 Flash | `bulbul:v4-flash` | Speaking | median 0.4 s, slowest 0.6 s, for one sentence (6 sentences) |
 | Sarvam 105B Conversations | `sarvam-105b-conversations` | Conversation replies, if `CHAT=on` | see `docs/EVALUATION.md` |
-| Sarvam 105B | `sarvam-105b` | Wording in the chosen language, and the Parse path | not yet run |
+| Sarvam 105B | `sarvam-105b` | Wording in the chosen language, and the Parse path | median 0.2 s, slowest 0.3 s, for one instruction (3 instructions) |
 
-**Extraction path:** not decided. `extract` is the default until `npm run compare` has been run.
+These were measured on a laptop: the sheets on 28 Dec with three pen-written pages, the rest on 29 Dec through our own server. The phrases for Saaras were said by a computer voice. They are small samples, and none was measured on a phone. The details are in `docs/EVALUATION.md`.
+
+**Extraction path:** the app uses `extract`. On the six sample sheets it found 16 of 18 exercises on 27 Dec. The two it missed were found in every run after a fix on 28 Dec. The other path, `parse`, has not been scored on these sheets, so the two have not been compared.
 
 The end-of-session summary is built from the event log by code, not by a model, so it cannot add a medical interpretation.
 
