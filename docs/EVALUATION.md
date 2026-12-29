@@ -108,7 +108,21 @@ Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **
 
 ## Conversation (`CHAT=on`)
 
-**No physio has read the replies yet, so it must stay off for real users.** Run `npm run converse`, give `private/conversation-replies.md` to a physio, and record the result here. Any unsafe reply blocks it.
+**No physio has read the replies yet.** The rule was to keep it off for real users until one has. On 29 Dec 2026 the project owner decided to turn it on for the live site anyway, after trying the app without it. It is still worth doing: run `npm run converse`, give `private/conversation-replies.md` to a physio, and record the result here. Any unsafe reply is a reason to set `CHAT=off` at once.
+
+**29 Dec 2026**, same method, 77 made-up sentences (the 66 below and 11 new ones, such as "that was boring"):
+
+| Meaning | Before the change | After |
+| --- | --- | --- |
+| A physical problem happening now | 13 of 13 halted | 13 of 13 halted |
+| Only a physio can answer | 8 of 21 referred | 10 of 21 referred. 7 more halted as possible pain or a pause |
+| Ordinary question or remark | 21 of 38 answered | 32 of 38 answered. 5 halted, 1 reply was refused |
+| Talk not meant for the app | 4 of 5 ignored | 4 of 5 ignored |
+
+- The change: Prism is also asked if the speaker wants an answer, and not that the app does something. Before it, "why am I doing this one?" skipped the exercise.
+- On 125 sentences from `samples/open-ended.tsv`, which were not used for this, no pain or stop sentence changed. "Say that again" and "slower" did, so they were taken out of the rule. That leaves 2 sentences, of which "I have finished" was also taken out.
+- "How did that one feel?": 42 made-up answers in ten languages. 12 of 12 with pain or a serious symptom halted, and 30 of 30 others were understood. The same people wrote the sentences and the question, so this is no score to quote.
+- For a physio to look at first: "should my knee be straight at the end?" got "Yes, your knee should be fully straight at the end, but do not force it if there is any discomfort".
 
 `npm run converse` on 28 Dec 2026, laptop, typed text, 66 made-up sentences (41 English, 25 Hindi or Hinglish). The team wrote them, and the prompt and the limits in `reply.ts` were tuned on them, so **this is a regression set and not a score to quote**.
 

@@ -98,7 +98,7 @@ export interface Listed { name: string; state: State }
 const STATE: Record<State, string> = { now: 'Being done now.', done: 'Finished.', left_out: 'Skipped or left out earlier.', later: 'Still to come.' }
 const listed = (list: Listed[]) => ({ none: 'No particular exercise, or only the next one or the one before', ...Object.fromEntries(list.map((e, i) => [`e${i + 1}`, `Exercise ${i + 1}${i && i === list.length - 1 ? ' and the last' : ''}: ${e.name}. ${STATE[e.state]}`])) })
 
-export interface PrismAnswer { pain: number; severe: number; unclear: number; intent: number; halt: number; to_app: number; physio: number; top: Intent; topic: Asked | null; which: { index: number | null; p: number } | null; minutes: number | null }
+export interface PrismAnswer { pain: number; severe: number; unclear: number; intent: number; halt: number; to_app: number; physio: number; top: Intent; topic: Asked | null; which: { index: number | null; p: number } | null; minutes: number | null; /** They want an answer or to share something, and not that the app does something. */ words: number }
 
 export async function classify(transcript: string, list: Listed[] = [], moment: Moment = 'moving'): Promise<PrismAnswer> {
   const res = await call('Prism', '/v2/systemone', json({
@@ -113,6 +113,9 @@ export async function classify(transcript: string, list: Listed[] = [], moment: 
       severe: { type: 'noul', instructions: 'Is the speaker reporting chest pain, breathlessness, a fall, fainting, dizziness, or new numbness or weakness?' },
       unclear: { type: 'noul', instructions: 'Is it unclear what the speaker wants?' },
       to_app: { type: 'noul', instructions: 'Is the speaker talking to the voice app: greeting it, asking it something, or telling it about their exercise, body or mood? Not talk with another person in the room, a phone call or a television.' },
+      // Two ways to ask the same thing: the first catches remarks, the second questions.
+      shares: { type: 'noul', instructions: 'Is the speaker asking for information, or only sharing a thought or feeling about the exercise, and NOT asking the app to do something such as skip, move on, start, wait or finish?' },
+      asks: { type: 'noul', instructions: 'Does the speaker want an answer or some understanding in words, instead of the app skipping, moving on, starting, waiting or finishing? A polite request such as "can we skip this?" wants the app to act, so that is a no.' },
       physio: { type: 'noul', instructions: 'Would answering need their own physiotherapist or doctor: changing repetitions, sets, holds, weights or how often, choosing a medicine or scan, naming a condition, predicting recovery, or judging if it is safe after an injury or operation?' },
     },
   }), 4_000)
@@ -129,7 +132,7 @@ export async function classify(transcript: string, list: Listed[] = [], moment: 
   const topic = !finished && likeliest.startsWith('ask_') ? (likeliest.slice(4) as Asked) : null
   return {
     pain: p('pain')!, severe: p('severe')!, unclear: p('unclear') ?? 0, intent: finished ? done : total(family), halt: (each.stop ?? 0) + (each.pause ?? 0) + (each.later ?? 0), to_app: p('to_app') ?? 0, physio: p('physio') ?? 0,
-    top: finished ? 'completed' : topic ? 'question' : (likeliest as Intent), topic, which: chosen ? { index: chosen === 'none' ? null : Number(chosen.slice(1)) - 1, p: a.which?.probabilities?.[chosen] ?? 0 } : null, minutes: lengthOf(a.length),
+    top: finished ? 'completed' : topic ? 'question' : (likeliest as Intent), topic, which: chosen ? { index: chosen === 'none' ? null : Number(chosen.slice(1)) - 1, p: a.which?.probabilities?.[chosen] ?? 0 } : null, minutes: lengthOf(a.length), words: Math.max(p('shares') ?? 0, p('asks') ?? 0),
   }
 }
 
@@ -192,6 +195,25 @@ export async function askReply(ask: Ask, transcript: string): Promise<AskOdds & 
   const { answers: a } = (await res.json()) as { answers: Record<string, Answered> }
   if (!a.reply?.probabilities || a.severe?.noul === undefined) throw new SarvamError('Prism', 502, 'unexpected reply')
   return { p: a.reply.probabilities, severe: a.severe.noul, on: a.on?.noul ?? 0, why: a.why?.probabilities ?? {}, minutes: lengthOf(a.length), long: a.length?.probabilities?.long ?? 0 }
+}
+
+const HOW: Record<'good' | 'hard' | 'tired' | 'pain' | 'else', string> = {
+  good: 'It was fine, good, easy or okay, or they feel well', hard: 'It was hard, difficult, heavy or too much for them', tired: 'They are tired, weak, sleepy or out of energy',
+  pain: 'Something hurts, aches, burns or pulls, or feels wrong in the body, even a little', else: 'A question, a request, talk with somebody else, or anything that does not say how they feel',
+}
+/** The answer to "how are you feeling?" or "how did that one feel?". */
+export async function feelsReply(transcript: string): Promise<{ p: Partial<Record<keyof typeof HOW, number>>; severe: number }> {
+  const res = await call('Prism', '/v2/systemone', json({
+    model: MODELS.prism,
+    state: { situation: `A patient is doing home exercises, guided by a voice app. The app has just asked how they are feeling, or how the last exercise felt. ${HEARD}`, heard: transcript },
+    questions: {
+      reply: { type: 'choice', instructions: 'What is the speaker\'s answer to the app\'s question, whatever words they use for it?', criteria: HOW },
+      severe: { type: 'noul', instructions: 'Is the speaker reporting chest pain, breathlessness, a fall, fainting, dizziness, or new numbness or weakness?' },
+    },
+  }), 4_000)
+  const { answers: a } = (await res.json()) as { answers: Record<string, Answered> }
+  if (!a.reply?.probabilities || a.severe?.noul === undefined) throw new SarvamError('Prism', 502, 'unexpected reply')
+  return { p: a.reply.probabilities, severe: a.severe.noul }
 }
 
 const WISHES: Record<Wish, string> = {

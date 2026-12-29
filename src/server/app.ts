@@ -1,4 +1,4 @@
-import { askMeant, ASKS, type AskReply } from '../shared/asks.ts'
+import { askMeant, ASKS, feelsMeant, type AskReply, type FeelsReply } from '../shared/asks.ts'
 import { randomUUID } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -20,7 +20,7 @@ import { chatOn, chatRequest, converse } from './converse.ts'
 import { LimitError, spend, usage } from './guard.ts'
 import { TRIAL } from '../shared/trial.ts'
 import { inTurn } from './queue.ts'
-import { apiKey, classify, askReply, painReply, SarvamError, speak, wishFor } from './sarvam.ts'
+import { apiKey, classify, askReply, feelsReply, painReply, SarvamError, speak, wishFor } from './sarvam.ts'
 import { relay } from './stt.ts'
 
 const langSchema = z.enum(['hi-IN', 'en-IN', 'kn-IN', ...TRIAL])
@@ -135,6 +135,12 @@ export async function buildApp() {
     spend('model', req.ip)
     const odds = await askReply(ask, text)
     return { answer: askMeant(ask, odds), minutes: odds.minutes }
+  })
+
+  app.post('/api/feels', async (req): Promise<{ answer: FeelsReply }> => {
+    const { text } = z.object({ text: z.string().trim().min(1).max(300) }).parse(req.body)
+    spend('model', req.ip)
+    return { answer: feelsMeant(await feelsReply(text)) }
   })
 
   app.post('/api/wish', async (req) => {

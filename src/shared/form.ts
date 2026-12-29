@@ -48,6 +48,9 @@ export function cameraMove(e: Exercise, all = false, drawn = true): Move | null 
   return move && (all || move === 'squat') ? move : null
 }
 
+/** The camera can count this one. The picture list and the amounts show it. */
+export const counts = (id: MoveId): boolean => id in RULES && !RULES[id]!.drifts
+
 export interface Point { x: number; y: number; visibility: number }
 const LEFT = { ear: 7, shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27, heel: 29, toe: 31 }
 export type Joint = keyof typeof LEFT

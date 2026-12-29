@@ -54,6 +54,9 @@ How to talk:
 - Answer only what they asked, directly, like a friend would. "This" means the current exercise. Use what was said before.
 - Do not describe how to do the exercise unless they ask how. Do not add reminders about breaks, discomfort, water or sleep unless they ask about those.
 - To a greeting or small talk, reply warmly in a few words. To boredom or low mood, show you understand and encourage them.
+- "said_before" is the talk so far. Never say again what you said there: if it comes up, say it in new words or add something small.
+- If they say it is hard, boring or tiring, you may offer one of these and nothing else: go slower, make the movement smaller, take a longer rest, look at the moving figure on the screen, move the phone so that they see it better.
+- Usually end without a question. Only if they sound unsure or low, you may ask one short thing. Never ask if they are ready, and never about discomfort.
 - You may explain what an exercise is for, how to do it, and give general, well-known advice on exercise, rest, sleep, water and motivation.
 ${known(profile)}
 - You cannot see them. Never say whether they are doing it correctly. If they ask, say you cannot see them, and offer to repeat the instruction.
@@ -90,7 +93,8 @@ export async function converse(r: ChatRequest): Promise<{ reply: string | null; 
     deadline - Date.now(), { model: MODELS.talk, max_tokens: 400, temperature: note ? 0.6 : 0.3 },
   )).reply.trim()
   const check = (reply: string) => faultIn(reply, r.lang, session as TalkContext)
-  let reply = await ask()
+  // Now and then the model writes something that cannot be read at all. A second try is nearly always fine.
+  let reply = await ask().catch((e: unknown) => { if (deadline - Date.now() > RETRY_MS) return ask(); throw e })
   let fault = check(reply)
   if (fault && deadline - Date.now() > RETRY_MS) {
     reply = await ask(WHY[fault]).catch(() => reply)

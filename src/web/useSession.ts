@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createSession, current, nextUp, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
+import { asksHow, createSession, current, nextUp, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, cuesOf, FormTracker, limitsOf, VIEW_CUES, ViewCheck, viewOf, type Cue, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
 import { ProposedChecks } from '../shared/checks.ts'
@@ -10,8 +10,8 @@ import { frameOf, type Frame } from '../shared/record.ts'
 import { contextOf, NO_PROFILE, TURNS, type Profile, type Turn } from '../shared/context.ts'
 import { byTouch, cueClips, placePrompts, promptsFor, render, urgentPrompts } from '../shared/lines.ts'
 import { VoiceRouter, type Routed } from '../shared/router.ts'
-import { minutesIn, type AskReply } from '../shared/asks.ts'
-import { phraseFor, type PainReply } from '../shared/safety.ts'
+import { minutesIn, type AskReply, type FeelsReply } from '../shared/asks.ts'
+import { isSafetyIntent, phraseFor, type PainReply } from '../shared/safety.ts'
 import { breakFor, choose, clearlyTheirs, spokenAt, stillHalts, stillWanted, TALKS, type Moment } from '../shared/reply.ts'
 import type { Classification, Intent, Lang, Plan, SttMessage } from '../shared/types.ts'
 import { Mic, MIC_SOUND, Speaker, type MicStatus } from './audio.ts'
@@ -50,7 +50,7 @@ const meaningOf = (text: string, s: Session, lang: Lang, moment: string) => post
   text, moment, exercises: s.exercises.slice(0, 40).map((e, i) => { const own = agreedName(e, lang, s.teach); return { name: [e.name, own !== e.name && own].filter(Boolean).join(', ').slice(0, 200), state: stateOf(s, i) } }),
 })
 /** Answers worth remembering in a conversation. Counts and cues are not. */
-const TOLD = new Set(['reply', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'upcoming', 'why'])
+const TOLD = new Set(['hello', 'how', 'good', 'hard', 'tired', 'unclear', 'reply', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'upcoming', 'why'])
 /** The next number may take its place. Anything longer is said to the end. */
 const NUMBER = /^\S{1,12}$/u
 const isViewCue = (cue: Cue) => (VIEW_CUES as readonly string[]).includes(cue)
@@ -68,6 +68,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   /** What the camera could say about this exercise, so that the few words come at once. */
   const cueClipsFor = useCallback((s: Session) => { const move = follows(s); return move ? cueClips(cuesOf(move), tongue.current) : [] }, [follows])
   const [mic, setMic] = useState<MicStatus>('off')
+  const listens = useRef(false)
+  listens.current = mic === 'listening'
   /** False without a microphone: then no line may ask for a word to be said. */
   const voiced = useRef(false)
   const aloud = useCallback((text: string) => (voiced.current ? text : byTouch(text)), [])
@@ -147,13 +149,16 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       // It is about the set that has just ended, and never about another exercise.
       const { phase, seq: now, index, set } = live.current, late = finished && now === seq && phase === 'resting' && coach.current?.key === `${index}:${set - 1}` ? coach.current.coach.between() : null
       if (late) dispatch({ type: 'CAMERA_CUE', cue: late, between: true })
+      // One thing at a time, and only somebody who can be heard is asked.
+      else if (finished && now === seq && listens.current && (phase === 'ready' || phase === 'resting')) dispatch({ type: 'CHECK_IN' })
       // A cue that came together with a number or with "hold" has waited for it.
       const next = waiting.current
       waiting.current = null
       if (next && finished && now === seq && performance.now() - next.at < WAITS_MS && mayAdvise(live.current)) dispatch(next.ev)
     })
     if (next.index !== before.index || before.seq === 0) {
-      const upcoming = [current(next), next.exercises[nextUp(next) ?? -1]].filter((e) => !!e).flatMap((e) => promptsFor(e, tongue.current, { teach: next.teach.includes(e.id), watched: !!camera.current, first: e === next.exercises[0] })).map(aloud)
+      const sets = Object.values(next.progress).reduce((n, p) => n + p.sets_done, 0), now = current(next)
+      const upcoming = [now, next.exercises[nextUp(next) ?? -1]].filter((e) => !!e).flatMap((e) => promptsFor(e, tongue.current, { done: e === now ? sets : sets + (now.sets ?? 1), teach: next.teach.includes(e.id), watched: !!camera.current, first: e === next.exercises[0] })).map(aloud)
       void speaker.current?.prepare([...(camera.current ? cueClipsFor(next) : []), ...upcoming])
     }
   }, [])
@@ -256,6 +261,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     const theirs = (typed || voiceAt.current >= (utteranceFrom.current ?? Infinity)) && clearlyTheirs(heardAll.classify, lately.current)
     // What came before this sentence. It becomes part of the conversation only if it was meant for us.
     const before = turns.current
+    // They may be answering "how did that one feel?". Both are asked at once, so that a question or a command is still understood.
+    const feels = asksHow(now) && !heardAll.halted && !heardAll.safetyOnly ? post<{ answer: FeelsReply }>('/api/feels', { text: heardAll.classify }).then((r) => r.answer, () => null) : null
     setThinking(true)
     const late = () => { const is = !stillWanted(then, turn.current, live.current); if (is) note('too late'); return is }
     void (async () => {
@@ -265,7 +272,19 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       // "I will carry on in half an hour": the app keeps the time.
       const rest = moment === 'paused' && live.current.phase === 'paused' && !heardAll.safetyOnly ? breakFor(what && 'intent' in what ? what.intent : null, c?.minutes) : null
       if (rest) { if (late()) return; acted.current++; return dispatch({ type: 'BREAK', minutes: rest, via: 'voice' }) }
-      if (!what) return note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
+      const how = await feels
+      if (how) note(`feels: ${how}`)
+      const serious = what && 'intent' in what && isSafetyIntent(what.intent)
+      // Pain counts however late it is known. A command or a question in the same sentence comes before small talk.
+      if (how === 'severe') return command('severe_symptom', 'model')
+      if (how === 'pain' && !serious) return command('pain_or_problem', 'model')
+      if (how && how !== 'pain' && (!what || ('talk' in what && what.otherwise !== 'question'))) { if (late()) return; acted.current++; return dispatch({ type: 'FEELS', how }) }
+      if (!what) {
+        note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
+        // It sounded as if it was for us. Say once that it was not understood, instead of nothing.
+        if (c?.talk && !heardAll.safetyOnly && !late()) dispatch({ type: 'UNCLEAR' })
+        return
+      }
       // A slow answer to anything but pain is out of date once the user or the session has moved on.
       const pain = 'intent' in what && (what.intent === 'severe_symptom' || what.intent === 'pain_or_problem' || what.intent === 'possible_pain')
       // After a pain stop nothing goes on, but they can still ask for the report.

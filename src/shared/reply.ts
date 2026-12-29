@@ -3,7 +3,7 @@ import type { Session } from './engine.ts'
 import { asHeard, languageOf } from './language.ts'
 import { foldScript, numbersOnSheet } from './numbers.ts'
 import { normalise } from './plan.ts'
-import { heardWords, isSafetyIntent, matchKeyword, settle, withoutOurs } from './safety.ts'
+import { heardWords, isSafetyIntent, matchKeyword, settle, wantsWords, withoutOurs } from './safety.ts'
 import type { Classification, Intent, Lang } from './types.ts'
 
 // Checks on what the conversation model wrote, before it is spoken, and what to do with it.
@@ -68,8 +68,8 @@ export function faultIn(reply: string, lang: Lang, c: TalkContext): Fault | null
 
 /** Set on samples/conversation.tsv, 28 Dec 2026. Prism gives a question about medicine a low `to_app` but a high `physio`. */
 const TO_APP = 0.35, PHYSIO = 0.6, REFER = 0.7
-export const meantFor = (p: { to_app: number; physio: number }, top: Intent): Pick<Classification, 'talk' | 'refer'> =>
-  ({ talk: top === 'question' || p.to_app >= TO_APP || p.physio >= PHYSIO, refer: p.physio >= REFER })
+export const meantFor = (p: { to_app: number; physio: number; words?: number }, top: Intent): Pick<Classification, 'talk' | 'refer'> =>
+  ({ talk: wantsWords(top, p.words) === 'question' || p.to_app >= TO_APP || p.physio >= PHYSIO, refer: p.physio >= REFER })
 
 /** Our own sentences come back as runs of words. A sentence that only shares a few words with them, such as "can" and "do", is the user's. */
 export function clearlyTheirs(text: string, lately: string[]): boolean {

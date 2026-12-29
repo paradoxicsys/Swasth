@@ -27,7 +27,7 @@ describe('nobody moves', () => {
     const { s, lines } = wait(begin(), GIVE_UP_MS * 5)
     expect(s).toMatchObject({ rep: 1, seen: 0, set: 1, index: 0 })
     expect(summarise(s)[0]).toMatchObject({ sets_done: 0, reps_done: 0, camera: null })
-    expect(lines.filter((x) => /Begin when you like/.test(x))).toHaveLength(2)
+    expect(lines.filter((x) => /Begin when you like/.test(x))).toHaveLength(1)
   })
   it('an exercise with a hold is paused after a minute, and starts again when asked', () => {
     const { s } = wait(knee(), GIVE_UP_MS + 200)
@@ -120,9 +120,9 @@ describe('without a camera', () => {
     expect(run(one, tick(MOVE_MS))).toMatchObject({ phase: 'holding' })
     expect(run(one, done, go).line).toEqual({ kind: 'count', n: 1 })
   })
-  it('says that the camera is only a mirror when it is on but cannot check this one', () => {
+  it('asks them to follow the figure and the count when the camera is on but cannot check this one', () => {
     const s = kneeWith({ type: 'CAMERA_MIRROR', on: true })
-    expect(says(s)).toBe('The camera is only a mirror for this one, so please follow my count.')
+    expect(says(s)).toBe('For this one, watch the figure and follow my count.')
     expect(says(spoken(s))).toBe('1.')
   })
   it('goes on even if the voice never finishes', () => expect(run(kneeWith(), tick(5000), tick(5000)).line).toEqual({ kind: 'count', n: 1 }))

@@ -1,6 +1,6 @@
 import { cueWords } from './cues.ts'
 import { BREAKS, type Ask } from './asks.ts'
-import type { Line, Reason } from './engine.ts'
+import { WAYS, type Feels, type Line, type Reason } from './engine.ts'
 import { STEPS } from './coach.ts'
 import { FORM_CUES, VIEW_CUES, type Cue, type View } from './form.ts'
 import { agreedName } from './library.ts'
@@ -50,13 +50,17 @@ type Copy = {
   guided: string
   /** The same, for an exercise that the camera cannot check. */
   mirror: string
+  /** Small talk that the app starts, and its answers. */
+  talk: Record<'hello' | 'how' | Feels | 'unclear' | 'resumed', string>
+  /** Other ways to say what comes back again and again. The first way is in `cheer` and `waiting`. */
+  ways: Record<'praise' | 'half' | 'last' | 'waiting', [string, string]>
   /** Said along with the count. Languages without it hear only the numbers. */
   cheer?: { half: string; more: (n: number) => string; last: string; praise: string; watched: (n: number) => string }
   /** Swaps "your sheet" for "your plan" when the user typed or changed the value. */
   planNotSheet: [string, string]
 }
 
-export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'aside' | 'ask' | 'hands' | 'cue' | 'place' | 'held' | 'small' | 'waiting' | 'guided' | 'mirror'> & { cue: Partial<Copy['cue']> } } = {
+export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'aside' | 'ask' | 'hands' | 'cue' | 'place' | 'held' | 'small' | 'waiting' | 'guided' | 'mirror' | 'talk' | 'ways'> & { cue: Partial<Copy['cue']> } } = {
   'en-IN': {
     side: { left: 'Left side.', right: 'Right side.', both: 'Both sides.' },
     reps: (n) => `${n} times.`, duration: (n) => `For ${n} seconds.`, hold: (n) => `Hold each one for ${n} seconds.`,
@@ -68,7 +72,12 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
     },
     held: { left: 'I have kept your time. Return to the hold, if it is comfortable.', back: 'Good, keep holding.', unseen: 'I can’t see you.', return: 'Come back into the picture.' },
     small: ['Nearly. A little more, if it is comfortable.', 'A smaller movement is fine too. Please count those yourself.', 'You can rest for a moment if you like.'],
-    waiting: 'Begin when you like. I count when I see you move.', guided: 'I cannot see you, so please follow my count.', mirror: 'The camera is only a mirror for this one, so please follow my count.',
+    talk: {
+      hello: 'How are you feeling today?', how: 'How did that one feel?', good: 'Good to hear.', hard: 'That is fine. You can make it smaller. I will go slower too.',
+      tired: 'Take it gently. If you want a longer rest, just tell me.', unclear: 'Sorry, I missed that. You can ask me how many are left.', resumed: 'All right, let us carry on.',
+    },
+    ways: { praise: ['Very nice work.', 'Lovely. You kept at it.'], half: ['You are halfway.', 'Half of them are behind you.'], last: ['This is the last rep.', 'And one last time.'], waiting: ['I am watching. I count when you move.', 'There is plenty of time. I count each time you move.'] },
+    waiting: 'Begin when you like. I count when I see you move.', guided: 'I cannot see you, so please follow my count.', mirror: 'For this one, watch the figure and follow my count.',
     cheer: { half: 'Halfway there.', more: (n) => `Just ${n} more to go.`, last: 'One more, the last rep.', praise: 'Excellent! You did it.', watched: (n) => `${n} times, at your own speed. I will count for you.` },
     doReps: (n) => `${n} times, at your own speed. Say done when you finish.`,
     sideAnswer: { left: 'Your sheet says the left side.', right: 'Your sheet says the right side.', both: 'Your sheet says both sides.' },
@@ -136,7 +145,12 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
     },
     held: { left: 'आपका समय बचा रखा है। सहज लगे तो वापस उसी स्थिति में आइए।', back: 'अच्छा, ऐसे ही रहिए।', unseen: 'आप तस्वीर से बाहर हैं।', return: 'वापस तस्वीर में आइए।' },
     small: ['सहज लगे तो थोड़ा सा और।', 'छोटी हरकत भी ठीक है। उन्हें ख़ुद गिनते रहिए।', 'चाहें तो थोड़ी देर आराम कर लीजिए।'],
-    waiting: 'जब चाहें तब कीजिए। आप हिलेंगे, तो मैं गिनूँगा।', guided: 'कैमरे के बिना मैं घड़ी से गिनूँगा। मेरी गिनती के साथ कीजिए।', mirror: 'इस एक्सरसाइज़ में कैमरा सिर्फ़ आईना है, इसलिए मेरी गिनती के साथ कीजिए।',
+    talk: {
+      hello: 'आज आप कैसा महसूस कर रहे हैं?', how: 'यह वाला कैसा लगा?', good: 'सुनकर अच्छा लगा।', hard: 'ठीक है, इसे छोटा करके भी कर सकते हैं। मेरी रफ़्तार भी कम रहेगी।',
+      tired: 'इत्मीनान से कीजिए। ज़्यादा आराम चाहिए, तो बता दीजिए।', unclear: 'माफ़ कीजिए, वह बात छूट गई। आप पूछ सकते हैं कि कितने बाकी हैं।', resumed: 'चलिए, अब जारी रखते हैं।',
+    },
+    ways: { praise: ['बहुत अच्छे!', 'शाबाश! आप लगे रहे।'], half: ['आप आधे रास्ते पर हैं।', 'आधी गिनती हो चुकी।'], last: ['यह आख़िरी बार है।', 'अब आख़िरी वाला।'], waiting: ['मैं देख रहा हूँ। आपके हिलने पर गिनूँगा।', 'आपके पास पूरा समय है। आप हिलेंगे, तब गिनूँगा।'] },
+    waiting: 'जब चाहें तब कीजिए। आप हिलेंगे, तो मैं गिनूँगा।', guided: 'कैमरे के बिना मैं घड़ी से गिनूँगा। मेरी गिनती के साथ कीजिए।', mirror: 'इसे चित्र को देखकर, मेरी गिनती के साथ कीजिए।',
     cheer: { half: 'आधा रास्ता पार।', more: (n) => `सिर्फ़ ${n} और।`, last: 'एक और, यह आख़िरी है।', praise: 'बहुत बढ़िया! आपने कर दिखाया।', watched: (n) => `${n} बार, अपनी रफ़्तार से। गिनती मैं करूँगा।` },
     doReps: (n) => `${n} बार, अपनी रफ़्तार से। पूरा होने पर बोलिए, हो गया।`,
     sideAnswer: { left: 'आपकी शीट पर बाईं तरफ़ लिखा है।', right: 'आपकी शीट पर दाईं तरफ़ लिखा है।', both: 'आपकी शीट पर दोनों तरफ़ लिखा है।' },
@@ -231,10 +245,10 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
 }
 
 // Where a language has no line of its own yet, the one from tongues.ts is used, and the English one if that is missing too.
-const { upcoming, why, aside, ask, hands, cue, place, held, small, waiting, guided, mirror } = ALL['en-IN']
+const { upcoming, why, aside, ask, hands, cue, place, held, small, waiting, guided, mirror, talk, ways } = ALL['en-IN']
 const WRITTEN: Record<Lang, Copy> = {
-  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, aside, ask, hands, place, held, small, waiting, guided, mirror, cue: { ...cue, ...ALL['kn-IN'].cue } },
-  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, ask, hands, place, held, small, waiting, guided, mirror, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
+  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, aside, ask, hands, place, held, small, waiting, guided, mirror, talk, ways, cue: { ...cue, ...ALL['kn-IN'].cue } },
+  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, ask, hands, place, held, small, waiting, guided, mirror, talk, ways, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
 }
 
 const complete = new WeakMap<Tongue, Copy>()
@@ -246,7 +260,8 @@ function copyIn(lang: Lang): Copy {
     const mapped = <K extends string>(at: string, lines: Record<K, string>, mine: Partial<Record<K, string>> = {}) => Object.fromEntries(Object.entries<string>(lines).map(([k, en]) => [k, own.say[`${at}.${k}`] ?? mine[k as K] ?? en])) as Record<K, string>
     const next = own.say.upcoming, last = own.say.last, kind = (k: string) => own.say[`cheer.${k}`], { half, more, last: end, praise, watched } = { half: kind('half'), more: kind('more'), last: kind('last'), praise: kind('praise'), watched: kind('watched') }
     all = {
-      ...c, why: mapped('why', why), aside: mapped('aside', aside), ask: mapped('ask', ask), hands: mapped('hands', hands), place: mapped('place', place), held: mapped('held', held), small: [0, 1, 2].map((n) => own.say[`small.${n}`] ?? small[n]) as Copy['small'], waiting: own.say.waiting ?? waiting, guided: own.say.guided ?? guided, mirror: own.say.mirror ?? mirror,
+      ...c, why: mapped('why', why), aside: mapped('aside', aside), ask: mapped('ask', ask), hands: mapped('hands', hands), place: mapped('place', place), held: mapped('held', held), small: [0, 1, 2].map((n) => own.say[`small.${n}`] ?? small[n]) as Copy['small'], waiting: own.say.waiting ?? waiting, guided: own.say.guided ?? guided, mirror: own.say.mirror ?? mirror, talk: mapped('talk', talk),
+      ways: Object.fromEntries(Object.entries(ways).map(([k, en]) => [k, en.map((x, n) => own.say[`ways.${k}.${n}`] ?? x)])) as Copy['ways'],
       ...(half && more && end && praise && watched && { cheer: { half, last: end, praise, more: (n: number) => more.replace('{n}', `${n}`), watched: (n: number) => watched.replace('{n}', `${n}`) } }), cue: mapped('cue', cue, (lang === 'kn-IN' ? ALL['kn-IN'] : TRIAL_COPY[lang]).cue),
       upcoming: next && last ? (name) => (name ? next.replace('{name}', name) : last) : upcoming,
     }
@@ -258,9 +273,9 @@ function copyIn(lang: Lang): Copy {
 const sentence = (s: string) => (/[.।!?]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`)
 
 /** Something kind at the right moments: halfway, three to go, and the last one. `left` counts what is still to do. */
-function counted(n: number, left: number, e: Exercise, c: Copy): string {
+function counted(n: number, left: number, e: Exercise, c: Copy, way = 0): string {
   const all = e.repetitions, say = c.cheer
-  const extra = !all || !say ? null : left === 1 && all >= 3 ? say.last : left === 3 && all >= 6 ? say.more(3) : all >= 8 && left === Math.floor(all / 2) ? say.half : null
+  const extra = !all || !say ? null : left === 1 && all >= 3 ? c.ways.last[way - 1] ?? say.last : left === 3 && all >= 6 ? say.more(3) : all >= 8 && left === Math.floor(all / 2) ? c.ways.half[way - 1] ?? say.half : null
   return extra ? `${n}. ${extra}` : `${n}.`
 }
 /** Only a number, which the screen already shows. */
@@ -268,11 +283,13 @@ export const isPlainCount = (text: string) => /^\d+\.$/.test(text)
 
 /** `shown`: the exercises whose picture the user has said yes to. Only those get our name for the movement. */
 export function render(line: Line, e: Exercise, lang: Lang, shown: readonly string[] = []): string {
-  const { praise, ...rest } = line, { cheer } = copyIn(lang)
-  return praise && cheer ? `${cheer.praise} ${words(rest as Line, e, lang, shown)}` : words(line, e, lang, shown)
+  const { praise, ...rest } = line, { cheer, ways } = copyIn(lang), text = words(rest as Line, e, lang, shown).trim()
+  return praise && cheer ? `${ways.praise[(line.way ?? 0) - 1] ?? cheer.praise} ${text}` : text
 }
+/** Without its last sentence, which is the one about how to go on. */
+const short = (text: string) => text.match(/^(.*[.।!?])\s+[^.।!?]+[.।!?]?$/u)?.[1] ?? text
 function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): string {
-  const c = copyIn(lang)
+  const all = copyIn(lang), c = line.quiet ? { ...all, whenReady: '', goOn: '' } : all
   const from = (f: FieldName, text: string) => (e.source_text === null || e.fields[f].status === 'edited' ? text.replace(...c.planNotSheet) : text)
   switch (line.kind) {
     case 'instruction': {
@@ -289,7 +306,14 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
       return [!(e.spoken[lang] ?? e.instruction_text) && how, watch, !line.more && c.whenReady].filter(Boolean).join(' ')
     }
     case 'place': return c.place[line.view]
-    case 'waiting': return c.waiting
+    case 'waiting': return c.ways.waiting[(line.way ?? 0) - 1] ?? c.waiting
+    case 'hello':
+    case 'how':
+    case 'good':
+    case 'hard':
+    case 'tired':
+    case 'unclear':
+    case 'resumed': return c.talk[line.kind]
     case 'small': return c.small[line.n]
     case 'hold_left': return c.held.left
     case 'hold_back': return c.held.back
@@ -320,14 +344,15 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
     // The paused line ends with how to go on and how to finish, which is just what is asked here.
     case 'offer': return `${c.hands.offer.replace('{name}', agreedName(line.next, lang, shown) ?? line.next.name ?? '')} ${c.fixed.paused.replace(/^[^.।]+[.।]\s*/u, '')}`
     // Said as the repetition begins, so this one is still to do.
-    case 'count': return counted(line.n, e.repetitions! - line.n + 1, e, c)
-    case 'tally': return counted(line.n, (e.repetitions ?? 0) - line.n, e, c)
-    case 'do_reps': return line.watched && c.cheer ? c.cheer.watched(e.repetitions!) : c.doReps(line.left ?? e.repetitions!)
+    case 'count': return counted(line.n, e.repetitions! - line.n + 1, e, c, line.way)
+    case 'tally': return counted(line.n, (e.repetitions ?? 0) - line.n, e, c, line.way)
+    // They know by now who counts, and that they say when they have finished.
+    case 'do_reps': return line.set && e.sets ? `${c.setOf(line.set, e.sets)} ${c.reps(e.repetitions!)}` : line.watched && c.cheer ? c.cheer.watched(e.repetitions!) : c.doReps(line.left ?? e.repetitions!)
     case 'rest_timed': return c.rest(e.rest_seconds!)
     case 'side': return `${from('side', c.sideAnswer[e.side!])} ${c.goOn}`
-    case 'not_on_sheet': return from(line.topic === 'side' ? 'side' : 'repetitions', c.fixed.not_on_sheet)
+    case 'not_on_sheet': return from(line.topic === 'side' ? 'side' : 'repetitions', line.quiet ? short(c.fixed.not_on_sheet) : c.fixed.not_on_sheet)
     case 'left': return [from('repetitions', c.left[line.unit](line.n)), e.sets && e.sets > 1 && c.setOf(line.set, e.sets), c.goOn].filter(Boolean).join(' ')
-    default: return c.fixed[line.kind]
+    default: return line.quiet ? short(c.fixed[line.kind]) : c.fixed[line.kind]
   }
 }
 
@@ -344,12 +369,13 @@ export const byTouch = (text: string) => text
 /** Prompts that contain nothing from the user's sheet, so the server may cache them. */
 export function fixedPrompts(lang: Lang): string[] {
   const c = copyIn(lang)
-  const all = [...Object.values(c.fixed), ...cueClips(ALL_CUES, lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...askPrompts(lang), ...Object.values(c.place), ...heldPrompts(lang), ...c.small, c.waiting, c.guided, c.mirror, ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  const all = [...Object.values(c.fixed), ...cueClips(ALL_CUES, lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...askPrompts(lang), ...Object.values(c.place), ...heldPrompts(lang), ...c.small, c.waiting, c.guided, c.mirror, ...talkPrompts(lang), short(c.fixed.rest_open), short(c.fixed.paused), short(c.fixed.cannot_answer), ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
   return [...new Set([...all, ...all.map(byTouch)])]
 }
 
 /** Everything this exercise can need, so audio is ready before the user is. */
-export function promptsFor(e: Exercise, lang: Lang, { teach = false, watched = false, first = false } = {}): string[] {
+export function promptsFor(e: Exercise, lang: Lang, { teach = false, watched = false, first = false, /** Sets finished before this exercise, which decide whose turn each wording is. */ done = 0 } = {}): string[] {
+  const turn = (n: number) => { const way = Math.max(0, done + n) % WAYS; return way ? { way } : {} }, sets = [...Array(Math.min(e.sets ?? 1, WAYS)).keys()]
   const lines: Line[] = [{ kind: 'instruction' }]
   if (teach) {
     lines.unshift({ kind: 'instruction', more: true }, { kind: 'brief', ...(!!e.precautions_text?.trim() && { more: true as const }) })
@@ -357,18 +383,20 @@ export function promptsFor(e: Exercise, lang: Lang, { teach = false, watched = f
   }
   if (e.precautions_text?.trim()) lines.unshift({ kind: 'instruction', more: true }, { kind: 'warning' }, { kind: 'warning', go: true })
   if (e.repetitions && !e.duration_seconds) {
-    if (e.hold_seconds) for (let n = 1; n <= Math.min(e.repetitions, 30); n++) lines.push({ kind: 'count', n })
+    if (e.hold_seconds) for (let n = 1; n <= Math.min(e.repetitions, 30); n++) for (const k of sets) lines.push({ kind: 'count', n, ...turn(k) })
     else {
-      lines.push({ kind: 'do_reps' })
-      if (watched) { lines.push({ kind: 'do_reps', watched: true }); for (let n = 1; n < Math.min(e.repetitions, 30); n++) lines.push({ kind: 'tally', n }) }
+      lines.push({ kind: 'do_reps' }, { kind: 'resumed' })
+      for (let set = 2; set <= Math.min(e.sets ?? 1, 10); set++) lines.push({ kind: 'do_reps', set })
+      if (watched) { lines.push({ kind: 'do_reps', watched: true }); for (let n = 1; n < Math.min(e.repetitions, 30); n++) for (const k of sets) lines.push({ kind: 'tally', n, ...turn(k) }) }
     }
   }
   // What follows a finished set, here or in the exercise before.
-  if (e.rest_seconds) lines.push({ kind: 'rest_timed' }, { kind: 'rest_timed', praise: true })
-  else if (e.sets && e.sets > 1) lines.push({ kind: 'rest_open', praise: true })
-  if (!first) lines.push({ kind: 'instruction', praise: true, ...((teach || !!e.precautions_text?.trim()) && { more: true as const }) })
-  lines.push({ kind: 'finished', praise: true })
-  return lines.map((l) => render(l, e, lang, teach ? [e.id] : []))
+  if (e.rest_seconds) lines.push({ kind: 'rest_timed' }, ...sets.map((k): Line => ({ kind: 'rest_timed', praise: true, ...turn(k) })))
+  else if (e.sets && e.sets > 1) lines.push(...sets.map((k): Line => ({ kind: 'rest_open', praise: true, ...turn(k) })))
+  if (!first) lines.push({ kind: 'instruction', praise: true, ...turn(-1), ...((teach || !!e.precautions_text?.trim()) && { more: true as const }) })
+  lines.push({ kind: 'finished', praise: true, ...turn((e.sets ?? 1) - 1) })
+  // After a while "say start" is left out.
+  return [...new Set(lines.flatMap((l) => [l, { ...l, quiet: true as const }]).map((l) => render(l, e, lang, teach ? [e.id] : [])))]
 }
 /** Shown at the start, exactly as the user would say it to pause. Never spoken by the app, which would pause itself. */
 export const PRACTICE_WORD: Record<Lang, string> = {
@@ -382,6 +410,7 @@ export const reportLine = (lang: Lang, k: Exclude<keyof Copy['hands'], 'offer' |
 const formPrompts = (id: MoveId, lang: Lang) => { const p = teaching(id, lang), brief = `${p[1]} ${p[2]}`; return [...p, p[2], brief, `${brief} ${copyIn(lang).whenReady}`, `${p[POINTS - 1]} ${copyIn(lang).whenReady}`] }
 const heldPrompts = (lang: Lang) => { const { held: h, goOn } = copyIn(lang); return [h.left, h.back, h.unseen, `${h.unseen} ${h.return} ${goOn}`] }
 export const placePrompts = (lang: Lang) => { const { place, small, waiting, guided, mirror } = copyIn(lang); return [...Object.values(place), ...heldPrompts(lang), ...small, waiting, guided, mirror] }
+export const talkPrompts = (lang: Lang) => { const { talk, ways } = copyIn(lang); return [...Object.values(talk), ...ways.waiting] }
 export const cuePrompts = (lang: Lang) => Object.values(copyIn(lang).cue)
 const ALL_CUES: readonly Cue[] = [...FORM_CUES, ...VIEW_CUES, 'better']
 /** Every way to say these cues, the words said while moving first. Load them ahead for what an exercise can need, and no more. */

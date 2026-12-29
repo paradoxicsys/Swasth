@@ -134,8 +134,11 @@ describe('the session', () => {
   })
   it('pain comes first, also while the hold is paused', () => {
     const s = run(holding(), at('left'), { type: 'INTENT', intent: 'pain_or_problem', via: 'voice' })
-    expect(s.phase).toBe('pain_stopped')
-    expect(run(s, at('in'), at('unseen'), tick(20_000))).toBe(s)
+    expect(s).toMatchObject({ phase: 'paused', ask: 'feel', hurting: true })
+    expect(run(s, at('in'), at('unseen'))).toBe(s)
+    expect(run(s, at('in'), tick(20_000))).toMatchObject({ phase: 'paused', ask: 'feel', seq: s.seq })
+    // Nobody answers: it is over, and says what to do.
+    expect(run(s, tick(61_000)).phase).toBe('pain_stopped')
   })
   it('a camera that stops while the hold is left starts that one again on the clock, and says so', () => {
     expect(run(holding(), tick(1000), at('left'), { type: 'CAMERA_FOLLOWS', on: false })).toMatchObject({ phase: 'exercising', rep: 1, hold: 'in', line: { kind: 'guided' } })

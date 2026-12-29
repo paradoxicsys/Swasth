@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { learnAll } from '../src/server/tongues.ts'
-import { createSession, NUDGES_MS, reduce, SMALL_ROW_MS, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
+import { createSession, NUDGE_MS, reduce, SMALL_ROW_MS, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
 import { FormTracker, type Move, type Point } from '../src/shared/form.ts'
 import { render } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
@@ -82,7 +82,7 @@ describe('what the session does with it', () => {
   it('somebody who is trying is never told to begin', () => {
     let s = squats()
     for (let t = 0; t < 40_000; t += 100) { s = run(s, tick(100), ...(t % 5000 === 0 ? [small()] : [])); expect(s.line?.kind).not.toBe('waiting') }
-    expect(NUDGES_MS[0]).toBeGreaterThan(5000)
+    expect(NUDGE_MS).toBeGreaterThan(5000)
   })
   it('counts only while exercising, on the way out', () => {
     const plan = confirmPlan(samplePlan(), 1), ready = run(createSession(plan), { type: 'START' }, sees), hold = run(ready, go, go, { type: 'CAMERA_REACHED' })

@@ -188,22 +188,24 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
     return () => watch.disconnect()
   }, [stopped, s.phase, waiting, duo, asking, broken])
 
-  const swap = !duo ? () => setSwapped((l) => !l) : undefined
   const spot = cameraMove(e, DEBUG, figures.includes(e.id))
+  // Only where the camera counts is there a reason to see oneself large. Anywhere else a tap would hide the figure they are meant to follow.
+  const swap = !duo && spot ? () => setSwapped((l) => !l) : undefined
+  // Every such exercise begins with the figure large.
+  useEffect(() => { if (!spot) setSwapped(false) }, [spot, s.index])
   const seen = camera.noticing
   /** One short word over the picture, always up to date. The voice says the rest. */
   const chip = camera.check ? { tone: camera.check, text: info.check[camera.check] }
     : camera.status !== 'on' ? null
-    // Said before the exercise too, so nobody waits for it to count.
-    : !spot && (working || s.phase === 'instructing' || s.phase === 'ready') ? { tone: 'mirror', text: info.onlyMirror }
-    : !working ? null
+    // Where the camera cannot count, the figure and the voice lead, and the picture is only there to look at.
+    : !spot || !working ? null
     : !seen ? null
     : seen.view !== 'ok' ? { tone: seen.view, text: info.check[seen.view] }
     : seen.live ? { tone: 'fix', text: info.live[seen.live] }
     : camera.near && s.phase === 'exercising' ? { tone: 'near', text: info.near } : { tone: 'ok calm', text: info.following }
   const reopen = (closed || broken) && !camera.view && !asking && !s.asking_pain && !s.ask && !waiting
   // A correction takes the place of the main word, so there is one thing to read and one place to look.
-  const wrong = chip && !chip.tone.startsWith('ok') && chip.tone !== 'mirror' ? chip.text : null
+  const wrong = chip && !chip.tone.startsWith('ok') ? chip.text : null
   const fix = correctionLeads(s.phase, s.asking_pain || !!s.ask) ? wrong : null
   // Before moving it is only a note under the word. While paused the words there matter more.
   const note = working || s.phase === 'paused' ? null : wrong
@@ -304,7 +306,6 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
               {english && <p className="small" lang="en">{render({ kind: s.ask ?? 'ask_pain' }, e, 'en-IN')}</p>}
               </> : <>
               <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{fix ?? (brief ? info.learn : lesson === null ? word : `${info.learn} · ${lesson + 1}/${POINTS}`)}</p>
-              {chip?.tone === 'mirror' && <p className="caption only" lang={lang}>{chip.text}</p>}
               {note && <p className="caption note" lang={lang}>{note}</p>}
               {brief && move && <p className="caption" lang={lang}>{teaching(move.id, lang)[0]}</p>}
               {tip && <p className="caption" lang={lang}>{tip}</p>}

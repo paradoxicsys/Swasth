@@ -268,11 +268,19 @@ export const THRESHOLDS = { severe: 0.3, pain: 0.6, possible_pain: 0.25, faint_p
 /** Easy to undo, so they need less proof, but only when the app was spoken to: "the TV is too quiet" is not for us. */
 const GENTLE = new Set<Intent>(['repeat', 'slower', 'louder', 'quieter', 'question', 'go_to'])
 
+/** What a question or a remark is easily mistaken for. Pain, a possible pain and ending are never among them.
+ * "Say that again" and "slower" ask for words too, and are understood already. */
+const MISTAKEN = new Set<Intent>(['skip', 'next', 'previous', 'resume', 'go_to', 'pause'])
+/** Between the least of 13 questions and remarks (0.66) and the most of 20 requests (0.51), 29 Dec 2026. */
+const WORDS = 0.6
+/** "Why am I doing this one?" must not skip it. Answering halts just like a pause does, so nobody is kept moving. */
+export const wantsWords = (intent: Intent, words = 0): Intent => (words >= WORDS && MISTAKEN.has(intent) ? 'question' : intent)
+
 /**
  * Pain outranks whatever else the classifier thinks was said.
  * `halt`: how likely it is that they want to stop or pause, whichever of the two it is.
  */
-export function decide(p: { pain: number; severe: number; unclear: number; intent: number; halt?: number; to_app?: number }, top: Intent): Intent {
+export function decide(p: { pain: number; severe: number; unclear: number; intent: number; halt?: number; to_app?: number; words?: number }, top: Intent): Intent {
   // "Let me catch my breath" can score as high as a real struggle to breathe, so it gets no exception: 112 is shown.
   if (p.severe >= THRESHOLDS.severe) return p.severe >= 0.6 || p.pain >= THRESHOLDS.pain ? 'severe_symptom' : 'possible_pain'
   if (p.pain >= THRESHOLDS.pain) return 'pain_or_problem'
@@ -282,8 +290,8 @@ export function decide(p: { pain: number; severe: number; unclear: number; inten
   // "I have no problem" is about problems too, but then the pain answer is next to nothing.
   if (top === 'pain_or_problem' && p.pain >= THRESHOLDS.faint_pain) return 'possible_pain'
   if ((top === 'louder' || top === 'quieter') && (p.to_app ?? 1) < THRESHOLDS.to_app) return 'other'
-  if (top !== 'pain_or_problem' && p.intent >= THRESHOLDS.intent) return top
-  if (GENTLE.has(top) && p.intent >= THRESHOLDS.gentle && (top === 'slower' || (p.to_app ?? 0) >= THRESHOLDS.to_app)) return top
+  if (top !== 'pain_or_problem' && p.intent >= THRESHOLDS.intent) return wantsWords(top, p.words)
+  if (GENTLE.has(top) && p.intent >= THRESHOLDS.gentle && (top === 'slower' || (p.to_app ?? 0) >= THRESHOLDS.to_app)) return wantsWords(top, p.words)
   // Probably "stop", but not surely. A pause is easy to undo, and carrying on is not.
   // "That's enough now" is part stop and part pause, so neither may look likely on its own.
   const halt = p.halt ?? (top === 'stop' || top === 'pause' ? p.intent : 0)

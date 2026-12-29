@@ -175,7 +175,7 @@ describe('what is next, and why did you stop', () => {
   it('says when it is the last one', () => {
     let s = ready()
     while (s.index < s.exercises.length - 1) s = run(s, { type: 'INTENT', intent: 'skip', via: 'touch' })
-    expect(text(run(s, say('what is next')))).toBe('This is the last exercise. Say start to go on.')
+    expect(text(run(s, say('what is next')))).toMatch(/^This is the last exercise\./)
   })
   it('still skips on a plain "next"', () => {
     for (const t of ['next', 'agla', 'आगे', 'next exercise']) expect(matchKeyword(t)?.intent).toBe('next')

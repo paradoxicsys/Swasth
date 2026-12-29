@@ -46,6 +46,15 @@ export function askMeant(ask: Ask, { p, severe, on = 0, long = 0, why = {} }: As
   return null
 }
 
+/** The answer to "how did that feel?". Nothing waits for it, so an unclear one is let go. Pain is taken seriously early. */
+export type FeelsReply = 'good' | 'hard' | 'tired' | 'pain' | 'severe' | null
+export function feelsMeant({ p, severe }: { p: Partial<Record<'good' | 'hard' | 'tired' | 'pain' | 'else', number>>; severe: number }): FeelsReply {
+  if (severe >= SURE.severe) return 'severe'
+  if (severe >= SURE.faint_severe || (p.pain ?? 0) >= SURE.hurts) return 'pain'
+  const best = (['good', 'hard', 'tired'] as const).reduce((a, b) => ((p[b] ?? 0) > (p[a] ?? 0) ? b : a))
+  return (p[best] ?? 0) >= SURE.answer ? best : null
+}
+
 /** The same from the words alone, for a plain "yes" and for when the model cannot be reached. */
 export function askAnswer(ask: Ask, text: string): AskReply {
   const hit = matchKeyword(text)?.intent, said = painAnswer(text)

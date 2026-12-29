@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest'
+import { feelsMeant } from '../src/shared/asks.ts'
+import { createSession, current, HINT_TIMES, reduce, type Session, type SessionEvent } from '../src/shared/engine.ts'
+import { ALL, promptsFor, render, talkPrompts } from '../src/shared/lines.ts'
+import { confirmPlan } from '../src/shared/plan.ts'
+import { decide, matchKeyword, painAnswer } from '../src/shared/safety.ts'
+import { samplePlan, workoutPlan } from '../src/shared/sample.ts'
+import { learnTongue, FAR } from '../src/shared/tongues.ts'
+import type { Intent, Lang } from '../src/shared/types.ts'
+import { readFileSync } from 'node:fs'
+
+for (const l of FAR) learnTongue(l, JSON.parse(readFileSync(new URL(`../src/shared/tongues/${l}.json`, import.meta.url), 'utf8')))
+const LANGS: Lang[] = ['en-IN', 'hi-IN', ...FAR]
+const run = (s: Session, ...evs: SessionEvent[]) => evs.reduce((x, e) => reduce(x, e, 0), s)
+const say = (intent: Intent): SessionEvent => ({ type: 'INTENT', intent, via: 'voice' }), go = say('resume')
+const ask: SessionEvent = { type: 'CHECK_IN' }, rep: SessionEvent = { type: 'CAMERA_REP' }, sees: SessionEvent = { type: 'CAMERA_FOLLOWS', on: true }
+const spoken = (s: Session) => run(s, { type: 'SPEECH_DONE', seq: s.seq })
+/** Until everything has been explained. */
+const ready = (s: Session) => { while (s.phase === 'instructing') s = spoken(s); return s }
+const says = (s: Session, lang: Lang = 'en-IN') => (s.line ? render(s.line, current(s), lang) : '')
+const plan = (sets = 2, n = 2) => { const p = workoutPlan(); p.exercises = p.exercises.slice(0, n).map((e) => ({ ...e, sets, repetitions: 3 })); return confirmPlan(p, 1) }
+const start = (sets = 2) => ready(run(createSession(plan(sets)), { type: 'START' }, sees))
+const whole = (s: Session) => run(s, go, rep, rep, rep)
+
+describe('asks how it is going', () => {
+  it('says hello once, when the first exercise has been explained', () => {
+    const s = run(start(), ask)
+    expect(s).toMatchObject({ phase: 'ready', line: { kind: 'hello' } })
+    expect(run(spoken(s), ask)).toMatchObject({ line: { kind: 'hello' }, seq: s.seq })
+    expect(run(s, go).phase).toBe('exercising')
+  })
+  it('asks about an exercise once, in the rest after a set', () => {
+    const s = run(whole(start()), ask)
+    expect(s).toMatchObject({ phase: 'resting', line: { kind: 'how' } })
+    const next = ready(whole(s))
+    expect(next.index).toBe(1)
+    expect(run(next, ask)).toBe(next)
+  })
+  it('asks before the next exercise when there was no rest', () => expect(run(ready(whole(start(1))), ask)).toMatchObject({ index: 1, phase: 'ready', line: { kind: 'how' } }))
+  it('never while moving, in a pause, over a question, or after pain', () => {
+    const moving = run(start(), go)
+    for (const s of [moving, run(moving, rep), run(moving, say('pause')), run(moving, say('possible_pain')), run(moving, say('pain_or_problem')), run(moving, say('stop')), run(moving, say('severe_symptom'))]) expect(run(s, ask)).toBe(s)
+    let s = run(moving, say('pain_or_problem'), { type: 'ANSWER', to: 'feel', answer: 'go_on', via: 'voice' })
+    s = run(s, go, rep, rep, rep)
+    expect(s.phase).toBe('resting')
+    expect(run(s, ask)).toBe(s)
+  })
+  it('not when the rest is nearly over', () => {
+    const p = plan(); p.exercises[0]!.rest_seconds = 20
+    const s = whole(ready(run(createSession(p), { type: 'START' }, sees)))
+    const late = run(s, { type: 'TICK', ms: 13_000 })
+    expect(run(late, ask)).toBe(late)
+    expect(run(s, ask).remaining_ms).toBe(s.remaining_ms)
+  })
+  it('answers, and changes only how fast it goes', () => {
+    const s = run(whole(start()), ask), hard = run(s, { type: 'FEELS', how: 'hard' })
+    expect(hard).toMatchObject({ line: { kind: 'hard' }, pace: 1.5, exercises: s.exercises, set: s.set, remaining_ms: s.remaining_ms })
+    expect(run(s, { type: 'FEELS', how: 'good' })).toMatchObject({ line: { kind: 'good' }, pace: 1 })
+    expect(run(hard, { type: 'FEELS', how: 'tired' })).toBe(hard)
+  })
+  it('pain said as the answer halts at once', () => expect(run(whole(start()), ask, say('pain_or_problem'))).toMatchObject({ phase: 'paused', ask: 'feel', hurting: true }))
+  it('takes pain seriously early, and lets an unclear answer go', () => {
+    expect(feelsMeant({ p: { good: 0.6, pain: 0.35 }, severe: 0 })).toBe('pain')
+    expect(feelsMeant({ p: { tired: 0.9 }, severe: 0.3 })).toBe('pain')
+    expect(feelsMeant({ p: { tired: 0.9 }, severe: 0.7 })).toBe('severe')
+    expect(feelsMeant({ p: { hard: 0.7 }, severe: 0 })).toBe('hard')
+    expect(feelsMeant({ p: { good: 0.4, else: 0.5 }, severe: 0 })).toBeNull()
+  })
+  it('says once that it did not understand, and never while they move', () => {
+    const s = run(start(), { type: 'UNCLEAR' })
+    expect(s.line?.kind).toBe('unclear')
+    expect(run(s, { type: 'UNCLEAR' })).toBe(s)
+    const moving = run(start(), go)
+    expect(run(moving, { type: 'UNCLEAR' })).toBe(moving)
+  })
+})
+
+describe('does not repeat itself', () => {
+  it('a whole session says no sentence twice in a row, and none but the numbers more than twice', () => {
+    for (const lang of LANGS) {
+      const p = plan(3, 2); p.exercises.forEach((e) => { e.rest_seconds = 30 })
+      let s = ready(run(createSession(p), { type: 'START' }, sees))
+      const out: string[] = [], step = (ev: SessionEvent) => { const n = run(s, ev); if (n.seq !== s.seq && n.line) out.push(says(n, lang)); s = n }
+      for (let i = 0; i < 80 && s.phase !== 'summary'; i++) {
+        if (s.phase === 'instructing' || s.phase === 'completed') step({ type: 'SPEECH_DONE', seq: s.seq })
+        else if (s.phase === 'exercising') step(rep)
+        else { step(ask); if (s.line?.kind === 'how') step({ type: 'FEELS', how: 'good' }); step(go) }
+      }
+      expect(s.phase).toBe('summary')
+      out.forEach((x, i) => expect(x, lang).not.toBe(out[i - 1]))
+      for (const x of new Set(out)) if (!/^\d+\.$/.test(x)) expect(out.filter((y) => y === x).length, `${lang} ${x}`).toBeLessThanOrEqual(2)
+    }
+  })
+  it('says how to go on a few times, and then leaves it to the button', () => {
+    let s = start(9)
+    const lines: string[] = []
+    for (let i = 0; i < 5; i++) { s = whole(s); lines.push(says(s)) }
+    expect(lines.filter((x) => /Say start/.test(x)).length).toBeLessThan(HINT_TIMES + 1)
+    expect(lines.at(-1)).toMatch(/That set is over\.$/)
+    // Asked for, everything is said again.
+    expect(says(run(s, go, say('repeat')))).toMatch(/Squats/)
+  })
+  it('after a pause it goes on where it was, with what the camera has counted', () => {
+    const s = run(start(), go, rep, rep, say('pause'), go)
+    expect(s).toMatchObject({ phase: 'exercising', seen: 2, line: { kind: 'resumed' } })
+    expect(run(s, rep).phase).toBe('resting')
+  })
+  it('the name and the amounts are not said again after the phone has been placed', () => {
+    const p = plan(), ids = p.exercises.map((e) => e.id), s = run(createSession(p, ids), { type: 'START' }), place: SessionEvent = { type: 'PLACE', view: 'side' }, placed: SessionEvent = { type: 'PLACED' }
+    expect(run(s, place, placed).line?.kind).toBe('instruction')
+    const later = run(spoken(s), place, placed)
+    expect(later).toMatchObject({ phase: 'instructing', line: { kind: 'brief' } })
+    expect(spoken(later).phase).toBe('ready')
+  })
+  it('a question before the start is answered, and then "start" starts', () => {
+    const s = run(start(), say('pause'), go)
+    expect(s.phase).toBe('exercising')
+  })
+  it('a warning is always read in full, however often "say start" has been said', () => {
+    const p = samplePlan(), s = run(createSession(confirmPlan(p, 1)), { type: 'START' }), e = p.exercises.find((x) => x.precautions_text)!
+    expect(render({ kind: 'warning', quiet: true }, e, 'en-IN')).toContain(e.precautions_text!)
+    expect(run({ ...s, hints: 99 }, say('severe_symptom')).line).toEqual({ kind: 'severe' })
+    expect(run({ ...s, hints: 99 }, say('possible_pain')).line).toEqual({ kind: 'ask_pain' })
+  })
+  it('every later line is loaded ahead', () => {
+    const p = plan(3), e = p.exercises[0]!, ahead = promptsFor(e, 'en-IN', { watched: true, first: true })
+    for (const t of ['This is set 2 of 3. 3 times.', '2. This is the last rep.', 'Very nice work. That set is over.', 'All right, let us carry on.']) expect(ahead).toContain(t)
+  })
+})
+
+describe.each(LANGS)('the new words in %s', (lang) => {
+  const texts = () => [...talkPrompts(lang), ...promptsFor(plan(3).exercises[0]!, lang, { watched: true }).filter((t) => !/\d+ /.test(t))]
+  it('hold no command that would halt, end or skip, and no answer to the pain question', () => {
+    for (const t of talkPrompts(lang)) {
+      expect([null, 'question', 'resume', 'slower', undefined], `${t} -> ${matchKeyword(t)?.phrase}`).toContain(matchKeyword(t)?.intent)
+      expect(painAnswer(t), t).toBeNull()
+    }
+    expect(texts().length).toBeGreaterThan(8)
+  })
+  it('are its own', () => { if (lang !== 'en-IN') for (const [i, t] of talkPrompts(lang).entries()) expect(t).not.toBe(talkPrompts('en-IN')[i]) })
+})
+it('has two more ways for each of the lines that come back', () => { for (const l of ['en-IN', 'hi-IN'] as const) for (const w of Object.values(ALL[l].ways)) expect(new Set(w).size).toBe(2) })
+
+describe('a question is not a command', () => {
+  const p = (words: number, pain = 0) => ({ pain, severe: 0, unclear: 0, intent: 0.9, to_app: 0.9, words })
+  it('"why am I doing this one?" is answered, and does not skip it', () => {
+    for (const top of ['skip', 'next', 'resume', 'pause', 'go_to'] as const) { expect(decide(p(0.8), top)).toBe('question'); expect(decide(p(0.5), top)).toBe(top) }
+  })
+  it('ending, saying it again, slower and finishing stay what they are', () => { for (const top of ['stop', 'repeat', 'slower', 'completed'] as const) expect(decide(p(0.99), top)).toBe(top) })
+  it('pain comes first, also inside a question', () => {
+    expect(decide(p(0.99, 0.7), 'skip')).toBe('pain_or_problem')
+    expect(decide(p(0.99, 0.3), 'question')).toBe('possible_pain')
+    expect(decide({ ...p(0.99), severe: 0.7 }, 'next')).toBe('severe_symptom')
+  })
+})

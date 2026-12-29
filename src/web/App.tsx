@@ -20,6 +20,7 @@ import { MineCard } from './Mine.tsx'
 import { keepMine, keepPrefs, loadMine, loadPrefs, removeMine } from './saved.ts'
 import { Recent } from './Recent.tsx'
 import { Icon } from './Icon.tsx'
+import { keepDone, leftToday, loadDone } from './done.ts'
 import { ended, keepNow, keepPicks, loadNow, loadPicks, underWay, usePages, type At, type Now } from './pages.ts'
 import { Resume } from './Resume.tsx'
 import { LIBRARY } from '../shared/library.ts'
@@ -83,6 +84,9 @@ export function App() {
   const setWho = (x: Who) => { chooseWho(x); keepPrefs({ who: x }) }
   const [mine, setMine] = useState(loadMine)
   const [unsaved, setUnsaved] = useState(false)
+  const [done, setDone] = useState(loadDone)
+  /** What was just taken out in the picture list, so that it can be put back with its amounts. */
+  const [out, setOut] = useState<{ name: string; from: NonNullable<ReturnType<typeof loadMine>> } | null>(null)
   const [noFigure, setNoFigure] = useState(false)
   const [kept, setKept] = useState(() => loadHistory().on)
   const w = words(lang)
@@ -100,7 +104,7 @@ export function App() {
   /** What the phone holds may have come from the account, so every choice is read again. */
   const readPhone = useCallback(() => {
     const p = loadPrefs()
-    setMine(loadMine()); setUnsaved(false); setKept(loadHistory().on)
+    setMine(loadMine()); setOut(null); setDone(loadDone()); setUnsaved(false); setKept(loadHistory().on)
     const l = LANGS.find((x) => x.id === p.lang)?.id; if (l) hearLang(l); chooseWho((x) => (p.who === 'woman' || p.who === 'man' ? p.who : x))
   }, [])
   const awake = useRef(() => {})
@@ -136,9 +140,14 @@ export function App() {
     if (page.at === 'reading' && !reading.current) { setError('The page was reloaded before the sheet was read.'); back() }
     // Back from a paused session goes past the pages that led to it. The first page offers to continue.
     if ((page.at === 'amounts' || page.at === 'ready' || page.at === 'confirm') && underWay(now.current.session)) return home()
+    // After the summary, Back leads home, where what was finished today is ticked.
+    if ((page.at === 'amounts' || page.at === 'ready' || page.at === 'confirm') && ended(now.current.session)) return home()
     if (page.at === 'session' && !live && !underWay(now.current.session)) { if (ended(now.current.session)) swap('summary'); else back() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page.key])
+
+  // Another day may have begun since this page was opened.
+  useEffect(() => { if (page.at === 'summary' && ended(now.current.session) && now.current.plan?.source !== 'sample') setDone(keepDone(now.current.session!)); else setDone(loadDone()) }, [page.key, page.at])
 
   const showImage = (url: string | null) => setImage((old) => {
     if (old?.startsWith('blob:')) URL.revokeObjectURL(old)
@@ -221,7 +230,8 @@ export function App() {
       setUnsaved(!keepMine(now))
       setMine(now)
     }
-    keep({ plan, start: { mic, camera, figures }, session: undefined, notes: '' })
+    // What was finished today is not done twice, unless everything is.
+    keep({ plan: plan.source === 'sample' ? plan : { ...plan, exercises: leftToday(plan.exercises, loadDone()) }, start: { mic, camera, figures }, session: undefined, notes: '' })
     setPicked([])
     setError(null)
     flushSync(() => go('session', 0, true))
@@ -252,10 +262,25 @@ export function App() {
     setUnsaved(!keepMine(now)); setMine(now)
     reset()
   }
+  /** Takes an exercise out of the ones kept on this phone. */
+  const takeOut = (name: string) => {
+    if (!mine) return
+    const left = mine.plan.exercises.filter((e) => e.name !== name)
+    if (left.some((e) => !e.excluded)) { const next = { ...mine, plan: { ...mine.plan, exercises: left }, at: Date.now() }; setUnsaved(!keepMine(next)); setMine(next) } else { removeMine(); noteRemoved(); setMine(null) }
+    setOut({ name, from: mine })
+    saveUp()
+  }
+  const putBack = () => {
+    if (!out) return
+    const next = { ...out.from, at: Date.now() }
+    setUnsaved(!keepMine(next)); setMine(next); setOut(null)
+    saveUp()
+  }
   /** Picking more adds to the exercises already kept. It never replaces them. */
   const pick = (names: string[]) => {
     // Coming back to pick one more must not lose the amounts already copied.
-    const before = now.current.plan?.source === 'manual' ? now.current.plan.exercises : []
+    const before = [...(now.current.plan?.source === 'manual' ? now.current.plan.exercises : []), ...(out?.from.plan.exercises ?? [])]
+    setOut(null)
     const picked = pickedPlan(names)
     const fresh = { ...picked, exercises: picked.exercises.map((e) => { const old = before.find((x) => x.name === e.name); return old ? { ...old, id: e.id } : e }) }
     if (!mine) return change(fresh)
@@ -306,7 +331,7 @@ export function App() {
               <button onClick={() => go('session')}>{w('Continue')}</button>
             </section>
           )}
-          {mine ? <MineCard mine={mine} unsaved={unsaved} ready={canStart} sarvam={sarvam} lang={lang} who={who} onStart={() => careful(startMine)} onChange={() => careful(() => change(mine.plan))} onRemove={() => { if (removeMine()) { noteRemoved(); setMine(null); setUnsaved(false); saveUp() } }} /> : <>
+          {mine ? <MineCard done={done} mine={mine} unsaved={unsaved} ready={canStart} sarvam={sarvam} lang={lang} who={who} onStart={() => careful(startMine)} onChange={() => careful(() => change(mine.plan))} onRemove={() => { if (removeMine()) { noteRemoved(); setMine(null); setUnsaved(false); saveUp() } }} /> : <>
           <h1>{w('Your physio’s sheet, shown and spoken.')}</h1>
           <p className="lead">{w('Prop up your phone and follow along. It counts with you and stops when you say so.')}</p>
           </>}
@@ -317,7 +342,7 @@ export function App() {
             {mine ? <button disabled={!canStart} onClick={() => careful(tryNow)}>{w('Try the demo')}</button> : <button onClick={() => go('add')}><Icon name="plus" />{w('Add my exercises')}</button>}
             {'mediaDevices' in navigator && <button disabled={!canStart} onClick={() => careful(tryCamera)}><Icon name="camera" />{w('Squats, counted by camera')}</button>}
           </div>
-          <p className="small">{w('The demo and the squats are made-up samples, not a treatment plan.')} {sarvam && w('Your phone may ask for the microphone. If you say no, use the buttons.')} {w('Camera counting downloads about 10 MB the first time, and it can be wrong.')}</p>
+          <p className="small">{w('The demo and the squats are made-up samples, not a treatment plan.')} {sarvam && w('Your phone may ask for the microphone. If you say no, use the buttons.')} {w('Camera counting is a help, and it can be wrong.')}</p>
 
           <Peek who={who} setWho={setWho} w={w} onAll={() => go('pick')} />
 
@@ -341,7 +366,7 @@ export function App() {
           open('confirm', { source: 'manual', confirmed_at: null, exercises: [emptyExercise('ex1')] })
         })}
         onSample={() => { if (sarvam) return void readSample(); showImage(SAMPLE_IMAGE); open('confirm', samplePlan()) }} />}
-      {page.at === 'pick' && <main className="picking"><Library who={who} setWho={setWho} w={w} have={mine ? mine.plan.exercises.filter((e) => !e.excluded).map((e) => e.name!) : []} picked={picked} setPicked={setPicked} onUse={(names) => careful(() => pick(names))} /></main>}
+      {page.at === 'pick' && <main className="picking"><Library done={done.map((x) => x.split('|')[0]!)} removed={out?.name ?? null} onRemove={takeOut} onUndo={putBack} who={who} setWho={setWho} w={w} have={mine ? mine.plan.exercises.filter((e) => !e.excluded).map((e) => e.name!) : []} picked={picked} setPicked={setPicked} onUse={(names) => careful(() => pick(names))} /></main>}
 
       {page.at === 'reading' && (
         <Waiting found={found} image={image} lang={lang} choice={choice} setLang={setLang} who={who} setWho={setWho}
@@ -351,7 +376,7 @@ export function App() {
 
       {page.at === 'confirm' && now.current.plan!.source === 'manual' && <Typed key={page.key} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} onConfirm={(plan) => { keep({ plan }); go('ready') }} />}
       {page.at === 'confirm' && now.current.plan!.source !== 'manual' && <Confirm key={page.key} index={page.index} onAt={(n) => go('confirm', n)} onDraft={draft} lang={lang} who={who} initial={now.current.plan!} image={now.current.plan!.source === 'sample' ? SAMPLE_IMAGE : image} onConfirm={(plan) => { keep({ plan }); go('ready') }} />}
-      {page.at === 'amounts' && <Amounts key={page.key} loading={choice !== lang} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} sarvam={sarvam} withCamera={!!now.current.camera} onSave={(plan, camera) => store(plan, undefined, camera)} onStart={(plan, mic, camera) => launch(plan, mic, undefined, camera)} onMore={(plan) => { keep({ plan }); go('confirm') }} />}
+      {page.at === 'amounts' && <Amounts done={done} key={page.key} loading={choice !== lang} initial={now.current.plan!} onDraft={draft} lang={lang} who={who} sarvam={sarvam} withCamera={!!now.current.camera} onSave={(plan, camera) => store(plan, undefined, camera)} onStart={(plan, mic, camera) => launch(plan, mic, undefined, camera)} onMore={(plan) => { keep({ plan }); go('confirm') }} />}
       {page.at === 'ready' && (
         <Ready key={page.key} about={chat ? about : null} setAbout={setAbout} plan={now.current.plan!} shown={[...stillShown(mine, now.current.plan!.exercises), ...stillShown(now.current.approved ?? null, now.current.plan!.exercises)]} onDraft={approve} withCamera={!!now.current.camera} lang={lang} choice={choice} setLang={setLang} who={who} setWho={setWho} sarvam={sarvam}
           onBack={(plan) => { keep({ plan: { ...plan, confirmed_at: null } }); go('confirm') }}
