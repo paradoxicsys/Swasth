@@ -950,8 +950,9 @@ dialog.ask:not([open]) { display: none; }
 }
 @media (max-height: 600px) and (max-aspect-ratio: 1/1) { .call:has(.invite) .foot .caption { display: none; } }
 @media (min-width: 40em) and (min-aspect-ratio: 1/1) and (max-height: 500px) { .call.call > .foot { max-width: calc(100% - 25rem); } }
-/* The camera as the main picture ends where the panel begins, and is never cut: the legs are what it is there to check. */
-.call.call:not(.duo) .scene.scene .mirror.watch.large.large { bottom: calc(var(--panel) + 1rem); }
+/* The camera as the main picture fills the screen. The person ends where the panel begins and is never cut: the legs are what it is there to check. */
+.call.call:not(.duo) .scene.scene .mirror.watch.large.large .view { bottom: calc(var(--panel) + 1rem); }
+.call.call:not(.duo) .scene.scene .mirror.watch.watch.large.large canvas.fill { object-fit: fill; filter: blur(18px) saturate(.9); transform: scale(-1.12, 1.12); }
 .call.call:not(.duo) .scene.scene .mirror.watch.watch.large.large video, .call.call:not(.duo) .scene.scene .mirror.watch.watch.large.large canvas { object-fit: contain; object-position: 50% 100%; }
 .call:not(.duo) > .foot { justify-content: flex-end; align-self: stretch; }
 .words .say span { font: inherit; color: inherit; }
@@ -1032,7 +1033,7 @@ html:has(.finish) { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { .library .pic *, .library .pic::before { transition: none; } .pattern path { animation: none; } }
 @media (max-width: 20rem) { .bar:has(+ .setup) { background: none; } .setup { margin-top: -4rem; padding-top: 4rem; } }
 /* The warning is read over a live picture, so the glass there is nearly white and the words are dark. */
-.call:has(.mirror.large) > .strip.strip { background: #fffdfae0 !important; } .call:has(.mirror.large) > .strip.strip :not(.red, .stop, .warn) { --quiet: var(--ink); }
+.call:has(.mirror.large) > .strip.strip, .call.call:not(.duo):has(.mirror.large)::after { background: #fffdfae0 !important; } .call:has(.mirror.large) > .strip.strip :not(.red, .stop, .warn) { --quiet: var(--ink); }
 /* Headings that only name a part of the page share the letters of the large ones. Instructions, numbers and warnings stay plain. */
 :is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.75rem/1.1 'Instrument Serif', serif; letter-spacing: -.01em; } .ways b { font-size: 1.6rem; }
 html:lang(hi) :is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.35rem/1.35 'Tiro Devanagari Hindi', serif; letter-spacing: 0; }
