@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { fitting, merge, MOST_PAST, nothing, readKept, type PastRow } from '../src/shared/account.ts'
 import { emptyExercise } from '../src/shared/plan.ts'
-import { byDay, monthOf, shared, shareOf, stateOf, weekOf, whole } from '../src/web/days.ts'
+import { readMine, type Mine } from '../src/shared/saved.ts'
+import { byDay, lastDay, monthOf, plannedOn, shared, shareOf, spanOf, stateOf, tally, weekOf, whole } from '../src/web/days.ts'
 import { dayOf } from '../src/web/done.ts'
 
 const at = (d: number, h = 9) => +new Date(2026, 11, d, h)
@@ -62,4 +63,40 @@ it('keeps the newest sessions, and never more than the account can hold', () => 
   expect(fits.length).toBeGreaterThan(0); expect(fits[0]!.at).toBe(1000)
   expect(new TextEncoder().encode(JSON.stringify(fits)).length).toBeLessThan(90_000)
   expect(readKept({ ...nothing(), past: kept })).not.toBeNull()
+})
+
+const plan = (...lengths: (number | null)[]): Mine['plan'] => ({ source: 'manual', confirmed_at: at(10, 22), exercises: lengths.map((for_days, i) => ({ ...emptyExercise(`x${i}`), name: `x${i}`, for_days })) })
+const on = (m: Pick<Mine, 'plan' | 'span'>, d: number) => plannedOn(m, new Date(2026, 11, d, 12)).map((e) => e.name)
+it('shows the same exercises on each day until the last one, and none outside', () => {
+  const m = { plan: plan(7, 7) }
+  expect(dayOf(+lastDay(spanOf(m))!)).toBe('2026-12-16')
+  expect([9, 10, 16, 17].map((d) => on(m, d).length)).toEqual([0, 2, 2, 0])
+})
+it('follows the days the user chose, counted from the first day', () => {
+  const m = { plan: plan(7), span: { from: at(3, 23), days: 14 } }
+  expect([2, 3, 16, 17].map((d) => on(m, d).length)).toEqual([0, 1, 1, 0])
+  expect(dayOf(+lastDay({ from: at(20), days: 42 })!)).toBe('2027-1-30')
+})
+it('never guesses an end the sheet does not give', () => {
+  expect(spanOf({ plan: plan(7, null) }).days).toBeNull()
+  expect(on({ plan: plan(7, null) }, 11)).toEqual([])
+  expect(plannedOn(null, new Date())).toEqual([])
+})
+it('stops an exercise on its own last day when the sheet ends it sooner', () => {
+  const m = { plan: plan(3, 10) }
+  expect(on(m, 12)).toEqual(['x0', 'x1']); expect(on(m, 13)).toEqual(['x1']); expect(on(m, 19)).toEqual(['x1']); expect(on(m, 20)).toEqual([])
+  expect(on({ ...m, plan: { ...m.plan, exercises: m.plan.exercises.map((e, i) => ({ ...e, excluded: i === 1 })) } }, 12)).toEqual(['x0'])
+})
+it('keeps the chosen days, and damaged ones never cost the exercises', () => {
+  const m = { plan: { ...plan(7), exercises: [{ ...emptyExercise('x0'), name: 'Squats', repetitions: 10 }] }, figures: [], mic: false, camera: false, at: 1 }
+  const ok = readMine(m)
+  expect(readMine({ ...m, span: { from: 5, days: 14 } })?.span).toEqual(ok && { from: 5, days: 14 })
+  expect(ok).not.toBeNull()
+  for (const span of [{ from: 5, days: 0 }, { from: 5, days: 9999 }, 'x', null]) { const r = readMine({ ...m, span }); expect(r).not.toBeNull(); expect(r!.span).toBeUndefined() }
+})
+
+it('counts how each exercise went, once per session, whatever its sides', () => {
+  const all = [held(at(1), ['completed', 'completed', 'skipped'], ['a', 'a', 'b']), held(at(2), ['completed', 'stopped_pain', 'completed'], ['a', 'a', 'b'])]
+  expect(tally(all)).toEqual([{ name: 'a', done: 1, of: 2, hurt: 1 }, { name: 'b', done: 1, of: 2, hurt: 0 }])
+  expect(tally([])).toEqual([])
 })

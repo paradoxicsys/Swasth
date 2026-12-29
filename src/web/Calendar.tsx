@@ -2,13 +2,16 @@ import { useState, type CSSProperties } from 'react'
 import { agreedName } from '../shared/library.ts'
 import { moveFor } from '../shared/moves.ts'
 import type { Mine } from '../shared/saved.ts'
-import type { Lang } from '../shared/types.ts'
+import type { Exercise, Lang } from '../shared/types.ts'
 import { hasAccount } from './account.ts'
-import { byDay, hurtIn, monthOf, shared, shareOf, stateOf, weekOf, whole, type DayState } from './days.ts'
+import { byDay, hurtIn, lastDay, monthOf, plannedOn, shared, shareOf, spanOf, stateOf, tally, weekOf, whole, type DayState } from './days.ts'
 import { dayOf, keyOf } from './done.ts'
-import { deleteHistory, keepGone, loadGone, loadHistory, startKeeping } from './history.ts'
+import { loadHistory, startKeeping } from './history.ts'
 import { Icon } from './Icon.tsx'
-import { lasting } from './Mine.tsx'
+import { Length } from './Length.tsx'
+import { amounts, lasting } from './Mine.tsx'
+import type { PlanCard } from './plancard.ts'
+import { Report } from './Report.tsx'
 import type { Who } from './person.ts'
 import { OUTCOME } from './Summary.tsx'
 import { dateIn, monthIn, weekdaysIn, words } from './words.ts'
@@ -33,60 +36,74 @@ export function Today({ mine, done, lang }: { mine: Mine | null; done: string[];
 }
 
 /** The days the user exercised, from the sessions kept on this phone. */
-export function Calendar({ mine, lang, who, onKeep, onDelete }: { mine: Mine | null; lang: Lang; who: Who; onKeep: () => void; onDelete: () => void }) {
+export function Calendar({ mine, lang, who, onDays, onKeep }: { mine: Mine | null; lang: Lang; who: Who; onDays: (days: number) => void; onKeep: () => void }) {
   const [{ on, past }, setKept] = useState(loadHistory)
   const [now] = useState(Date.now)
   const [month, setMonth] = useState(() => { const d = new Date(now); return { y: d.getFullYear(), m: d.getMonth() } })
   const [picked, setPicked] = useState<number | null>(null)
-  const [sure, setSure] = useState(false)
+  const [longer, setLonger] = useState(false)
+  const [sharing, setSharing] = useState<{ card: PlanCard; name: string } | null>(null)
   const [said, setSaid] = useState('')
   const w = words(lang)
 
   if (!past.length && !mine) return null
-  if (!past.length && !on) return (
-    <section className="calendar" aria-labelledby="calendar">
-      <h2 id="calendar">{w('My calendar')}</h2>
-      <p className="small">{w('See on which days you exercised. It is made from the sessions you keep.')}</p>
-      <button onClick={() => { if (startKeeping()) { setKept(loadHistory()); onKeep() } else setSaid('This phone would not save it.') }}>{w('Keep my sessions on this phone')}</button>
-      {said && <p className="notice bad" role="alert">{w(said)}</p>}
-    </section>
-  )
-
   const days = byDay(past), own = past.filter((p) => !p.sample)
   const exercises = mine?.plan.exercises ?? []
   const week = weekOf(now), shown = monthOf(month.y, month.m), blank = (7 - (shown.length % 7)) % 7
   const doneIn = (list: (Date | null)[], is: DayState) => list.filter((d) => d && stateOf(days.get(dayOf(+d))) === is).length
-  const perWeek = shared(exercises, 'days_per_week'), perDay = shared(exercises, 'times_per_day'), length = shared(exercises, 'for_days')
+  const perWeek = shared(exercises, 'days_per_week'), perDay = shared(exercises, 'times_per_day')
   const today = (days.get(dayOf(now)) ?? []).filter((p) => !p.sample && whole(p)).length
   const first = own.length ? Math.min(...own.map((p) => p.at)) : null
-  const here = new Date(now), last = month.y === here.getFullYear() && month.m === here.getMonth()
+  const here = new Date(now)
+  // The days ahead end with the exercises.
+  const span = mine && spanOf(mine), end = span && lastDay(span), latest = end && +end > now ? end : here, last = month.y === latest.getFullYear() && month.m === latest.getMonth()
+  const ahead = (d: Date) => (dayOf(+d) === dayOf(now) || +d > now ? plannedOn(mine, d) : [])
   const oldest = new Date(Math.min(now, ...past.map((p) => p.at))), start = month.y === oldest.getFullYear() && month.m === oldest.getMonth()
   const turn = (by: number) => { const d = new Date(month.y, month.m + by, 1, 12); setMonth({ y: d.getFullYear(), m: d.getMonth() }); setPicked(null); setSaid('') }
-  // Until a day is chosen, the latest one with a session is open.
-  const chosen = picked ?? +(shown.findLast((d) => d && days.has(dayOf(+d))) ?? 0)
-  const sessions = days.get(dayOf(chosen)) ?? [], state = stateOf(sessions)
+  // Until a day is chosen, today is open, or else the nearest day that has something on it.
+  const chosen = picked ?? +(shown.find((d) => d && dayOf(+d) === dayOf(now) && (days.has(dayOf(+d)) || ahead(d).length)) ?? shown.findLast((d) => d && days.has(dayOf(+d))) ?? shown.find((d) => d && ahead(d).length) ?? 0)
+  const sessions = days.get(dayOf(chosen)) ?? [], state = stateOf(sessions), coming = sessions.length ? [] : ahead(new Date(chosen))
 
-  const report = () => {
-    const list = monthOf(month.y, month.m)
-    const lines = list.flatMap((d) => (d ? (days.get(dayOf(+d)) ?? []) : []).filter((p) => !p.sample)).map((p) => {
-      const hurt = hurtIn(p), left = p.rows.filter((r) => r.outcome !== 'completed' && r.outcome !== 'stopped_pain').map((r) => r.name)
-      return [`${dateIn(p.at, lang, 'moment')}: ${w('{n} of {m} completed', { n: p.rows.filter((r) => r.outcome === 'completed').length, m: p.rows.length })}`,
-        hurt.length && `  ${w('Stopped for pain')}: ${hurt.join(', ')}`, left.length && `  ${w('Not finished')}: ${left.join(', ')}`].filter(Boolean).join('\n')
-    })
-    return [`${w('My calendar')}: ${monthIn(new Date(month.y, month.m, 1, 12), lang)}`, (Object.keys(NAMES) as DayState[]).map((s) => `${w(NAMES[s])}: ${doneIn(list, s)}`).join(' · '), '', ...lines, '', w('A record of what the app guided and what the patient reported. Not a medical assessment.')].join('\n')
+  const called = (name: string) => { const e = exercises.find((x) => x.name === name); return (e && agreedName(e, lang, mine!.figures)) ?? name }
+  const picture = (e: Exercise) => { const move = mine!.figures.includes(e.id) ? moveFor(e) : null; return move && <img src={`/moves/${who}-${move.id}.webp`} className={move.side === 'left' ? 'flip' : ''} alt="" width="480" height="400" /> }
+
+  /** From the first to the last day given, for one month or for all the days of the exercises. */
+  const report = (title: string, when: string, from: Date, to: Date): PlanCard => {
+    const inside = (d: Date | null) => !!d && +d >= +new Date(from.getFullYear(), from.getMonth(), from.getDate()) && +d <= +new Date(to.getFullYear(), to.getMonth(), to.getDate(), 23, 59)
+    const sessions = own.filter((p) => inside(new Date(p.at))).sort((a, b) => a.at - b.at)
+    const months: PlanCard['months'] = []
+    for (let d = new Date(from.getFullYear(), from.getMonth(), 1, 12); d <= to; d = new Date(d.getFullYear(), d.getMonth() + 1, 1, 12)) months.push({ name: monthIn(d, lang), days: monthOf(d.getFullYear(), d.getMonth()).map((x) => {
+      if (!x) return null
+      const held = inside(x) ? days.get(dayOf(+x)) : undefined
+      return { n: x.getDate(), is: stateOf(held), share: shareOf(held), planned: inside(x) && ahead(x).length > 0 }
+    }) })
+    const all = months.flatMap((m) => m.days)
+    return {
+      title, when, months, weekdays: weekdaysIn(lang),
+      counts: (Object.keys(NAMES) as DayState[]).map((is) => ({ is, n: all.filter((d) => d?.is === is).length, name: w(NAMES[is]) })),
+      pain: sessions.filter((p) => hurtIn(p).length).map((p) => `${dateIn(p.at, lang, 'day')}: ${w('Stopped for pain')}: ${[...new Set(hurtIn(p))].map(called).join(', ')}`),
+      rows: tally(sessions).map((t) => { const e = exercises.filter((x) => x.name === t.name); return { name: called(t.name), amounts: e.length === 1 ? amounts(e[0]!, w, lang) : '', result: w('Finished in {n} of {m} sessions', { n: t.done, m: t.of }), share: t.done / t.of } }),
+      // Sessions from before the first one kept are not known, and the report says so.
+      foot: [first && +new Date(first) > +from && w('First session kept: {day}.', { day: dateIn(first, lang, 'day') }), w('A record of what the app guided and what the patient reported. Not a medical assessment.')].filter(Boolean).join(' '),
+    }
   }
-  const share = async () => {
-    const text = report()
-    try {
-      if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); setSaid('Copied. You can paste it in a message.') }
-    } catch (e) { if ((e as Error).name !== 'AbortError') setSaid('That did not work. Please try again.') }
-  }
+  const monthReport = () => report(w('My calendar'), monthIn(new Date(month.y, month.m, 1, 12), lang), new Date(month.y, month.m, 1, 12), new Date(month.y, month.m + 1, 0, 12))
+  // Only the days so far when the exercises are still going on.
+  const planReport = () => report(w('My exercises'), `${dateIn(span!.from, lang, 'day')} – ${dateIn(end!, lang, 'day')} · ${lasting(span!.days!, w)}`, new Date(span!.from), end!)
+  const begun = span && own.some((p) => p.at >= +new Date(span.from).setHours(0, 0, 0, 0) && (!end || p.at <= +new Date(end).setHours(23, 59, 59)))
+  const over = !!end && !!begun && (+here > +new Date(end).setHours(23, 59, 59) || (dayOf(+end) === dayOf(now) && stateOf(days.get(dayOf(now))) === 'done'))
 
   return (
     <section className="calendar" aria-labelledby="calendar">
       <h2 id="calendar">{w('My calendar')}</h2>
       {own.length > 0 && <p className="goal">{perWeek ? w('Days all done this week: {n} of {m}', { n: doneIn(week, 'done'), m: perWeek }) : w('Days all done this week: {n}', { n: doneIn(week, 'done') })}
         {perDay && perDay > 1 && <span>{w('Full sessions today: {n} of {m}', { n: today, m: perDay })}</span>}</p>}
+      {over && (
+        <div className="over">
+          <p><b>{w('Your {n} days are over.', { n: span!.days! })}</b> {w('Show your physio how it went, and ask what comes next.')}</p>
+          <button className="primary" onClick={() => setSharing({ card: planReport(), name: 'swasth-plan' })}>{w('Share with my physio')}</button>
+        </div>
+      )}
       <div className="sheet">
         <div className="month">
           <h3 aria-live="polite">{monthIn(new Date(month.y, month.m, 1, 12), lang)}</h3>
@@ -98,46 +115,52 @@ export function Calendar({ mine, lang, who, onKeep, onDelete }: { mine: Mine | n
             {weekdaysIn(lang).map((d, i) => <span key={i} className="weekday" aria-hidden="true">{d}</span>)}
             {[...shown, ...Array<null>(blank).fill(null)].map((d, i) => {
               if (!d) return <span key={i} className="day" />
-              const id = dayOf(+d), had = days.has(id), is = stateOf(days.get(id))
+              const id = dayOf(+d), had = days.has(id), next = !had && ahead(d).length > 0, is = stateOf(days.get(id))
               return (
-                <button key={i} className={`day ${is ?? (had ? 'sample' : '')}`} disabled={!had} {...(had && { 'aria-pressed': id === dayOf(chosen) })} {...(id === dayOf(now) && { 'aria-current': 'date' as const })}
-                  aria-label={[dateIn(d, lang, 'day'), is ? w(NAMES[is]) : had && w('Sample')].filter(Boolean).join(': ')} onClick={() => setPicked(+d)}>
+                <button key={i} className={`day ${is ?? (had ? 'sample' : next ? 'next' : '')}`} disabled={!had && !next} {...((had || next) && { 'aria-pressed': id === dayOf(chosen) })} {...(id === dayOf(now) && { 'aria-current': 'date' as const })}
+                  aria-label={[dateIn(d, lang, 'day'), is ? w(NAMES[is]) : had ? w('Sample') : next && w('Planned')].filter(Boolean).join(': ')} onClick={() => setPicked(+d)}>
                   <Round n={d.getDate()} is={is} share={shareOf(days.get(id))} />
                 </button>
               )
             })}
           </div>
-          {own.length > 0 && <ul className="legend">{(Object.keys(NAMES) as DayState[]).map((s) => <li key={s}><Round is={s} />{w(NAMES[s])}</li>)}</ul>}
+          {(own.length > 0 || end) && <ul className="legend">{(Object.keys(NAMES) as DayState[]).map((s) => <li key={s}><Round is={s} />{w(NAMES[s])}</li>)}{end && <li className="next"><Round is={null} />{w('Planned')}</li>}</ul>}
         </div>
         <div className="beside">
           {sessions.length > 0 && <div><h3>{dateIn(chosen, lang, 'day')}</h3>{state && <p className={state}>{w(NAMES[state])}</p>}</div>}
-          {!sessions.length && <p className="small">{w(past.length ? 'Choose a day to see what you did.' : 'Your first session will show up here.')}</p>}
+          {coming.length > 0 && (
+            <div className="held">
+              <div><h3>{dateIn(chosen, lang, 'day')}</h3><p>{w(dayOf(chosen) === dayOf(now) ? 'Today' : 'Coming up')}</p></div>
+              <ul>{coming.map((e) => <li key={e.id}>{picture(e)}<span><b>{agreedName(e, lang, mine!.figures) ?? e.name}</b><small>{amounts(e, w, lang)}</small><small>{[e.times_per_day && w(e.times_per_day === 1 ? 'Once a day' : '{n} times a day', { n: e.times_per_day })].filter(Boolean)}</small></span></li>)}</ul>
+              {perWeek && perWeek < 7 && <p className="small">{w('Your sheet says {n} days a week, so some of these are rest days.', { n: perWeek })}</p>}
+            </div>
+          )}
+          {!sessions.length && !coming.length && <p className="small">{w(past.length || end ? 'Choose a day to see what you did.' : 'Your first session will show up here.')}</p>}
           {sessions.map((p) => (
             <div key={p.at} className="held">
               <p>{dateIn(p.at, lang, 'time')}{p.sample && <span className="pill">{w('Sample')}</span>}</p>
               <ul>{p.rows.map((r, i) => {
-                const e = exercises.find((x) => x.name === r.name), move = e && mine!.figures.includes(e.id) ? moveFor(e) : null
-                return <li key={i}>{move && <img src={`/moves/${who}-${move.id}.webp`} className={move.side === 'left' ? 'flip' : ''} alt="" width="480" height="400" />}<span><b>{(e && agreedName(e, lang, mine!.figures)) ?? r.name}</b><small className={r.outcome === 'stopped_pain' ? 'hurt' : ''}>{w(OUTCOME[r.outcome])}</small></span></li>
+                const e = exercises.find((x) => x.name === r.name)
+                return <li key={i}>{e && picture(e)}<span><b>{(e && agreedName(e, lang, mine!.figures)) ?? r.name}</b><small className={r.outcome === 'stopped_pain' ? 'hurt' : ''}>{w(OUTCOME[r.outcome])}</small></span></li>
               })}</ul>
             </div>
           ))}
         </div>
       </div>
 
+      {mine && span && (longer || !span.days ? <Length span={span} onDays={onDays} lang={lang} /> : (
+        <p className="until"><span><b>{lasting(span.days, w)}</b> {w('Last day: {day}', { day: dateIn(end!, lang, 'day') })}</span><button className="link" onClick={() => setLonger(true)}>{w('Change')}</button></p>
+      ))}
       <div className="under">
-        <p className="small">{first && `${w('First session kept: {day}.', { day: dateIn(first, lang, 'day') })} `}{first && length && `${w('Your sheet says')}: ${lasting(length, w)}. `}{w(hasAccount() ? 'On this phone and in your account.' : 'Only on this phone. Nobody else can see them unless they use this phone.')}</p>
+        <p className="small">{first && `${w('First session kept: {day}.', { day: dateIn(first, lang, 'day') })} `}{w(!on && !past.length ? 'See on which days you exercised. It is made from the sessions you keep.' : hasAccount() ? 'On this phone and in your account.' : 'Only on this phone. Nobody else can see them unless they use this phone.')}</p>
         <div className="row">
-          {own.length > 0 && <button className="link" onClick={() => void share()}>{w('Share this month')}</button>}
-          {past.length > 0 && !sure && <button className="link remove" onClick={() => setSure(true)}>{w('Delete all')}</button>}
+          {!on && <button className="link" onClick={() => { if (startKeeping()) { setKept(loadHistory()); onKeep() } else setSaid('This phone would not save it.') }}>{w('Keep my sessions on this phone')}</button>}
+          {end && begun && !over && <button className="link" onClick={() => setSharing({ card: planReport(), name: 'swasth-plan' })}>{w('Share with my physio')}</button>}
+          {shown.some((d) => d && stateOf(days.get(dayOf(+d)))) && <button className="link" onClick={() => setSharing({ card: monthReport(), name: `swasth-${month.y}-${String(month.m + 1).padStart(2, '0')}` })}>{w('Share this month')}</button>}
         </div>
       </div>
       {said && <p className="small" role="status">{w(said)}</p>}
-      {sure && (
-        <div className="sure">
-          <p role="alert">{w('Delete all recent sessions?')}</p>
-          <div className="yesno"><button onClick={() => setSure(false)}>{w('Keep them')}</button><button className="danger" onClick={() => { const all = past.map((p) => p.at); if (deleteHistory()) { keepGone([...loadGone(), ...all]); setKept(loadHistory()); setSure(false); setPicked(null); onDelete() } }}>{w('Yes, delete')}</button></div>
-        </div>
-      )}
+      {sharing && <Report card={sharing.card} name={sharing.name} lang={lang} onClose={() => setSharing(null)} alt={[sharing.card.title, sharing.card.when, ...sharing.card.counts.map((k) => `${k.name}: ${k.n}`), ...sharing.card.pain, ...sharing.card.rows.map((x) => `${x.name}: ${x.result}`)].join('. ')} />}
     </section>
   )
 }

@@ -5,8 +5,8 @@ export interface Card { title: string; when: string; tally: string; of: string; 
 
 const W = 1080, PAD = 72, INNER = W - PAD * 2
 const FAR_FONTS = "'Noto Sans Kannada Variable', 'Noto Sans Tamil Variable', 'Noto Sans Telugu Variable', 'Noto Sans Bengali Variable', 'Noto Sans Gujarati Variable', 'Noto Sans Malayalam Variable', 'Noto Sans Gurmukhi Variable', 'Noto Sans Oriya Variable'"
-const SANS = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Devanagari Variable', ${FAR_FONTS}, sans-serif`, SERIF = `'Instrument Serif', 'Tiro Devanagari Hindi', ${FAR_FONTS}, serif`
-const INK = '#331426', QUIET = '#664d5b', PLUM = '#7b2460', RED = '#8f1a24'
+export const SANS = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Devanagari Variable', ${FAR_FONTS}, sans-serif`, SERIF = `'Instrument Serif', 'Tiro Devanagari Hindi', ${FAR_FONTS}, serif`
+export const INK = '#331426', QUIET = '#664d5b', PLUM = '#7b2460', RED = '#8f1a24'
 
 /** Breaks text into lines, and a word that is wider than a line into pieces, so nothing is ever cut off. */
 export function wrap(text: string, width: number, measure: (s: string) => number): string[] {

@@ -1190,6 +1190,11 @@ main .calendar .turn { flex: none; width: 2.75rem; min-width: 0; min-height: 2.7
 main .calendar .day { width: 100%; min-width: 0; min-height: 3.3rem; padding: 0; display: grid; place-items: center; border-radius: 0; border-top: 1px solid var(--line); background: none; box-shadow: none; color: var(--ink); opacity: 1; }
 .calendar .grid .round { width: 2.5rem; } @media (max-width: 27rem) { .calendar .grid .round { width: 2.3rem; font-size: 1rem; } .calendar .grid .round > i { right: -.25rem; bottom: -.3rem; width: .95rem; height: .95rem; } .calendar .grid .round > i .icon.icon { width: .65rem; height: .65rem; } } @media (max-width: 21rem) { .calendar .grid .round { width: 1.9rem; font-size: .95rem; } }
 .calendar .day:disabled { color: #7d6470; } .calendar .day:disabled b { font-weight: 400; }
+.calendar .next .round { background: #fde6d3; } .calendar .day.next b { font-weight: 500; }
+.calendar .over { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.5rem; padding: 1.1rem 1.3rem; border-radius: 1.6rem; background: #fff6ec; box-shadow: inset 0 0 0 1.5px var(--line); } .calendar .over p { flex: 1 1 16rem; } .calendar .over button { flex: 0 1 auto; width: auto; padding-inline: 1.6rem; }
+.show.shot .yesno + .link { display: block; margin: .7rem auto 0; }
+.calendar .until { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; } .calendar .until b { margin-right: .6rem; }
+.length { display: grid; gap: .7rem; } .length > * { margin: 0; } .length .usual { display: flex; flex-wrap: wrap; gap: .5rem; } main .length .usual button { flex: 1 1 auto; width: auto; min-height: 2.9rem; padding: .3rem 1rem; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line); font-size: 1rem; } main .length .usual [aria-pressed='true'] { background: var(--brand); color: #fff; } .calendar .length .stepper { background: var(--paper); }
 .calendar .day.sample .round::after { content: ''; position: absolute; bottom: .1rem; width: .35rem; height: .35rem; border-radius: 50%; background: var(--clay); }
 .calendar .day[aria-current] b { font-weight: 800; } .calendar .day[aria-current]:disabled { color: var(--ink); }
 .calendar .day[aria-current] .round:not(.done, .part, .hurt) { background: var(--ground); }

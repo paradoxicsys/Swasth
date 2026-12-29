@@ -1,4 +1,5 @@
-import type { Exercise } from '../shared/types.ts'
+import type { Mine } from '../shared/saved.ts'
+import type { Exercise, Plan } from '../shared/types.ts'
 import { dayOf } from './done.ts'
 import type { Past } from './history.ts'
 
@@ -35,6 +36,16 @@ export function shareOf(sessions: Past[] = []): number {
   return all.size ? new Set(own.flatMap((p) => [...finished(p)])).size / all.size : 0
 }
 
+/** How each exercise went over many sessions, in the order they first came up. A session counts once, whatever its sides. */
+export function tally(sessions: Past[]): { name: string; done: number; of: number; hurt: number }[] {
+  const all = new Map<string, { name: string; done: number; of: number; hurt: number }>()
+  for (const p of sessions) {
+    const full = finished(p), hurt = new Set(hurtIn(p))
+    for (const name of new Set(p.rows.map((r) => r.name))) { const t = all.get(name) ?? { name, done: 0, of: 0, hurt: 0 }; all.set(name, { name, done: t.done + +full.has(name), of: t.of + 1, hurt: t.hurt + +hurt.has(name) }) }
+  }
+  return [...all.values()]
+}
+
 /** Noon, so that a change of the clocks never moves it to another day. */
 const noon = (y: number, m: number, d: number) => new Date(y, m, d, 12)
 const fromMonday = (d: Date) => (d.getDay() + 6) % 7
@@ -46,6 +57,23 @@ export function weekOf(at: number): Date[] {
 export function monthOf(year: number, month: number): (Date | null)[] {
   const last = new Date(year, month + 1, 0).getDate()
   return [...Array<null>(fromMonday(noon(year, month, 1))).fill(null), ...Array.from({ length: last }, (_, i) => noon(year, month, i + 1))]
+}
+
+/** The first day, and how many days there are. Null when neither the user nor the sheet has said. */
+export interface Span { from: number; days: number | null }
+/** The longest one on the sheet, and only when every exercise has one: otherwise some of them have no known end. */
+const longest = (plan: Plan) => { const all = plan.exercises.filter((e) => !e.excluded).map((e) => e.for_days); return all.length && all.every((n) => n !== null) ? Math.max(...all as number[]) : null }
+/** What the user chose comes first, then the sheet. */
+export const spanOf = (m: Pick<Mine, 'plan' | 'span'>, now = Date.now()): Span => ({ from: m.span?.from ?? m.plan.confirmed_at ?? now, days: m.span?.days ?? longest(m.plan) })
+const plus = (at: number, days: number) => { const d = new Date(at); return noon(d.getFullYear(), d.getMonth(), d.getDate() + days) }
+export const lastDay = ({ from, days }: Span) => (days ? plus(from, days - 1) : null)
+/** The exercises of one day. One that the sheet ends sooner than the rest stops on its own last day. Which days of the week to rest is not known, so it is never made up. */
+export function plannedOn(m: Pick<Mine, 'plan' | 'span'> | null, day: Date): Exercise[] {
+  if (!m) return []
+  const span = spanOf(m), last = lastDay(span), at = plus(+day, 0), active = m.plan.exercises.filter((e) => !e.excluded)
+  if (!last || at < plus(span.from, 0) || at > last) return []
+  const most = Math.max(...active.map((e) => e.for_days ?? Infinity))
+  return active.filter((e) => e.for_days === null || e.for_days === most || at <= plus(span.from, e.for_days - 1))
 }
 
 /** A number of the sheet, only when every exercise has the same one. Otherwise there is no single goal to show. */

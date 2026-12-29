@@ -1,0 +1,27 @@
+import { useState } from 'react'
+import type { Lang } from '../shared/types.ts'
+import { MAX_DAYS } from '../shared/saved.ts'
+import { lastDay, type Span } from './days.ts'
+import { lasting } from './Mine.tsx'
+import { dateIn, words } from './words.ts'
+
+const USUAL = [7, 14, 28, 42]
+/** How long to do the exercises. Only the number is asked, and the last day is worked out. Filled in when the sheet says it, never guessed. */
+export function Length({ span, onDays, lang }: { span: Span; onDays: (days: number) => void; lang: Lang }) {
+  const [days, setDays] = useState(span.days)
+  const w = words(lang)
+  const set = (n: number) => { if (Number.isInteger(n) && n >= 1 && n <= MAX_DAYS) { setDays(n); onDays(n) } }
+  return (
+    <section className="length">
+      <h2 id="length">{w('For how many days')}</h2>
+      <div className="usual" role="group" aria-labelledby="length">{USUAL.map((n) => <button key={n} aria-pressed={days === n} onClick={() => set(n)}>{lasting(n, w)}</button>)}</div>
+      <div className="stepper">
+        <label htmlFor="days">{w('Days')}</label>
+        <button aria-label={`${w('One less')}: ${w('Days')}`} disabled={!days || days < 2} onClick={() => set(days! - 1)}><b aria-hidden="true">−</b></button>
+        <input id="days" type="number" inputMode="numeric" min={1} max={MAX_DAYS} step={1} placeholder="–" value={days ?? ''} onChange={(e) => (e.target.value ? set(Number(e.target.value)) : setDays(null))} onBlur={() => { if (days === null) setDays(span.days) }} />
+        <button aria-label={`${w('One more')}: ${w('Days')}`} disabled={(days ?? 0) >= MAX_DAYS} onClick={() => set((days ?? 0) + 1)}><b aria-hidden="true">+</b></button>
+      </div>
+      <p className="small" role="status">{days ? w('Last day: {day}', { day: dateIn(lastDay({ ...span, days })!, lang, 'day') }) : w('Choose this to see the days ahead in your calendar.')}</p>
+    </section>
+  )
+}
