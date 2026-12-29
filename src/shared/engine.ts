@@ -388,7 +388,9 @@ export const greeting = (s: Session) => s.phase === 'instructing' && !!s.line &&
 export const asksHow = (s: Session) => (s.line?.kind === 'hello' && s.phase === 'instructing') || (s.line?.kind === 'how' && s.phase === 'resting')
 
 /** Everything has been said, and only their "start" is missing. A plain yes is one. */
-export const awaitsStart = (s: Session): boolean => s.phase === 'ready' || (s.phase === 'resting' && s.remaining_ms === null && !asksHow(s))
+/** After "if you want a longer rest, just tell me", or an answer of the model, a yes may mean something else. */
+const OTHER_YES = new Set<Line['kind']>(['tired', 'hard', 'reply'])
+export const awaitsStart = (s: Session): boolean => !(s.line && OTHER_YES.has(s.line.kind)) && (s.phase === 'ready' || (s.phase === 'resting' && s.remaining_ms === null && !asksHow(s)))
 
 export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   if (overheard(s, ev)) return s
@@ -538,7 +540,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
         return beginSet(n)
       // Their question came in the middle of the explanation, and "say start to go on" was the answer to it.
       case 'instructing':
-        return x.paused_for === 'question' && x.named === current(x).id ? startNow({ ...n, phase: 'instructing', resume_to: null }) : instruct(n)
+        return x.paused_for === 'question' && !s.ask && x.named === current(x).id ? startNow({ ...n, phase: 'instructing', resume_to: null }) : instruct(n)
       default:
         return instruct(n)
     }

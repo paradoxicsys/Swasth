@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { awaitsStart, createSession, current, reduce, type Session, type SessionEvent } from '../src/shared/engine.ts'
 import { render } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
-import { stillHalts, stillWanted } from '../src/shared/reply.ts'
+import { choose, stillHalts, stillWanted } from '../src/shared/reply.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
 import { workoutPlan } from '../src/shared/sample.ts'
 
@@ -85,4 +85,19 @@ it('a yes begins the exercise once only their start is missing', () => {
   const timed = run(begin(30), say('resume'), say('completed'))
   expect(awaitsStart(timed)).toBe(false)
   expect(awaitsStart(run(ready, say('resume'), say('completed'), { type: 'CHECK_IN' }))).toBe(false)
+})
+it('a yes to "if you want a longer rest, tell me" does not start the next set', () => {
+  const rest = run(begin(), say('resume'), say('completed'), { type: 'CHECK_IN' })
+  for (const how of ['tired', 'hard'] as const) expect(awaitsStart(run(rest, { type: 'FEELS', how })), how).toBe(false)
+  expect(awaitsStart(run(rest, { type: 'FEELS', how: 'good' }))).toBe(true)
+})
+it('"stop" and then "go on" during the explanation explains it again, because nobody has asked about it', () => {
+  const s = begin(null, true), brief = run(s, { type: 'SPEECH_DONE', seq: s.seq })
+  for (const intent of ['stop', 'later'] as const) expect(run(brief, { type: 'INTENT', intent, via: 'voice' }, say('resume')).phase, intent).toBe('instructing')
+})
+it('an answer with a halting word in it pauses when it cannot be read', () => {
+  const p = plan(), hello = run(createSession(confirmPlan(p, 1)), { type: 'START', greet: true })
+  const out = new VoiceRouter().route({ type: 'final', text: 'wait, let me find my glasses', utterance: 1 }, null, hello, true)
+  expect(out).toMatchObject({ unread: 'pause' })
+  expect(choose(null, true, false, 'unread' in out! ? out.unread : undefined)).toEqual({ intent: 'pause' })
 })

@@ -320,7 +320,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       const c = await meaningOf(heardAll.classify, now, tongue.current, moment).catch(() => null)
       note(c ? `Prism: ${c.intent} ${JSON.stringify(c.probabilities)}` : 'Prism unavailable')
       // The angle has been answered already. What is left to find in that sentence is pain, or a wish to pause.
-      const meant = seen ? choose(c, false, true) : choose(c, talkRef.current.on && TALKS.includes(tongue.current), !!heardAll.safetyOnly, heardAll.word, theirs, paused)
+      const meant = seen ? choose(c, false, true) : choose(c, talkRef.current.on && TALKS.includes(tongue.current), !!heardAll.safetyOnly, heardAll.word ?? (c ? undefined : heardAll.unread), theirs, paused)
       const what = resting ? fromBreak(meant, c) : meant
       // "I will carry on in half an hour": the app keeps the time.
       const wants = meant && 'intent' in meant ? meant.intent : null

@@ -16,7 +16,7 @@ import { withoutWarning } from './warning.ts'
  * `angle`: they asked to see the figure from there. Only from words that are not our own.
  * `word`: the command one word of the sentence suggests. If the model is unsure or cannot be reached, the app pauses.
  */
-export type Routed = { event: SessionEvent; by?: string; ask?: string; word?: Intent; safetyOnly?: true; angle?: AngleWish } | { classify: string; by?: string; safetyOnly?: true; word?: Intent; halted?: true; angle?: AngleWish } | { pain: string; answer: 'yes' | 'no' | 'stop' | null; by?: string } | { reply: string; to: Ask; answer: AskReply; plain: boolean; by?: string } | { handled: true; by: string } | null
+export type Routed = { event: SessionEvent; by?: string; ask?: string; word?: Intent; safetyOnly?: true; angle?: AngleWish } | { classify: string; by?: string; safetyOnly?: true; word?: Intent; /** What to do when the meaning cannot be looked up. */ unread?: Intent; halted?: true; angle?: AngleWish } | { pain: string; answer: 'yes' | 'no' | 'stop' | null; by?: string } | { reply: string; to: Ask; answer: AskReply; plain: boolean; by?: string } | { handled: true; by: string } | null
 
 const RANK: Partial<Record<Intent, number>> = { pause: 1, possible_pain: 2, stop: 3, pain_or_problem: 4, severe_symptom: 5 }
 
@@ -114,7 +114,7 @@ export class VoiceRouter {
     const whole = own.slice(0, 300)
     if (intent === 'stop' && (more || !final)) intent = 'pause'
     // "बस ठीक हूँ" answers "how are you feeling?" and begins like "बस". Nobody is moving yet, so the sentence is heard out, and a halting word alone still halts.
-    if (intent === 'pause' && asksHow(s) && !u.rank && (!final || more)) return final ? { classify: whole, ...angle, ...(doubtful ? { safetyOnly: true as const } : by) } : null
+    if (intent === 'pause' && asksHow(s) && !u.rank && (!final || more)) return final ? { classify: whole, unread: 'pause', ...angle, ...(doubtful ? { safetyOnly: true as const } : by) } : null
     // It has been quiet since before this sentence, so there is nothing to halt. "Enough for today" is then an answer, and the model reads it.
     if (intent === 'pause' && s.phase === 'paused' && !u.rank) return final && whole ? { classify: whole, word: hit.intent, halted: true, ...angle, ...(doubtful ? { safetyOnly: true as const } : by) } : null
     const rank = RANK[intent] ?? 0
