@@ -74,7 +74,7 @@ textarea { resize: vertical; display: block; }
 .confirm::before, .summary::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--wash); }
 @keyframes drift { from { transform: translateX(-14%); } to { transform: translateX(16%); } }
 .library { margin: 1.6rem 0 1.4rem; }
-.library h2, .show h2 { margin: 0 0 .3rem; }
+.library h2, .calendar h2, .show h2 { margin: 0 0 .3rem; }
 .library h3 { margin: 1.1rem 0 0; font-size: 1.05rem; color: var(--brand); }
 .library h3 + ul { margin-top: .5rem; }
 .library ul { list-style: none; margin: .9rem -1.125rem 0; padding: 0 1.125rem .6rem; display: flex; gap: .7rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: 1.125rem; scrollbar-width: none; }
@@ -1190,3 +1190,11 @@ main .calendar .day[aria-pressed='true'] { background: var(--ground); box-shadow
 .calendar .mark.part { background: linear-gradient(90deg, var(--marigold) 50%, #fff 50%); box-shadow: inset 0 0 0 1.5px #8a6200; }
 .calendar .legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem .9rem; font-size: .85rem; color: var(--quiet); } .calendar .legend li { display: flex; align-items: center; gap: .35rem; } .calendar .legend .mark { width: 1.05rem; height: 1.05rem; font-size: .7rem; } .calendar .legend .mark .icon { width: .75rem; height: .75rem; }
 .calendar .held { padding: .7rem 1rem; border-radius: 1.1rem; background: var(--ground); font-size: .95rem; } .calendar .held ul { list-style: none; padding: 0; color: var(--quiet); } .calendar .held .hurt { color: var(--stop-dark); font-weight: 600; } .calendar .held .pill { margin-left: .5rem; font-size: .8rem; }
+
+/* The first page on a wide screen: buttons beside each other, and nothing left empty under the picture. */
+@media (min-aspect-ratio: 1/1) and (min-width: 60em) {
+  .setup .stack { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); } .setup .stack > .primary { grid-column: 1 / -1; }
+  .setup:has(> .mine) > :is(.stack, .stack + .small, .calendar) { grid-column: 1 / -1; } .setup:has(> .mine) > .stack + .small { text-align: center; }
+  .setup .stack > :not(.primary) { padding-inline: .8rem; font-size: 1.05rem; }
+  .setup > .calendar { grid-column: 1 / -1; justify-self: center; width: min(44rem, 100%); } .calendar > :is(h2, .goal, .small) { text-align: center; }
+}
