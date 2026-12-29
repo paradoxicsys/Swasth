@@ -130,7 +130,12 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
   // A bare number is on the screen already. Encouragement along with it is not.
   const counting = s.line?.kind === 'count' || s.line?.kind === 'tally'
   const caption = s.line && (counting ? !isPlainCount(render(s.line, e, lang)) : !SHOWN.has(s.line.kind))
+  // The warning itself stands in red above, all the time, so only what to do next is left to write.
+  const spokenLine = caption ? render(s.line!, e, lang, figures) : '', warned = caption && s.line?.kind === 'warning' ? render({ kind: 'warning', go: true }, e, lang, figures) : ''
+  const written = warned && spokenLine.startsWith(warned) ? spokenLine.slice(warned.length).trim() : spokenLine
   const pacing = counted && s.phase === 'exercising'
+  // In a hold the big number is the seconds. On a phone the repetition then stands at the top, where it takes no height from the figure.
+  const holdRep = counted && s.phase === 'holding' ? `${t.rep} ${s.rep}/${e.repetitions}` : null
   const [out, back] = (move && moveWords(move.id, lang)) ?? []
   // Out of a hold too soon: its time stands still until they are back.
   const word = (s.phase === 'holding' && s.hold === 'left' && t.paused) || (pacing && (s.cue === 'move' ? out : back)) || t[PHASE[s.phase] ?? 'ready']
@@ -182,12 +187,15 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
       const joined = ask && !duo && ask.width > all.width * .7
       el.style.setProperty('--panel', `${Math.round(base + (joined ? ask.height + 16 : 0))}px`)
       el.style.setProperty('--base', `${Math.round(base)}px`)
+      // A few more words must not make the figure smaller, so they lie over the foot of its mat. A question, a break and setting up the camera do take room from it.
+      const grown = duo || ask || s.phase === 'paused' || placing || el.classList.contains('asks') ? 0 : Math.max(0, foot.getBoundingClientRect().height - (parseFloat(getComputedStyle(foot).minHeight) || Infinity))
+      el.style.setProperty('--seat', `${Math.round(base + (joined ? ask.height + 16 : 0) - Math.min(grown, all.height * .08))}px`)
     }
     const watch = new ResizeObserver(fit)
     for (const x of [el, part('top'), part('strip'), part('foot'), part('pad'), el.querySelector('.ask')]) if (x) watch.observe(x)
     fit()
     return () => watch.disconnect()
-  }, [stopped, s.phase, waiting, duo, asking, broken])
+  }, [stopped, s.phase, waiting, placing, duo, asking, broken])
 
   const spot = cameraMove(e, DEBUG, figures.includes(e.id))
   // Only where the camera counts is there a reason to see oneself large. Anywhere else a tap would hide the figure they are meant to follow.
@@ -281,7 +289,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
         {big !== null && (
           <div className={`counter ${timed ? 'clock' : ''}`}>
             <p className="big"><b key={big}>{big}</b>{timed ? <small>{lang === 'hi-IN' ? 'से' : 's'}</small> : (pacing || watched || kept) && e.repetitions && <small>/{e.repetitions}</small>}</p>
-            {e.sets && <p className="where">{t.set} {s.set}/{e.sets}</p>}
+            {(e.sets || holdRep) && <p className="where">{e.sets && <span>{t.set} {s.set}/{e.sets}</span>}{holdRep && <span className="rep">{holdRep}</span>}</p>}
           </div>
         )}
         {warning && <p className="warn"><span className="hidden" lang={infoLang}>{info.warning}: </span>{warning}</p>}
@@ -314,10 +322,10 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
               <p className="phase" aria-live="polite" ref={phaseRef} tabIndex={-1}>{fix ?? (brief ? info.learn : lesson === null ? word : `${info.learn} · ${lesson + 1}/${POINTS}`)}</p>
               {note && <p className="caption note" lang={lang}>{note}</p>}
               {brief && move && <p className="caption" lang={lang}>{teaching(move.id, lang)[0]}</p>}
-              {tip && <p className="caption" lang={lang}>{tip}</p>}
+              {tip && !brief && <p className="caption" lang={lang}>{tip}</p>}
               {camera.check && camera.check !== 'ok' && s.phase === 'ready' && spot && <p className="caption" lang={infoLang}>{info.watch[viewOf(spot)]}</p>}
               {s.phase === 'paused' && s.break_until && !s.reminded && <p className="caption only" lang={infoLang}>{info.breakUntil.replace('{t}', new Date(s.break_until).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }))}</p>}
-              {caption && <p className="caption">{render(s.line!, e, lang, figures)}</p>}
+              {written && <p className="caption" key={written}>{written}</p>}
               {caption && s.line?.kind === 'reply' && <p className="small bycomputer" lang={infoLang}>{info.byComputer}</p>}
               {mic === 'listening' && s.phase === 'instructing' && s.index === 0 && s.set === 1 && <p className="caption hintword" lang={infoLang}><b lang={lang}>“{PRACTICE_WORD[lang]}”</b> {info.anyTime}</p>}
               <p className="where">

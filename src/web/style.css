@@ -637,6 +637,7 @@ h1:focus, .phase:focus { outline: none; }
 .counter .big b { display: inline-block; font-weight: 700; animation: tick .3s ease-out; }
 .counter.clock .big b { animation: none; } .counter.clock .big small { margin-left: .1em; }
 .counter .where { font-size: 1.25rem; color: var(--quiet); }
+.counter .rep { display: none; }
 @media (max-height: 740px) { .counter .big { font-size: 5.8rem; } }
 @keyframes tick { from { transform: scale(1.18); } }
 @keyframes appear { from { opacity: 0; } }
@@ -773,7 +774,7 @@ h1:focus, .phase:focus { outline: none; }
   .call:not(.duo) .ask p { font-size: .9rem; }
   .call .ask.ask button { min-height: 2.9rem; border-radius: 1rem; background: none; font-weight: 500; }
   .call .ask.ask button.primary { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 6px 16px -10px #33142680; }
-  .call:not(.duo) .scene.scene:not(:has(.mirror.large)) > .figure.figure { bottom: auto; height: calc(100% - var(--head) - var(--panel) - 1.2rem); }
+  .call:not(.duo) .scene.scene:not(:has(.mirror.large)) > .figure.figure { bottom: auto; height: calc(100% - var(--head) - var(--seat, var(--panel)) - 1.2rem); }
   .call.call > .top { bottom: calc(var(--panel) + 1.2rem) !important; }
   .call .scene > .reopen, .call .scene > .mirror:not(.invite, .large), .call .side > .mirror:not(.large) { border-radius: 1.1rem !important; }
 }
@@ -1241,3 +1242,29 @@ html .bar.bar .me.me.in { flex: none; display: grid; place-items: center; width:
 .call:has(> .top .mic .heard) .foot > .angle.angle { bottom: calc(100% + 2.75rem); }
 .angle .icon { flex: none; width: 1.3rem; height: 1.3rem; }
 @media (max-height: 640px) { .angle.angle { min-width: 2.75rem; justify-content: center; padding: .3rem; } .angle span { display: none; } }
+
+/* On a phone the panels keep their height through an exercise, so the figure keeps its size. Only the words change. */
+@media (min-width: 18.01em) and (max-aspect-ratio: 1/1) {
+  .call.call:not(.duo, .asks):not(:has(.mirror.large, .invite)) { --strip: 11.3rem; --words: 6.4rem; }
+  .call.call:not(.duo, .asks):not(:has(.mirror.large, .invite)) > .strip { min-height: var(--strip); }
+  .call.call:not(.duo, .asks):not(:has(.mirror.large, .invite)) > .foot { min-height: var(--words); align-items: center; }
+  .call.call:not(.duo):not(:has(.mirror.large, .invite)) .words-on-sheet { max-height: 5.2em; }
+  .call.holding:not(.duo):not(:has(.mirror.large)) .foot .where { display: none; }
+  .call.holding:not(.duo):not(:has(.mirror.large)) .counter .rep { display: inline; }
+  .call.call:is(.exercising, .holding):not(.duo, .asks, .lesson) .foot .phase { font-size: min(3.1rem, 13vw); line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
+  .call .foot .caption { animation: appear .25s ease-out; }
+}
+@media (min-width: 18.01em) and (max-aspect-ratio: 1/1) and (max-height: 740px) {
+  .call.call:not(.duo, .asks):not(:has(.mirror.large, .invite)) { --strip: 9.75rem; --words: 5.2rem; }
+  .call.call:not(.duo):not(:has(.mirror.large, .invite)) .words-on-sheet { max-height: 3.7em; }
+  .call.call:is(.exercising, .holding):not(.duo, .asks, .lesson) .foot .phase { font-size: min(2.6rem, 12vw); }
+}
+@media (min-width: 18.01em) and (max-aspect-ratio: 1/1) and (max-height: 680px) {
+  .call.call:not(.duo, .asks):not(:has(.mirror.large, .invite)) { --words: 4.1rem; }
+  .call.call:is(.exercising, .holding):not(.duo, .asks, .lesson) .foot .phase { font-size: min(2.2rem, 11vw); }
+}
+@media (min-width: 18.01em) and (max-aspect-ratio: 1/1) {
+  /* Longer names take two lines in these, and their words are wider. */
+  html:is(:lang(ta), :lang(ml), :lang(kn)) .call.call:not(.duo, .asks):not(:has(.mirror.large, .invite)) { --strip: 12.75rem; }
+  html:is(:lang(ta), :lang(ml)) .call.call:is(.exercising, .holding):not(.duo, .asks, .lesson) .foot .phase { font-size: min(2.2rem, 9.4vw); }
+}
