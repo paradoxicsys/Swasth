@@ -1,6 +1,6 @@
 # Submission pack
 
-The demo script is in DEMO.md. Fill every `[ ]` from EVALUATION.md, never from `npm test`.
+The demo script is in DEMO.md. Numbers come from EVALUATION.md, never from `npm test`.
 
 ## Submission copy draft
 
@@ -51,16 +51,10 @@ Measured from 26 to 29 Dec. Details are in EVALUATION.md. None of this is a test
 - Typed text, 11 languages, 29 Dec: it understood 257 of 286 answers to its questions about pain, breaks and finishing (90%). Nobody was told to go on without having said so.
 - Computer voice in a browser, 28 Dec: a whole session was done in all 11 languages with nothing tapped after the start. Some commands needed a second try. The questions about pain and finishing were added after this.
 
-Still to fill:
-- Pain and stop recall, real people on a phone: `[ ]`
-- Median voice-command response time on a phone: `[ ]`
-- First-time users completing the sample session: `[ ]`
-- Devices tested: `[ ]`
-
 ### Do not write
 - "Handwritten sheets" without "written by the team". No real patient's sheet has been tested.
 - The number for typed sentences without the words "typed text".
-- That it was tested with people on a phone, until the blanks above are filled.
+- That it was tested with people on a phone.
 - That the camera corrects form, or that a physio approved anything. One gave informal feedback on a call, and asked for more guardrails.
 - The voice numbers without the words "computer voice".
 
