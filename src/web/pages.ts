@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '../shared/engine.ts'
+import { cameraMove } from '../shared/form.ts'
 import { withAllFields, type Mine } from '../shared/saved.ts'
 import type { Exercise, Plan } from '../shared/types.ts'
 
@@ -18,9 +19,14 @@ export interface Now {
   notes?: string
   /** The days chosen for this plan. */
   span?: Mine['span']
-  /** Asked for the camera on the first page. */
+  /** Asked for the camera on the first page, or before the session. */
   camera?: boolean
+  /** The camera question before the session was answered for this plan, yes or no. */
+  asked?: boolean
 }
+
+/** The session asks for the camera itself, unless it was answered before. A question nobody saw is not an answer. */
+export const cameraOffered = (exercises: Exercise[], answered: boolean) => answered && exercises.some((e) => !e.excluded && cameraMove(e))
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 const KEY = 'swasth-now', PICKS = 'swasth-picks'
