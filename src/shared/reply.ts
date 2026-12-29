@@ -157,13 +157,16 @@ export const nextBreak = (intent: Intent | null, minutes: number | null | undefi
   intent === 'later' || intent === 'pause' ? breakFor(intent, minutes) : null
 
 /** A slow "stop" or "pause" still counts, unless the user has done something newer or everything has halted already. */
-export const stillHalts = (then: number, acted: number, s: Session): boolean =>
-  then === acted && !s.asking_pain && !s.ask && !['pain_stopped', 'completed', 'summary'].includes(s.phase)
+export const stillHalts = (then: number, obeyed: number, s: Session): boolean =>
+  obeyed <= then && !s.asking_pain && !s.ask && !['pain_stopped', 'completed', 'summary'].includes(s.phase)
 /** What was going on when a sentence began, before any word in it halted the session. */
 export const spokenAt = (s: Session): { moment: 'offered' | 'moving' | 'waiting' | 'paused' | 'resting'; paused: boolean } =>
   ({ moment: s.offer != null ? 'offered' : ['exercising', 'holding', 'instructing'].includes(s.phase) ? 'moving' : inBreak(s) ? 'resting' : s.phase === 'paused' ? 'paused' : 'waiting', paused: s.phase === 'paused' })
 /** What the user was doing when they spoke. `turn` counts everything they have said or tapped. */
 export interface Moment { turn: number; index: number; set: number }
-/** Counting on does not make an answer late. A newer word or tap, another set or a pain report does. */
-export const stillWanted = (then: Moment, turn: number, s: Session): boolean =>
-  then.turn === turn && then.index === s.index && then.set === s.set && !s.asking_pain && !s.ask && !['pain_stopped', 'completed', 'summary'].includes(s.phase)
+/**
+ * Counting on does not make an answer late. Something newer that was obeyed, another set or a pain report does.
+ * `obeyed` is the turn of the newest thing acted on. Talk in the room comes after a question too, and takes nothing back.
+ */
+export const stillWanted = (then: Moment, obeyed: number, s: Session): boolean =>
+  obeyed <= then.turn && then.index === s.index && then.set === s.set && !s.asking_pain && !s.ask && !['pain_stopped', 'completed', 'summary'].includes(s.phase)

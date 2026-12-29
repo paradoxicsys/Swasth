@@ -107,3 +107,8 @@ it('holds in random rooms', () => {
   expect(heard / rooms, `a voice noticed in time, seed ${seed}`).toBeGreaterThan(0.95)
   expect(heardAfterTv / rooms, `a voice noticed after a television, seed ${seed}`).toBeGreaterThan(0.7)
 })
+it('a word as short as "start" over our prompt is somebody, and a knock or our own echo is not', () => {
+  const after = (loud: number) => { const b = learned(); feed(b, [...flat(3000, loud), ...flat(20, 5)]); return b.someone }
+  expect([1, 2, 3].map(after)).toEqual([false, false, false])
+  expect([4, 5, 6].map(after)).toEqual([true, true, true])
+})

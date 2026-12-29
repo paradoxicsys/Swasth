@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { buildExercise, normalise, rawPlanSchema, sameNumbers, type Confidences } from '../shared/plan.ts'
+import { buildExercise, normalise, rawPlanSchema, sameNumbers, sideIsTraceable, type Confidences } from '../shared/plan.ts'
 import { FIELDS, type Lang, type Plan } from '../shared/types.ts'
 import { firstAnswer } from './hedge.ts'
 import { chatJson, createJob, waitForJob, type Upload } from './sarvam.ts'
@@ -156,7 +156,10 @@ const LANGUAGE: Record<Lang, string> = {
   'pa-IN': 'simple everyday Punjabi in Gurmukhi', 'od-IN': 'simple everyday Odia in Odia script',
 }
 
-/** Draft wording for the user to review. Null wherever the model changed a number. */
+/** "The opposite leg" must not come back as "the left leg". */
+const addsSide = (from: string, to: string) => (['left', 'right'] as const).some((side) => sideIsTraceable(side, to) && !sideIsTraceable(side, from))
+
+/** Draft wording for the user to review. Null wherever the model changed a number or named a side of its own. */
 export async function plainWording(texts: string[], lang: Lang): Promise<(string | null)[]> {
   const out = await chatJson(
     `Rewrite each physiotherapy instruction in ${LANGUAGE[lang]}. Keep exactly the same movement, body part, side and position. Keep every number, as digits. ` +
@@ -166,5 +169,5 @@ export async function plainWording(texts: string[], lang: Lang): Promise<(string
   )
   const got = z.object({ texts: z.array(z.string()) }).parse(out).texts
   if (got.length !== texts.length) throw new Error('The wording did not match the instructions')
-  return got.map((t, i) => (t.trim() && t.length <= 600 && sameNumbers(texts[i]!, t) ? t.trim() : null))
+  return got.map((t, i) => (t.trim() && t.length <= 600 && sameNumbers(texts[i]!, t) && !addsSide(texts[i]!, t) ? t.trim() : null))
 }

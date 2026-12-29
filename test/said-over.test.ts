@@ -1,0 +1,61 @@
+import { expect, it } from 'vitest'
+import { createSession, reduce, type Session, type SessionEvent } from '../src/shared/engine.ts'
+import { confirmPlan } from '../src/shared/plan.ts'
+import { stillHalts, stillWanted } from '../src/shared/reply.ts'
+import { VoiceRouter } from '../src/shared/router.ts'
+import { workoutPlan } from '../src/shared/sample.ts'
+
+const run = (s: Session, ...e: SessionEvent[]) => e.reduce((x, v) => reduce(x, v, 0), s)
+const say = (intent: 'resume' | 'pause' | 'completed', via: 'voice' | 'touch' = 'voice'): SessionEvent => ({ type: 'INTENT', intent, via })
+const plan = (rest: number | null = null) => { const p = workoutPlan(); p.exercises = p.exercises.slice(0, 2).map((e) => ({ ...e, sets: 3, repetitions: 5, hold_seconds: null, duration_seconds: null, rest_seconds: rest })); return p }
+const begin = (rest: number | null = null, teach = false) => { const p = plan(rest); return run(createSession(confirmPlan(p, 1), teach ? p.exercises.map((e) => e.id) : []), { type: 'START' }) }
+
+it('a wish to finish, said while everything is paused, goes to the model and is never dropped', () => {
+  const paused = run(begin(), say('resume'), say('pause'))
+  for (const early of [false, true]) {
+    const r = new VoiceRouter(), text = 'That is enough for today'
+    if (early) expect(r.route({ type: 'partial', text, utterance: 1 }, null, paused, true)).toBeNull()
+    expect(r.route({ type: 'final', text, utterance: 1 }, null, paused, true)).toMatchObject({ classify: text, word: 'pause', halted: true })
+  }
+})
+it('the "wait" that made the pause is not read a second time', () => {
+  const moving = run(begin(), say('resume')), r = new VoiceRouter()
+  expect(r.route({ type: 'partial', text: 'wait', utterance: 1 }, null, moving, true)).toMatchObject({ event: { intent: 'pause' } })
+  expect(r.route({ type: 'final', text: 'wait', utterance: 1 }, null, run(moving, say('pause')), true)).toBeNull()
+})
+it('after a question during the explanation, "start" starts, and nothing is explained again', () => {
+  let s = begin(null, true)
+  s = run(s, { type: 'SPEECH_DONE', seq: s.seq }, { type: 'REPLY', text: 'It wakes up your thigh.', refer: false })
+  expect(s).toMatchObject({ phase: 'paused', resume_to: 'instructing' })
+  expect(run(s, say('resume')).phase).toBe('exercising')
+})
+it('a second "done" does not cut a timed rest short, and the button does', () => {
+  const s = run(begin(30), say('resume'), say('completed'))
+  expect(s).toMatchObject({ phase: 'resting', set: 2, remaining_ms: 30_000 })
+  expect(run(s, say('completed'))).toBe(s)
+  expect(run(s, say('completed', 'touch')).phase).toBe('exercising')
+})
+it('hurting, and silent when asked how long to rest: it ends after a minute, like the question about the pain', () => {
+  const asked = run(begin(), say('resume'), { type: 'INTENT', intent: 'pain_or_problem', via: 'voice' }, { type: 'ANSWER', to: 'feel', answer: 'stay', via: 'voice' })
+  expect(asked).toMatchObject({ ask: 'later', hurting: true })
+  expect(run(asked, { type: 'TICK', ms: 59_000 }).phase).toBe('paused')
+  expect(run(asked, { type: 'TICK', ms: 59_000 }, { type: 'TICK', ms: 1000 }).phase).toBe('pain_stopped')
+  const rest = run(begin(), say('resume'), { type: 'INTENT', intent: 'later', via: 'voice' })
+  expect(run(rest, { type: 'TICK', ms: 90_000 }).phase).toBe('paused')
+})
+it('talk in the room does not make an open question repeat itself without end, and the minute still runs', () => {
+  const hurt = run(begin(), say('resume'), { type: 'INTENT', intent: 'pain_or_problem', via: 'voice' })
+  const again: SessionEvent = { type: 'INTENT', intent: 'repeat', via: 'model' }
+  let s = run(hurt, again, again)
+  expect(s.seq).toBe(hurt.seq + 2)
+  expect(run(s, again, again, again)).toBe(s)
+  expect(run(s, { ...again, via: 'touch' } as SessionEvent).seq).toBe(s.seq + 1)
+  expect(reduce(s, again, 30_000).seq).toBe(s.seq + 1)
+  s = run(s, { type: 'TICK', ms: 59_000 }, again, { type: 'TICK', ms: 1000 })
+  expect(s.phase).toBe('pain_stopped')
+})
+it('an answer is late only when something newer was obeyed', () => {
+  const s = run(begin(), say('resume')), then = { turn: 4, index: 0, set: 1 }
+  expect([3, 4, 5].map((obeyed) => stillWanted(then, obeyed, s))).toEqual([true, true, false])
+  expect([3, 4, 5].map((obeyed) => stillHalts(4, obeyed, s))).toEqual([true, true, false])
+})

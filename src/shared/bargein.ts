@@ -29,11 +29,11 @@ export class BargeIn {
   private sinceOurs = 0
   private sinceSomeone = Infinity
   private voiced = 0
-  private hold: { bar: number; level: number; frames: number; quiet: number; voice: boolean; /** The loudest since our own sound changed. */ rest: number } | null = null
+  private hold: { bar: number; level: number; frames: number; quiet: number; voice: boolean; /** Loud frames before it was sure whose they were. */ opening: number; /** The loudest since our own sound changed. */ rest: number } | null = null
 
   /** True just after a voice, at least a word long, heard since our own speaker last made a sound. */
   get someone(): boolean { return this.voiced >= SPOKEN && this.sinceSomeone <= RECENT }
-  private heardSomeone() { this.sinceSomeone = 0; this.voiced++ }
+  private heardSomeone(frames = 1) { this.sinceSomeone = 0; this.voiced += frames }
 
   /**
    * `prompt` numbers each playing of a prompt. Urgent messages are never held.
@@ -57,7 +57,9 @@ export class BargeIn {
       if (h.frames > SETTLE) h.rest = Math.max(h.rest, level)
       h.quiet = loud ? 0 : h.quiet + 1
       // Our own sound takes a moment to die away. Anything loud after that is somebody else.
-      if (loud && h.frames > SETTLE) { h.voice = true; this.heardSomeone() }
+      // Then the start of the word was theirs too: "start" lasts hardly longer than our own sound takes to go.
+      if (loud && h.frames <= SETTLE) h.opening++
+      if (loud && h.frames > SETTLE) { h.voice = true; this.heardSomeone(1 + h.opening); h.opening = 0 }
       if (h.quiet < (h.voice ? QUIET : KNOCK) && h.frames < LONGEST) return null
       // It became softer when we did, so it was us. A knock is simply gone, and says little about our echo.
       if (!h.voice && after === 1 && h.rest > h.level * OURS) this.echo = this.plain = Math.max(this.echo, h.level)
@@ -77,7 +79,7 @@ export class BargeIn {
       if (this.run < after) return null
       this.run = 0
       this.holds++
-      this.hold = { bar, level, frames: 0, quiet: 0, voice: after >= SPOKEN, rest: 0 }
+      this.hold = { bar, level, frames: 0, quiet: 0, voice: after >= SPOKEN, opening: after, rest: 0 }
       return 'hold'
     }
     // Somebody else's voice is not our echo, or it would be deaf to the next one.
