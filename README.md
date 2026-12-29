@@ -57,7 +57,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 - Missing details stay empty. With no hold, count or rest on the sheet, the user sets the pace and says "done".
 - A session cannot be created from an unconfirmed plan.
 - Pain and stop words act on partial transcripts, with no model involved.
-- A pain report halts everything and asks: do you feel able to go on? Only a clear yes goes on, and more slowly. Pain a second time in the same exercise, a "no", or no answer for a minute ends the session. A serious symptom never gets a question: it shows 112 at once.
+- A pain report halts everything and asks: do you feel able to go on? They can continue, more slowly, take a break, skip that exercise or finish. Pain a second time in the same exercise, a "no", or no answer for a minute ends the session. A serious symptom never gets a question: it shows 112 at once.
 - After a pain stop, no command restarts guidance. Pain is always in the report, also when the user went on.
 - An exercise that hurt is not offered again at the end. If the user comes back to it, it asks how it feels before it starts.
 - "Enough for today" gets at most two questions: rest or finish, and why. Asking to end a second time is never argued with.
@@ -111,7 +111,7 @@ Before the first repetition the app says in a sentence or two how to move and wh
 | Sarvam 105B Conversations | `sarvam-105b-conversations` | Conversation replies, if `CHAT=on` | see `docs/EVALUATION.md` |
 | Sarvam 105B | `sarvam-105b` | Wording in the chosen language, and the Parse path | median 0.2 s, slowest 0.3 s, for one instruction (3 instructions) |
 
-These were measured on a laptop: the sheets on 28 Dec with three pen-written pages, the rest on 29 Dec through our own server. The phrases for Saaras were said by a computer voice. They are small samples, and none was measured on a phone.
+These were measured on a laptop: the sheets on 28 Dec with three pen-written pages, the rest on 29 Dec through our own server. The phrases for Saaras were said by a computer voice. They are small samples, and none was measured on a phone. The details are in `docs/EVALUATION.md`.
 
 **Extraction path:** the app uses `extract`. On the six sample sheets it found 16 of 18 exercises on 27 Dec. The two it missed were found in every run after a fix on 28 Dec. The other path, `parse`, has not been scored on these sheets, so the two have not been compared.
 
