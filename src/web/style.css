@@ -135,8 +135,8 @@ textarea { resize: vertical; display: block; }
 .which i { width: .55rem; height: .55rem; border-radius: 50%; background: #f0cdb4; }
 .which .done { background: var(--brand); }
 .add { width: 100%; background: none; border: 1.5px dashed var(--edge); }
-.pair { display: flex; gap: .55rem; }
-.pair .primary { flex: 1; }
+.pair { display: flex; flex-wrap: wrap; gap: .55rem; }
+.pair .primary { flex: 1; max-width: 100%; }
 .pair button { min-height: 4rem; }
 .confirm h1:focus { outline: none; }
 .card { background: var(--paper); border-radius: 1.8rem; box-shadow: 0 18px 40px -32px #33142680; padding: 1.15rem; margin: 0 0 1.25rem; display: flex; flex-wrap: wrap; gap: .7rem .9rem; }
@@ -150,7 +150,11 @@ blockquote span { display: block; font-weight: 600; font-size: .85rem; color: va
 .field .state { margin: .2rem 0 0; }
 .field.uncertain { background: var(--check); border-radius: .9rem; padding: .7rem; }
 .field.uncertain .state { color: var(--ink); font-weight: 600; }
-.accept { min-height: 2.75rem; margin-top: .5rem; padding: .3rem .9rem; }
+/* The one thing to press first, so it is the only strong button until it has been pressed. */
+.accept { min-height: 3.25rem; margin-top: .7rem; padding: .4rem 1.5rem .4rem 1.2rem; font-size: 1.05rem; }
+.accept .icon { margin-right: .45em; }
+.field .state.confirmed { display: flex; align-items: center; gap: .35rem; color: var(--good); font-weight: 600; }
+@media (max-width: 40rem) { .accept { width: 100%; } }
 .card > p { margin: 0; }
 .title { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
 .title > div { flex: 1; min-width: 0; }
@@ -1063,6 +1067,22 @@ html:is(:lang(ta), :lang(ml)):not(:lang(en), :lang(hi)) .halt .phase { font-size
 .account .finish { min-height: 0; padding-bottom: 3.6rem; } .account .pattern { opacity: .55; } @media (prefers-reduced-motion: no-preference) { .account .pattern svg { animation: turn 80s linear infinite; will-change: transform; } } @keyframes turn { to { transform: rotate(1turn); } } .account .finish > :is(h1, .lead) { max-width: 26rem; } .account > .card { position: relative; z-index: 1; padding: 1.4rem 1.2rem; border-radius: 1.8rem; box-shadow: 0 24px 50px -34px #33142699; }
 .account input { border-radius: 1rem; padding-inline: 1rem; background: #fff; } .account form .primary { min-height: 3.8rem; font-size: 1.2rem; margin-top: .3rem; }
 .account .stack > .erase.erase { justify-self: center; width: auto; margin-top: 1.2rem; padding: .5rem 1rem; background: none; box-shadow: none; color: var(--stop); font-size: 1rem; } .account > button, .account .stack > button { background: var(--paper); box-shadow: 0 12px 26px -20px #33142699; }
+/* All of an ordinary instruction shows on a tall phone. Where some is left, its last line fades. */
+.words-on-sheet[data-more] { -webkit-mask-image: linear-gradient(#000 calc(100% - 1.5em), #0003); mask-image: linear-gradient(#000 calc(100% - 1.5em), #0003); }
+@media (min-width: 380px) and (min-height: 800px) and (max-aspect-ratio: 1/1) { .call .words-on-sheet { max-height: 7.6em; } }
+/* Long words, as in Tamil and Malayalam, get a row of their own instead of leaving the button. */
+.howmany .yesno { display: flex; flex-wrap: wrap; }
+.howmany .yesno button { flex: 1 1 0; min-width: min-content; max-width: 100%; }
+@media (max-width: 22rem) { .dock .primary { font-size: 1.02rem; padding-inline: .6rem; } }
+/* Beside a large camera picture, the name or the count is a narrow column in the corner: a card over the head and chest would hide the very thing the picture is for. */
+.call:not(.duo):has(.mirror.large) > .strip.strip { width: 7.6rem; margin-left: -.9rem; padding: .35rem .7rem .5rem; border-radius: 1.1rem; }
+.call:not(.duo):has(.mirror.large) > .strip h1 { font-size: 1.1rem; line-height: 1.2; } .call:not(.duo):has(.mirror.large) > .strip h1 small { display: none; }
+.call:not(.duo):has(.mirror.large) > .strip .words-on-sheet, .call:not(.duo):has(.mirror.large) > .strip:has(.counter) h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.call:not(.duo):has(.mirror.large) > .strip .counter { display: block; margin: 0; }
+.call:not(.duo):has(.mirror.large) > .strip .counter .big.big { font-size: 2.9rem; line-height: 1; margin: 0; } .call:not(.duo):has(.mirror.large) > .strip .counter .big.big b { font-size: inherit; line-height: 1; } .call:not(.duo):has(.mirror.large) > .strip .counter .big small { font-size: 1.25rem; }
+.call:not(.duo):has(.mirror.large) > .strip .counter .where.where { margin: .05rem 0 0; font-size: 1.05rem; line-height: 1.2; white-space: nowrap; }
+.call:not(.duo):has(.mirror.large) > .strip .warn.warn { margin: .15rem 0 0; font-size: .78rem; line-height: 1.2; overflow-wrap: anywhere; }
+.call:not(.duo) .scene.scene:has(.mirror.large) > .figure.figure { width: 5rem; height: 5.8rem; }
 /* With accounts on, the name, the language and "Log in" share one row on every phone. The least needed parts go first: the globe, the person, then the written name. */
 @media (max-width: 27rem) {
   .bar:has(.me) { flex-wrap: nowrap; } .bar:has(.me) .lang .icon:first-child { display: none; } .bar:has(.me) :is(.lang, .me) { padding-inline: .8rem; }
