@@ -332,7 +332,7 @@ Everything here was measured by the team from 26 to 29 December. **None of it is
 - **It is not a medical device.** No physio has formally reviewed our movement guides, camera limits or spoken cues. A physiotherapist told us on a call on 29 December 2026 that it looks good overall, and guided us to add more guardrails. Since that call, questions about health are sent to the physio instead of being answered, and a second check reads every reply before it is spoken, and is there to stop medical advice or a promise that something is safe. This was informal advice, not a clinical approval.
 - The calendar does not know which days of the week are rest days. It says so when the sheet asks for fewer than seven.
 - It has not been tested with patients or with a real patient's sheet.
-- Tried by native speakers in all 11 languages, who also checked the wording. The language scores come from typed text and a computer voice.
+- Native speakers checked the app in all 11 languages. The language scores come from typed text and a computer voice.
 - All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. It cannot tell whether a movement is right for you.
 - Sheets are sent to Sarvam for reading, and Sarvam may keep them under its own policy. Use the sample if you do not want to upload a real one.
 
