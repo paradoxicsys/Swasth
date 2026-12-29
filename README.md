@@ -228,7 +228,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `src/web/` | Screens, microphone and playback |
 
 <details>
-<summary><b>Safety rules in code</b></summary>
+<summary><b>In depth: safety rules, conversation, camera and teaching</b></summary>
 
 ## Safety rules in code
 
@@ -245,11 +245,6 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 - A translated instruction that changes a number is rejected.
 - The only timing the app adds is a 3-second gap around holds, and the app tells the user so.
 
-</details>
-
-<details>
-<summary><b>Conversation, off by default</b></summary>
-
 ## Conversation (off unless `CHAT=on`)
 
 With `CHAT=on`, people can ask the voice anything in English or Hindi: "why am I doing this one?", then "and can I do it on my bed?". It knows the current exercise, the count, the last few things said, and what the user chose to write about themselves.
@@ -260,11 +255,6 @@ With `CHAT=on`, people can ask the voice anything in English or Hindi: "why am I
 4. `reply.ts` refuses a reply with a number that is not on the sheet, a word that would halt the session by echo, or the wrong language. After two refusals the app uses its own sentences.
 
 The model never changes the session. It cannot speak during the pain question or after a pain stop. **Code cannot check whether advice is right. Keep it off for real users until a physio has read the replies** (`npm run converse`, then `docs/EVALUATION.md`).
-
-</details>
-
-<details>
-<summary><b>How the camera counts</b></summary>
 
 ## Camera (optional, off by default)
 
@@ -284,11 +274,6 @@ The phone's camera follows the body all through a session. It counts repetitions
 - Before the first exercise, and again when the next one needs another place, it shows where to put the phone (`Place.tsx`) and goes on by itself once it can see enough.
 - **The limits are the team's guesses.** They were set on our own 3D figures (`test/fixtures/figure-moves.json`). No physio has reviewed them, and they have not been tested on real phones or enough real people.
 - `/app?debug=1` shows the measured number and can save body points, never pictures, for tuning.
-
-</details>
-
-<details>
-<summary><b>How it teaches a movement</b></summary>
 
 ## Teaching the movement
 
