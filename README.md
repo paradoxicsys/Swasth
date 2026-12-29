@@ -1,6 +1,6 @@
 <div align="center">
 
-# Swasth स्वस्थ
+<h1><img src="public/mark.svg" width="46" height="46" align="absmiddle" alt=""> Swasth स्वस्थ</h1>
 
 Your physio's sheet, spoken in your language.
 
@@ -222,6 +222,9 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 
 ## How it fits together
 
+<details>
+<summary>Which file does what</summary>
+
 | Path | Role |
 | --- | --- |
 | `src/shared/types.ts` | The contract between everyone's work |
@@ -239,6 +242,8 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `src/server/sarvam.ts` | The only file that knows Sarvam's URLs and models |
 | `src/web/days.ts` | Works out the calendar: what was done, and what is planned |
 | `src/web/` | Screens, microphone and playback |
+
+</details>
 
 <details>
 <summary><b>In depth: safety rules, camera and teaching</b></summary>
@@ -305,15 +310,23 @@ Before the first repetition the app says in a sentence or two how to move and wh
 | Bulbul v4 Flash | `bulbul:v4-flash` | Speaking | median 0.4 s, slowest 0.6 s, for one sentence (6 sentences) |
 | Sarvam 105B | `sarvam-105b` | Wording in the chosen language, and the Parse path | median 0.2 s, slowest 0.3 s, for one instruction (3 instructions) |
 
+<details>
+<summary>How we measured these, and how a sheet is read</summary>
+
 These were measured on a laptop: the sheets on 28 Dec with three pen-written pages, the rest on 29 Dec through our own server. The phrases for Saaras were said by a computer voice. They are small samples, and none was measured on a phone. The details are in `docs/EVALUATION.md`.
 
 **Extraction path:** the app uses `extract`. On the six sample sheets it found 16 of 18 exercises on 27 Dec. The two it missed were found in every run after a fix on 28 Dec. The other path, `parse`, has not been scored on these sheets, so the two have not been compared.
 
 The end-of-session summary is built from the event log by code, not by a model, so it cannot add a medical interpretation.
 
+</details>
+
 ## What we measured
 
 Everything here was measured by the team from 26 to 29 December. **None of it is a test with patients.** Methods, misses and older runs are in [`docs/EVALUATION.md`](docs/EVALUATION.md).
+
+<details>
+<summary>See all the results</summary>
 
 | Question | Result | How |
 | --- | --- | --- |
@@ -327,6 +340,8 @@ Everything here was measured by the team from 26 to 29 December. **None of it is
 | Does it understand new sentences? | 342 of 396 (86%) | Typed text, 11 languages. Weakest on talk meant for somebody else, 14 of 33 |
 | Do the automated checks pass? | 2,956 tests, no key or network needed | `npm test`, 29 Dec |
 
+</details>
+
 ## Limits
 
 - **It is not a medical device.** No physio has formally reviewed our movement guides, camera limits or spoken cues. A physiotherapist told us on a call on 29 December 2026 that it looks good overall, and guided us to add more guardrails. Since that call, questions about health are sent to the physio instead of being answered, and a second check reads every reply before it is spoken, and is there to stop medical advice or a promise that something is safe. This was informal advice, not a clinical approval.
@@ -338,21 +353,41 @@ Everything here was measured by the team from 26 to 29 December. **None of it is
 
 ## Privacy
 
+<details>
+<summary>What is kept, and where</summary>
+
 There are no request logs. An account is optional: with one, your name, phone number, checked exercises (with the words from your sheet), language and figure choices, and the past sessions kept on your phone are stored in a Supabase database, and you can delete them all from the account page. Photos, recordings, camera pictures and notes are never stored. On a shared phone, nothing goes into an account until the person logging in says it is theirs, and the server refuses a save or delete meant for another account. Without the two Supabase settings in `.env`, the app runs with no accounts and no database. To set it up, run `db/setup.sql` in the Supabase SQL editor and turn off "Confirm email", because the phone number is used only as a login name and is not verified. Camera pictures are read on the phone and never sent or saved. MediaPipe would send usage metrics to Google, so `index.html` has a rule that blocks connections to other websites. A plan you check and start is kept in this browser until you remove it, with your language and figure, so you can start again with one tap. That includes the words read from your sheet, but never the photo, sound, video or note. Samples are not kept. The session itself lives in the browser tab, so a reload can carry on from the same place, and it is gone when the tab is closed, unless you turn on the short history or choose for how many days to exercise. That page says so, a "no" is never undone, and "Terms and privacy" has a button that deletes it. It holds the date, the exercises and how each one ended, for the last 120 sessions at most. The server holds a finished reading in memory until the browser collects it, for 15 minutes at most. Sheets are sent to Sarvam for reading, and audio for speech recognition. The words heard are sent to Prism, to work out what was meant, with the names of the exercises on the list and which are done, so that "the one I skipped" can be found. When you ask the app a question, it may also send the exercise from the sheet, the progress so far, the last six things said, and the name, goal and feeling the user may have typed. Those three are kept only in memory, never stored, and are gone after a reload. Sarvam may retain uploaded documents and results under its data policy. Its docs disagree on how long and describe no way to delete them sooner, so we quote no period. The app says this before anyone uploads.
+
+</details>
 
 ## Sample sheets
 
+<details>
+<summary>What each sheet tests</summary>
+
 All are made up. Never add a real patient's sheet. `sheet-1` to `sheet-3` and `sheet-a` to `sheet-c` each have an answer key. `sheet-1-knee` is the built-in demo. Sheets A and C put frequency and warnings at the bottom for the whole sheet, and B has crossed-out words and a "reps?" that must be highlighted. Sheet 3 has a hold with its 5 crossed out ("5 ?? sec"), which must be highlighted too. `test/samples.test.ts` checks each key against the sheet's wording.
 
+</details>
+
 ## The people on screen
+
+<details>
+<summary>Where the figures and the map come from</summary>
 
 The man, the woman and the older man on the welcome page are our own. The bodies start from [MakeHuman](http://www.makehumancommunity.org)'s free parts (CC0, listed in `public/LICENSE-PEOPLE.md`). The hair, sportswear, skin colours and muscle detail of the man and the woman are ours. Our code moves them. `docs/MOVEMENTS.md` lists the guide behind each movement.
 
 The state outlines on the welcome page's map come from [DataMeet](https://github.com/datameet/maps) (CC BY 4.0, see `public/landing/india/SOURCE.md`).
 
+</details>
+
 ## Deploy
 
+<details>
+<summary>What it needs</summary>
+
 One Docker service. It needs WebSockets, HTTPS and `SARVAM_API_KEY`. The daily limits in `.env.example` are counted per process, so run a single instance.
+
+</details>
 
 ## Team Sisyphus
 
