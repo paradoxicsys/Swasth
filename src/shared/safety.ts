@@ -22,23 +22,24 @@ const QUESTIONS: Record<Question, string[]> = {
     'कितने बचे', 'कितनी बची', 'कितना बचा', 'कितने बाकी', 'कितनी बाकी', 'कितना बाकी', 'और कितनी बार', 'और कितने बार', 'कितने और',
     'ಎಷ್ಟು ಉಳಿದಿದೆ', 'eshtu ulidide',
   ],
-  // Kannada waits for a native speaker.
   upcoming: [
     'what is next', 'what s next', 'whats next', 'what comes next', 'what exercise is next', 'which exercise is next', 'what is the next', 'what s the next', 'which is the next',
     'aage kya', 'agla kya', 'agli kya', 'next kya', 'agla kaun', 'agli kaun', 'iske baad kya',
     'आगे क्या', 'अगला क्या', 'अगली क्या', 'नेक्स्ट क्या', 'अगला कौन', 'अगली कौन', 'इसके बाद क्या',
+    'ಮುಂದೆ ಏನು', 'ಮುಂದೇನು', 'ಮುಂದೆ ಯಾವುದು', 'ಮುಂದಿನದು ಏನು', 'ಮುಂದಿನದು ಯಾವುದು', 'ಮುಂದಿನ ವ್ಯಾಯಾಮ ಯಾವುದು', 'ಮುಂದಿನ ವ್ಯಾಯಾಮ ಏನು', 'ಇದರ ನಂತರ ಏನು', 'munde enu', 'mundenu', 'munde yavudu', 'mundina vyayama yavudu',
   ],
   why: [
     'why did you stop', 'why did we stop', 'why did it stop', 'why have you stopped', 'why have we stopped', 'why has it stopped', 'why did you pause', 'why is it paused', 'why are we paused', 'why are you waiting',
     'kyun ruke', 'kyon ruke', 'kyu ruke', 'kyun ruk gaye', 'kyon ruk gaye', 'kyu ruk gaye', 'kyun ruk gaya', 'kyu ruk gaya', 'kyun roka', 'kyon roka', 'kyu roka', 'kyun rok diya', 'kyu rok diya', 'kyun band kiya',
     'क्यों रुके', 'क्यों रुक गए', 'क्यों रुक गये', 'क्यों रुक गया', 'क्यों रुका', 'क्यों रोका', 'क्यों रोक दिया', 'क्यों बंद किया',
+    'ಯಾಕೆ ನಿಲ್ಲಿಸಿದೆ', 'ಯಾಕೆ ನಿಲ್ಲಿಸಿದಿರಿ', 'ಯಾಕೆ ನಿಲ್ಲಿಸಿದ್ದೀರಿ', 'ಯಾಕೆ ನಿಂತಿದೆ', 'ಯಾಕೆ ನಿಂತಿತು', 'ಏಕೆ ನಿಲ್ಲಿಸಿದೆ', 'ಏಕೆ ನಿಲ್ಲಿಸಿದಿರಿ', 'ಏಕೆ ನಿಲ್ಲಿಸಿದ್ದೀರಿ', 'ಏಕೆ ನಿಂತಿದೆ', 'ಏಕೆ ನಿಂತಿತು', 'yaake nillisidiri', 'yaake nintide',
   ],
 }
 // Words that can surround such a question without changing it. With any other word, such as
 // "which leg, my knee is burning", the classifier has to read the whole sentence.
 const FILLER = new Set(('is it this the do does i should use now please are there in to left more reps times set of ok okay and so '
   + 'hai hain h ab abhi aur mein me se ka ki ke karna karni karne wala wali bhai ji to toh is iss set baar baki baaki '
-  + 'है हैं अब अभी और में से का की के करना करनी करने वाला वाली जी तो इस सेट बार बाकी').split(' '))
+  + 'है हैं अब अभी और में से का की के करना करनी करने वाला वाली जी तो इस सेट बार बाकी ಇನ್ನು ಇನ್ನೂ ಈಗ').split(' '))
 const ALSO = new Set('exercise one you we you re kaunsi kaunsa kaun si sa hum aap aapne tum tumne app ne एक्सरसाइज व्यायाम कौनसी कौनसा कौन सी सा हम आप आपने तुम तुमने ऐप ने'.split(' ').map(normalise))
 function isWholeQuestion(t: string, phrase: string): boolean {
   const padded = ` ${t} `

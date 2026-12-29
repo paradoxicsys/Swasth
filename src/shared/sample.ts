@@ -2,7 +2,7 @@ import { buildExercise, type Confidences } from './plan.ts'
 import { FIELDS, type Lang, type Plan } from './types.ts'
 import sheet from '../../samples/sheet-1-knee.expected.json' with { type: 'json' }
 
-// Reviewed wording for the built-in sample. The Kannada needs a native speaker's check.
+// Reviewed wording for the built-in sample.
 const SPOKEN: Partial<Record<Lang, string>>[] = [
   {
     'en-IN': 'Sit on a chair. Slowly straighten your knee.',

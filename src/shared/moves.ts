@@ -175,7 +175,7 @@ export function moveFor(e: Exercise): Move | null {
   return { id, side: e.side }
 }
 
-/** The word on screen while the figure moves out and back. Kannada waits for a native speaker. */
+/** The word on screen while the figure moves out and back. The other languages come from tongues.ts. */
 export const MOVE_WORDS: Record<MoveId, Partial<Record<Lang, [out: string, back: string]>>> = {
   knee_extension: { 'hi-IN': ['सीधा कीजिए', 'नीचे लाइए'], 'en-IN': ['Straighten', 'Lower'] },
   heel_slide: { 'hi-IN': ['अपनी ओर', 'वापस'], 'en-IN': ['Slide in', 'Slide back'] },
