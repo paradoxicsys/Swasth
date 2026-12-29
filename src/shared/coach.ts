@@ -39,8 +39,16 @@ export class Coach {
   private smaller = false
   private asked = false
 
+  /** The whole sentence about these has been said, in the rest after a set. */
+  private full: Set<FormCue>
+  /** Seen again in this set, but not spoken about any more, and not put right. */
+  private silent = new Set<FormCue>()
+
   /** `earlier`: in how many sets of this exercise each mistake has been spoken about already. */
-  constructor(private earlier: ReadonlyMap<FormCue, number> = new Map()) {}
+  constructor(private earlier: ReadonlyMap<FormCue, number> = new Map(), full: Iterable<FormCue> = []) { this.full = new Set(full) }
+
+  /** The coach for the next set of the same exercise. */
+  next_set(): Coach { return new Coach(this.told_so_far(), this.full) }
 
   /** For the next set of the same exercise, so that nobody hears the same words in every one. */
   told_so_far(): Map<FormCue, number> {
@@ -51,9 +59,10 @@ export class Coach {
 
   /** One thing at a time, or nothing. `better` when the last thing spoken about has been put right. */
   next({ t, raised, done, mayCue }: Now): Advice | 'better' | null {
-    for (const f of raised) { this.inRep.add(f); const x = this.told.get(f); if (x) x.seen = t }
+    for (const f of raised) { this.inRep.add(f); const x = this.told.get(f); if (x) x.seen = t; else this.silent.add(f) }
     // A repetition that could not be judged is not clean, and has nothing in it either. It proves nothing.
     if (done && (done.clean || this.inRep.size)) for (const [f, x] of this.told) if (done.clean || !this.inRep.has(f)) x.open = false
+    if (done && (done.clean || this.inRep.size)) for (const f of this.silent) if (done.clean || !this.inRep.has(f)) this.silent.delete(f)
     if (done) this.inRep.clear()
     if (!mayCue) return null
 
@@ -78,7 +87,9 @@ export class Coach {
     if (this.asked) return null
     this.asked = true
     // Being tired is not a mistake, and the rest has come.
-    return FORM_CUES.find((f) => f !== 'shallow' && this.told.get(f)?.open && !this.earlier.has(f)) ?? null
+    const f = FORM_CUES.find((f) => f !== 'shallow' && !this.full.has(f) && (this.told.get(f)?.open || (this.earlier.has(f) && this.silent.has(f)))) ?? null
+    if (f) this.full.add(f)
+    return f
   }
 
   private choose(raised: readonly FormCue[], t: number): [FormCue, Step] | null {

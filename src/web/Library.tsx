@@ -11,8 +11,9 @@ import { words, type Words } from './words.ts'
 const PARTS: Part[] = ['Knee and leg', 'Hip', 'Back and spine', 'Shoulder', 'Neck']
 
 /** The person doing this movement, when we have drawn it. The left side is the right side in a mirror. */
-export function MovePicture({ e, who }: { e: Exercise; who: Who }) {
-  const move = demoFor(e)
+/** `shown`: false when the user has said that our picture is not what they were shown. */
+export function MovePicture({ e, who, shown = true }: { e: Exercise; who: Who; shown?: boolean }) {
+  const move = shown ? demoFor(e) : null
   return move && <img className={`movepic ${move.side === 'left' ? 'flip' : ''} ${CLOSE_UP.has(move.id) ? 'cropped' : ''}`} src={`/moves/${who}-${move.id}.webp`} alt="" width="480" height="400" />
 }
 

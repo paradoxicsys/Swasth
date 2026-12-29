@@ -162,7 +162,7 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
       <ol>
         {rows.map((r, i) => (
           <li key={i} className={r.outcome}>
-            <span className="doer"><MovePicture e={session.exercises[i]!} who={who} /><span className="mark"><Icon name={MARK[r.outcome]} /></span></span>
+            <span className="doer"><MovePicture e={session.exercises[i]!} who={who} shown={session.teach.includes(session.exercises[i]!.id)} /><span className="mark"><Icon name={MARK[r.outcome]} /></span></span>
             <div>
               <h2>{r.name}</h2>
               <p className="outcome">{w(OUTCOME[r.outcome])}</p>

@@ -409,7 +409,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     if (!move || !SEES.has(s.phase) || s.seq === 0) { tracker.current = null; if (camera.current) camera.current.fault = false; return setNoticing(null) }
     // Moving and holding are one set, so nothing is forgotten between them.
     const key = `${s.index}:${s.set}:${s.phase === 'ready'}`, set = `${s.index}:${s.set}`
-    if (coach.current?.key !== set) coach.current = { key: set, coach: new Coach(coach.current?.key.startsWith(`${s.index}:`) ? coach.current.coach.told_so_far() : undefined) }
+    if (coach.current?.key !== set) coach.current = { key: set, coach: coach.current?.key.startsWith(`${s.index}:`) ? coach.current.coach.next_set() : new Coach() }
     if (tracker.current?.key !== key) tracker.current = { key, form: new FormTracker(move, side, tracker.current?.form, coach.current!.coach, warm.current?.index === s.index ? warm.current.limits : null, DEBUG ? new ProposedChecks(move) : null) }
     // In a hold, and until they are back from it, what matters is whether they are still in the position.
     const holding = s.watching && (s.phase === 'holding' || (s.phase === 'exercising' && s.cue === 'return'))

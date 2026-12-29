@@ -175,15 +175,21 @@ export function moveFor(e: Exercise): Move | null {
   return { id, side: e.side }
 }
 
+/** Both at the same moment, which is not what we drew for one side. */
+const TOGETHER = /\b(together|at (?:the same time|once)|same time|simultaneous\w*|ek ?saath)\b|एक साथ/iu
 /**
- * The figure to show. When the sheet does not say which side, or names one that we have not drawn, the movement is still shown,
- * and `example` says that the side is not theirs. Nothing is counted from it. Another version of the exercise, with a band
- * or lying down for example, still gets no figure, because that would show the wrong thing.
+ * The figure to show. Left and right are the same movement, so when the sheet gives no side, or both sides one after the
+ * other, one of them is shown, and `example` says that the side is ours. Nothing is counted from it.
+ * A side named for an exercise that uses both legs is the one-legged version, which is another and a harder exercise. That
+ * still gets no figure, and neither does one with a band, or lying down instead of standing.
  */
 export function demoFor(e: Exercise): (Move & { example?: true }) | null {
   const own = moveFor(e)
   if (own) return own
-  for (const side of ['right', 'both', 'left'] as const) { const move = moveFor({ ...e, side }); if (move) return { ...move, example: true } }
+  if (e.side === 'left' || e.side === 'right') return null
+  const said = [e.name, e.instruction_text, e.precautions_text, e.source_text].filter(Boolean).join(' ')
+  if (e.side === 'both' && (TOGETHER.test(said) || BOTH_AT_ONCE.test(said))) return null
+  for (const side of ['right', 'both'] as const) { const move = moveFor({ ...e, side }); if (move) return { ...move, example: true } }
   return null
 }
 
