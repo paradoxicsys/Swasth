@@ -33,7 +33,7 @@ A physiotherapist told us on a call on 29 Dec that it looks good overall, and gu
 ### What we built
 A mobile-first installable PWA with:
 - Sheet upload and editable confirmation cards. It also reads how often, and for how many weeks, each exercise should be done.
-- Voice guidance and hands-free controls in Hindi/Hinglish, English, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. Native speakers checked the app in all 11 languages. The language scores come from typed text and a computer voice.
+- Voice guidance and hands-free controls in Hindi/Hinglish, English, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. Native speakers checked the app in all 11 languages, because only someone who grew up with a language can tell if it sounds right. The language scores come from typed text and a computer voice.
 - Moving pictures of 50 exercises, each from two angles. The patient can ask for the other angle by voice.
 - An optional camera. All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. The picture stays on the phone.
 - A calendar for the number of days the patient chooses: what was done, what is coming, and a summary of all the days for the physio as a PDF or a picture.

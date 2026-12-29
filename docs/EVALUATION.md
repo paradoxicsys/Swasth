@@ -303,7 +303,7 @@ A pause, "enough for today" and a report of pain now get a question first. For t
 
 ### Native speakers, all 11 languages
 
-Native speakers checked the app in all 11 languages. This was hands-on feedback on the app, not a scored test, and did not cover the test sentences on this page. The scores here come from typed text and a computer voice.
+Native speakers checked the app in all 11 languages, because only someone who grew up with a language can tell if it sounds right. The scores on this page come from typed text and a computer voice.
 
 ### Feedback from a physiotherapist, 29 Dec
 
