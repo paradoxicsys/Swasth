@@ -323,3 +323,35 @@ export function painAnswer(transcript: string): 'yes' | 'no' | null {
   if (negated(t)) return 'no'
   return MARATHI_YES.test(t) || t.split(' ').some((w) => YES.includes(w)) ? 'yes' : null
 }
+
+/** The pain comes first here. "No pain" and "नहीं दर्द" are left out: without the comma they are also "no, pain". */
+const EASED = [
+  'does not hurt', 'doesn t hurt', 'doesnt hurt', 'not hurting', 'no longer hurts', 'not in pain', 'not in any pain',
+  ...['dard nahi', 'dard nahin', 'dard nhi'].flatMap((p) => [p, `${p} hai`, `${p} ho raha`, `${p} ho raha hai`]),
+  ...['दर्द नहीं', 'दर्द नही'].flatMap((p) => [p, `${p} है`, `${p} हो रहा`, `${p} हो रहा है`]),
+  'ನೋವು ಇಲ್ಲ', 'ನೋವಿಲ್ಲ', 'novu illa', ...NO_PAIN_TRIAL.filter((p) => !NO.has(p.split(' ')[0]!)),
+].map(normalise)
+const NOS = ['no', 'nahi', 'nahin', 'nhi', 'नहीं', 'नही', 'ಇಲ್ಲ', 'illa', ...NO].map(normalise)
+const GO_ON = COMPILED.filter(([i]) => i === 'resume').flatMap(([, p]) => p)
+/** Words that change nothing beside a yes. No "hai": "haan, hai" may mean that it still hurts. */
+const BESIDE = ['i can', 'ok', 'okay', 'fine', 'theek hai', 'theek', 'thik hai', 'ठीक है', 'ठीक', 'now', 'ab', 'अब', 'it', 'i m', 'i am', 'any more', 'anymore', 'let s', 'please', 'karo', 'करो', 'karte hain', 'करते हैं'].map(normalise)
+
+/**
+ * True when all of it is a yes, "go on" or "it does not hurt". A word that is left over may turn it round, as in
+ * "cannot continue" or "no, it hurts", so then this is false. `no`: a "no" in front is fine, as in "no, go on".
+ */
+export function clearlyOn(transcript: string, no = false): boolean {
+  const t = normalise(transcript)
+  if (MARATHI_YES.test(t)) return true
+  let rest = ` ${t} `
+  const take = (phrases: string[]) => {
+    const before = rest
+    for (const p of [...phrases].sort((a, b) => b.length - a.length)) while (rest.includes(` ${p} `)) rest = rest.replace(` ${p} `, ' | ')
+    return rest !== before
+  }
+  const eased = take(EASED), on = take(GO_ON), yes = take(YES.map(normalise))
+  if (!eased && !on && !yes) return false
+  if (eased || no) take(NOS)
+  take(BESIDE)
+  return rest.split(' ').every((w) => !w || w === '|')
+}

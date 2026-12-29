@@ -1,5 +1,5 @@
 import { normalise } from './plan.ts'
-import { matchKeyword, painAnswer } from './safety.ts'
+import { clearlyOn, matchKeyword, painAnswer } from './safety.ts'
 
 // What the app asks before it ends anything, and what the answers mean. The user always has the last word:
 // there are at most two questions, and asking to end a second time is never argued with.
@@ -50,15 +50,17 @@ export function askMeant(ask: Ask, { p, severe, on = 0, long = 0, why = {} }: As
 export function askAnswer(ask: Ask, text: string): AskReply {
   const hit = matchKeyword(text)?.intent, said = painAnswer(text)
   if (hit === 'severe_symptom') return 'severe'
+  // "Cannot continue" and "no, it hurts" hold the words for going on too, so nothing else may be left in the sentence.
+  if (ask === 'feel' ? clearlyOn(text) : hit === 'resume' && clearlyOn(text, true)) return 'go_on'
   if (hit === 'pain_or_problem') return ask === 'feel' ? 'no' : 'pain'
-  if (hit === 'resume') return 'go_on'
   if (hit === 'skip' || hit === 'next') return ask === 'reason' ? 'end' : 'skip'
   if (hit === 'stop' || hit === 'pause') return ask === 'feel' ? 'no' : 'end'
   // They have already said yes to finishing, so whatever this was, it is not a reason to hold them.
   if (ask === 'reason') return 'end'
   if (ask === 'later') return null
-  // "It does not hurt any more" and "yes" both mean that they can go on, but a bare "no" does not.
-  if (ask === 'feel') return said === 'yes' || (said === 'no' && hit === 'possible_pain') ? 'go_on' : said === 'no' ? 'no' : null
+  if (hit === 'resume') return null
+  // A pain word beside a "no" can mean either. The model reads the whole sentence, and without it they are asked again.
+  if (ask === 'feel') return said === 'no' && hit !== 'possible_pain' ? 'no' : null
   return said === 'yes' ? 'end' : said === 'no' ? 'stay' : null
 }
 

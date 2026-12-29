@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { learnAll } from '../src/server/tongues.ts'
+import { TRIAL, TRIAL_WORDS } from '../src/shared/trial.ts'
 import { askAnswer, askMeant, ASKS, type Ask, type AskAnswer } from '../src/shared/asks.ts'
 import { createSession, current, MOVE_MS, NO_ANSWER_MS, reduce, summarise, type Session, type SessionEvent } from '../src/shared/engine.ts'
 import { fixedPrompts, render, urgentPrompts } from '../src/shared/lines.ts'
@@ -175,6 +176,23 @@ describe('what an answer means', () => {
     expect(['haan', 'nahi', 'dard nahi hai', 'dard hai', 'skip', 'hmm'].map((t) => askAnswer('feel', t))).toEqual(['go_on', 'no', 'go_on', 'no', 'skip', null])
     expect(['haan', 'nahi', 'continue', 'dard hai', 'hmm'].map((t) => askAnswer('end', t))).toEqual(['end', 'stay', 'go_on', 'pain', null])
     expect(['thak gaya', 'dard hai'].map((t) => askAnswer('reason', t))).toEqual(['end', 'pain'])
+  })
+  it('never takes a "no" with pain in it, or "cannot continue", for going on', () => {
+    for (const t of ['नहीं, दर्द', 'नहीं दर्द', 'no, pain', 'no pain', 'नहीं, दर्द है', 'नहीं, दर्द हो रहा है', 'नहीं, अभी भी दर्द है', 'नहीं, दुख रहा है', 'No, it hurts', 'No, there is pain', 'No, my knee hurts',
+      'cannot continue', 'not continue', "I can't go on", "don't start", 'शुरू मत करो', 'haan lag gaya', 'haan hai', 'haan thoda dukh', 'should I go on', 'ஆமா முடியாது', 'ಹೌದು ಆಗಲ್ಲ'])
+      expect(['no', null], t).toContain(askAnswer('feel', t))
+    for (const t of ['cannot continue', "I can't go on", 'शुरू मत करो']) for (const ask of ['end', 'later'] as const) expect(askAnswer(ask, t), t).not.toBe('go_on')
+    expect(askAnswer('reason', 'cannot continue')).toBe('end')
+  })
+  it('still takes a clear yes', () => {
+    for (const t of ['haan', 'haan haan', 'हाँ जी', 'yes, I can', 'yes, go on', 'okay, start', 'शुरू करो', 'haan theek hai', 'दर्द नहीं है', 'नहीं, दर्द नहीं है', 'अब दर्द नहीं हो रहा है', 'it does not hurt any more', "it doesn't hurt now", 'ನೋವಿಲ್ಲ', 'हो']) expect(askAnswer('feel', t), t).toBe('go_on')
+    expect(['no, continue', 'नहीं, चलो'].map((t) => askAnswer('end', t))).toEqual(['go_on', 'go_on'])
+  })
+  it.each(TRIAL)('%s: goes on for yes and "it does not hurt", and never for "no" with pain, in either order', (lang) => {
+    const w = TRIAL_WORDS[lang]
+    for (const t of [...w.yes, ...w.resume!]) expect(askAnswer('feel', t), t).toBe('go_on')
+    for (const p of w.pain_or_problem!) for (const n of w.no) for (const t of [`${n} ${p}`, `${n}, ${p}`, `${w.yes[0]} ${p}`]) if (!w.noPain.includes(t)) expect(['no', null], t).toContain(askAnswer('feel', t))
+    expect(w.noPain.filter((t) => askAnswer('feel', t) === 'go_on').length, 'no pain').toBeGreaterThan(0)
   })
 })
 
