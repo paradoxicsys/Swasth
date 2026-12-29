@@ -258,6 +258,9 @@ export type MicStatus = 'off' | 'starting' | 'listening' | 'denied' | 'lost'
 
 export const MIC_SOUND = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
 
+/** Longest wait between two tries to be heard again, and once it has failed for a while. Each try can cost a minute of the daily limit. */
+const RETRY_MS = 5000, RETRY_LATER_MS = 15_000
+
 export class Mic {
   private stream: MediaStream | null = null
   private ctx: AudioContext | null = null
@@ -265,6 +268,7 @@ export class Mic {
   private retries = 0
   private stopped = false
   private ready = false
+  private worked = false
   private retry: ReturnType<typeof setTimeout> | undefined
 
   private next: WebSocket | null = null
@@ -344,7 +348,7 @@ export class Mic {
     ws.onmessage = (e) => {
       if (ws !== this.ws) return
       const m = JSON.parse(e.data as string) as SttMessage
-      if (m.type === 'ready') { this.retries = 0; this.ready = true; this.report() }
+      if (m.type === 'ready') { this.retries = 0; this.ready = this.worked = true; this.report() }
       if (m.type === 'speech_start') this.midSentence = true
       this.onMessage(m)
       if (m.type === 'final') { this.midSentence = false; this.sentenceOver?.() }
@@ -352,7 +356,8 @@ export class Mic {
     ws.onclose = () => {
       if (this.stopped || ws !== this.ws) return
       this.ready = false
-      if (this.retries++ < 4) this.retry = setTimeout(() => this.connect(), 250 * 2 ** this.retries)
+      // Somebody across the room cannot tap, so once it has worked it is tried again for as long as the session lasts.
+      if (this.retries++ < 4 || this.worked) this.retry = setTimeout(() => this.connect(), this.retries > 8 ? RETRY_LATER_MS : Math.min(RETRY_MS, 250 * 2 ** this.retries))
       this.report()
     }
   }

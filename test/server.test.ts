@@ -71,6 +71,30 @@ describe('server, with Sarvam faked from its documented replies', () => {
     expect(r.json().texts).toEqual([null, 'लेटिए'])
   })
 
+  it('drops a wording that names a side the sheet does not, and keeps one that was there', async () => {
+    vi.stubGlobal('fetch', async () => reply({ choices: [{ message: { content: JSON.stringify({ texts: ['Raise the other arm and your right leg', 'Slide your left heel towards you'] }) } }] }))
+    const r = await (await buildApp()).inject({ method: 'POST', url: '/api/wording', payload: { texts: ['Raise arm and leg of opposite sides', 'Left heel: slide to body'], lang: 'en-IN' } })
+    expect(r.json().texts).toEqual([null, 'Slide your left heel towards you'])
+  })
+
+  it('English handed back is no translation', async () => {
+    vi.stubGlobal('fetch', async () => reply({ choices: [{ message: { content: JSON.stringify({ texts: ['Roll your shoulders back', 'ଧୀରେ ବସ'] }) } }] }))
+    const r = await (await buildApp()).inject({ method: 'POST', url: '/api/wording', payload: { texts: ['Roll your shoulders back', 'Sit down slowly'], lang: 'od-IN' } })
+    expect(r.json().texts).toEqual([null, 'ଧୀରେ ବସ'])
+  })
+
+  it('a bad answer while the sheet is being read does not lose the reading', async () => {
+    let asked = 0
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.endsWith('/extract')) return reply({ job_id: 'j2' })
+      if (url.endsWith('/status')) return ++asked === 1 ? new Response('busy', { status: 429 }) : reply({ status: 'completed' })
+      return reply({ result: { exercises: [{ name: 'Wall push', repetitions: 6, source_text: 'Wall push 6 reps' }] } })
+    })
+    const app = await buildApp(), { token } = (await app.inject(upload(png))).json()
+    await vi.waitFor(async () => expect((await app.inject(`/api/extract/${token}`)).json().state).toBe('done'), 5000)
+    expect(asked).toBe(2)
+  })
+
   it('never returns the key or upstream detail in an error', async () => {
     vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ error: { message: 'bad test-key' } }), { status: 403 }))
     const r = await (await buildApp()).inject({ method: 'POST', url: '/api/tts', payload: { text: 'Hi', lang: 'en-IN' } })

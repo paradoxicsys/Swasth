@@ -187,6 +187,8 @@ export interface Session {
   small_said: number
   /** How long nothing has been seen to happen in a set that the camera follows. */
   idle_ms: number
+  /** How often an open question has been said again because of what was heard, and when last. */
+  again?: { n: number; at: number } | null
   /** In a hold: whether they are still in the position. While they are not, its time stands still. */
   hold: 'in' | 'left'
   left_ms: number
@@ -281,6 +283,8 @@ const overheard = (s: Session, ev: SessionEvent): boolean => {
 }
 /** After a break they are reminded once more. */
 const REMIND = { again_ms: 60_000, times: 2 }
+/** An open question is said again this often at once, and after that only now and then. */
+const AGAIN = { times: 2, apart_ms: 20_000 }
 const SLOWEST = 2.5
 
 /** The start of every hold. */
@@ -382,6 +386,11 @@ const FEELS = new Set<Line['kind']>(['good', 'hard', 'tired', 'off_topic', 'ask_
 export const greeting = (s: Session) => s.phase === 'instructing' && !!s.line && (s.line.kind === 'hello' || FEELS.has(s.line.kind))
 /** "How did that feel?" is still open. */
 export const asksHow = (s: Session) => (s.line?.kind === 'hello' && s.phase === 'instructing') || (s.line?.kind === 'how' && s.phase === 'resting')
+
+/** Everything has been said, and only their "start" is missing. A plain yes is one. */
+/** After "if you want a longer rest, just tell me", or an answer of the model, a yes may mean something else. */
+const OTHER_YES = new Set<Line['kind']>(['tired', 'hard', 'reply'])
+export const awaitsStart = (s: Session): boolean => !(s.line && OTHER_YES.has(s.line.kind)) && (s.phase === 'ready' || (s.phase === 'resting' && s.remaining_ms === null && !asksHow(s)))
 
 export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   if (overheard(s, ev)) return s
@@ -491,8 +500,13 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   /** A question in the middle of a break does not take the break away. */
   const keeps = (x: Session, line: Line) => running(x) && at < x.break_until! && ['ask_pain', 'end', 'paused', 'choices'].includes(line.kind)
   const pause = (x: Session, line: Line, reason: Reason, asking = false): Session =>
-    say({ ...x, phase: 'paused', paused_for: asking || x.phase !== 'paused' ? reason : x.paused_for, resume_to: x.phase === 'paused' ? x.resume_to : x.phase, asking_pain: asking, ask: null, break_until: keeps(x, line) ? x.break_until : null, told_choices: false }, line)
+    say({ ...x, phase: 'paused', paused_for: asking || x.phase !== 'paused' ? reason : x.paused_for, resume_to: x.phase === 'paused' ? x.resume_to : x.phase, asking_pain: asking, ask: null, again: null, break_until: keeps(x, line) ? x.break_until : null, told_choices: false }, line)
 
+  /** The open question once more. Talk in the room is no answer either, and must not make it repeat itself without end. */
+  const askAgain = (x: Session, line: Line, via: Via): Session => {
+    const { n, at: last } = x.again ?? { n: 0, at }
+    return via !== 'touch' && n >= AGAIN.times && at - last < AGAIN.apart_ms ? x : say({ ...x, again: { n: n + 1, at } }, line)
+  }
   /** `noted`: the report already has this pain. */
   const painStop = (x: Session, severe: boolean, via: Via, phrase?: string, noted = false): Session => {
     const y = patch(x, { outcome: 'stopped_pain' }), n = noted ? y : log(y, severe ? 'severe' : 'pain', via, phrase)
@@ -524,10 +538,15 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       // All of it had been said, and now they have said start.
       case 'ready':
         return beginSet(n)
+      // Their question came in the middle of the explanation, and "say start to go on" was the answer to it.
+      case 'instructing':
+        return x.paused_for === 'question' && !s.ask && x.named === current(x).id ? startNow({ ...n, phase: 'instructing', resume_to: null }) : instruct(n)
       default:
         return instruct(n)
     }
   }
+  /** Starting early must not skip the warning. Saying it again, while the warning is being read, does. */
+  const startNow = (x: Session): Session => (x.line?.kind !== 'warning' && toWarn(x) ? say(x, { kind: 'warning', go: true }) : beginSet(warned(x)))
 
   /** A few words that need no pause, unless they would cut the instruction short. */
   const aside = (x: Session, kind: 'slower' | 'own_pace' | 'volume'): Session =>
@@ -565,10 +584,12 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
         const reminded = (s.reminded ?? 0) + 1
         return say({ ...s, ask: null, reminded, break_until: reminded < REMIND.times ? at + REMIND.again_ms : null }, { kind: 'break_over' })
       }
-      if (s.ask === 'feel' || s.ask === 'reason') {
+      // Asked how long to rest after pain, silence means the same as silence about the pain.
+      const open = s.ask === 'later' && s.hurting ? 'feel' : s.ask
+      if (open === 'feel' || open === 'reason') {
         const idle = s.idle_ms + ev.ms
-        if (idle < NO_ANSWER_MS[s.ask]) return { ...s, idle_ms: idle }
-        return s.ask === 'feel' ? painStop(s, false, 'app', undefined, true) : endFor(s)
+        if (idle < NO_ANSWER_MS[open]) return { ...s, idle_ms: idle }
+        return open === 'feel' ? painStop(s, false, 'app', undefined, true) : endFor(s)
       }
       const hello = s.phase === 'instructing' && s.line?.kind === 'hello'
       if (hello || s.phase === 'ready' || (s.phase === 'resting' && s.remaining_ms === null)) {
@@ -809,7 +830,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
         if (intent === 'later') return s.ask === 'later' ? s : answer('stay')
         // Taken up again after a reload: how it feels still has to be answered.
         if (intent === 'resume' && s.ask !== 'feel') return answer('go_on')
-        return intent === 'pause' || intent === 'other' ? s : say(s, { kind: s.ask })
+        return intent === 'pause' || intent === 'other' ? s : askAgain(s, { kind: s.ask }, via)
       }
       // In a break after pain, more pain is no news, and going on is asked about first.
       if (s.hurting && (intent === 'resume' || intent === 'repeat' || intent === 'completed' || intent === 'skip_set' || intent === 'pain_or_problem' || intent === 'possible_pain')) return asks(s, 'feel')
@@ -831,7 +852,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
         return asks({ ...n, asking_pain: false }, s.asking_pain || (s.phase === 'paused' && s.told_choices) ? 'reason' : 'end')
       }
       // The pain question has to be answered before anything can move on.
-      if (s.asking_pain) return intent === 'other' || intent === 'pause' ? s : say(s, { kind: 'ask_pain' })
+      if (s.asking_pain) return intent === 'other' || intent === 'pause' ? s : askAgain(s, { kind: 'ask_pain' }, via)
 
       switch (intent) {
         case 'pause':
@@ -840,16 +861,18 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
         case 'resume':
           if (s.phase === 'paused') return resume(s, via)
           if (s.phase === 'placing') return explain(s)
-          // Starting early must not skip the warning. Saying it again, while the warning is being read, does.
-          if (s.phase === 'instructing' && s.line?.kind !== 'warning' && toWarn(s)) return say(s, { kind: 'warning', go: true })
-          if (s.phase === 'ready' || s.phase === 'instructing') return beginSet(warned(s))
+          // "I am good, let us start": nobody has told them yet what the first exercise is. The button does start at once.
+          if (greeting(s) && via !== 'touch') return instruct(s)
+          if (s.phase === 'instructing') return startNow(s)
+          if (s.phase === 'ready') return beginSet(warned(s))
           return s.phase === 'resting' ? beginSet(s) : s
         case 'repeat':
           if (s.phase === 'placing' && s.line?.kind === 'place') return say(s, { kind: 'place', view: s.line.view })
           return instruct(s, true)
         case 'completed':
           if (s.phase === 'exercising' || s.phase === 'holding') return endSet(s, true)
-          return s.phase === 'resting' ? beginSet(s) : s
+          // Said twice, it is still about the set that has just ended. A timed rest runs on.
+          return s.phase === 'resting' && (s.remaining_ms === null || via === 'touch') ? beginSet(s) : s
         // How long is asked only when they did not say.
         case 'later':
           return asks(s, 'later')

@@ -45,7 +45,8 @@ export function relay(browser: WebSocket, lang: Lang, ip: string): void {
 
   saaras.on('message', (data) => {
     let m: { event?: string; text?: string; utterance_idx?: number; is_fatal?: boolean; code?: string | number }
-    try { m = JSON.parse(String(data)) } catch { return }
+    // Anything that is not an object must not take the server down with it.
+    try { m = JSON.parse(String(data)) ?? {} } catch { return }
     const utterance = m.utterance_idx ?? 0
     if (m.event === 'session.begin') send({ type: 'ready' })
     else if (m.event === 'vad.speech_start') send({ type: 'speech_start', utterance })

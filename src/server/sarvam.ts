@@ -296,8 +296,14 @@ export async function createJob(kind: 'extract' | 'parse', file: Upload, fields:
 export async function waitForJob(jobId: string, timeoutMs = 90_000): Promise<unknown> {
   const id = encodeURIComponent(jobId)
   const deadline = Date.now() + timeoutMs
+  let missed = 0
   while (Date.now() < deadline) {
-    const { status } = (await (await call('Document AI', `/doc-ai/v1/job/${id}/status`, {}, 15_000)).json()) as { status?: string }
+    // One bad answer to "is it ready?" says nothing about the reading itself.
+    const status = await call('Document AI', `/doc-ai/v1/job/${id}/status`, {}, 15_000).then((r) => r.json() as Promise<{ status?: string }>).then((r) => { missed = 0; return r?.status }, (e: unknown) => {
+      const passing = !(e instanceof SarvamError) || e.status === 429 || e.status >= 500
+      if (!passing || ++missed > 3) throw e instanceof SarvamError ? e : new SarvamError('Document AI', 502, 'unexpected reply')
+      return undefined
+    })
     if (status === 'completed' || status === 'partially_completed') return (await call('Document AI', `/doc-ai/v1/job/${id}/results`, {}, 20_000)).json()
     if (status === 'failed' || status === 'rejected') throw new SarvamError('Document AI', 422, status)
     await new Promise((r) => setTimeout(r, 1200))

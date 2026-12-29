@@ -32,12 +32,15 @@ describe('asks how it is going', () => {
     expect(run(s, quiet).line?.kind).toBe('instruction')
     const good = run(s, { type: 'FEELS', how: 'good' })
     expect([good.line?.kind, spoken(good).line?.kind]).toEqual(['good', 'instruction'])
-    expect(run(s, go).phase).toBe('exercising')
+    // Said aloud, "let us start" gets the explanation first. The button starts at once.
+    expect(run(s, go).line?.kind).toBe('instruction')
+    expect(run(s, { ...go, via: 'touch' } as SessionEvent).phase).toBe('exercising')
     expect(run(createSession(plan()), { type: 'START' }).line?.kind).toBe('instruction')
   })
   it('hello never skips the warning on the sheet', () => {
     const p = confirmPlan(samplePlan(), 1), s = run(createSession(p), { type: 'START', greet: true })
-    expect(run(s, go).line?.kind).toBe('warning')
+    expect(run(s, go, go).line?.kind).toBe('warning')
+    expect(run(s, { ...go, via: 'touch' } as SessionEvent).line?.kind).toBe('warning')
   })
   it('asks about an exercise once, in the rest after a set', () => {
     const s = run(whole(start()), ask)
