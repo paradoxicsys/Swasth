@@ -1,7 +1,7 @@
 import type { Ask, AskAnswer, AskOdds } from '../shared/asks.ts'
 import type { State } from '../shared/engine.ts'
 import type { Topic } from '../shared/safety.ts'
-import type { Intent, Lang, Wish } from '../shared/types.ts'
+import type { Intent, Lang, Sounds, Wish } from '../shared/types.ts'
 
 // The only file that knows Sarvam's URLs, model IDs and field names.
 // Checked against docs.sarvam.ai on 25 Dec 2026. `npm run smoke` checks them live.
@@ -9,13 +9,18 @@ import type { Intent, Lang, Wish } from '../shared/types.ts'
 const BASE = 'https://api.sarvam.ai'
 export const MODELS = { stt: 'saaras:v4', tts: 'bulbul:v4-flash', chat: 'sarvam-105b', talk: 'sarvam-105b-conversations', prism: 'sarvam-prism', vision: 'sarvam-vision-v1' } as const
 
+/** The woman's voice, one from each language. */
 export const VOICES: Record<Lang, string> = {
-  'hi-IN': 'ritu_hi_medical',
-  'en-IN': 'shubh_en_narration_gentle',
+  'hi-IN': 'ritu_hi_medical', 'en-IN': 'ritu_en_medical',
   'kn-IN': 'hamsa_kn_narration',
   'ta-IN': 'meenakshi_ta_narration', 'te-IN': 'lavanya_te_narration', 'bn-IN': 'roopa_bn_conversational', 'mr-IN': 'mrunal_mr_narration',
   'gu-IN': 'pooja_gu_conversational', 'ml-IN': 'nimisha_ml_companion', 'pa-IN': 'harpreet_pa_narration', 'od-IN': 'soumya_or_stories',
 }
+/** The man's voice, the same teacher in every language. */
+export const MAN = 'kalpit_en_edtech'
+/** Everyday speed and an even tone sound like an instructor. The other women were chosen by ear at 0.9. */
+const STEADY = { pace: 1, temperature: 0.4 }
+export const voiceFor = (lang: Lang, who: Sounds) => (who === 'man' ? { speaker: MAN, ...STEADY } : { speaker: VOICES[lang], ...(lang === 'en-IN' ? STEADY : { pace: 0.9 }) })
 
 export const apiKey = () => process.env.SARVAM_API_KEY?.trim() ?? ''
 
@@ -45,9 +50,9 @@ async function call(what: string, path: string, init: RequestInit, timeoutMs: nu
 }
 const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
 
-export async function speak(text: string, lang: Lang): Promise<Buffer> {
+export async function speak(text: string, lang: Lang, who: Sounds = 'woman'): Promise<Buffer> {
   const res = await call('Text to speech', '/text-to-speech/stream', json({
-    text, language_code: lang, speaker: VOICES[lang], model: MODELS.tts, pace: 0.9, output_audio_codec: 'mp3', enable_preprocessing: true,
+    text, language_code: lang, ...voiceFor(lang, who), model: MODELS.tts, output_audio_codec: 'mp3', enable_preprocessing: true,
   }), 12_000)
   return Buffer.from(await res.arrayBuffer())
 }

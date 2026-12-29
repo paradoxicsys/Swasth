@@ -1,5 +1,5 @@
 import { loudness } from '../shared/bargein.ts'
-import type { Lang, SttMessage } from '../shared/types.ts'
+import type { Lang, Sounds, SttMessage } from '../shared/types.ts'
 
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='
 
@@ -64,7 +64,7 @@ export class Speaker {
   onFallback: (() => void) | null = null
 
   /** `lang` changes when the user changes language. */
-  constructor(public lang: Lang, private useSarvam: boolean) {
+  constructor(public lang: Lang, private useSarvam: boolean, private who: Sounds = 'woman') {
     this.el.volume = HUSHED
     this.ducks = this.el.volume < 1
     this.el.volume = 1
@@ -86,7 +86,7 @@ export class Speaker {
     let c = this.clips.get(key)
     if (!c) {
       c = fetch('/api/tts', {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang, ...(ahead && { ahead }) }), signal: AbortSignal.timeout(9000),
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang, who: this.who, ...(ahead && { ahead }) }), signal: AbortSignal.timeout(9000),
       }).then(async (r) => {
         if (!r.ok) throw new Error('tts')
         const url = URL.createObjectURL(await r.blob())

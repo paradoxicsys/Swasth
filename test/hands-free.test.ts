@@ -24,7 +24,7 @@ describe('an exercise that was left out', () => {
   const end = run(four(), START, ...DO, say('skip'), ...DO, ...DO)
   it('is offered after the last one', () => {
     expect(end).toMatchObject({ phase: 'paused', offer: 1, line: { kind: 'offer', next: { name: 'Move 2' } } })
-    expect(render(end.line!, end.exercises[3]!, 'en-IN')).toBe('Lovely. You kept at it. You have not finished Move 2. We can do it now. Say start to go on, or end session to finish.')
+    expect(render(end.line!, end.exercises[3]!, 'en-IN')).toBe('Good work. You kept at it. You have not finished Move 2. We can do it now. Say start to go on, or end session to finish.')
   })
   it('is done when the user says yes, and then the session is over', () => {
     const s = run(end, say('resume'))

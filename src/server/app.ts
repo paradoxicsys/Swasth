@@ -102,13 +102,13 @@ export async function buildApp() {
   const fixed = new Map(LANGS.map((l) => [l, new Set([...fixedPrompts(l), ...demoPrompts(l).flatMap((t) => [t, byTouch(t)])])]))
   const audio = new Map<string, Promise<Buffer>>()
   app.post('/api/tts', async (req, reply) => {
-    const { text, lang, ahead } = z.object({ text: z.string().trim().min(1).max(900), lang: langSchema, ahead: z.boolean().default(false) }).parse(req.body)
+    const { text, lang, who, ahead } = z.object({ text: z.string().trim().min(1).max(900), lang: langSchema, who: z.enum(['man', 'woman']).default('woman'), ahead: z.boolean().default(false) }).parse(req.body)
     const cacheable = fixed.get(lang)!.has(text)
-    const key = `${lang}:${text}`
+    const key = `${who}:${lang}:${text}`
     let mp3 = audio.get(key)
     if (!mp3) {
       spend('tts', req.ip)
-      mp3 = inTurn(() => speak(text, lang), ahead)
+      mp3 = inTurn(() => speak(text, lang, who), ahead)
       if (cacheable) {
         audio.set(key, mp3)
         mp3.catch(() => audio.delete(key))
