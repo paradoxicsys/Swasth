@@ -27,7 +27,7 @@ export function Waiting({ found, image, lang, choice, setLang, who, setWho, onBu
       <div onClickCapture={onBusy}>
         <div className="langs" role="group" aria-label={w('Voice language')}>
           {LANGS.map((l) => (
-            <button key={l.id} aria-pressed={choice === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}{l.note && <small>{w(l.note)}</small>}</button>
+            <button key={l.id} aria-pressed={choice === l.id} lang={l.id} onClick={() => setLang(l.id)}>{l.name}</button>
           ))}
         </div>
         <div className="who">

@@ -57,7 +57,7 @@ Differences from the original labels: "stop" alone pauses, so an accidental word
 
 **After the fix for #34 (27 Dec):** the nine stop and hurt phrases that kept the session going, and the two dizziness phrases, are now in `test/stop-phrases.test.ts` and pass as typed text, without the model. This is a regression test, not a new score. A new score needs new phrases and real speech.
 
-### Languages on trial, computer voice, 27 Dec
+### Added languages, computer voice, 27 Dec
 
 Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. The phrases are in `samples/trial-commands.tsv`. **No native speaker has checked the wording or the phrases**, so this shows that the code works, not that people talk this way.
 
@@ -302,5 +302,17 @@ A pause, "enough for today" and a report of pain now get a question first. For t
 - Noise and other people in the room, 29 Dec: "ruko" and "wait, stop" were mixed over the app's own voice and sent to Saaras. It heard them 2 times in 8 at full volume, 7 in 8 with our voice turned down, and 8 in 8 with it silent, so the voice is now turned down and never stops for noise. Of 40 new sentences said to somebody else in a room, 34 change nothing. Five hold a word such as "stop" and still pause, which is meant. The set was written without seeing the code, and one half was used while fixing. A second new set in 11 languages, with nothing changed because of it: 43 of 44 sentences for somebody else left alone, 43 of 44 for the app acted on. All of this is computer-made sound and text, not a real room.
 - After the fixes from review, a computer that had seen no code wrote 132 new short answers in the 11 languages. For half of them only the totals were looked at, and nothing was changed because of them. After pain, the app got 66 of 66 right. With the words alone it gave a wrong "go on" 15 times before the fixes and 0 after. At "rest, or finish?" it got 55 of 66 right: "let me catch my breath" can be taken for pain or for finishing.
 - After the first scoring, three descriptions for the model and two limits were changed, so the half that was read is no longer unseen.
-- No native speaker has checked the new sentences or the app's new wording in the nine languages on trial, and nobody has spoken them.
+- No native speaker has checked the new sentences or the app's new wording in the nine added languages, and nobody has spoken them.
 - A break is kept by the open app. If the phone closes it or the screen is locked, the reminder may come late or not at all.
+
+### Native speakers, all 11 languages
+
+Native speakers tried the app in all 11 languages, as the team reported on 29 Dec 2026. How many people it was and what they tried is not written down here yet, so there is no score to quote. The notes above about single sets of sentences still hold for those sentences.
+
+### Feedback from a physiotherapist, 29 Dec
+
+One physiotherapist, known to the team, gave informal feedback to Arnav on a call.
+
+- Overall it looks good.
+- It needs more guardrails. Added after the call, in #86: health questions go to the physio, and every reply is read before it is spoken, to stop medical advice or a promise that something is safe.
+- This was not a formal review or a clinical approval, and there is no written record from the physiotherapist yet.

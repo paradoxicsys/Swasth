@@ -8,7 +8,7 @@ The demo script is in DEMO.md. Fill every `[ ]` from EVALUATION.md, never from `
 Swasth — your physio's sheet, spoken in your language
 
 ### One-line description
-Swasth turns a paper physiotherapy sheet into a confirmed, hands-free spoken exercise session in Hindi/Hinglish or English, with nine more Indian languages on trial. It can be interrupted by voice, halts at the first word of pain, and ends with a summary for the physiotherapist.
+Swasth turns a paper physiotherapy sheet into a confirmed, hands-free spoken exercise session in ten Indian languages and English, Hinglish included. It can be interrupted by voice, halts at the first word of pain, and ends with a summary for the physiotherapist.
 
 ### Problem
 Home physiotherapy depends on patients following a paper sheet without supervision. Reading instructions, remembering sequence and dosage, counting repetitions, and exercising simultaneously is difficult, especially for older patients or people with pain and limited mobility. Existing digital programmes usually begin after a clinic has digitised the plan; many patients still leave with paper. In a study of 92 stroke survivors in India, only 28% did more than 70% of the home exercise they were prescribed ([Mahmood et al., 2020](https://doi.org/10.1002/pri.1827)).
@@ -28,12 +28,14 @@ Swasth does not diagnose, prescribe, generate exercises, say that a movement is 
 
 Everything halts at the first word of pain, and the app asks if the patient feels able to go on. They can continue, more slowly, take a break, skip that exercise or finish. A "no", no answer for a minute, or pain again in the same exercise ends the session, and no command restarts it. Chest pain, a fall and other serious symptoms get no question: the app shows 112 at once. Pain is always in the summary, also when the patient went on.
 
+A physiotherapist told us on a call on 29 Dec that it looks good overall, and guided us to add more guardrails. Since that call, questions about health are sent to the physio instead of being answered, and a second check reads every reply before it is spoken, and is there to stop medical advice or a promise that something is safe. This was informal advice, not a clinical approval.
+
 ### What we built
 A mobile-first installable PWA with:
 - Sheet upload and editable confirmation cards. It also reads how often, and for how many weeks, each exercise should be done.
-- Voice guidance and hands-free controls in Hindi/Hinglish and English. Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia are on trial, and marked so in the app.
+- Voice guidance and hands-free controls in Hindi/Hinglish, English, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. Native speakers tried the app in all 11 languages. The language numbers in our results come from typed text and a computer voice.
 - Moving pictures of 50 exercises.
-- An optional camera that counts repetitions for 22 of them. The picture stays on the phone.
+- An optional camera. All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. The picture stays on the phone.
 - A session summary that can be read aloud, printed or saved as a PDF. The patient can add a note by voice.
 - An optional account, to see the same exercises on another phone.
 
@@ -56,10 +58,9 @@ Still to fill:
 
 ### Do not write
 - "Handwritten sheets" without "written by the team". No real patient's sheet has been tested.
-- That the nine trial languages are tested or finished. No native speaker has checked them.
 - The number for typed sentences without the words "typed text".
 - That it was tested with people on a phone, until the blanks above are filled.
-- That the camera corrects form, or that a physio approved anything.
+- That the camera corrects form, or that a physio approved anything. One gave informal feedback on a call, and asked for more guardrails.
 - The voice numbers without the words "computer voice".
 
 ### Form fields
@@ -81,7 +82,7 @@ Still to fill:
 ## Judge Q&A
 
 **How is this different from Physitrack or similar apps?**  
-Those products generally start with a clinic-created digital programme. Swasth starts from the paper sheet already in the patient's hand and makes it usable hands-free in Hindi/Hinglish and English, with nine more Indian languages on trial.
+Those products generally start with a clinic-created digital programme. Swasth starts from the paper sheet already in the patient's hand and makes it usable hands-free in ten Indian languages and English.
 
 **What if it reads the sheet wrong?**  
 Each detail is shown with the words it came from. Uncertain details are highlighted, and the session cannot start until the user confirms the plan. It can still make mistakes: an untidy "12" was read as 10 in our tests. So the user compares the plan with the paper, and can correct it or add what is missing.
@@ -90,7 +91,7 @@ Each detail is shown with the words it came from. Uncertain details are highligh
 Guidance halts immediately and the event is logged. The app asks if they feel able to go on, and never tells them to or judges whether the pain is normal. A "no", no answer, or pain again in the same exercise ends the session. A serious symptom shows 112 at once.
 
 **Does the camera check form?**  
-Only as an optional extra, for 22 of the 50 exercises. It counts repetitions, and for some exercises gives gentle cues such as "Your heels seem to lift". Video stays on the phone. It can be wrong, it never says an exercise is safe or done correctly, and it does not replace the physiotherapist.
+Only as an optional extra, for 15 of the 50 exercises. It counts repetitions, and for some exercises gives gentle cues such as "Your heels seem to lift". Video stays on the phone. It can be wrong, it never says an exercise is safe or done correctly, and it does not replace the physiotherapist.
 
 **Why a PWA instead of a native app?**  
 A patient or judge can open one link/QR code with no install friction. The core engine is platform-independent, so a native wrapper can come later for reminders and deeper OS integration.
