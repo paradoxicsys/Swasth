@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { MOVE_MS } from '../shared/engine.ts'
 import { cameraMove } from '../shared/form.ts'
 import { byTouch, render } from '../shared/lines.ts'
@@ -33,12 +33,12 @@ export const WORDS: Record<Lang, [string, string][]> = {
 /** After this the sheet's own words are used, so a stuck service cannot block the session. */
 const WORDING_LIMIT_MS = 25_000
 
-export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCamera, lang, choice, setLang, who, setWho, sarvam, onBack, onSave, onStart }: {
+export function Ready({ days, about, setAbout, plan: confirmed, shown, onDraft, withCamera, lang, choice, setLang, who, setWho, sarvam, onBack, onSave, onStart }: {
   /** Left out for our own samples. */
   onSave?: (p: Plan, figures: string[], camera: boolean) => void;
   /** Exercises whose picture was already approved, and which have not changed since. */
   /** null: the voice cannot hold a conversation, so there is nothing to ask. */
-  about: Profile | null; setAbout: (p: Profile) => void; shown: string[]; onDraft: (p: Plan, figures: string[]) => void; plan: Plan; withCamera: boolean; lang: Lang; choice: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean) => void
+  days: ReactNode; about: Profile | null; setAbout: (p: Profile) => void; shown: string[]; onDraft: (p: Plan, figures: string[]) => void; plan: Plan; withCamera: boolean; lang: Lang; choice: Lang; setLang: (l: Lang) => void; who: Who; setWho: (w: Who) => void; sarvam: boolean; onBack: (p: Plan) => void; onStart: (p: Plan, mic: boolean, figures: string[], camera: boolean) => void
 }) {
   const [plan, setPlan] = useState(confirmed)
   const [wording, setWording] = useState<'idle' | 'loading' | 'failed'>('idle')
@@ -185,6 +185,8 @@ export function Ready({ about, setAbout, plan: confirmed, shown, onDraft, withCa
           <p className="small">{w('Swasth can count and give simple tips, but it cannot fully check your form. Your video stays on your phone.')}</p>
         </section>
       )}
+
+      {days}
 
       {asks && <About profile={asks} setProfile={setAbout} w={w} />}
 

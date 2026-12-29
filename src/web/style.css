@@ -74,7 +74,7 @@ textarea { resize: vertical; display: block; }
 .confirm::before, .summary::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--wash); }
 @keyframes drift { from { transform: translateX(-14%); } to { transform: translateX(16%); } }
 .library { margin: 1.6rem 0 1.4rem; }
-.library h2, .show h2 { margin: 0 0 .3rem; }
+.library h2, .calendar h2, .show h2 { margin: 0 0 .3rem; }
 .library h3 { margin: 1.1rem 0 0; font-size: 1.05rem; color: var(--brand); }
 .library h3 + ul { margin-top: .5rem; }
 .library ul { list-style: none; margin: .9rem -1.125rem 0; padding: 0 1.125rem .6rem; display: flex; gap: .7rem; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: 1.125rem; scrollbar-width: none; }
@@ -1057,6 +1057,8 @@ html:has(.finish) { overflow-x: clip; }
   main.ready .small { font-weight: 400; }
   main.ready .plan .link, .confirm .card > .link { background: none; box-shadow: none; padding-inline: 0; margin-right: 1rem; font-size: .92rem; text-decoration: underline; text-decoration-color: #33142640; text-underline-offset: .3em; }
   html body .bar.bar :is(.link:not(.back), .lang) { background: none; box-shadow: none; padding-inline: .5rem; }
+  /* Without their white ground they need light letters on the coloured header. */
+  html body .bar.bar:has(+ main > .finish) :is(.link:not(.back), .lang) { color: #fff; } .bar .lang option { color: var(--ink); }
 }
 
 /* On a phone a button is as tall as a thumb needs, and no taller. During an exercise they stay larger: the phone stands further away. */
@@ -1083,9 +1085,9 @@ html:has(.finish) { overflow-x: clip; }
 @media (max-width: 40rem) and (max-height: 600px) and (max-aspect-ratio: 1/1) { .call.call.paused:not(.asks, :has(.asked)) .foot .caption:not(.only, .note) { display: none; } }
 @media (max-width: 40rem) and (max-height: 860px) and (max-aspect-ratio: 1/1) { html:not(:lang(en), :lang(hi)) .call.call.paused:not(.asks, :has(.asked)) .foot .caption:not(.only, .note) { display: none; } }
 /* Headings that only name a part of the page share the letters of the large ones. Instructions, numbers and warnings stay plain. */
-:is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.75rem/1.1 'Instrument Serif', serif; letter-spacing: -.01em; } .ways b { font-size: 1.6rem; }
-html:lang(hi) :is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.35rem/1.35 'Tiro Devanagari Hindi', serif; letter-spacing: 0; }
-html:not(:lang(en), :lang(hi)) :is(.library:not(.all) > h2, #recent, .ways b) { font: 700 1.2rem/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+:is(.library:not(.all) > h2, #calendar, .ways b) { font: 400 1.75rem/1.1 'Instrument Serif', serif; letter-spacing: -.01em; } .ways b { font-size: 1.6rem; }
+html:lang(hi) :is(.library:not(.all) > h2, #calendar, .ways b) { font: 400 1.35rem/1.35 'Tiro Devanagari Hindi', serif; letter-spacing: 0; }
+html:not(:lang(en), :lang(hi)) :is(.library:not(.all) > h2, #calendar, .ways b) { font: 700 1.2rem/1.3 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
 body:has(.adding, .picking, .resume, .ready, .account) { background: linear-gradient(#ffdcc0, #ffeddd 26rem, #fff6ee 60rem) no-repeat, #fff6ee; }
 .library li b { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
 .plan h2 small { display: block; margin-top: .15rem; font-size: .8em; font-weight: 500; color: var(--quiet); }
@@ -1171,3 +1173,65 @@ h2 .counts, .legend { display: inline-flex; align-items: center; gap: .3rem; fon
 .library li > .today { position: absolute; left: .6rem; bottom: .5rem; pointer-events: none; } .library li:has(> .today) .see { padding-bottom: 2.4rem; }
 .mine li.finished img { opacity: .55; } .alldone { display: flex; align-items: center; gap: .4rem; font-weight: 700; color: var(--good); }
 .library > .notice.undo { position: sticky; bottom: .8rem; z-index: 2; }
+
+/* The calendar: this week on the first page, the month on request. Days are rounds, like the exercises. */
+.round { position: relative; flex: none; width: 2.6rem; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; font-size: 1.05rem; } .round b { font-weight: 600; }
+.round.done { background: linear-gradient(#ffb684, #ffe3cb); } .round.hurt { background: linear-gradient(#ffb3c4, #ffe3ea); color: var(--stop-dark); }
+.round.part { background: #fff3e8; } .round.part::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#f08c4a var(--share), #f8d9c1 0); -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 3.5px), #000 calc(100% - 3px)); mask: radial-gradient(closest-side, #0000 calc(100% - 3.5px), #000 calc(100% - 3px)); }
+.round > i { position: absolute; right: -.15rem; bottom: -.15rem; width: 1.1rem; height: 1.1rem; display: grid; place-items: center; border-radius: 50%; background: var(--good); color: #fff; font: normal 800 .75rem/1 system-ui, sans-serif; } .round.hurt > i { background: var(--stop); }
+.round > i .icon.icon { width: .75rem; height: .75rem; margin: 0; stroke-width: 3; }
+.calendar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; margin: 2rem 0; } .calendar :is(h2, h3, p, ul) { margin: 0; } .calendar > button { justify-self: start; }
+.calendar .goal { display: flex; flex-wrap: wrap; gap: .1rem 1.2rem; margin-top: -.6rem; font-weight: 600; } .calendar .goal span { font-weight: 400; color: var(--quiet); }
+.calendar h3 { min-width: 0; font: 400 1.6rem/1.2 'Instrument Serif', serif; } html:not(:lang(en)) .calendar h3 { font: 700 1.15rem/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+/* One page of a wall calendar: the month on a coloured band, ruled weeks, and the chosen day on the same page. */
+.calendar .sheet { overflow: clip; border-radius: 1.6rem; background: var(--paper); box-shadow: 0 24px 50px -34px #33142699; }
+.calendar .month { display: flex; align-items: center; gap: .3rem; padding: .5rem .6rem .5rem 1.3rem; background: var(--clay); color: #fff; } .calendar .month h3 { flex: 1; }
+main .calendar .turn { flex: none; width: 2.75rem; min-width: 0; min-height: 2.75rem; padding: 0; display: grid; place-items: center; border-radius: 50%; background: none; box-shadow: none; color: #fff; } .calendar .turn.next .icon { transform: scaleX(-1); } main .calendar .turn:disabled { opacity: .4; } .calendar .turn:focus-visible { outline-color: #fff; }
+.calendar .days { padding: .7rem .7rem 1.1rem; } .calendar .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.calendar .weekday { padding-bottom: .5rem; text-align: center; font-size: .85rem; font-weight: 600; color: var(--clay); }
+main .calendar .day { width: 100%; min-width: 0; min-height: 3.3rem; padding: 0; display: grid; place-items: center; border-radius: 0; border-top: 1px solid var(--line); background: none; box-shadow: none; color: var(--ink); opacity: 1; }
+.calendar .grid .round { width: 2.5rem; } @media (max-width: 27rem) { .calendar .grid .round { width: 2.3rem; font-size: 1rem; } .calendar .grid .round > i { right: -.25rem; bottom: -.3rem; width: .95rem; height: .95rem; } .calendar .grid .round > i .icon.icon { width: .65rem; height: .65rem; } } @media (max-width: 21rem) { .calendar .grid .round { width: 1.9rem; font-size: .95rem; } }
+.calendar .day:disabled { color: #7d6470; } .calendar .day:disabled b { font-weight: 400; }
+.calendar .next .round { background: #fde6d3; } .calendar .day.next b { font-weight: 500; }
+.calendar .over { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.5rem; padding: 1.1rem 1.3rem; border-radius: 1.6rem; background: #fff6ec; box-shadow: inset 0 0 0 1.5px var(--line); } .calendar .over p { flex: 1 1 16rem; } .calendar .over button { flex: 0 1 auto; width: auto; padding-inline: 1.6rem; }
+.show.shot .yesno + .link { display: block; margin: .7rem auto 0; }
+.calendar .until { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; } .calendar .until b { margin-right: .6rem; }
+.length { display: grid; gap: .7rem; } main.amounts > .length, main.ready > .length { margin: 1.6rem 0 1.2rem; } .length > * { margin: 0; } .length .usual { display: flex; flex-wrap: wrap; gap: .5rem; } main .length .usual button { flex: 1 1 auto; width: auto; min-height: 2.9rem; padding: .3rem 1rem; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--line); font-size: 1rem; } main .length .usual [aria-pressed='true'] { background: var(--brand); color: #fff; } .calendar .length .stepper { background: var(--paper); }
+.calendar .day.sample .round::after { content: ''; position: absolute; bottom: .1rem; width: .35rem; height: .35rem; border-radius: 50%; background: var(--clay); }
+.calendar .day[aria-current] b { font-weight: 800; } .calendar .day[aria-current]:disabled { color: var(--ink); }
+.calendar .day[aria-current]:not(.next) .round:not(.done, .part, .hurt) { background: var(--ground); }
+.calendar .day[aria-pressed='true'] .round { outline: 2px solid var(--ink); outline-offset: 2px; }
+.calendar .legend { list-style: none; padding: .9rem .5rem 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.2rem; font-size: .9rem; color: var(--quiet); } .calendar .legend li { display: flex; align-items: center; gap: .5rem; } .calendar .legend .round { width: 1.35rem; } .calendar .legend .round > i { right: -.3rem; bottom: -.2rem; width: .85rem; height: .85rem; font-size: .6rem; } .calendar .legend .icon.icon { width: .6rem; height: .6rem; }
+.calendar .beside { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .9rem; padding: 1.2rem 1.3rem 1.3rem; background: #fff6ec; }
+.calendar .beside > div > p { color: var(--quiet); } .calendar .beside .done { color: var(--good); font-weight: 600; } .calendar .beside p.hurt, .calendar .held .hurt { color: var(--stop-dark); font-weight: 600; } .calendar .held .pill { margin-left: .5rem; font-size: .8rem; }
+.calendar .held ul { list-style: none; padding: 0; } .calendar .held li { display: flex; align-items: center; gap: .9rem; padding: .6rem 0; } .calendar .held li + li { border-top: 1px solid var(--line); }
+.calendar .held img { flex: none; width: 3.6rem; height: 3.6rem; object-fit: contain; border-radius: 50%; background: linear-gradient(#ffc79f, #ffe9d6); } .calendar .held :is(b, small) { display: block; overflow-wrap: anywhere; } .calendar .held small { font-size: .95rem; color: var(--quiet); }
+.calendar .under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 2rem; } .calendar .under .small { flex: 1 1 18rem; } .calendar .under .row { margin: 0; justify-content: flex-start; }
+
+/* The first page on a wide screen: buttons beside each other, and nothing left empty under the picture. */
+@media (min-aspect-ratio: 1/1) and (min-width: 60em) {
+  .setup .stack { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); } .setup .stack > .primary { grid-column: 1 / -1; }
+  .setup:has(> .mine) > :is(.stack, .stack + .small, .calendar) { grid-column: 1 / -1; } .setup:has(> .mine) > .stack + .small { text-align: center; }
+  .setup .stack > :not(.primary) { padding-inline: .8rem; font-size: 1.05rem; }
+  .setup > .calendar { grid-column: 1 / -1; }
+}
+
+/* Today, as a page of a calendar. A round would look like somebody's picture beside the login. */
+.bar .date.date { position: relative; flex: none; width: 2.75rem; min-width: 0; min-height: 2.75rem; height: 2.75rem; padding: 0; display: grid; place-items: center; background: none; box-shadow: none; color: var(--ink); }
+.date .leaf { width: 2.2rem; height: 2.3rem; display: grid; place-items: end center; padding-bottom: .2rem; border-radius: .7rem; background: linear-gradient(var(--clay) .6rem, var(--paper) .6rem); box-shadow: 0 8px 18px -10px #33142699; } .date .leaf b { font: 700 1.05rem/1.25 system-ui, sans-serif; }
+.date .round { position: absolute; right: -.15rem; top: -.1rem; width: 1.15rem; box-shadow: 0 0 0 2px #ffe0c6; } .date .round > i { inset: 0; width: auto; height: auto; } .date .round.part { background: var(--paper); }
+@media (max-width: 27rem) { .bar:has(.date) .brand { font-size: 0; gap: 0; } }
+@media (max-width: 21rem) { .bar:has(.date) .me { width: 2.75rem; padding: 0; justify-content: center; } .bar.bar:has(.date) .me .icon { display: block; } .bar:has(.date) .me span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } }
+/* With room, the chosen day stands beside the month on the same page. */
+@media (min-width: 52em) {
+  .calendar .sheet { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); } .calendar .month { grid-column: 1 / -1; padding: .6rem 1rem .6rem 1.8rem; }
+  .calendar .days { padding: 1.1rem 1.4rem 1.3rem; } .calendar .beside { padding: 1.4rem 1.8rem; border-left: 1px solid var(--line); }
+  main .calendar .day { min-height: 4.2rem; } .calendar .grid .round { width: 3rem; }
+}
+
+/* Logged in: the first letter of the name in a round. It takes no room from the language and the day. */
+html .bar.bar .me.me.in { flex: none; display: grid; place-items: center; width: 2.75rem; min-width: 2.75rem; max-width: none; height: 2.75rem; min-height: 2.75rem; padding: 0; background: var(--plum); color: #fff; font-size: 1.15rem; line-height: 1; }
+
+/* The two ways most people need stand open. The rest is one tap away. */
+.others summary { cursor: pointer; display: flex; align-items: center; justify-content: center; min-height: 2.75rem; font-weight: 600; list-style: none; } .others summary::-webkit-details-marker { display: none; } .others summary::after { content: ''; width: .5rem; height: .5rem; margin: -.2rem 0 0 .6rem; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); } .others[open] summary::after { margin-top: .2rem; transform: rotate(225deg); }
+.others button { width: 100%; margin-top: .6rem; }

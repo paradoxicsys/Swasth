@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { cameraMove, counts } from '../shared/form.ts'
 import { keyOf } from './done.ts'
 import { HOLDS, moveFor, type Move } from '../shared/moves.ts'
@@ -27,7 +27,7 @@ export function pickedPlan(names: string[]): Plan {
 }
 
 /** For exercises picked by their picture: only the amounts are left to copy, so they all fit on one page. */
-export function Amounts({ done, loading, initial, withCamera, onSave, onDraft, lang, who, sarvam, onStart, onMore }: { /** Finished today. */ done: string[]; /** The words of a language just chosen have not come yet. */ loading: boolean; initial: Plan; withCamera: boolean; onSave: (p: Plan, camera: boolean) => void; onDraft: (p: Plan) => void; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean, camera: boolean) => void; onMore: (p: Plan) => void }) {
+export function Amounts({ days, done, loading, initial, withCamera, onSave, onDraft, lang, who, sarvam, onStart, onMore }: { days: ReactNode; /** Finished today. */ done: string[]; /** The words of a language just chosen have not come yet. */ loading: boolean; initial: Plan; withCamera: boolean; onSave: (p: Plan, camera: boolean) => void; onDraft: (p: Plan) => void; lang: Lang; who: Who; sarvam: boolean; onStart: (p: Plan, mic: boolean, camera: boolean) => void; onMore: (p: Plan) => void }) {
   const [plan, setPlan] = useState(initial)
   useEffect(() => { onDraft(plan) }, [plan, onDraft])
   const w = words(lang)
@@ -93,6 +93,7 @@ export function Amounts({ done, loading, initial, withCamera, onSave, onDraft, l
           <p className="small">{w('Swasth can count and give simple tips, but it cannot fully check your form. Your video stays on your phone.')}</p>
         </section>
       )}
+      {days}
       <button className="link" onClick={() => onMore(plan)}>{w('Add rest, warnings or other details')}</button>
       <div className="dock">
         {problem && <p role="status">{w(problem)}</p>}

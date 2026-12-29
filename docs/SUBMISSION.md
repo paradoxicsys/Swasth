@@ -36,6 +36,7 @@ A mobile-first installable PWA with:
 - Voice guidance and hands-free controls in Hindi/Hinglish, English, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. Native speakers tried the app in all 11 languages. The language numbers in our results come from typed text and a computer voice.
 - Moving pictures of 50 exercises.
 - An optional camera. All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. The picture stays on the phone.
+- A calendar for the number of days the patient chooses: what was done, what is coming, and a summary of all the days for the physio as a PDF or a picture.
 - A session summary that can be read aloud, printed or saved as a PDF. The patient can add a note by voice.
 - An optional account, to see the same exercises on another phone.
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session } from '../shared/engine.ts'
-import { withAllFields } from '../shared/saved.ts'
+import { withAllFields, type Mine } from '../shared/saved.ts'
 import type { Exercise, Plan } from '../shared/types.ts'
 
 export type At = 'setup' | 'reading' | 'confirm' | 'amounts' | 'ready' | 'session' | 'summary' | 'account' | 'add' | 'pick'
@@ -16,6 +16,8 @@ export interface Now {
   start?: { mic: boolean; camera: boolean; /** The camera was offered before the session. */ asked?: boolean; figures: string[] }
   session?: Session
   notes?: string
+  /** The days chosen for this plan. */
+  span?: Mine['span']
   /** Asked for the camera on the first page. */
   camera?: boolean
 }

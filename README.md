@@ -66,6 +66,19 @@ A 3D figure shows the movement, the voice counts, and you answer by talking. The
 
 Pain halts everything first. Then it asks. If the answer is no, or nobody answers for a minute, the session ends. A serious symptom gets no question: the 112 screen comes at once.
 
+### It remembers the plan, day by day
+
+Say for how many days, or let the sheet say it. The exercises are there every day, and any day ahead can be opened to see what is coming.
+
+<table>
+<tr>
+<td width="68%"><img src="docs/media/calendar.webp" alt="December 2026 in the app's calendar. Days are marked all done, partly done, pain reported or planned. 30 December is open and shows three exercises coming up."></td>
+<td><img src="docs/media/plan-report.webp" alt="The report for the physio: how many days were all done, partly done or had pain reported, the calendar, and how often each exercise was finished"></td>
+</tr>
+</table>
+
+When the days are over, it offers a summary for the physio, as a PDF or a picture. There are no streaks: nobody should exercise through pain to keep a row of days going. The sessions in these two pictures are made up.
+
 ### It speaks eleven languages
 
 ![Name tags of eleven languages, then the same instruction spoken in Bengali, Kannada and Marathi, each on a patterned cloth.](docs/media/languages.webp)
@@ -182,7 +195,7 @@ The models read, hear and speak. Plain code decides, and you confirm.
 | Did someone say "pain" or "stop"? | A word list first, then Prism for everything else | [`safety.ts`](src/shared/safety.ts), [`router.ts`](src/shared/router.ts) |
 | Is this exercise safe for me? | Your physio. The app recognises questions about health and answers them with a fixed sentence | [`reply.ts`](src/shared/reply.ts) |
 | May they go on after pain? | They do, and only a clear yes counts | [`asks.ts`](src/shared/asks.ts) |
-| What does the report say? | Code, from the log of what happened | [`Summary.tsx`](src/web/Summary.tsx) |
+| What does the report say? | Code, from the log of what happened | [`Summary.tsx`](src/web/Summary.tsx), [`days.ts`](src/web/days.ts) |
 
 ## Run it
 
@@ -227,6 +240,7 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `src/web/camera.ts` | Camera and on-device pose tracking |
 | `src/shared/lines.ts` | Every sentence the app can speak, except conversation replies |
 | `src/server/sarvam.ts` | The only file that knows Sarvam's URLs and models |
+| `src/web/days.ts` | Works out the calendar: what was done, and what is planned |
 | `src/web/` | Screens, microphone and playback |
 
 <details>
@@ -333,6 +347,7 @@ Everything here was measured by the team from 26 to 29 December. **None of it is
 ## Limits
 
 - **It is not a medical device.** No physio has formally reviewed our movement guides, camera limits or spoken cues. A physiotherapist told us on a call on 29 December 2026 that it looks good overall, and guided us to add more guardrails. Since that call, questions about health are sent to the physio instead of being answered, and a second check reads every reply before it is spoken, and is there to stop medical advice or a promise that something is safe. This was informal advice, not a clinical approval.
+- The calendar does not know which days of the week are rest days. It says so when the sheet asks for fewer than seven.
 - It has not been tested with patients or with a real patient's sheet.
 - Native speakers tried the app in all 11 languages. The language numbers in our results come from typed text and a computer voice.
 - All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. It cannot tell whether a movement is right for you.
@@ -340,7 +355,7 @@ Everything here was measured by the team from 26 to 29 December. **None of it is
 
 ## Privacy
 
-There are no request logs. An account is optional: with one, your name, phone number, checked exercises (with the words from your sheet), language and figure choices, and the past sessions you chose to keep are stored in a Supabase database, and you can delete them all from the account page. Photos, recordings, camera pictures and notes are never stored. On a shared phone, nothing goes into an account until the person logging in says it is theirs, and the server refuses a save or delete meant for another account. Without the two Supabase settings in `.env`, the app runs with no accounts and no database. To set it up, run `db/setup.sql` in the Supabase SQL editor and turn off "Confirm email", because the phone number is used only as a login name and is not verified. Camera pictures are read on the phone and never sent or saved. MediaPipe would send usage metrics to Google, so `index.html` has a rule that blocks connections to other websites. A plan you check and start is kept in this browser until you remove it, with your language and figure, so you can start again with one tap. That includes the words read from your sheet, but never the photo, sound, video or note. Samples are not kept. The session itself lives in the browser tab, so a reload can carry on from the same place, and it is gone when the tab is closed, unless you turn on the short history. The server holds a finished reading in memory until the browser collects it, for 15 minutes at most. Sheets are sent to Sarvam for reading, and audio for speech recognition. The words heard are sent to Prism, to work out what was meant, with the names of the exercises on the list and which are done, so that "the one I skipped" can be found. With `CHAT=on`, a conversation also sends the exercise from the sheet, the progress so far, the last six things said, and the name, goal and feeling the user may have typed. Those three are kept only in memory, never stored, and are gone after a reload. Sarvam may retain uploaded documents and results under its data policy. Its docs disagree on how long and describe no way to delete them sooner, so we quote no period. The app says this before anyone uploads.
+There are no request logs. An account is optional: with one, your name, phone number, checked exercises (with the words from your sheet), language and figure choices, and the past sessions kept on your phone are stored in a Supabase database, and you can delete them all from the account page. Photos, recordings, camera pictures and notes are never stored. On a shared phone, nothing goes into an account until the person logging in says it is theirs, and the server refuses a save or delete meant for another account. Without the two Supabase settings in `.env`, the app runs with no accounts and no database. To set it up, run `db/setup.sql` in the Supabase SQL editor and turn off "Confirm email", because the phone number is used only as a login name and is not verified. Camera pictures are read on the phone and never sent or saved. MediaPipe would send usage metrics to Google, so `index.html` has a rule that blocks connections to other websites. A plan you check and start is kept in this browser until you remove it, with your language and figure, so you can start again with one tap. That includes the words read from your sheet, but never the photo, sound, video or note. Samples are not kept. The session itself lives in the browser tab, so a reload can carry on from the same place, and it is gone when the tab is closed, unless you turn on the short history or choose for how many days to exercise. That page says so, a "no" is never undone, and "Terms and privacy" has a button that deletes it. It holds the date, the exercises and how each one ended, for the last 120 sessions at most. The server holds a finished reading in memory until the browser collects it, for 15 minutes at most. Sheets are sent to Sarvam for reading, and audio for speech recognition. The words heard are sent to Prism, to work out what was meant, with the names of the exercises on the list and which are done, so that "the one I skipped" can be found. With `CHAT=on`, a conversation also sends the exercise from the sheet, the progress so far, the last six things said, and the name, goal and feeling the user may have typed. Those three are kept only in memory, never stored, and are gone after a reload. Sarvam may retain uploaded documents and results under its data policy. Its docs disagree on how long and describe no way to delete them sooner, so we quote no period. The app says this before anyone uploads.
 
 ## Sample sheets
 

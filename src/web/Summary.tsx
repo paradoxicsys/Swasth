@@ -61,7 +61,8 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
   const [sendFailed, setSendFailed] = useState(false)
   // The physio knows an exercise by the name on the sheet, so a Hindi name never replaces it.
   const inWords = (i: number) => agreedName(session.exercises[i]!, lang, session.teach)
-  const rows = summarise(session).map((r, i) => ({ ...r, name: inWords(i) ? `${inWords(i)} (${r.name})` : r.name }))
+  const plain = summarise(session)
+  const rows = plain.map((r, i) => ({ ...r, name: inWords(i) ? `${inWords(i)} (${r.name})` : r.name }))
   const [sure, setSure] = useState(false)
   const began = new Date(session.log[0]?.at ?? Date.now())
   const minutes = Math.max(1, Math.round(((session.log.at(-1)?.at ?? began.getTime()) - began.getTime()) / 60_000))
@@ -86,7 +87,7 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
   const keep = (on: boolean) => {
     if (!on) keepGone([...loadGone(), +began])
     else keepGone(loadGone().filter((x) => x !== +began))
-    const ok = on ? keepSession(+began, rows, sample) : stopKeeping(+began)
+    const ok = on ? keepSession(+began, plain, sample) : stopKeeping(+began)
     setNotKept(!ok)
     setKept(ok ? on : !on)
   }
@@ -186,11 +187,14 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
       <div className="stack noprint">
         {'share' in navigator && <button className="primary" onClick={() => void send()}>{w('Send to your physio')}</button>}
         {sendFailed && <p className="notice bad" role="alert">{w('Your phone could not open the share menu. Print it or download it instead.')}</p>}
-        <button className={'share' in navigator ? '' : 'primary'} onClick={() => window.print()}>{w('Print or save as PDF')}</button>
-        <button onClick={() => void savePdf().catch(() => setNoPicture(true))}>{w('Save as PDF')}</button>
-        <button onClick={() => void preview(false)}><Icon name="camera" />{w('Make a picture to share')}</button>
+        <button className={'share' in navigator ? '' : 'primary'} onClick={() => void savePdf().catch(() => setNoPicture(true))}>{w('Save as PDF')}</button>
         {noPicture && <p className="notice bad" role="alert">{w('The picture could not be made. Print it or download it instead.')}</p>}
-        <button onClick={download}>{w('Download as text')}</button>
+        <details className="others" open={noPicture || sendFailed || undefined}>
+          <summary>{w('More ways to save or share')}</summary>
+          <button onClick={() => void preview(false)}><Icon name="camera" />{w('Make a picture to share')}</button>
+          <button onClick={() => window.print()}>{w('Print')}</button>
+          <button onClick={download}>{w('Download as text')}</button>
+        </details>
         {kept ? <button className="link" onClick={onReset}>{w('Back to home')}</button> : sure ? (
           <div className="sure">
             <p role="alert">{w('Delete this record?')}</p>

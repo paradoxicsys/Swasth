@@ -62,7 +62,7 @@ export const HINDI: Record<string, string> = {
   'You can also just ask, for example “Why am I doing this one?”': 'आप सीधे पूछ भी सकते हैं, जैसे “यह वाली क्यों कर रहे हैं?”',
   'This app repeats a sheet you already have. It does not give medical advice.': 'यह ऐप आपकी शीट ही दोहराता है। यह इलाज की सलाह नहीं देता।',
   'Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.': 'शीट पढ़ने के लिए Sarvam को भेजी जाती है। Sarvam अपनी डेटा नीति के अनुसार शीट और नतीजे रख सकता है। असली शीट नहीं भेजनी हो तो नमूना चुनें या लिखकर भरें।',
-  'If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.': 'माइक चालू करने पर आपकी आवाज़ बात समझने और आपका नोट लिखने के लिए Sarvam को भेजी जाती है। यह ऐप आपकी फ़ोटो या आवाज़ की कोई कॉपी नहीं रखता। जो एक्सरसाइज़ आप शुरू करते हैं, वे इस फ़ोन पर याद रहती हैं, जब तक आप उन्हें न हटाएँ। पुराने सेशन तभी रहते हैं जब आप इसे चालू करें। फ़ोटो लेने से पहले नाम और फ़ोन नंबर ढक दें।',
+  'If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on, or choose for how many days to exercise. Cover names and phone numbers before you take a photo.': 'माइक चालू करने पर आपकी आवाज़ बात समझने और आपका नोट लिखने के लिए Sarvam को भेजी जाती है। यह ऐप आपकी फ़ोटो या आवाज़ की कोई कॉपी नहीं रखता। जो एक्सरसाइज़ आप शुरू करते हैं, वे इस फ़ोन पर याद रहती हैं, जब तक आप उन्हें न हटाएँ। पुराने सेशन तभी रहते हैं जब आप इसे चालू करें, या एक्सरसाइज़ के दिन तय करें। फ़ोटो लेने से पहले नाम और फ़ोन नंबर ढक दें।',
   'Terms and privacy': 'नियम और प्राइवेसी',
   'The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.': 'कैमरा ज़रूरी नहीं है। यह आईने का काम करता है, और आप चाहें तो कुछ एक्सरसाइज़ में गिनती भी करता है और छोटे सुझाव देता है। इससे गलती हो सकती है। वीडियो फ़ोन में ही रहता है। उसे न रिकॉर्ड किया जाता है, न भेजा जाता है।',
   'Should the camera follow your form?': 'क्या कैमरा आपका तरीका देखे?', 'For: {list}': 'इनके लिए: {list}', 'Yes, use camera': 'हाँ, कैमरा चलाएँ', 'No camera': 'कैमरा नहीं',
@@ -127,8 +127,27 @@ export const HINDI: Record<string, string> = {
   'Reported during set {n}, repetition {m}': 'सेट {n}, बार {m} के दौरान बताया', 'Patient reported a serious symptom': 'मरीज़ ने गंभीर लक्षण बताया', 'Asked {q}, which the confirmed plan does not say': 'पूछा: {q}। यह शीट में नहीं लिखा है', 'Asked a question the app could not answer': 'ऐसा सवाल पूछा जिसका जवाब ऐप नहीं दे सका',
   'Swasth: home session': 'Swasth: घर का सेशन', '{when}, about {n} min': '{when}, लगभग {n} मिनट', 'Patient’s notes': 'मरीज़ की बातें', none: 'कुछ नहीं', 'A record of what the app guided and what the patient reported. Not a medical assessment.': 'ऐप ने क्या कराया और मरीज़ ने क्या बताया, इसका रिकॉर्ड। यह डॉक्टरी जाँच नहीं है।',
   'Swasth: home exercise session': 'Swasth: घर का एक्सरसाइज़ सेशन', 'Show this to your physio': 'यह अपने फ़िज़ियो को दिखाइए', 'You reported pain or a problem. Speak to your physio before you exercise again.': 'आपने दर्द या परेशानी बताई है। दोबारा एक्सरसाइज़ करने से पहले फ़िज़ियो से बात कीजिए।',
+  "Days": "दिन",
+  "Last day: {day}": "आख़िरी दिन: {day}",
+  "Planned": "आगे के दिन",
+  "Coming up": "आगे करना है",
+  "Choose this to see the days ahead in your calendar.": "यह चुनिए, तब कैलेंडर में आगे के दिन दिखेंगे।",
+  "Your sheet says {n} days a week, so some of these are rest days.": "आपकी शीट में हफ़्ते में {n} दिन लिखा है, इसलिए इनमें से कुछ दिन आराम के हैं।",
+  "Your {n} days are over.": "आपके {n} दिन पूरे हो गए।",
+  "Show your physio how it went, and ask what comes next.": "अपने फ़िज़ियो को दिखाइए कि कैसा रहा, और पूछिए कि आगे क्या करना है।",
+  "Share with my physio": "अपने फ़िज़ियो को भेजिए",
+  "Summary for your physio": "आपके फ़िज़ियो के लिए सारांश",
+  "Share as PDF": "PDF भेजिए",
+  "Share as a picture": "तस्वीर भेजिए",
+  "Finished in {n} of {m} sessions": "{m} में से {n} सेशन में पूरी हुई",
+  "Delete my past sessions": "मेरे पिछले सेशन मिटाइए",
+  "My exercises": "मेरी एक्सरसाइज़",
+  "Your past sessions are then kept on this phone for the calendar. You can turn this off after a session.": "तब आपके पिछले सेशन कैलेंडर के लिए इस फ़ोन पर रखे जाते हैं। इसे सेशन के बाद बंद कर सकते हैं।",
+  "More ways to save or share": "सेव या शेयर करने के और तरीके",
+  "Print": "प्रिंट कीजिए",
+  'Choose a day to see what you did.': 'कोई दिन चुनिए और देखिए कि आपने क्या किया।', Today: 'आज', 'Not done yet': 'अभी नहीं हुआ', 'My calendar': 'मेरा कैलेंडर', 'See on which days you exercised. It is made from the sessions you keep.': 'देखिए कि आपने किन दिनों एक्सरसाइज़ की। यह आपके रखे हुए सेशन से बनता है।', 'Days all done this week: {n} of {m}': 'इस हफ़्ते पूरे हुए दिन: {m} में से {n}', 'Days all done this week: {n}': 'इस हफ़्ते पूरे हुए दिन: {n}', 'Full sessions today: {n} of {m}': 'आज के पूरे सेशन: {m} में से {n}', 'Previous month': 'पिछला महीना', 'Next month': 'अगला महीना', 'All done': 'सब पूरा', 'Partly done': 'कुछ पूरा', 'Pain reported': 'दर्द बताया', 'Your first session will show up here.': 'आपका पहला सेशन यहाँ दिखेगा।', 'Share this month': 'यह महीना शेयर कीजिए', 'First session kept: {day}.': 'रखा गया पहला सेशन: {day}।', 'Your sheet says': 'आपकी शीट में लिखा है', 'That did not work. Please try again.': 'यह नहीं हो पाया। फिर से कोशिश कीजिए।',
   'Recent sessions': 'पिछले सेशन', 'Only on this phone. Nobody else can see them unless they use this phone.': 'सिर्फ़ इस फ़ोन पर। जो यह फ़ोन इस्तेमाल करेगा, वही देख सकेगा।',
-  'Sample': 'नमूना', '{n} of {m} completed': '{m} में से {n} पूरी हुईं', 'Delete all': 'सब मिटाएँ', 'Start over': 'नई शुरुआत करें',
+  'Sample': 'नमूना', '{n} of {m} completed': '{m} में से {n} पूरी हुईं', 'Start over': 'नई शुरुआत करें',
   'Delete record': 'रिकॉर्ड मिटाएँ',
   'End the paused session?': 'रुका हुआ सेशन ख़त्म करें?',
   'Leave without saving?': 'बिना सेव किए छोड़ें?',
@@ -154,7 +173,7 @@ export const HINDI: Record<string, string> = {
   'Home exercise session': 'घर पर एक्सरसाइज़', 'The patient reported pain or a problem.': 'मरीज़ ने दर्द या परेशानी बताई है।', 'Make a picture to share': 'भेजने के लिए तस्वीर बनाएँ', 'The picture could not be made. Print it or download it instead.': 'तस्वीर नहीं बन सकी। इसे प्रिंट या डाउनलोड कीजिए।',
   'Your picture': 'आपकी तस्वीर', 'It is made on this phone. Nothing is sent until you share it.': 'यह इसी फ़ोन पर बनी है। जब तक आप शेयर न करें, कुछ नहीं भेजा जाता।', 'Include my notes': 'मेरी बात भी जोड़ें', Share: 'शेयर करें', 'Save picture': 'तस्वीर सेव करें',
   'Listening. Ask me to read the report, save it as a PDF, write a note or send it.': 'सुन रहा है। रिपोर्ट सुनने, PDF सेव करने, नोट लिखने या भेजने के लिए बोलिए।', 'Turn off the microphone': 'माइक बंद करें', 'Save as PDF': 'PDF सेव करें',
-  'Send to your physio': 'फ़िज़ियो को भेजें', 'Your phone could not open the share menu. Print it or download it instead.': 'फ़ोन भेजने का मेन्यू नहीं खोल सका। इसे प्रिंट या डाउनलोड कीजिए।', 'Print or save as PDF': 'प्रिंट करें या PDF बनाएँ', 'Download as text': 'टेक्स्ट में डाउनलोड करें',
+  'Send to your physio': 'फ़िज़ियो को भेजें', 'Your phone could not open the share menu. Print it or download it instead.': 'फ़ोन भेजने का मेन्यू नहीं खोल सका। इसे प्रिंट या डाउनलोड कीजिए।', 'Download as text': 'टेक्स्ट में डाउनलोड करें',
 }
 
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (all, k: string) => String(v[k] ?? all))
@@ -173,12 +192,16 @@ export const inOwnWords = (lang: Lang) => !!linesOf(lang)
 /** For the `lang` attribute. */
 export const pageLang = (lang: Lang) => (inOwnWords(lang) ? lang.replace('od-', 'or-') : 'en-IN')
 /** Numbers stay 1, 2, 3, as on the sheet. */
-export function dateIn(at: Date | number, lang: Lang, how: 'day' | 'moment'): string {
+export function dateIn(at: Date | number, lang: Lang, how: 'day' | 'moment' | 'time'): string {
   const page = pageLang(lang), known = Intl.DateTimeFormat.supportedLocalesOf(page).length > 0
   // Few browsers know the months in Odia. Numbers are better than English there.
-  if (!known) return new Date(at).toLocaleString('en-IN', { day: '2-digit', month: '2-digit', ...(how === 'moment' && { year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) })
-  return new Date(at).toLocaleString(`${page}-u-nu-latn`, how === 'day' ? { day: 'numeric', month: 'long' } : { dateStyle: 'medium', timeStyle: 'short' })
+  if (!known) return new Date(at).toLocaleString('en-IN', how === 'time' ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { day: '2-digit', month: '2-digit', ...(how === 'moment' && { year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) })
+  return new Date(at).toLocaleString(`${page}-u-nu-latn`, how === 'day' ? { day: 'numeric', month: 'long' } : how === 'time' ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' })
 }
+const knows = (lang: Lang) => Intl.DateTimeFormat.supportedLocalesOf(pageLang(lang)).length > 0
+export const monthIn = (at: Date, lang: Lang) => (knows(lang) ? at.toLocaleString(`${pageLang(lang)}-u-nu-latn`, { month: 'long', year: 'numeric' }) : `${at.getMonth() + 1}/${at.getFullYear()}`)
+/** Monday first. */
+export const weekdaysIn = (lang: Lang): string[] => (knows(lang) ? Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i, 12).toLocaleString(pageLang(lang), { weekday: 'narrow' })) : ['ସୋ', 'ମ', 'ବୁ', 'ଗୁ', 'ଶୁ', 'ଶ', 'ର'])
 export function words(lang: Lang): Words {
   const lines = linesOf(lang)
   if (!lines) return (text, v = {}) => fill(text, v)
