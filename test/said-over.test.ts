@@ -59,3 +59,13 @@ it('an answer is late only when something newer was obeyed', () => {
   expect([3, 4, 5].map((obeyed) => stillWanted(then, obeyed, s))).toEqual([true, true, false])
   expect([3, 4, 5].map((obeyed) => stillHalts(4, obeyed, s))).toEqual([true, true, false])
 })
+it('an answer to "how are you feeling?" that begins with a halting word is heard out', () => {
+  const p = plan(), hello = run(createSession(confirmPlan(p, 1)), { type: 'START', greet: true }), r = new VoiceRouter()
+  expect(r.route({ type: 'partial', text: 'बस', utterance: 1 }, null, hello, true)).toBeNull()
+  const out = r.route({ type: 'final', text: 'बस थोड़ी नींद आ रही है', utterance: 1 }, null, hello, true)
+  expect(out).toMatchObject({ classify: 'बस थोड़ी नींद आ रही है' })
+  expect(out).not.toHaveProperty('word')
+  expect(r.route({ type: 'partial', text: 'बस', utterance: 2 }, null, hello, true)).toBeNull()
+  expect(r.route({ type: 'final', text: 'बस', utterance: 2 }, null, hello, true)).toMatchObject({ event: { intent: 'pause' } })
+  expect(r.route({ type: 'partial', text: 'मेरे घुटने में दर्द', utterance: 3 }, null, hello, true)).toMatchObject({ event: { type: 'INTENT' } })
+})
