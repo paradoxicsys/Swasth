@@ -4,7 +4,7 @@ import { readMine, type Mine } from './saved.ts'
 /** A past session, as in web/history.ts: when, which exercises, and how each ended. */
 const past = z.object({
   at: z.number(), sample: z.boolean(),
-  rows: z.array(z.object({ name: z.string().max(200), outcome: z.enum(['not_started', 'started', 'completed', 'skipped', 'stopped_pain', 'stopped_user']) })).max(40),
+  rows: z.array(z.object({ name: z.string().max(200), outcome: z.enum(['not_started', 'started', 'completed', 'skipped', 'stopped_pain', 'stopped_user']), hurt: z.boolean().optional() })).max(40),
 })
 export type PastRow = z.infer<typeof past>
 

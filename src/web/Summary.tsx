@@ -61,7 +61,8 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
   const [sendFailed, setSendFailed] = useState(false)
   // The physio knows an exercise by the name on the sheet, so a Hindi name never replaces it.
   const inWords = (i: number) => agreedName(session.exercises[i]!, lang, session.teach)
-  const rows = summarise(session).map((r, i) => ({ ...r, name: inWords(i) ? `${inWords(i)} (${r.name})` : r.name }))
+  const plain = summarise(session)
+  const rows = plain.map((r, i) => ({ ...r, name: inWords(i) ? `${inWords(i)} (${r.name})` : r.name }))
   const [sure, setSure] = useState(false)
   const began = new Date(session.log[0]?.at ?? Date.now())
   const minutes = Math.max(1, Math.round(((session.log.at(-1)?.at ?? began.getTime()) - began.getTime()) / 60_000))
@@ -86,7 +87,7 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
   const keep = (on: boolean) => {
     if (!on) keepGone([...loadGone(), +began])
     else keepGone(loadGone().filter((x) => x !== +began))
-    const ok = on ? keepSession(+began, rows, sample) : stopKeeping(+began)
+    const ok = on ? keepSession(+began, plain, sample) : stopKeeping(+began)
     setNotKept(!ok)
     setKept(ok ? on : !on)
   }

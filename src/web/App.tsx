@@ -69,6 +69,8 @@ export function App() {
   const [name, setName] = useState(hasAccount)
   /** 'ok' only after the account has really answered. */
   const [synced, setSynced] = useState<Synced>('waiting')
+  /** Goes up when what the phone holds was changed from outside. A sync that changed nothing must not close what is open. */
+  const [readings, setRead] = useState(0)
   const [picked, choosePicked] = useState(loadPicks)
   const setPicked = (p: string[]) => { choosePicked(p); keepPicks(p) }
   const [lang, showLang] = useState<Lang>(() => LANGS.find((l) => l.id === loadPrefs().lang)?.id ?? 'en-IN')
@@ -111,6 +113,7 @@ export function App() {
   }, [])
   /** What the phone holds may have come from the account, so every choice is read again. */
   const readPhone = useCallback(() => {
+    setRead((n) => n + 1)
     const p = loadPrefs()
     setMine(loadMine()); setOut(null); setDone(loadDone()); setUnsaved(false); setKept(loadHistory().on)
     const l = LANGS.find((x) => x.id === p.lang)?.id; if (l) hearLang(l); chooseWho((x) => (p.who === 'woman' || p.who === 'man' ? p.who : x))
@@ -228,8 +231,8 @@ export function App() {
     await read(new File([blob], 'sample.png', { type: 'image/png' }))
   }
 
-  /** Days were planned, so the calendar needs the sessions. The page with the days says so, and a "no" given before stands. */
-  const follows = (m: Mine) => { if (spanOf(m).days && undecided() && startKeeping()) setKept(true) }
+  /** The user planned the days, so the calendar needs the sessions. The page with the days says so, and a "no" given before stands. Days that only the sheet gives are not a choice. */
+  const follows = (m: Mine) => { if (m.span?.days && undecided() && startKeeping()) setKept(true) }
   const spanNow = () => (now.current.span ? { span: now.current.span } : {})
   const drawn = (plan: Plan) => plan.exercises.filter(moveFor).map((e) => e.id)
   /** The session opens inside this same tap, because a phone lets sound, microphone and camera start only then. */
@@ -277,10 +280,9 @@ export function App() {
     follows(now)
     reset()
   }
-  /** More or fewer days, counted from the day the exercises were begun. */
-  const setDays = (days: number) => {
+  const setDays = (days: number, from: number) => {
     if (!mine) return
-    const next = { ...mine, span: { from: spanOf(mine).from, days }, at: Date.now() }
+    const next = { ...mine, span: { from, days }, at: Date.now() }
     setUnsaved(!keepMine(next)); setMine(next)
     follows(next)
     saveUp()
@@ -288,7 +290,7 @@ export function App() {
   /** Asked once, before the exercises are kept. Not for a sample, which is nobody's treatment. */
   const askDays = () => {
     const plan = now.current.plan!, span = spanOf({ plan, span: now.current.span })
-    return plan.source === 'sample' ? null : <Length span={span} lang={lang} onDays={(days) => keep({ span: { from: span.from, days } })} />
+    return plan.source === 'sample' ? null : <Length span={span} lang={lang} onDays={(days, from) => keep({ span: { from, days } })} />
   }
   /** Takes an exercise out of the ones kept on this phone. */
   const takeOut = (name: string) => {
@@ -375,7 +377,7 @@ export function App() {
 
           <Peek who={who} setWho={setWho} w={w} onAll={() => go('pick')} />
 
-          <Calendar key={`${synced}${name}${wiped}`} onDays={setDays} mine={mine} lang={lang} who={who} onKeep={() => setKept(true)} />
+          <Calendar key={`${readings}|${name}|${wiped}`} onDays={setDays} mine={mine} lang={lang} who={who} onKeep={() => setKept(true)} />
 
           <section className="terms">
             <p><Icon name="shield" /><span>{chat ? w('This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.') : w('This app repeats a sheet you already have. It does not give medical advice.')}</span></p>

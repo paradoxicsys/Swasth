@@ -88,7 +88,7 @@ describe('two people on one phone', () => {
     await settle(o)
     expect(sent.at(-1)).toMatchObject({ method: 'PUT', body: { mine: null, past: [] } })
     expect(box.has('swasth-exercises')).toBe(false)
-    expect(JSON.parse(box.get('swasth-history')!)).toEqual({ on: false, past: [] })
+    expect(box.has('swasth-history')).toBe(false) // not a choice of theirs, so the calendar may still ask
     expect(hasAccount()).toBe('B')
   })
   it('asks before anything without an owner goes into an account', async () => {
