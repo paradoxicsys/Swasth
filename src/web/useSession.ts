@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { moveFor } from '../shared/moves.ts'
+import { alsoLost, angleAsked, type AngleWish, turnsTo } from '../shared/angles.ts'
 import { asksHow, createSession, current, greeting, hasHurt, nextUp, restOffered, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, cuesOf, FormTracker, limitsOf, VIEW_CUES, ViewCheck, viewOf, type Cue, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
@@ -190,6 +192,16 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     toPlace()
   }, [dispatch])
 
+  /** The exercise whose figure is seen from its second angle. Every exercise begins with the usual one. */
+  const [turnedAt, setTurnedAt] = useState<number | null>(null)
+  const turnedNow = useRef<number | null>(null)
+  const seeFrom = useCallback((wish: AngleWish): boolean => {
+    const s = live.current, move = figures.includes(current(s).id) ? moveFor(current(s)) : null
+    if (!move) return false
+    setTurnedAt((turnedNow.current = turnsTo(move.id, wish, turnedNow.current === s.index) ? s.index : null))
+    return true
+  }, [figures])
+
   const painReplies = useRef(0)
   const spokenIn = useRef<({ utterance: number } & ReturnType<typeof spokenAt>) | null>(null)
   /** `typed`: from the debug box, so there was no voice to hear. */
@@ -212,6 +224,10 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     // "You can rest for a moment if you like." "Yes."
     const plainYes = m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && out.event.intent === 'resume')) && restOffered(live.current, Date.now()) && onlyYes(m.text)
     if (plainYes) { turn.current++; acted.current++; setHeard(m.text); note('yes to a rest'); return command('pause', 'voice') }
+    // "समझ नहीं आ रहा, साइड से दिखाओ": the figure turns at once. The sentence is still read for pain below, and for nothing else.
+    const wish = m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && out.event.intent === 'repeat')) ? angleAsked(m.text) : null
+    const turned = wish !== null && seeFrom(wish)
+    if (turned && 'text' in m) { setHeard(m.text); note(`angle: ${wish}`) }
     if ('event' in out) {
       turn.current++
       acted.current++
@@ -261,7 +277,11 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       return
     }
     // It has halted already. Now find out if the sentence said more, such as where it hurts.
-    const heardAll: Extract<Routed, { classify: string }> = 'event' in out ? { classify: out.ask!, word: out.word, halted: true, ...(out.safetyOnly && { safetyOnly: true as const }), ...(out.by && { by: out.by }) } : out
+    if (turned && !('event' in out)) {
+      acted.current++
+      if (!out.safetyOnly && alsoLost(out.classify)) command('repeat', 'voice')
+    }
+    const heardAll: Extract<Routed, { classify: string }> = turned && !('event' in out) ? { classify: out.classify, safetyOnly: true, ...(out.by && { by: out.by }) } : 'event' in out ? { classify: out.ask!, word: out.word, halted: true, ...(out.safetyOnly && { safetyOnly: true as const }), ...(out.by && { by: out.by }) } : out
     if (!sarvam) {
       if (heardAll.word) command(heardAll.word, 'voice')
       return note(heardAll.word ?? 'no keyword')
@@ -547,5 +567,5 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   }, [command])
 
   const showing = cameraStatus === 'on' || cameraStatus === 'starting'
-  return { camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, noticing: wanted && cameraStatus === 'on' ? noticing : null, near, open: openCamera, place: () => toPlace(true), close: closeCamera, reading, points }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, heard, pulse, begin, thinking }
+  return { turned: turnedAt === session.index, seeFrom, camera: { status: cameraStatus, view: showing ? camera.current : null, counting: wanted && cameraStatus === 'on', check: wanted && cameraStatus === 'on' && CHECKS.has(session.phase) ? seeing : null, noticing: wanted && cameraStatus === 'on' ? noticing : null, near, open: openCamera, place: () => toPlace(true), close: closeCamera, reading, points }, session, mic, backupVoice, awake, debug, start, command: tap, dispatch, hear, heard, pulse, begin, thinking }
 }

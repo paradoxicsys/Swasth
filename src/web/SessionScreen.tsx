@@ -11,6 +11,7 @@ import { sheetParts } from '../shared/sheet.ts'
 import { POINTS, teaching } from '../shared/teach.ts'
 import type { Lang, Plan } from '../shared/types.ts'
 import { Figure } from './Figure.tsx'
+import { OTHER_ANGLE } from '../shared/angles.ts'
 import { Icon } from './Icon.tsx'
 import { agreedName } from '../shared/library.ts'
 import { MovePicture } from './Library.tsx'
@@ -49,7 +50,7 @@ function useWide() {
 const SHOWN = new Set(['instruction', 'count', 'hold', 'release', 'timed_start', 'place'])
 
 export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, asked, figures, who, earlier, onChange, onDone }: { talk: Talk; earlier?: Session; onChange: (s: Session) => void; plan: Plan; lang: Lang; sarvam: boolean; withMic: boolean; withCamera: boolean; asked: boolean; figures: string[]; who: Who; onDone: (s: Session) => void }) {
-  const { camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, heard, pulse, begin, thinking } = useSession(plan, lang, sarvam, figures, earlier, talk)
+  const { turned, seeFrom, camera, session: s, mic, backupVoice, awake, debug, start, command, dispatch, hear, heard, pulse, begin, thinking } = useSession(plan, lang, sarvam, figures, earlier, talk)
   // The tap that opened this screen is still under way, and that is what lets the phone play sound and open the microphone.
   useLayoutEffect(() => { start(withMic, withCamera) }, [])
   const [noFigure, setNoFigure] = useState(false)
@@ -259,6 +260,8 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
     )
   }
 
+  const angle = move && !waiting && !placing && !large && !s.asking_pain && !s.ask && <button className="angle" aria-label={info.angle[turned ? 'usual' : OTHER_ANGLE[move.id]]} lang={infoLang} onClick={() => seeFrom('other')}><Icon name="around" /><span>{info.angle[turned ? 'usual' : OTHER_ANGLE[move.id]]}</span></button>
+
   return (
     <main ref={stage} className={`stage ${s.phase} call ${duo ? 'duo' : ''} ${quiet ? 'quiet' : ''} ${lesson !== null ? 'lesson' : ''} ${fix && chip?.tone !== 'near' ? 'fixing' : ''} ${s.asking_pain || s.ask ? 'asks' : ''}`} onClick={touch} onKeyDown={(ev) => { if (ev.key === 'Tab') show() }}>
       <div className="top">
@@ -290,13 +293,15 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
         : asking && <AskCamera words={info.camera} lang={infoLang} failed={broken} lost={camera.status === 'lost'} onOpen={() => { setAnswered(true); camera.open() }} onNo={() => { setAnswered(true); setTold(true) }} />}
         {reopen && <button className="reopen" lang={infoLang} onClick={camera.open}><Icon name="camera" />{info.camera.on}</button>}
         {move
-        ? <Figure key={move.id + move.side} move={move} who={who} at={at} pace={s.pace} filled={matDone} label={`${hindi ?? e.name}, ${word}`} onFail={() => setNoFigure(true)} />
+        ? <Figure key={move.id + move.side} move={move} who={who} at={at} pace={s.pace} filled={matDone} turned={turned} label={`${hindi ?? e.name}, ${word}`} onFail={() => setNoFigure(true)} />
         : <div className="figure words"><p className="say" lang={lang}>{e.spoken[lang] ?? e.instruction_text ?? <span lang={infoLang}>{info.noPicture}</span>}</p></div>}
+        {duo && angle}
         {!camera.view && upNext}
         {large && swap && <button className="swap guide" aria-label={info.camera.shrink} lang={infoLang} onClick={swap} />}
       </div>
 
       <div className="foot" lang={lang}>
+        {!duo && angle}
         <div className="now">
           {waiting ? <p className="phase" role="status" lang={infoLang}>{info.mic[mic]}</p> : placing && spot ? <Place view={viewOf(spot)} check={camera.check} info={info} lang={lang} wordsLang={infoLang} /> : (
             <>
