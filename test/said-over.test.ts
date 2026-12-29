@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { createSession, current, reduce, type Session, type SessionEvent } from '../src/shared/engine.ts'
+import { awaitsStart, createSession, current, reduce, type Session, type SessionEvent } from '../src/shared/engine.ts'
 import { render } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { stillHalts, stillWanted } from '../src/shared/reply.ts'
@@ -78,4 +78,11 @@ it('our own pause prompt, heard back, is nothing they said', () => {
     r.route({ type: 'speech_start', utterance: 1 }, prompt, paused)
     expect(r.route({ type: 'final', text: prompt, utterance: 1 }, prompt, paused, someone), `${lang} ${someone}`).toBeNull()
   }
+})
+it('a yes begins the exercise once only their start is missing', () => {
+  const s = begin(), ready = run(s, { type: 'SPEECH_DONE', seq: s.seq })
+  expect([s, ready, run(ready, say('resume')), run(ready, say('resume'), say('completed'))].map(awaitsStart)).toEqual([false, true, false, true])
+  const timed = run(begin(30), say('resume'), say('completed'))
+  expect(awaitsStart(timed)).toBe(false)
+  expect(awaitsStart(run(ready, say('resume'), say('completed'), { type: 'CHECK_IN' }))).toBe(false)
 })

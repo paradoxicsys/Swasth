@@ -387,6 +387,9 @@ export const greeting = (s: Session) => s.phase === 'instructing' && !!s.line &&
 /** "How did that feel?" is still open. */
 export const asksHow = (s: Session) => (s.line?.kind === 'hello' && s.phase === 'instructing') || (s.line?.kind === 'how' && s.phase === 'resting')
 
+/** Everything has been said, and only their "start" is missing. A plain yes is one. */
+export const awaitsStart = (s: Session): boolean => s.phase === 'ready' || (s.phase === 'resting' && s.remaining_ms === null && !asksHow(s))
+
 export function reduce(s: Session, ev: SessionEvent, at: number): Session {
   if (overheard(s, ev)) return s
   const log = (x: Session, type: LogEntry['type'], via: Via, phrase?: string): Session => ({

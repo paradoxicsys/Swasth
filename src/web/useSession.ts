@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { moveFor } from '../shared/moves.ts'
 import { alsoLost, type Angle, angleOf, type AngleWish, turnsTo } from '../shared/angles.ts'
-import { asksHow, breakOver, inBreak, createSession, current, greeting, hasHurt, nextUp, restOffered, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
+import { asksHow, awaitsStart, breakOver, inBreak, createSession, current, greeting, hasHurt, nextUp, restOffered, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, cuesOf, FormTracker, limitsOf, VIEW_CUES, ViewCheck, viewOf, type Cue, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
 import { ProposedChecks } from '../shared/checks.ts'
@@ -233,6 +233,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     const plainYes = m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && out.event.intent === 'resume')) && onlyYes(m.text)
     // "Your break is over. Shall we go on?" "ಹೌದು." A yes alone has no context for the model.
     if (plainYes && breakOver(live.current)) { turn.current++; obey(); setHeard(m.text); note('yes, after the break'); return command('resume', 'voice') }
+    // "Say start when you are ready." "हाँ जी।" Only when it cannot be our own voice.
+    if (plainYes && awaitsStart(live.current) && !('safetyOnly' in out)) { turn.current++; obey(); setHeard(m.text); note('yes, to begin'); return command('resume', 'voice') }
     if (plainYes && restOffered(live.current, Date.now())) { turn.current++; obey(); setHeard(m.text); note('yes to a rest'); return command('pause', 'voice') }
     // "समझ नहीं आ रहा, साइड से दिखाओ": the figure turns at once. The sentence is still read for pain below, and for nothing else.
     const resting = inBreak(live.current)
