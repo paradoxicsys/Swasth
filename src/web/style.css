@@ -1033,6 +1033,18 @@ html:has(.finish) { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { .library .pic *, .library .pic::before { transition: none; } .pattern path { animation: none; } }
 @media (max-width: 20rem) { .bar:has(+ .setup) { background: none; } .setup { margin-top: -4rem; padding-top: 4rem; } }
 /* The warning is read over a live picture, so the glass there is nearly white and the words are dark. */
+/* On a phone a button is as tall as a thumb needs, and no taller. During an exercise they stay larger: the phone stands further away. */
+@media (max-width: 40rem) and (max-aspect-ratio: 1/1) {
+  html body :is(button, .button) { min-height: 2.9rem; font-size: 1rem; }
+  html body :is(.dock .primary, .setup .stack > button, .setup .stack > .button, .mine > .primary, .library .use, .account form .primary) { min-height: 3.2rem; font-size: 1.08rem; }
+  html body .pair button { min-height: 3.2rem; }
+  html body .voice select { min-height: 2.9rem; font-size: 1.05rem; }
+  html body .bar.bar.bar :is(.link, .lang, .me), html body :is(.link, .which button, .chip, .plus, .off) { min-height: 2.6rem; font-size: .95rem; }
+  html body .which span button { width: 2.6rem; }
+  html body .ways > :is(button, .button) { min-height: 5.4rem; padding: .7rem .9rem; gap: .9rem; } html body .ways b { font-size: 1.4rem; }
+  html body .stage.stage.stage.stage > .pad > :is(button, .button) { min-height: 3.4rem; font-size: 1.2rem; }
+  html body .stage .more.more button, html body .stage .ask .answers button { min-height: 2.6rem; font-size: .95rem; }
+}
 /* Glass over the camera: the room shows through, blurred and bright, but milky enough to read on in a dark one. */
 .call.call:not(.duo):has(.mirror.large)::after, .call.call:not(.duo):has(.mirror.large) > .strip.strip { -webkit-backdrop-filter: blur(22px) saturate(1.9) brightness(1.12); backdrop-filter: blur(22px) saturate(1.9) brightness(1.12); box-shadow: inset 0 1.5px 1px #ffffffe6, inset 1.5px 0 1px #ffffff80, inset -1px -1px 1px #ffffff66, inset 0 0 22px #ffffff4d, 0 18px 40px -18px #33142680 !important; }
 .call.call:not(.duo):has(.mirror.large)::after { background: linear-gradient(160deg, #ffffffb8, #ffffff94 45%, #fff6eea3) !important; }
