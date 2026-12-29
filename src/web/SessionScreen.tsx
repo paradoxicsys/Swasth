@@ -28,8 +28,8 @@ const PHASE: Partial<Record<Phase, Label>> = {
   placing: 'ready', instructing: 'instructing', ready: 'ready', exercising: 'exercising', holding: 'holding', resting: 'resting', paused: 'paused', pain_stopped: 'stopped', completed: 'summary',
 }
 
-/** Questions the app answers from the sheet and its own count. Kannada waits for a native speaker. */
-const QUESTIONS: Partial<Record<Lang, string[]>> = { 'en-IN': ['how many left?', 'which side?'], 'hi-IN': ['कितने बचे?', 'कौन सा पैर?'] }
+/** Questions the app answers from the sheet and its own count. */
+const QUESTIONS: Partial<Record<Lang, string[]>> = { 'en-IN': ['how many left?', 'which side?'], 'hi-IN': ['कितने बचे?', 'कौन सा पैर?'], 'kn-IN': ['ಎಷ್ಟು ಉಳಿದಿದೆ?', 'ಯಾವ ಕಾಲು?'] }
 
 /** How long the extras stay once nothing new is being said. */
 const EXTRAS_MS = 5000

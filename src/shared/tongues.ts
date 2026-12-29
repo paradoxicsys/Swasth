@@ -1,6 +1,6 @@
 import type { Lang } from './types.ts'
 
-// Everything the app says and shows in the languages that no native speaker has checked yet, apart from the lines in
+// Everything the app says and shows in the nine languages after Hindi and English, apart from the lines in
 // trial.ts and lines.ts. Drafted by scripts/translate.ts. The server loads all of them, and a phone only the one in use.
 
 export const FAR = ['kn-IN', 'ta-IN', 'te-IN', 'bn-IN', 'mr-IN', 'gu-IN', 'ml-IN', 'pa-IN', 'od-IN'] as const
