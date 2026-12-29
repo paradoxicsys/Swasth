@@ -1033,7 +1033,13 @@ html:has(.finish) { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { .library .pic *, .library .pic::before { transition: none; } .pattern path { animation: none; } }
 @media (max-width: 20rem) { .bar:has(+ .setup) { background: none; } .setup { margin-top: -4rem; padding-top: 4rem; } }
 /* The warning is read over a live picture, so the glass there is nearly white and the words are dark. */
-.call:has(.mirror.large) > .strip.strip, .call.call:not(.duo):has(.mirror.large)::after { background: #fffdfae0 !important; } .call:has(.mirror.large) > .strip.strip :not(.red, .stop, .warn) { --quiet: var(--ink); }
+/* Glass over the camera: the room shows through, blurred and bright, but milky enough to read on in a dark one. */
+.call.call:not(.duo):has(.mirror.large)::after, .call.call:not(.duo):has(.mirror.large) > .strip.strip { -webkit-backdrop-filter: blur(22px) saturate(1.9) brightness(1.12); backdrop-filter: blur(22px) saturate(1.9) brightness(1.12); box-shadow: inset 0 1.5px 1px #ffffffe6, inset 1.5px 0 1px #ffffff80, inset -1px -1px 1px #ffffff66, inset 0 0 22px #ffffff4d, 0 18px 40px -18px #33142680 !important; }
+.call.call:not(.duo):has(.mirror.large)::after { background: linear-gradient(160deg, #ffffffb8, #ffffff94 45%, #fff6eea3) !important; }
+.call.call:not(.duo):has(.mirror.large) > .strip.strip { background: linear-gradient(160deg, #ffffffcc, #ffffffb0) !important; }
+.call.call:not(.duo):has(.mirror.large) .more button { background: #ffffff59; box-shadow: inset 0 1px 0 #ffffffb3; color: var(--ink); } .call.fixing:not(.duo):has(.mirror.large) .foot .phase { color: #6b2600; }
+@media (prefers-reduced-transparency: reduce) { .call.call.call:not(.duo):has(.mirror.large)::after, .call.call.call:not(.duo):has(.mirror.large) > .strip.strip { background: #fff !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+ .call:has(.mirror.large) > .strip.strip :not(.red, .stop, .warn) { --quiet: var(--ink); }
 /* Headings that only name a part of the page share the letters of the large ones. Instructions, numbers and warnings stay plain. */
 :is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.75rem/1.1 'Instrument Serif', serif; letter-spacing: -.01em; } .ways b { font-size: 1.6rem; }
 html:lang(hi) :is(.library:not(.all) > h2, #recent, .ways b) { font: 400 1.35rem/1.35 'Tiro Devanagari Hindi', serif; letter-spacing: 0; }
