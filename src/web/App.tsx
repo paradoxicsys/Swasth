@@ -325,9 +325,12 @@ export function App() {
 
           <section className="terms">
             <p><Icon name="shield" /><span>{chat ? w('This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.') : w('This app repeats a sheet you already have. It does not give medical advice.')}</span></p>
+            <details>
+            <summary>{w('Terms and privacy')}</summary>
             <p><Icon name="sheet" /><span>{w('Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.')}</span></p>
             <p><Icon name="mic" /><span>{w('If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.')}{accounts && ` ${w('If you make an account, your exercises and the past sessions you keep are stored in it too.')}`} {chat && w('When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.')}</span></p>
             <p><Icon name="camera" /><span>{w('The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.')}</span></p>
+            </details>
           </section>
         </main>
       )}

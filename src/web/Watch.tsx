@@ -24,10 +24,11 @@ export function Watch({ view, ready, tag, words, lang, large, whole, onSwap, onC
     const place = () => {
       const W = el.clientWidth, H = el.clientHeight
       if (!W || !H) return
-      const h = Math.min(H, W / shape * (whole ? 1 : 1.25)), w = h * shape
-      const x = (W - w) / 2, y = shape < 1 ? 0 : Math.max(0, (H - h) / 2)
+      // From side to side, even if a little is lost above and below, most of it above, so the feet stay in view. With too little height for that, whole, with clean edges.
+      const wide = W / shape, h = H < wide * .7 ? H : Math.max(wide, Math.min(H, wide * (whole ? 1 : 1.25))), w = h * shape
+      const x = (W - w) / 2, y = h > H ? (H - h) * .7 : shape >= 1 ? (H - h) / 2 : 0
       // The lower edge always fades, because it ends under the glass.
-      const set = { '--x': `${x}px`, '--y': `${y}px`, '--w': `${w}px`, '--h': `${h}px`, '--across': x > 1 ? 'linear-gradient(90deg, #0000, #000 14%, #000 86%, #0000)' : 'linear-gradient(#000, #000)', '--down': `linear-gradient(${y > 1 ? '#0000, #000 14%' : '#000'}, #000 ${H - y - h > 1 ? 80 : 92}%, #0000)` }
+      const set = { '--x': `${x}px`, '--y': `${y}px`, '--w': `${w}px`, '--h': `${h}px`, '--down': `linear-gradient(${y > 1 ? '#0000, #000 14%' : '#000'}, #000 ${H - y - h > 1 ? 80 : 92}%, #0000)` }
       for (const [k, v] of Object.entries(set)) el.style.setProperty(k, v)
       room.current = { x: x / all.clientWidth, y: y / all.clientHeight, w: w / all.clientWidth, h: h / all.clientHeight }
     }

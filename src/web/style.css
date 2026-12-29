@@ -115,6 +115,9 @@ textarea { resize: vertical; display: block; }
 .show .who { margin: .6rem 0; } .show > div > .stack > button { box-shadow: inset 0 0 0 1.5px #a5808f99; }
 .terms { border-top: 1px solid var(--line); padding-top: 1.1rem; font-size: .9rem; color: var(--quiet); }
 .terms p { display: flex; gap: .7rem; }
+.terms summary { cursor: pointer; display: flex; align-items: center; min-height: 2.75rem; font-weight: 600; color: var(--ink); } .terms summary::-webkit-details-marker { display: none; }
+.terms summary::after { content: ''; width: .5rem; height: .5rem; margin-left: .7rem; border: solid; border-width: 0 2px 2px 0; transform: translateY(-.15rem) rotate(45deg); } .terms [open] summary::after { transform: translateY(.1rem) rotate(225deg); }
+.terms details p:first-of-type { margin-top: .5rem; }
 .terms .icon { margin-top: .05em; color: var(--brand); }
 
 .waiting .top { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: center; margin-bottom: 1.5rem; }
@@ -1034,7 +1037,7 @@ html:has(.finish) { overflow-x: clip; }
 /* The camera fills the screen as one picture: the glass lies on it, and the three panes match. Watch.tsx places it. */
 @media (min-width: 18.01em) {
   .call.call:not(.duo) .mirror.watch.large .view { position: absolute; inset: 0 0 calc(var(--base) - 1.8rem); overflow: visible; }
-  .call.call:not(.duo) .scene.scene .mirror.watch.large.large .view > :is(video, canvas) { position: absolute; inset: auto; left: var(--x); top: var(--y); width: var(--w); height: var(--h); max-width: none; object-fit: fill; -webkit-mask: var(--across), var(--down); -webkit-mask-composite: source-in; mask: var(--across), var(--down); mask-composite: intersect; }
+  .call.call:not(.duo) .scene.scene .mirror.watch.large.large .view > :is(video, canvas) { position: absolute; inset: auto; left: var(--x); top: var(--y); width: var(--w); height: var(--h); max-width: none; object-fit: fill; -webkit-mask: var(--down); mask: var(--down); }
   .call.call:not(.duo):has(.mirror.large) > .strip.strip { top: -.2rem; border-radius: 1.5rem; padding: .6rem .9rem; }
   .call.call:not(.duo):has(.mirror.large):is(.instructing, .ready) > .strip h1 { font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; } .call.call:not(.duo):has(.mirror.large) > .strip .nth { margin-left: .3rem; font-size: .9rem; white-space: nowrap; }
   .call.call:not(.duo):has(.mirror.large) .foot .caption { color: #6b2600; } .call.call.paused:not(.duo):has(.mirror.large) .foot .caption { color: var(--ink); }
