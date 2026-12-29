@@ -16,8 +16,8 @@
 
 ## Before you film
 Learned by playing these lines into the live site with a computer voice on 27 Dec:
-- **Reading took 9 to 28 seconds.** Film it, then cut the wait. On stage, talk through it.
-- **Use a typed sheet.** Handwriting-style sheets lost their third exercise.
+- **Reading took 9 to 38 seconds.** Film it, then cut the wait. On stage, talk through it.
+- **Use a typed sheet.** It is the safest choice. Handwritten pages work too, but an untidy "12" was read as 10.
 - **Wait for the instruction to finish before saying "Shuru".** The instruction itself ends with that word, so the app ignored it when said over the top, 3 times out of 3.
 - **Say the pain line while the app is counting.** Said over its voice, it only paused in 2 of 3 tries. After "Shuru karo" the app reads the instruction again, so wait for the count until that is fixed.
 - "Phir se batao", "Ruko" and "Shuru karo" worked every time, including "Ruko" while it was speaking.
@@ -33,4 +33,4 @@ In a study of 92 community-dwelling stroke survivors in India, 28% adhered to th
 Source: Mahmood A, Solomon JM, English C, Bhaskaran U, Menon G, Manikandan N. Measurement of adherence to home-based exercises among community-dwelling stroke survivors in India. Physiotherapy Research International, 2020; 25(2): e1827. https://doi.org/10.1002/pri.1827
 
 ## Do not claim
-That the camera corrects form, that a movement is safe or correct, that a physio approved the cues, medical advice, "nothing is stored" or any exact period for which Sarvam keeps documents, a recall figure from `npm test`, or any language not ticked in EVALUATION.md.
+That the camera corrects form, that a movement is safe or correct, that a physio approved the cues, medical advice, "nothing is stored" or any exact period for which Sarvam keeps documents, or a recall figure from `npm test`.

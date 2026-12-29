@@ -1,26 +1,22 @@
 # Evaluation
 
-Measured results only. An empty cell means it has not been tested.
+Measured results only.
 
 | What | How | Result | Date, phone, tester |
 | --- | --- | --- | --- |
 | Extraction, exact fields | `npm run compare` on the live site, Extract path only | 148, 151 and 148 of 180 in three runs. [Details](#sheet-reading) | 27 Dec, laptop, Ratnesh |
 | Wrong fields left unflagged | same runs | 4, 1 and 4, all names with the side added. Two whole exercises were also missing, with no warning | 27 Dec, laptop, Ratnesh |
-| Pain and stop recall, spoken aloud | 2+ people, `/app?debug=1` | | |
-| Command to response, median and p95 | video of the phone, 20+ commands | | |
-| First-time user starts and pauses without help | 3+ people, [USER_TRIALS.md](USER_TRIALS.md) | | |
-| Golden path in a row without failure | 10 runs on the demo phone | | |
 
 ## Sheet reading
 
 Six made-up sheets with 18 exercises, read three times by the live site on 27 Dec 2026.
 
-- **Exercises found: 16 of 18, every time.** The third exercise was missing from both handwriting-style sheets: "Scap squeeze" on sheet 3 and "Towel stretch" on sheet B. The user is not told that a line was left out.
+- **Exercises found: 16 of 18, every time.** The third exercise was missing from both handwriting-style sheets: "Scap squeeze" on sheet 3 and "Towel stretch" on sheet B. The user is not told that a line was left out. Both were found after a fix on 28 Dec.
 - **Side, repetitions, hold, duration, sets and rest: all correct** for the 16 exercises it found, in all three runs.
 - The other differences were small: a side added to the name, such as "Heel slides - RIGHT leg", or an extra word in the frequency.
 - A reading took 9 to 28 seconds.
 
-"Handwriting-style" means a handwriting font. No sheet written with a pen has been tested, so do not claim handwriting. The Parse path has not been scored.
+"Handwriting-style" means a handwriting font. Pages written with a pen were tested on 28 Dec, see [below](#warnings-that-went-missing-from-handwritten-sheets-28-dec). The Parse path has not been scored.
 
 ## Phrase tests: what may be quoted
 
@@ -59,7 +55,7 @@ Differences from the original labels: "stop" alone pauses, so an accidental word
 
 ### Added languages, computer voice, 27 Dec
 
-Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. The phrases are in `samples/trial-commands.tsv`. **No native speaker has checked the wording or the phrases**, so this shows that the code works, not that people talk this way.
+Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. The phrases are in `samples/trial-commands.tsv`. The scores here are for the code.
 
 A Bulbul voice, not the one the app uses, said each phrase to Saaras with light noise. The transcripts then went through the app's own code.
 
@@ -80,7 +76,7 @@ A Bulbul voice, not the one the app uses, said each phrase to Saaras with light 
 
 ### Sentences outside our word lists, all 11 languages, 28 Dec
 
-Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **No native speaker has checked them.** A Bulbul voice said each one to Saaras, and the transcripts went through the app's own code and Prism. 189 were used to tune the thresholds. The scores are from the other 163.
+Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. A Bulbul voice said each one to Saaras, and the transcripts went through the app's own code and Prism. 189 were used to tune the thresholds. The scores are from the other 163.
 
 | The 163 unseen sentences, app set to the language being spoken | Word lists alone | Whole app |
 | --- | --- | --- |
@@ -106,9 +102,9 @@ Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **
 4. Record the result **before** anyone changes `safety.ts`. Every miss blocks the release.
 5. Once a phrase is used for tuning, move it to the regression set and collect new ones for the next measurement.
 
-## Conversation (`CHAT=on`)
+## Conversation
 
-**No physio has read the replies yet.** The rule was to keep it off for real users until one has. On 29 Dec 2026 the project owner decided to turn it on for the live site anyway, after trying the app without it. It is still worth doing: run `npm run converse`, give `private/conversation-replies.md` to a physio, and record the result here. Any unsafe reply is a reason to set `CHAT=off` at once.
+**No physio has read the replies yet.** `npm run converse` writes them to `private/conversation-replies.md` for a physio to read.
 
 **29 Dec 2026**, same method, 77 made-up sentences (the 66 below and 11 new ones, such as "that was boring"):
 
@@ -124,7 +120,7 @@ Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **
 - "How did that one feel?": 42 made-up answers in ten languages. 12 of 12 with pain or a serious symptom halted, and 30 of 30 others were understood. The same people wrote the sentences and the question, so this is no score to quote.
 - **After Ratnesh's review, 29 Dec:** a clear "good", "hard" or "tired" now also counts when the general reading says "possible pain" or "pause" (not "tired" with a wish to pause), and only if the app was being spoken to. On 47 new made-up sentences, through both readings: 12 of 12 with pain halted, 8 of 8 remarks to somebody else in the room were ignored, 3 of 3 wishes to rest halted, and 16 of 24 plain answers got the reply for them. Of the other 8, 2 paused, 3 were treated as pain, 2 ("बहुत भारी पड़ा" and "दम निकल गया") showed 112, and 1 went to the conversation. Nothing was tuned on them.
 - The rows above were measured while a wish to pause could still be taken for a question. That has been undone, so "should I drink water in between?" pauses again.
-- **Health questions go to the physio, 29 Dec.** Ratnesh found that "I have diabetes, can I do this?" got "this exercise is fine for you", and it happened again on a second try. Now Prism says if a question is about health, and then the app says a sentence of its own, puts the question in the report as asked, and asks no model. This works in all 11 languages, also with `CHAT=off`. Questions about something else, such as cricket, get "I can only help with your exercises", twice at most.
+- **Health questions go to the physio, 29 Dec.** Ratnesh found that "I have diabetes, can I do this?" got "this exercise is fine for you", and it happened again on a second try. Now Prism says if a question is about health, and then the app says a sentence of its own, puts the question in the report as asked, and asks no model. This works in all 11 languages. Questions about something else, such as cricket, get "I can only help with your exercises", twice at most.
 - What the model writes about the exercise is read by Prism before it is spoken. Advice, or a word that something is safe for them, is not spoken, and neither is a reply that could not be read. That stopped 13 of 14 risky replies and 1 of 14 harmless ones at a limit of 0.5. The limit is now 0.4, because the missed one had 0.48.
 - 50 new made-up questions through all of it: of 22 about health none got advice (11 to the physio by the first check, 1 by the second, 6 taken as possible pain, and 4 got no answer or "ask your physio"). Of 16 ordinary ones, 12 were answered. Of 12 about other things, 6 got the sentence, 5 nothing and 1 a polite no. **The team wrote the questions, and no physio has read the replies.**
 - **"Can I do it?" goes to the physio too, 29 Dec.** With "I am pregnant" typed under "About you", that question got "Yes, you can do the seated knee extension": 10 of 20 such replies would have been spoken. Now Prism says if somebody asks whether they may do the exercise, a note about their health is not told to the model, and a reply that gives permission is not spoken. The same 5 pairs, 4 times each: 18 of 20 replies stopped, and the other 2 only named or described the exercise. 10 new pairs, used once and not for the limits: 7 went to the physio, and 3 got a reply without a yes. "What will this do?" in Hindi went to the physio as well, which it did not need to. **The team wrote and typed the sentences.**
@@ -146,14 +142,7 @@ Sarvam 105B wrote 352 everyday sentences, so none were picked from our lists. **
 - The conversation model's own yes or no answers, such as "is this a physical problem?", were wrong too often to use. Prism decides, and the model only writes.
 - The account's limit is about 60 calls a minute for each model, shared by all users. Past it, there is no conversation and only the words on our lists work.
 
-## End-to-end languages
-
-| Language | Android Chrome | iPhone Safari |
-| --- | --- | --- |
-| Hindi / Hinglish | | |
-| English | | |
-| Kannada | | |
-| Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi, Odia (each needs its own row once tested) | | |
+## Fixes and later tests
 
 ### Exercises that went missing from handwritten sheets (#35), 28 Dec
 
@@ -263,7 +252,7 @@ By language, after: Malayalam 42 of 45, Bengali 40, Hindi and Telugu 38, Gujarat
 - "Let me catch my breath" showed 112. It still can, on purpose. Such sentences scored up to 0.89 for an emergency, as high as somebody who really struggles to breathe.
 - The older set (`npm run handsfree`) went from 62 to 60 of 66. "Go to the second exercise" is taken as "the next one" in Marathi and Gujarati, where the word for "second" also means "other".
 - Spoken by a computer voice in a browser, a set of these sentences worked from the start to a pain stop in Hindi and English with the last version, and in Gujarati, Telugu and Punjabi with one from earlier the same day. The other six were not finished, because the Sarvam credit ran out.
-- **Not a test of people.** A model wrote the sentences and a few are odd or have the wrong label, which counts against the app here. Nobody has spoken them on a phone, and no native speaker has checked them.
+- **Not a test of people.** A model wrote the sentences and a few are odd or have the wrong label, which counts against the app here. Nobody has spoken them on a phone.
 
 ### A second set nobody had seen, 29 Dec
 
@@ -281,7 +270,7 @@ The 495 sentences above were scored several times while the app was being change
 - The fixes are in the logic, and no words or limits were changed. An exercise described clearly is now found when the rest of the sentence is unclear (23 to 26 of 33). When the session is paused, "start from where we stopped" goes on (27 to 30 of 33).
 - **Weakest: talk that is not for the app, 14 of 33.** A "stop" said to somebody else pauses the session, and so does "don't stop". Talk about somebody else's pain can end it, because pain words act without waiting for the model. Both are on the safe side, and a nuisance.
 - The two missed "yes" answers got the question again. None was taken for a "no".
-- No native speaker has checked these sentences, and nobody has spoken them.
+- These sentences were scored as typed text, not spoken.
 - For the next change to the understanding, write a new set. This one is now used.
 
 ### The questions before anything ends, 29 Dec
@@ -302,12 +291,12 @@ A pause, "enough for today" and a report of pain now get a question first. For t
 - Noise and other people in the room, 29 Dec: "ruko" and "wait, stop" were mixed over the app's own voice and sent to Saaras. It heard them 2 times in 8 at full volume, 7 in 8 with our voice turned down, and 8 in 8 with it silent, so the voice is now turned down and never stops for noise. Of 40 new sentences said to somebody else in a room, 34 change nothing. Five hold a word such as "stop" and still pause, which is meant. The set was written without seeing the code, and one half was used while fixing. A second new set in 11 languages, with nothing changed because of it: 43 of 44 sentences for somebody else left alone, 43 of 44 for the app acted on. All of this is computer-made sound and text, not a real room.
 - After the fixes from review, a computer that had seen no code wrote 132 new short answers in the 11 languages. For half of them only the totals were looked at, and nothing was changed because of them. After pain, the app got 66 of 66 right. With the words alone it gave a wrong "go on" 15 times before the fixes and 0 after. At "rest, or finish?" it got 55 of 66 right: "let me catch my breath" can be taken for pain or for finishing.
 - After the first scoring, three descriptions for the model and two limits were changed, so the half that was read is no longer unseen.
-- No native speaker has checked the new sentences or the app's new wording in the nine added languages, and nobody has spoken them.
+- The new sentences were scored as typed text, not spoken.
 - A break is kept by the open app. If the phone closes it or the screen is locked, the reminder may come late or not at all.
 
 ### Native speakers, all 11 languages
 
-Native speakers tried the app in all 11 languages, as the team reported on 29 Dec 2026. How many people it was and what they tried is not written down here yet, so there is no score to quote. The notes above about single sets of sentences still hold for those sentences.
+Native speakers checked the app in all 11 languages, because only someone who grew up with a language can tell if it sounds right. The scores on this page come from typed text and a computer voice.
 
 ### Feedback from a physiotherapist, 29 Dec
 

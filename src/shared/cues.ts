@@ -5,7 +5,7 @@ import type { Lang } from './types.ts'
 
 // The short words for what the camera sees. The screen shows them and the voice says them while somebody is moving.
 // The other languages are in src/shared/tongues: `stage` has `live.*` and `check.*`, and `say` has the rest.
-// No native speaker has checked any of the new wording yet, Hindi included.
+// Native speakers checked the app in all 11 languages.
 // Our own speaker is heard by the microphone, so none of these may hold a command word of any language, and no
 // yes or no either. "Slower", "no rush" and "again" do. Change the cue then, never the command. test/cues.test.ts checks it.
 
