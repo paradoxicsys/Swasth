@@ -336,7 +336,8 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       if (!what) {
         note(heardAll.safetyOnly ? 'ignored: may be our own voice' : 'ignored: not meant for the app')
         // It sounded as if it was for us. Say once that it was not understood, instead of nothing.
-        // The same when the meaning could not be looked up.
+        // When the meaning could not be looked up, it may have been pain. Nobody is kept moving on a sentence that was never read.
+        if (!c && !heardAll.safetyOnly && (live.current.phase === 'exercising' || live.current.phase === 'holding') && !late()) { obey(then.turn); return command('pause', 'model') }
         if ((c ? c.talk : true) && !seen && !heardAll.safetyOnly) unclear()
         return
       }
