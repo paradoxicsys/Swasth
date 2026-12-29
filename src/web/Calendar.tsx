@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { agreedName } from '../shared/library.ts'
 import { moveFor } from '../shared/moves.ts'
 import type { Mine } from '../shared/saved.ts'
 import type { Lang } from '../shared/types.ts'
 import { hasAccount } from './account.ts'
-import { byDay, hurtIn, monthOf, shared, stateOf, weekOf, whole, type DayState } from './days.ts'
+import { byDay, hurtIn, monthOf, shared, shareOf, stateOf, weekOf, whole, type DayState } from './days.ts'
 import { dayOf, keyOf } from './done.ts'
 import { deleteHistory, keepGone, loadGone, loadHistory, startKeeping } from './history.ts'
 import { Icon } from './Icon.tsx'
@@ -15,18 +15,19 @@ import { dateIn, monthIn, weekdaysIn, words } from './words.ts'
 
 const NAMES: Record<DayState, string> = { done: 'All done', part: 'Partly done', hurt: 'Stopped for pain' }
 /** A day as a round, like the exercises. Each state has its own shape, so it can be told without its colour. */
-const Round = ({ n, is }: { n?: number; is: DayState | null }) => <span className={`round ${is ?? ''}`} aria-hidden="true"><b>{n}</b>{is === 'done' ? <i><Icon name="check" /></i> : is === 'hurt' && <i>!</i>}</span>
+const Round = ({ n, is, share = .5 }: { n?: number; is: DayState | null; share?: number }) => <span className={`round ${is ?? ''}`} style={is === 'part' ? { '--share': `${Math.round(share * 100)}%` } as CSSProperties : undefined} aria-hidden="true"><b>{n}</b>{is === 'done' ? <i><Icon name="check" /></i> : is === 'hurt' && <i>!</i>}</span>
 
 /** Today at a glance, beside the language. Not a streak: the sheet may ask for rest days, and pain is a reason to stop. */
 export function Today({ mine, done, lang }: { mine: Mine | null; done: string[]; lang: Lang }) {
   const now = Date.now(), w = words(lang), active = mine?.plan.exercises.filter((e) => !e.excluded) ?? []
   const left = active.filter((e) => !done.includes(keyOf(e))).length
   // What was finished today is known even when no sessions are kept.
-  const is = stateOf(byDay(loadHistory().past).get(dayOf(now))) ?? (active.length && !left ? 'done' : left < active.length ? 'part' : null)
+  const held = byDay(loadHistory().past).get(dayOf(now)), known = stateOf(held)
+  const is = known ?? (active.length && !left ? 'done' : left < active.length ? 'part' : null)
   if (!active.length && !is) return null
   return (
     <button className="date" aria-label={`${w('Today')}: ${w(is ? NAMES[is] : 'Not done yet')}`} onClick={() => document.getElementById('calendar')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}>
-      <Round n={new Date(now).getDate()} is={is} />
+      <Round n={new Date(now).getDate()} is={is} share={known ? shareOf(held) : 1 - left / active.length} />
     </button>
   )
 }
@@ -101,7 +102,7 @@ export function Calendar({ mine, lang, who, onKeep, onDelete }: { mine: Mine | n
             return (
               <button key={i} className={`day ${is ?? (had ? 'sample' : '')}`} disabled={!had} {...(had && { 'aria-pressed': id === dayOf(picked) })} {...(id === dayOf(now) && { 'aria-current': 'date' as const })}
                 aria-label={[dateIn(d, lang, 'day'), is ? w(NAMES[is]) : had && w('Sample')].filter(Boolean).join(': ')} onClick={() => setPicked(+d)}>
-                <Round n={d.getDate()} is={is} />
+                <Round n={d.getDate()} is={is} share={shareOf(days.get(id))} />
               </button>
             )
           })}

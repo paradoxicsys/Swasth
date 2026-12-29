@@ -29,6 +29,12 @@ export function stateOf(sessions: Past[] = []): DayState | null {
   return own.every((p) => p.rows.length > 0 && p.rows.every((r) => did.has(r.name))) ? 'done' : 'part'
 }
 
+/** How much of a day was finished, from 0 to 1. Only for the ring around a day that is partly done. */
+export function shareOf(sessions: Past[] = []): number {
+  const own = sessions.filter((p) => !p.sample), all = new Set(own.flatMap((p) => p.rows.map((r) => r.name)))
+  return all.size ? new Set(own.flatMap((p) => [...finished(p)])).size / all.size : 0
+}
+
 /** Noon, so that a change of the clocks never moves it to another day. */
 const noon = (y: number, m: number, d: number) => new Date(y, m, d, 12)
 const fromMonday = (d: Date) => (d.getDay() + 6) % 7

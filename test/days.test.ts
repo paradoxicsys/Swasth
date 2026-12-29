@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { fitting, merge, MOST_PAST, nothing, readKept, type PastRow } from '../src/shared/account.ts'
 import { emptyExercise } from '../src/shared/plan.ts'
-import { byDay, monthOf, shared, stateOf, weekOf, whole } from '../src/web/days.ts'
+import { byDay, monthOf, shared, shareOf, stateOf, weekOf, whole } from '../src/web/days.ts'
 import { dayOf } from '../src/web/done.ts'
 
 const at = (d: number, h = 9) => +new Date(2026, 11, d, h)
@@ -17,6 +17,12 @@ it('calls a day done only when every exercise was finished, also over two sessio
 })
 it('never hides pain behind a finished session', () => {
   expect(stateOf([held(at(1), ['stopped_pain', 'not_started']), held(at(1, 18), ['completed', 'completed'])])).toBe('hurt')
+})
+it('fills the ring by what was finished that day, and leaves samples out', () => {
+  expect(shareOf([held(at(1), ['completed', 'skipped'])])).toBe(.5)
+  expect(shareOf([held(at(1), ['stopped_user', 'not_started'])])).toBe(0)
+  expect(shareOf([held(at(1), ['completed', 'skipped', 'skipped']), held(at(1, 18), ['skipped', 'completed', 'skipped'])])).toBeCloseTo(2 / 3)
+  expect(shareOf([held(at(1), ['completed'], ['a'], true)])).toBe(0)
 })
 it('needs both sides when the left and the right share a name', () => {
   expect(stateOf([held(at(1), ['completed', 'skipped'], ['a', 'a'])])).toBe('part')
