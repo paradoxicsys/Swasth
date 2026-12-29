@@ -68,8 +68,11 @@ const angle = (a: Point, b: Point, c: Point) => {
 const middle = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, visibility: Math.min(a.visibility, b.visibility) })
 /** How far the line from `a` down to `b` is from hanging straight down. */
 const swung = (a: Point, b: Point) => deg(Math.atan2(Math.abs(b.x - a.x), b.y - a.y))
-const SEEN = 0.6
+/** The lines over the body are drawn from here on too. Whoever sees lines on themselves is not told that they cannot be seen. */
+const SEEN = 0.5
 const seen = (p: Point) => p.visibility >= SEEN && p.y > -0.02 && p.y < 1.02
+/** At the upper edge the model only guesses where the shoulders are. Nothing about leaning or turning may be said from a guess. */
+const whole = (p: Point) => seen(p) && p.y > 0.03
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!
 
 const knee = (b: Body) => angle(b.hip, b.knee, b.ankle)
@@ -108,14 +111,16 @@ interface Rule {
   bent?: true
   faults?: [FormCue, (b: Body, both: Both, rest: Rest) => boolean][]
 }
-const LEG: Joint[] = ['shoulder', 'hip', 'knee', 'ankle'], ARM: Joint[] = ['shoulder', 'elbow', 'wrist', 'hip'], FOOT: Joint[] = ['hip', 'knee', 'ankle', 'heel', 'toe']
-const upright = (limit: number): [FormCue, (b: Body) => boolean] => ['upright', (b) => trunk(b) > limit]
+// Only what the counting itself needs. A phone that is a little close cuts off the shoulders, and the legs can still be followed.
+// Whatever looks at another joint, such as leaning, stays silent while that one is not seen.
+const LEG: Joint[] = ['hip', 'knee', 'ankle'], ARM: Joint[] = ['shoulder', 'wrist', 'hip'], FOOT: Joint[] = ['hip', 'knee', 'ankle', 'heel', 'toe']
+const upright = (limit: number): [FormCue, (b: Body) => boolean] => ['upright', (b) => whole(b.shoulder) && trunk(b) > limit]
 
 const RULES: Partial<Record<Move, Rule>> = {
   squat: {
     read: knee, rest: 150, work: 138, range: 81, quickest: 0.9, view: 'side', needs: LEG,
     faults: [
-      ['lean', (b) => trunk(b) > 55],
+      ['lean', (b) => whole(b.shoulder) && trunk(b) > 55],
       // Flat feet measured up to 0.19 of the shin on our figure, so only a clear lift counts.
       ['heels', (b, _, r) => r.flat !== null && seen(b.heel) && seen(b.toe) && (b.toe.y - b.heel.y - r.flat) / (dist(b.knee, b.ankle) || 1) > 0.28],
     ],
@@ -129,9 +134,9 @@ const RULES: Partial<Record<Move, Rule>> = {
   hip_extension: { read: leg, rest: 7, work: 11, range: 21, quickest: 0.9, view: 'side', needs: LEG, faults: [upright(18), ['knee_bent', (b) => knee(b) < 145]] },
   hip_abduction: {
     read: leg, rest: 8, work: 13, range: 25, quickest: 0.9, view: 'front', needs: LEG,
-    faults: [['upright', (_, { l, r }) => swung(middle(l.shoulder, r.shoulder), middle(l.hip, r.hip)) > 13]],
+    faults: [['upright', (_, { l, r }) => [l.shoulder, r.shoulder].every(whole) && seen(l.hip) && seen(r.hip) && swung(middle(l.shoulder, r.shoulder), middle(l.hip, r.hip)) > 13]],
   },
-  arm_raise: { read: arm, rest: 30, work: 60, range: 156, quickest: 1, view: 'side', needs: ARM, faults: [upright(18), ['elbow', (b) => angle(b.shoulder, b.elbow, b.wrist) < 130]] },
+  arm_raise: { read: arm, rest: 30, work: 60, range: 156, quickest: 1, view: 'side', needs: ARM, faults: [upright(18), ['elbow', (b) => seen(b.elbow) && angle(b.shoulder, b.elbow, b.wrist) < 130]] },
   wall_walk: { read: arm, rest: 82, work: 100, range: 70, quickest: 0.9, view: 'side', needs: ARM },
   pendulum: { read: arm, rest: 52, work: 62, range: 45, quickest: 0.8, view: 'side', needs: ARM, bent: true },
   neck_turn: {
@@ -151,7 +156,7 @@ const RULES: Partial<Record<Move, Rule>> = {
   // The arms take turns, so the one that reaches further is the one to follow.
   bird_dog: { read: (b, { l, r }) => Math.max(arm(b), ...[l, r].filter((x) => ARM.every((j) => seen(x[j]))).map(arm)), rest: 105, work: 125, range: 90, quickest: 0.9, view: 'floor', needs: ARM },
   // In a lunge both knees bend. In a step only one does.
-  lunge: { read: (_, { l, r }) => Math.max(knee(l), knee(r)), rest: 150, work: 125, range: 70, quickest: 0.8, view: 'side', needs: LEG, faults: [['lean', (b) => trunk(b) > 35]] },
+  lunge: { read: (_, { l, r }) => Math.max(knee(l), knee(r)), rest: 150, work: 125, range: 70, quickest: 0.8, view: 'side', needs: LEG, faults: [['lean', (b) => whole(b.shoulder) && trunk(b) > 35]] },
   pushup: {
     read: (b) => angle(b.shoulder, b.elbow, b.wrist), rest: 148, work: 118, range: 85, quickest: 0.6, view: 'floor', needs: ['shoulder', 'elbow', 'wrist', 'hip', 'knee'],
     faults: [['hips_low', (b) => sag(b) > 0.09], ['hips_high', (b) => sag(b) < -0.13]],
@@ -300,7 +305,7 @@ export class FormTracker {
     const both = this.sides(points && this.smoother.points(points, t), aspect)
     const view = both ? this.judgeView(both) : 'not_seen'
     const { rule } = this
-    if (view !== 'ok' && !(view === 'sideways' && this.turned! <= FRONT_ON)) {
+    if (view !== 'ok' && !(view === 'sideways' && (this.turned ?? 0) <= FRONT_ON)) {
       return { rep: false, small: null, reached: false, arrived: 0, hold: this.holdUnseen(holding, t), cue: this.askView(both ? view : this.missing(), t, mayCue), view: both ? view : this.missing(), step: null, live: null, angle: null }
     }
     if (view === 'ok') this.badSince = null
@@ -476,13 +481,14 @@ export class FormTracker {
     if (this.move === 'lunge' && ![l, r].every((x) => seen(x.knee) && seen(x.ankle))) return 'not_seen'
     if (view === 'floor') return 'ok'
     // Judged between repetitions: bending changes how wide the shoulders look.
-    if (this.at !== 'moving') {
+    // Without the shoulders nobody can tell which way they face, so nothing is asked.
+    if (this.at !== 'moving' && whole(l.shoulder) && whole(r.shoulder)) {
       const front = Math.abs(l.shoulder.x - r.shoulder.x) / (dist(b.shoulder, b.hip) || 1)
       this.turned = this.turned === null ? front : this.turned * 0.8 + front * 0.2
     }
     // Facing away stops the counting, so in depth it is only asked for before the start.
-    if (view === 'front') return this.turned! < FACING || (this.at === 'wait' && this.depth !== null && this.depth > NOT_FRONT) ? 'face_me' : 'ok'
-    return this.turned! > SIDE_ON || (this.depth !== null && this.depth < NOT_SIDE) ? 'sideways' : 'ok'
+    if (view === 'front') return (this.turned !== null && this.turned < FACING) || (this.at === 'wait' && this.depth !== null && this.depth > NOT_FRONT) ? 'face_me' : 'ok'
+    return (this.turned !== null && this.turned > SIDE_ON) || (this.depth !== null && this.depth < NOT_SIDE) ? 'sideways' : 'ok'
   }
 
   private learn(b: Body, { l, r }: Both) {
