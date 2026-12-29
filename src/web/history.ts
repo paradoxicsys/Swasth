@@ -1,3 +1,4 @@
+import { MOST_PAST } from '../shared/account.ts'
 import type { Outcome, SummaryRow } from '../shared/engine.ts'
 
 /** A past session: when, which exercises, and how each one ended. Never the sheet, the user's notes, words, sound or picture. */
@@ -5,7 +6,6 @@ export interface Past { at: number; sample: boolean; rows: { name: string; outco
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 const KEY = 'swasth-history'
-const MOST = 20
 const OUTCOMES: Outcome[] = ['not_started', 'started', 'completed', 'skipped', 'stopped_pain', 'stopped_user']
 const store = (): Store | null => { try { return localStorage } catch { return null } }
 
@@ -30,8 +30,10 @@ function write(on: boolean, past: Past[], to: Store | null): boolean {
 }
 export function keepSession(at: number, rows: SummaryRow[], sample: boolean, to = store()): boolean {
   const one: Past = { at, sample, rows: rows.map(({ name, outcome }) => ({ name, outcome })) }
-  return write(true, [one, ...loadHistory(to).past.filter((p) => p.at !== at)].slice(0, MOST), to)
+  return write(true, [one, ...loadHistory(to).past.filter((p) => p.at !== at)].slice(0, MOST_PAST), to)
 }
+/** Turned on before there is anything to keep. */
+export const startKeeping = (to = store()) => write(true, loadHistory(to).past, to)
 /** Turns it off and takes this session back out. Older ones stay until the user deletes them. */
 export function stopKeeping(at: number, to = store()): boolean {
   return write(false, loadHistory(to).past.filter((p) => p.at !== at), to)

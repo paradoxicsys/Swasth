@@ -15,10 +15,10 @@ it('keeps only the date, the names and how each one ended', () => {
   expect(keepSession(5, rows, false, p)).toBe(true)
   expect(JSON.parse([...p.m.values()][0]!)).toEqual({ on: true, past: [{ at: 5, sample: false, rows: [{ name: 'Heel slides', outcome: 'stopped_pain' }] }] })
 })
-it('keeps a session once, newest first, and no more than 20', () => {
+it('keeps a session once, newest first, and no more than two months of twice a day', () => {
   const p = phone()
-  for (let i = 1; i <= 25; i++) { keepSession(i, rows, false, p); keepSession(i, rows, false, p) }
-  expect(loadHistory(p).past.map((x) => x.at)).toEqual(Array.from({ length: 20 }, (_, i) => 25 - i))
+  for (let i = 1; i <= 125; i++) { keepSession(i, rows, false, p); keepSession(i, rows, false, p) }
+  expect(loadHistory(p).past.map((x) => x.at)).toEqual(Array.from({ length: 120 }, (_, i) => 125 - i))
 })
 it('turning it off takes this session out, and "delete all" leaves nothing on the phone', () => {
   const p = phone()

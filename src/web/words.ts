@@ -127,6 +127,7 @@ export const HINDI: Record<string, string> = {
   'Reported during set {n}, repetition {m}': 'सेट {n}, बार {m} के दौरान बताया', 'Patient reported a serious symptom': 'मरीज़ ने गंभीर लक्षण बताया', 'Asked {q}, which the confirmed plan does not say': 'पूछा: {q}। यह शीट में नहीं लिखा है', 'Asked a question the app could not answer': 'ऐसा सवाल पूछा जिसका जवाब ऐप नहीं दे सका',
   'Swasth: home session': 'Swasth: घर का सेशन', '{when}, about {n} min': '{when}, लगभग {n} मिनट', 'Patient’s notes': 'मरीज़ की बातें', none: 'कुछ नहीं', 'A record of what the app guided and what the patient reported. Not a medical assessment.': 'ऐप ने क्या कराया और मरीज़ ने क्या बताया, इसका रिकॉर्ड। यह डॉक्टरी जाँच नहीं है।',
   'Swasth: home exercise session': 'Swasth: घर का एक्सरसाइज़ सेशन', 'Show this to your physio': 'यह अपने फ़िज़ियो को दिखाइए', 'You reported pain or a problem. Speak to your physio before you exercise again.': 'आपने दर्द या परेशानी बताई है। दोबारा एक्सरसाइज़ करने से पहले फ़िज़ियो से बात कीजिए।',
+  'My calendar': 'मेरा कैलेंडर', 'See on which days you exercised. It is made from the sessions you keep.': 'देखिए कि आपने किन दिनों एक्सरसाइज़ की। यह आपके रखे हुए सेशन से बनता है।', 'Days all done this week: {n} of {m}': 'इस हफ़्ते पूरे हुए दिन: {m} में से {n}', 'Days all done this week: {n}': 'इस हफ़्ते पूरे हुए दिन: {n}', 'Full sessions today: {n} of {m}': 'आज के पूरे सेशन: {m} में से {n}', 'Previous month': 'पिछला महीना', 'Next month': 'अगला महीना', 'All done': 'सब पूरा', 'Partly done': 'कुछ पूरा', 'Stopped for pain': 'दर्द की वजह से रोका', 'Your first session will show up here.': 'आपका पहला सेशन यहाँ दिखेगा।', 'Show this week': 'यह हफ़्ता दिखाइए', 'Show the month': 'पूरा महीना दिखाइए', 'Share this month': 'यह महीना शेयर कीजिए', 'First session kept: {day}.': 'रखा गया पहला सेशन: {day}।', 'Your sheet says': 'आपकी शीट में लिखा है', 'Copied. You can paste it in a message.': 'कॉपी हो गया। इसे किसी मैसेज में पेस्ट कर सकते हैं।', 'That did not work. Please try again.': 'यह नहीं हो पाया। फिर से कोशिश कीजिए।',
   'Recent sessions': 'पिछले सेशन', 'Only on this phone. Nobody else can see them unless they use this phone.': 'सिर्फ़ इस फ़ोन पर। जो यह फ़ोन इस्तेमाल करेगा, वही देख सकेगा।',
   'Sample': 'नमूना', '{n} of {m} completed': '{m} में से {n} पूरी हुईं', 'Delete all': 'सब मिटाएँ', 'Start over': 'नई शुरुआत करें',
   'Delete record': 'रिकॉर्ड मिटाएँ',
@@ -179,6 +180,10 @@ export function dateIn(at: Date | number, lang: Lang, how: 'day' | 'moment'): st
   if (!known) return new Date(at).toLocaleString('en-IN', { day: '2-digit', month: '2-digit', ...(how === 'moment' && { year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) })
   return new Date(at).toLocaleString(`${page}-u-nu-latn`, how === 'day' ? { day: 'numeric', month: 'long' } : { dateStyle: 'medium', timeStyle: 'short' })
 }
+const knows = (lang: Lang) => Intl.DateTimeFormat.supportedLocalesOf(pageLang(lang)).length > 0
+export const monthIn = (at: Date, lang: Lang) => (knows(lang) ? at.toLocaleString(`${pageLang(lang)}-u-nu-latn`, { month: 'long', year: 'numeric' }) : `${at.getMonth() + 1}/${at.getFullYear()}`)
+/** Monday first. */
+export const weekdaysIn = (lang: Lang): string[] => (knows(lang) ? Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i, 12).toLocaleString(pageLang(lang), { weekday: 'narrow' })) : ['ସୋ', 'ମ', 'ବୁ', 'ଗୁ', 'ଶୁ', 'ଶ', 'ର'])
 export function words(lang: Lang): Words {
   const lines = linesOf(lang)
   if (!lines) return (text, v = {}) => fill(text, v)

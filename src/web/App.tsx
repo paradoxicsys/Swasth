@@ -12,13 +12,13 @@ import type { ExtractStatus, Lang, Plan } from '../shared/types.ts'
 import { Amounts, pickedPlan } from './Amounts.tsx'
 import { Confirm } from './Confirm.tsx'
 import { Figure } from './Figure.tsx'
+import { Calendar } from './Calendar.tsx'
 import { loadHistory } from './history.ts'
 import { Add } from './Add.tsx'
 import { AccountPage } from './Account.tsx'
 import { changedHands, finishLeaving, hasAccount, noteRemoved, startTab, sync, type Synced } from './account.ts'
 import { MineCard } from './Mine.tsx'
 import { keepMine, keepPrefs, loadMine, loadPrefs, removeMine } from './saved.ts'
-import { Recent } from './Recent.tsx'
 import { Icon } from './Icon.tsx'
 import { keepDone, leftToday, loadDone } from './done.ts'
 import { ended, keepNow, keepPicks, loadNow, loadPicks, underWay, usePages, type At, type Now } from './pages.ts'
@@ -347,7 +347,7 @@ export function App() {
 
           <Peek who={who} setWho={setWho} w={w} onAll={() => go('pick')} />
 
-          <Recent key={`${synced}${name}`} lang={lang} onDelete={() => { setKept(false); saveUp() }} />
+          <Calendar key={`${synced}${name}${mine?.at}`} mine={mine} lang={lang} onKeep={() => setKept(true)} onDelete={() => { setKept(false); saveUp() }} />
 
           <section className="terms">
             <p><Icon name="shield" /><span>{chat ? w('This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.') : w('This app repeats a sheet you already have. It does not give medical advice.')}</span></p>

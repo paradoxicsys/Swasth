@@ -19,7 +19,12 @@ export interface Kept {
   lang?: string
   who?: string
 }
-export const MOST_PAST = 20
+/** Two months of twice a day. */
+export const MOST_PAST = 120
+/** The database takes 200 KB for everything, and a long Hindi sheet needs its share. */
+const PAST_BYTES = 80_000
+/** The newest sessions that fit. */
+export const fitting = (past: PastRow[]) => { let room = PAST_BYTES; return past.slice(0, MOST_PAST).filter((p) => (room -= new TextEncoder().encode(JSON.stringify(p)).length) >= 0) }
 const MOST_GONE = 200
 export const nothing = (): Kept => ({ mine: null, mineAt: 0, past: [], gone: [] })
 
@@ -72,7 +77,7 @@ export function merge(phone: Kept, account: Kept, seen?: string[]): Kept {
   const all = new Map([...account.past, ...phone.past].map((p) => [p.at, p]))
   const newer = phone.mineAt >= account.mineAt ? phone : account
   const older = newer === phone ? account : phone
-  return { ...account, ...phone, ...(seen ? both(newer, older, seen) : { mine: newer.mine, mineAt: newer.mineAt }), gone, past: [...all.values()].filter((p) => !gone.includes(p.at)).sort((a, b) => b.at - a.at).slice(0, MOST_PAST) }
+  return { ...account, ...phone, ...(seen ? both(newer, older, seen) : { mine: newer.mine, mineAt: newer.mineAt }), gone, past: fitting([...all.values()].filter((p) => !gone.includes(p.at)).sort((a, b) => b.at - a.at)) }
 }
 /** What an account sent. Null if any of it cannot be read: then nothing may be written over it. */
 export function readAccount(raw: unknown): Kept | null {
