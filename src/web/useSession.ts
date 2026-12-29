@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { moveFor } from '../shared/moves.ts'
-import { alsoLost, type Angle, angleAsked, angleOf, type AngleWish, turnsTo } from '../shared/angles.ts'
+import { alsoLost, type Angle, angleOf, type AngleWish, turnsTo } from '../shared/angles.ts'
 import { asksHow, createSession, current, greeting, hasHurt, nextUp, restOffered, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
 import { cameraMove, cuesOf, FormTracker, limitsOf, VIEW_CUES, ViewCheck, viewOf, type Cue, type FormCue, type Point, type Seen, type View } from '../shared/form.ts'
@@ -228,7 +228,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     const plainYes = m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && out.event.intent === 'resume')) && restOffered(live.current, Date.now()) && onlyYes(m.text)
     if (plainYes) { turn.current++; acted.current++; setHeard(m.text); note('yes to a rest'); return command('pause', 'voice') }
     // "समझ नहीं आ रहा, साइड से दिखाओ": the figure turns at once. The sentence is still read for pain below, and for nothing else.
-    const wish = m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && STAYS.has(out.event.intent))) ? angleAsked(m.text) : null
+    const wish = m.type === 'final' && ('classify' in out || ('event' in out && out.event.type === 'INTENT' && STAYS.has(out.event.intent))) ? out.angle : null
     const seen = wish && seeFrom(wish)
     if (seen && 'text' in m) {
       setHeard(m.text)
