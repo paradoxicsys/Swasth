@@ -14,7 +14,7 @@ Swasth turns a paper physiotherapy sheet into a confirmed, hands-free spoken exe
 Home physiotherapy depends on patients following a paper sheet without supervision. Reading instructions, remembering sequence and dosage, counting repetitions, and exercising simultaneously is difficult, especially for older patients or people with pain and limited mobility. Existing digital programmes usually begin after a clinic has digitised the plan; many patients still leave with paper. In a study of 92 stroke survivors in India, only 28% did more than 70% of the home exercise they were prescribed ([Mahmood et al., 2020](https://doi.org/10.1002/pri.1827)).
 
 ### Solution
-The patient photographs the sheet. Sarvam Document AI extracts the exercises, the patient confirms or edits every uncertain field, and a deterministic session engine guides the confirmed plan aloud. The patient can pause, repeat, skip, or report pain by voice without touching the phone. A pain report halts the guidance, records where it happened, and asks if the patient feels able to go on. Without a clear yes, the session ends. At the end, the patient receives a summary to show the physiotherapist.
+The patient photographs the sheet. Sarvam Document AI extracts the exercises, the patient confirms or edits every uncertain field, and a deterministic session engine guides the confirmed plan aloud. The patient can pause, repeat, skip, or report pain by voice without touching the phone. A pain report halts the guidance, records where it happened, and asks if the patient feels able to go on. They can continue gently, take a break, skip that exercise or finish. If they say no, or don't answer for a minute, the session ends. At the end, the patient receives a summary to show the physiotherapist.
 
 ### Why Sarvam
 - Document AI reads the sheet, and each detail keeps the words it came from.
@@ -26,7 +26,7 @@ The patient photographs the sheet. Sarvam Document AI extracts the exercises, th
 ### Safety by design
 Swasth does not diagnose, prescribe, generate exercises, say that a movement is done correctly, or decide whether pain is harmless. Every dosage field is traceable to the sheet, missing information remains missing, uncertain extraction requires confirmation, and spoken instructions come from confirmed structured fields.
 
-Everything halts at the first word of pain, and the app asks if the patient feels able to go on. Only a clear yes goes on, and more slowly. A "no", no answer for a minute, or pain again in the same exercise ends the session, and no command restarts it. Chest pain, a fall and other serious symptoms get no question: the app shows 112 at once. Pain is always in the summary, also when the patient went on.
+Everything halts at the first word of pain, and the app asks if the patient feels able to go on. They can continue, more slowly, take a break, skip that exercise or finish. A "no", no answer for a minute, or pain again in the same exercise ends the session, and no command restarts it. Chest pain, a fall and other serious symptoms get no question: the app shows 112 at once. Pain is always in the summary, also when the patient went on.
 
 ### What we built
 A mobile-first installable PWA with:
@@ -42,8 +42,8 @@ Measured from 26 to 29 Dec. Details are in EVALUATION.md. None of this is a test
 - Made-up sheets, 27 Dec: on six of them it found 16 of 18 exercises, and every number and side was correct for those 16. The two it missed were on handwriting-style sheets. After a fix on 28 Dec, both sheets gave 3 of 3 exercises in 3 runs each.
 - Pen-written sheets: on three pages written by the team and photographed on a phone, it found every exercise and kept the warning in 9 of 9 runs. An untidy "12" was read as 10.
 - Reading time: 18 of 18 readings of three pen-written pages finished, in a median of 18 s and 38 s at the slowest.
-- Computer voice, 58 phrases, 26 Dec: severe symptoms halted it 16 of 16 times, pain 21 of 22, stop 12 of 20. Two of the 16 severe ones were taken as ordinary pain, so 112 did not show. This was before the fixes for both, and has not been measured again with new phrases.
-- Computer voice, 26 Dec: guidance halted a median of 0.7 s after the phrase ended.
+- Computer voice, 58 phrases, 26 and 27 Dec: severe symptoms halted it 16 of 16 times, pain 21 of 22, stop 12 of 20. Two of the 16 severe ones were taken as ordinary pain, so 112 did not show. This was before the fixes for both, and has not been measured again with new phrases.
+- The same test: guidance halted a median of 0.7 s after the phrase ended.
 - Typed text, 11 languages, 29 Dec: it did the right thing for 342 of 396 new, harder sentences (86%). Its weakest point is talk meant for somebody else, 14 of 33.
 - Typed text, 11 languages, 29 Dec: it understood 257 of 286 answers to its questions about pain, breaks and finishing (90%). Nobody was told to go on without having said so.
 - Computer voice in a browser, 28 Dec: a whole session was done in all 11 languages with nothing tapped after the start. Some commands needed a second try. The questions about pain and finishing were added after this.
@@ -90,7 +90,7 @@ Each detail is shown with the words it came from. Uncertain details are highligh
 Guidance halts immediately and the event is logged. The app asks if they feel able to go on, and never tells them to or judges whether the pain is normal. A "no", no answer, or pain again in the same exercise ends the session. A serious symptom shows 112 at once.
 
 **Does the camera check form?**  
-Only as an optional extra, for 22 of the 50 exercises. It counts repetitions and gives gentle cues such as "Your heels seem to lift". Video stays on the phone. It can be wrong, it never says an exercise is safe or done correctly, and it does not replace the physiotherapist.
+Only as an optional extra, for 22 of the 50 exercises. It counts repetitions, and for some exercises gives gentle cues such as "Your heels seem to lift". Video stays on the phone. It can be wrong, it never says an exercise is safe or done correctly, and it does not replace the physiotherapist.
 
 **Why a PWA instead of a native app?**  
 A patient or judge can open one link/QR code with no install friction. The core engine is platform-independent, so a native wrapper can come later for reminders and deeper OS integration.
