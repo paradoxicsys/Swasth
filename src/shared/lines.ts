@@ -1,3 +1,4 @@
+import type { Angle } from './angles.ts'
 import { cueWords } from './cues.ts'
 import { BREAKS, type Ask } from './asks.ts'
 import { WAYS, type Feels, type Line, type Reason } from './engine.ts'
@@ -44,6 +45,8 @@ type Copy = {
   place: Record<View, string>
   /** Around a hold: left too soon, back in it, out of the picture, and asked back into it. */
   held: Record<'left' | 'back' | 'unseen' | 'return', string>
+  /** Where the figure is seen from now, after they asked for another angle. */
+  angle: Record<Angle, string>
   waiting: string
   /** After movements too small to count. Nobody is told to push. */
   small: [string, string, string]
@@ -60,7 +63,7 @@ type Copy = {
   planNotSheet: [string, string]
 }
 
-export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'aside' | 'ask' | 'hands' | 'cue' | 'place' | 'held' | 'small' | 'waiting' | 'guided' | 'mirror' | 'talk' | 'ways'> & { cue: Partial<Copy['cue']> } } = {
+export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit<Copy, 'upcoming' | 'why' | 'aside' | 'ask' | 'hands' | 'cue' | 'place' | 'angle' | 'held' | 'small' | 'waiting' | 'guided' | 'mirror' | 'talk' | 'ways'> & { cue: Partial<Copy['cue']> } } = {
   'en-IN': {
     side: { left: 'Left side.', right: 'Right side.', both: 'Both sides.' },
     reps: (n) => `${n} times.`, duration: (n) => `For ${n} seconds.`, hold: (n) => `Hold each one for ${n} seconds.`,
@@ -70,6 +73,7 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
       side: 'Stand your phone up, 2 to 3 metres away. Turn one side of your body towards it, so I can see all of you.', front: 'Stand your phone up, 2 to 3 metres away. Face it, so I can see all of you.',
       head: 'Stand your phone up in front of you. Sit facing it, so I can see your head and shoulders.', floor: 'Stand your phone up low down, 2 to 3 metres to your side, so I can see all of you when you are down.',
     },
+    angle: { side: 'Here it is from the side.', front: 'Here it is from the front.', behind: 'Here it is from behind.', feet: 'Here it is from the feet.', head: 'Here it is from the head.' },
     held: { left: 'I have kept your time. Return to the hold, if it is comfortable.', back: 'Good, keep holding.', unseen: 'I can’t see you.', return: 'Come back into the picture.' },
     small: ['Nearly. A little more, if it is comfortable.', 'A smaller movement is fine too. Please count those yourself.', 'You can rest for a moment if you like.'],
     talk: {
@@ -144,6 +148,7 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
       side: 'फ़ोन को 2 से 3 मीटर दूर खड़ा करके रखिए। शरीर की एक तरफ़ उसकी ओर कीजिए, ताकि मुझे आप पूरे दिखें।', front: 'फ़ोन को 2 से 3 मीटर दूर खड़ा करके रखिए। उसकी ओर मुँह कीजिए, ताकि मुझे आप पूरे दिखें।',
       head: 'फ़ोन को अपने सामने खड़ा करके रखिए। उसकी ओर मुँह करके बैठिए, ताकि मुझे सिर और कंधे दिखें।', floor: 'फ़ोन को अपनी बगल में, 2 से 3 मीटर दूर, नीचे खड़ा करके रखिए, ताकि नीचे आने पर भी मुझे आप पूरे दिखें।',
     },
+    angle: { side: 'देखिए, यह रहा साइड से।', front: 'देखिए, यह रहा सामने से।', behind: 'देखिए, यह रहा पीछे से।', feet: 'देखिए, यह रहा पैरों की तरफ़ से।', head: 'देखिए, यह रहा सिर की तरफ़ से।' },
     held: { left: 'आपका समय बचा रखा है। सहज लगे तो वापस उसी स्थिति में आइए।', back: 'अच्छा, ऐसे ही रहिए।', unseen: 'आप तस्वीर से बाहर हैं।', return: 'वापस तस्वीर में आइए।' },
     small: ['सहज लगे तो थोड़ा सा और।', 'छोटी हरकत भी ठीक है। उन्हें ख़ुद गिनते रहिए।', 'चाहें तो थोड़ी देर आराम कर लीजिए।'],
     talk: {
@@ -247,10 +252,10 @@ export const ALL: Record<Exclude<Lang, 'kn-IN' | Trial>, Copy> & { 'kn-IN': Omit
 }
 
 // Where a language has no line of its own yet, the one from tongues.ts is used, and the English one if that is missing too.
-const { upcoming, why, aside, ask, hands, cue, place, held, small, waiting, guided, mirror, talk, ways } = ALL['en-IN']
+const { upcoming, why, aside, ask, hands, cue, place, angle, held, small, waiting, guided, mirror, talk, ways } = ALL['en-IN']
 const WRITTEN: Record<Lang, Copy> = {
-  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, aside, ask, hands, place, held, small, waiting, guided, mirror, talk, ways, cue: { ...cue, ...ALL['kn-IN'].cue } },
-  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, ask, hands, place, held, small, waiting, guided, mirror, talk, ways, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
+  ...ALL, 'kn-IN': { ...ALL['kn-IN'], upcoming, why, aside, ask, hands, place, angle, held, small, waiting, guided, mirror, talk, ways, cue: { ...cue, ...ALL['kn-IN'].cue } },
+  ...(Object.fromEntries(TRIAL.map((l) => [l, { ...TRIAL_COPY[l], upcoming, why, aside, ask, hands, place, angle, held, small, waiting, guided, mirror, talk, ways, cue: { ...cue, ...TRIAL_COPY[l].cue } }])) as Record<Trial, Copy>),
 }
 
 const complete = new WeakMap<Tongue, Copy>()
@@ -262,7 +267,7 @@ function copyIn(lang: Lang): Copy {
     const mapped = <K extends string>(at: string, lines: Record<K, string>, mine: Partial<Record<K, string>> = {}) => Object.fromEntries(Object.entries<string>(lines).map(([k, en]) => [k, own.say[`${at}.${k}`] ?? mine[k as K] ?? en])) as Record<K, string>
     const next = own.say.upcoming, last = own.say.last, kind = (k: string) => own.say[`cheer.${k}`], { half, more, last: end, praise, watched } = { half: kind('half'), more: kind('more'), last: kind('last'), praise: kind('praise'), watched: kind('watched') }
     all = {
-      ...c, why: mapped('why', why), aside: mapped('aside', aside), ask: mapped('ask', ask), hands: mapped('hands', hands), place: mapped('place', place), held: mapped('held', held), small: [0, 1, 2].map((n) => own.say[`small.${n}`] ?? small[n]) as Copy['small'], waiting: own.say.waiting ?? waiting, guided: own.say.guided ?? guided, mirror: own.say.mirror ?? mirror, talk: mapped('talk', talk),
+      ...c, why: mapped('why', why), aside: mapped('aside', aside), ask: mapped('ask', ask), hands: mapped('hands', hands), place: mapped('place', place), angle: mapped('angle', angle), held: mapped('held', held), small: [0, 1, 2].map((n) => own.say[`small.${n}`] ?? small[n]) as Copy['small'], waiting: own.say.waiting ?? waiting, guided: own.say.guided ?? guided, mirror: own.say.mirror ?? mirror, talk: mapped('talk', talk),
       ways: Object.fromEntries(Object.entries(ways).map(([k, en]) => [k, en.map((x, n) => own.say[`ways.${k}.${n}`] ?? x)])) as Copy['ways'],
       ...(half && more && end && praise && watched && { cheer: { half, last: end, praise, more: (n: number) => more.replace('{n}', `${n}`), watched: (n: number) => watched.replace('{n}', `${n}`) } }), cue: mapped('cue', cue, (lang === 'kn-IN' ? ALL['kn-IN'] : TRIAL_COPY[lang]).cue),
       upcoming: next && last ? (name) => (name ? next.replace('{name}', name) : last) : upcoming,
@@ -297,7 +302,7 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
     case 'instruction': {
       const how = e.spoken[lang] ?? e.instruction_text, name = agreedName(e, lang, shown) ?? e.name
       return [
-        name && sentence(name), e.side && c.side[e.side], how && sentence(how),
+        line.seen && c.angle[line.seen], name && sentence(name), e.side && c.side[e.side], how && sentence(how),
         e.repetitions && c.reps(e.repetitions), e.duration_seconds && c.duration(e.duration_seconds),
         e.hold_seconds && c.hold(e.hold_seconds), e.sets && c.sets(e.sets), !line.more && c.whenReady,
       ].filter(Boolean).join(' ')
@@ -320,6 +325,7 @@ function words(line: Line, e: Exercise, lang: Lang, shown: readonly string[]): s
     case 'unclear':
     case 'resumed': return c.talk[line.kind]
     case 'small': return c.small[line.n]
+    case 'angle': return c.angle[line.seen]
     case 'hold_left': return c.held.left
     case 'hold_back': return c.held.back
     case 'unseen': return line.lost ? `${c.held.unseen} ${c.held.return} ${c.goOn}` : c.held.unseen
@@ -374,7 +380,7 @@ export const byTouch = (text: string) => text
 /** Prompts that contain nothing from the user's sheet, so the server may cache them. */
 export function fixedPrompts(lang: Lang): string[] {
   const c = copyIn(lang)
-  const all = [...Object.values(c.fixed), ...cueClips(ALL_CUES, lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...askPrompts(lang), ...Object.values(c.place), ...heldPrompts(lang), ...c.small, c.waiting, c.guided, c.mirror, ...talkPrompts(lang), `${c.talk.ask_physio} ${c.goOn}`, `${c.talk.off_topic} ${c.goOn}`, short(c.fixed.rest_open), short(c.fixed.paused), short(c.fixed.cannot_answer), ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
+  const all = [...Object.values(c.fixed), ...cueClips(ALL_CUES, lang), ...whyPrompts(lang), ...Object.entries(c.hands).filter(([k]) => k !== 'offer').map(([, t]) => t), ...askPrompts(lang), ...Object.values(c.place), ...Object.values(c.angle), ...heldPrompts(lang), ...c.small, c.waiting, c.guided, c.mirror, ...talkPrompts(lang), `${c.talk.ask_physio} ${c.goOn}`, `${c.talk.off_topic} ${c.goOn}`, short(c.fixed.rest_open), short(c.fixed.paused), short(c.fixed.cannot_answer), ...Object.values(c.aside).flatMap((t) => [t, `${t} ${c.goOn}`]), ...(Object.keys(MOVE_WORDS) as MoveId[]).flatMap((id) => formPrompts(id, lang)), ...Array.from({ length: 30 }, (_, i) => `${i + 1}.`)]
   return [...new Set([...all, ...all.map(byTouch)])]
 }
 

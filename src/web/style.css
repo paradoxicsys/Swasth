@@ -1235,3 +1235,9 @@ html .bar.bar .me.me.in { flex: none; display: grid; place-items: center; width:
 /* The two ways most people need stand open. The rest is one tap away. */
 .others summary { cursor: pointer; display: flex; align-items: center; justify-content: center; min-height: 2.75rem; font-weight: 600; list-style: none; } .others summary::-webkit-details-marker { display: none; } .others summary::after { content: ''; width: .5rem; height: .5rem; margin: -.2rem 0 0 .6rem; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); } .others[open] summary::after { margin-top: .2rem; transform: rotate(225deg); }
 .others button { width: 100%; margin-top: .6rem; }
+/* The second angle of the figure. */
+.angle.angle { pointer-events: auto; position: absolute; z-index: 2; left: 0; bottom: .2rem; display: inline-flex; align-items: center; gap: .4rem; width: auto; min-height: 2.75rem; padding: .3rem .95rem .3rem .75rem; border-radius: 2rem; font-size: .92rem; font-weight: 600; line-height: 1.15; background: #ffffffe6; color: var(--ink); }
+.foot > .angle.angle { left: -.4rem; bottom: calc(100% + 1.5rem); transition: bottom .2s; }
+.call:has(> .top .mic .heard) .foot > .angle.angle { bottom: calc(100% + 2.75rem); }
+.angle .icon { flex: none; width: 1.3rem; height: 1.3rem; }
+@media (max-height: 640px) { .angle.angle { min-width: 2.75rem; justify-content: center; padding: .3rem; } .angle span { display: none; } }

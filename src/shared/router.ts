@@ -1,3 +1,4 @@
+import { angleAsked, type AngleWish } from './angles.ts'
 import { askAnswer, type Ask, type AskReply } from './asks.ts'
 import type { Session, SessionEvent } from './engine.ts'
 import { asHeard, languageOf } from './language.ts'
@@ -12,9 +13,10 @@ import { withoutWarning } from './warning.ts'
  * `safetyOnly`: this may be our own voice misheard, so the model may report pain or pause, but give no other command.
  * `by`: the user's own words, when they are surely theirs. They decide the language of the reply.
  * `handled`: already acted on, but the next words may show the language better than the first ones did.
+ * `angle`: they asked to see the figure from there. Only from words that are not our own.
  * `word`: the command one word of the sentence suggests. If the model is unsure or cannot be reached, the app pauses.
  */
-export type Routed = { event: SessionEvent; by?: string; ask?: string; word?: Intent; safetyOnly?: true } | { classify: string; by?: string; safetyOnly?: true; word?: Intent; halted?: true } | { pain: string; answer: 'yes' | 'no' | 'stop' | null; by?: string } | { reply: string; to: Ask; answer: AskReply; plain: boolean; by?: string } | { handled: true; by: string } | null
+export type Routed = { event: SessionEvent; by?: string; ask?: string; word?: Intent; safetyOnly?: true; angle?: AngleWish } | { classify: string; by?: string; safetyOnly?: true; word?: Intent; halted?: true; angle?: AngleWish } | { pain: string; answer: 'yes' | 'no' | 'stop' | null; by?: string } | { reply: string; to: Ask; answer: AskReply; plain: boolean; by?: string } | { handled: true; by: string } | null
 
 const RANK: Partial<Record<Intent, number>> = { pause: 1, possible_pain: 2, stop: 3, pain_or_problem: 4, severe_symptom: 5 }
 
@@ -95,7 +97,10 @@ export class VoiceRouter {
       // "Why not" and "no problem" hold a "no" and mean yes, so only a bare one counts. The model reads the rest.
       if (answer === 'yes' || (answer && heardWords(text).length === 1)) return { event: { type: 'INTENT', intent: answer === 'yes' ? 'resume' : 'next', via: 'voice' }, ...by }
     }
-    if (!hit) return final ? { classify: text.trim().slice(0, 300), ...(doubtful ? { safetyOnly: true as const } : by) } : null
+    const own = u.said.size ? withoutOurs(text, said) : text.trim()
+    // Our own "look to the left side" must not turn the figure, so only what is left of the sentence counts.
+    const wish = final ? angleAsked(own) : null, angle = wish ? { angle: wish } : {}
+    if (!hit) return final ? { classify: text.trim().slice(0, 300), ...angle, ...(doubtful ? { safetyOnly: true as const } : by) } : null
 
     let intent = hit.intent
     // "End session" halts at once, and our "say start, or end session to finish" then begins on top of it.
@@ -104,23 +109,22 @@ export class VoiceRouter {
     if (final && u.ended && intent === 'pause' && matchKeyword(m.text)?.intent === 'stop' && !haltsAndMore(m.text, 'stop')) return { event: { type: 'INTENT', intent: 'stop', via: 'voice', phrase: hit.phrase }, ...by }
     // One early "dard" might become "dard nahi hai": halt and ask now, let the next words settle it.
     if (!final && intent === 'pain_or_problem' && m.text.trim().split(/\s+/).length < 3) intent = 'possible_pain'
-    const own = u.said.size ? withoutOurs(text, said) : text.trim()
     // The first words of "close the door" can end a session. Halt on them, and end only when all of it has been heard.
     const more = final && haltsAndMore(own, intent)
     const whole = own.slice(0, 300)
     if (intent === 'stop' && (more || !final)) intent = 'pause'
     const rank = RANK[intent] ?? 0
     if (rank ? rank <= u.rank : !final || u.rank > 0) {
-      if (more && u.rank === RANK.pause) return { classify: whole, word: hit.intent, halted: true, ...(doubtful ? { safetyOnly: true as const } : by) }
+      if (more && u.rank === RANK.pause) return { classify: whole, word: hit.intent, halted: true, ...angle, ...(doubtful ? { safetyOnly: true as const } : by) }
       // A sentence shows its language once. After that, our reply in it may be what we hear.
       if (u.told || !u.rank || !by.by || !showsLanguage(by.by)) return null
       u.told = true
       return { handled: true, by: by.by }
     }
-    if (!rank && saysMore(text, intent)) return { classify: text.trim().slice(0, 300), word: intent, ...(doubtful ? { safetyOnly: true as const } : by) }
+    if (!rank && saysMore(text, intent)) return { classify: text.trim().slice(0, 300), word: intent, ...angle, ...(doubtful ? { safetyOnly: true as const } : by) }
     u.rank = rank
     u.told ||= !!by.by && showsLanguage(by.by)
-    return { event: { type: 'INTENT', intent, via: 'voice', phrase: hit.phrase }, ...by, ...(more && { ask: whole, word: hit.intent, ...(doubtful && { safetyOnly: true as const }) }) }
+    return { event: { type: 'INTENT', intent, via: 'voice', phrase: hit.phrase }, ...angle, ...by, ...(more && { ask: whole, word: hit.intent, ...(doubtful && { safetyOnly: true as const }) }) }
   }
 
   /**

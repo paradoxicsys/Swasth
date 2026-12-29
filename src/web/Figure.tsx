@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CLOSE_UP, demo, type Move } from '../shared/moves.ts'
+import { CLOSE_UP, demo, ease, type Move } from '../shared/moves.ts'
 import type { Who } from './person.ts'
 
 // three.js is large, so it is fetched only when a figure is needed.
@@ -8,14 +8,16 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * The moving figure. `at` is where the movement should be, from 0 to 1;
- * 'demo' loops a slow example and 'freeze' stays put. `pace`: 2 shows the example at half the speed. `filled` is how much of the mat's pattern is drawn, 0 to 1. `mat` puts the round mat there.
+ * 'demo' loops a slow example and 'freeze' stays put. `pace`: 2 shows the example at half the speed. `filled` is how much of the mat's pattern is drawn, 0 to 1. `mat` puts the round mat there. `turned` shows it from its second angle.
  */
-export function Figure({ move, who, at, pace = 1, filled = 1, mat = true, label, onFail, onShown }: { move: Move; who: Who; at: number | 'demo' | 'freeze'; pace?: number; filled?: number; mat?: boolean; label: string; onFail?: () => void; onShown?: () => void }) {
+export function Figure({ move, who, at, pace = 1, filled = 1, mat = true, turned = false, label, onFail, onShown }: { turned?: boolean; move: Move; who: Who; at: number | 'demo' | 'freeze'; pace?: number; filled?: number; mat?: boolean; label: string; onFail?: () => void; onShown?: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const want = useRef(at)
   want.current = at
   const slowness = useRef(pace)
   slowness.current = pace
+  const side = useRef(turned)
+  side.current = turned
   const pattern = useRef(filled)
   pattern.current = filled
   const fail = useRef(onFail)
@@ -38,7 +40,7 @@ export function Figure({ move, who, at, pace = 1, filled = 1, mat = true, label,
       const lost = () => fail.current?.()
       c.addEventListener('webglcontextlost', lost)
       undo = () => { watch.disconnect(); c.removeEventListener('webglcontextlost', lost); fig.dispose() }
-      let k = 0, last = 0, shownFor = 0, drawn = pattern.current
+      let k = 0, last = 0, shownFor = 0, drawn = pattern.current, round = side.current ? 1 : 0
       const loop = (now: number) => {
         frame = requestAnimationFrame(loop)
         const ms = now - last
@@ -53,6 +55,10 @@ export function Figure({ move, who, at, pace = 1, filled = 1, mat = true, label,
         k += (goal - k) * Math.min(1, ms / 90)
         if (Math.abs(goal - k) < 0.001) k = goal
         drawn = still() ? pattern.current : drawn + (pattern.current - drawn) * Math.min(1, ms / 260)
+        // The camera walks around in about half a second.
+        const to = side.current ? 1 : 0
+        round = still() ? to : round + Math.sign(to - round) * Math.min(Math.abs(to - round), Math.min(ms, 60) / 550)
+        fig.look(ease(round))
         fig.fill(drawn)
         fig.draw(k, still() ? undefined : now)
         shown.current?.()

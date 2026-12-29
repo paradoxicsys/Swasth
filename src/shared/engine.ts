@@ -1,3 +1,4 @@
+import type { Angle } from './angles.ts'
 import type { Step } from './coach.ts'
 import { isFormCue, type Cue, type FormCue, type Hold, type View } from './form.ts'
 import { nearestBreak, type Ask, type AskAnswer, type EndReason } from './asks.ts'
@@ -18,7 +19,8 @@ export type Reason = 'lost' | 'idle' | 'heard' | 'button' | 'phone' | 'check' | 
 /** `praise`: a set has just been finished, and that is said first. */
 export type Line = { praise?: true; /** Which of the wordings, so that nobody hears the same one every time. */ way?: number; /** How to go on has been said often enough. The button shows it. */ quiet?: true } & (
   /** `more`: how to do it, or the sheet's warning, comes next, so it is not yet time to start. */
-  | { kind: 'instruction'; more?: true; full?: true }
+  | { kind: 'instruction'; more?: true; full?: true; /** They asked to see it from here, so that is said first. */ seen?: Angle }
+  | { kind: 'angle'; seen: Angle }
   /** Where to put the phone, before an exercise that the camera follows. */
   | { kind: 'place'; view: View }
   /** Movements too small to count. `n`: how the answer changes, from encouraging to offering a rest. */
@@ -218,6 +220,8 @@ export type SessionEvent =
   | { type: 'CHECK_IN' }
   | { type: 'FEELS'; how: Feels }
   | { type: 'UNCLEAR' }
+  /** The figure has been turned because they asked. `lost`: they also did not understand, so it is explained again. */
+  | { type: 'ANGLE'; seen: Angle; lost?: boolean }
   /** `refer`: only the physio can answer, so it goes in the summary. */
   | { type: 'REPLY'; text: string; refer: boolean }
   /** A question that is answered with a sentence of our own. */
@@ -597,7 +601,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       if (s.line?.kind === 'choices') return { ...s, told_choices: true }
       // A correction that has been said in full makes room for the next number.
       if (s.phase === 'exercising' && s.remaining_ms === null && !s.watching && holds(s)) return onClock(s)
-      return s.line && ['cue', 'waiting', 'off_topic', 'small', 'hold_left', 'hold_back', 'unseen'].includes(s.line.kind) && s.phase !== 'paused' && s.phase !== 'resting' ? { ...s, line: null } : s
+      return s.line && ['cue', 'waiting', 'off_topic', 'angle', 'small', 'hold_left', 'hold_back', 'unseen'].includes(s.line.kind) && s.phase !== 'paused' && s.phase !== 'resting' ? { ...s, line: null } : s
 
     // The camera may count and comment while the user is exercising, and nothing else.
     // It cannot speak over a pause, the pain question or a pain stop.
@@ -734,6 +738,14 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       if (!asksHow(s)) return s
       // Slower is always allowed. The amounts stay as the sheet has them.
       return say(ev.how === 'hard' ? { ...s, pace: Math.max(s.pace, 1.5) } : s, { kind: ev.how })
+    case 'ANGLE': {
+      if (s.seq === 0 || s.asking_pain || s.ask || s.hurting || greeting(s) || s.phase === 'placing' || (!isActive(s) && s.phase !== 'paused')) return s
+      // An explanation that this would cut short starts again. While a skipped exercise is offered, the one on the screen is over: explaining it would start it again.
+      if (s.offer != null || (!ev.lost && s.phase !== 'instructing')) return say(s, { kind: 'angle', seen: ev.seen })
+      const n = instruct(s, true)
+      return n.line?.kind === 'instruction' ? { ...n, line: { ...n.line, seen: ev.seen } } : n
+    }
+
     case 'UNCLEAR':
       return s.said_unclear || s.asking_pain || s.ask || s.hurting || s.offer != null || !['ready', 'resting', 'paused'].includes(s.phase) ? s : say({ ...s, said_unclear: true }, { kind: 'unclear' })
 

@@ -5,6 +5,7 @@ import {
 } from 'three'
 import { CLOSE_UP, ease, inTurn, ON_BACK, ON_FRONT, ON_SIDE, type Move, type MoveId } from '../shared/moves.ts'
 import { loadPerson, makePerson, type Who } from './person.ts'
+import { OTHER_ANGLE, type Angle } from '../shared/angles.ts'
 import { floorKolam } from '../landing/floor.ts'
 import { morePoses, onRoll, PILLOW, ROLL, wallAt } from './poses.ts'
 
@@ -585,23 +586,51 @@ export function build(model: Group, { id, side }: Move) {
     kneel_back: { eye: [0.5, 0.5, 3.6], look: [0.12, 0.46, 0], w: 1.9, h: 1.2 },
   }[id]
   const camera = new PerspectiveCamera(24, 1, 0.1, 20)
-  camera.position.set(view.look[0]! + view.eye[0]!, view.look[1]! + view.eye[1]!, view.eye[2]! * near)
-  camera.lookAt(view.look[0]!, view.look[1]!, 0)
-  const far0 = camera.position.clone().sub({ x: view.look[0]!, y: view.look[1]!, z: 0 })
-  const frame = (w: number, h: number, ring?: Vector3[]) => {
+  const half = Math.tan((camera.fov * Math.PI) / 360)
+  /** Where the camera looks from: the way round, the height above the floor as an angle, what is in the middle, and how much is in view. */
+  const spot = (eye: number[], look: number[], w: number, h: number) => ({ round: Math.atan2(eye[2]! * near, eye[0]!), up: Math.atan2(eye[1]!, Math.hypot(eye[0]!, eye[2]!)), look: V(look[0], look[1], look[2]), w, h })
+  const usual = spot(view.eye, view.look, view.w, view.h)
+  let found: ReturnType<typeof spot> | null = null
+  /** The second angle. Its size comes from where the whole body goes during the movement, so that nothing is cut off. */
+  const second = () => {
+    if (found) return found
+    const at: Vector3[] = []
+    for (const swap of inTurn({ id, side }) ? [false, true] : [false]) for (const k of [0, 0.5, 1]) {
+      pose(k, k, 0, swap)
+      body.updateMatrixWorld(true)
+      // The neck ones stay close: from the hips up.
+      const low = CLOSE_UP.has(id) ? where('Pelvis').y + 0.12 : -1
+      for (const b of person.bones) { const p = b.getWorldPosition(new Vector3()); if (p.y > low) at.push(p) }
+    }
+    const to = spot(OTHER_EYE[OTHER_ANGLE[id]], [0, 0, 0], 1, 1)
+    const right = V(Math.sin(to.round), 0, -Math.cos(to.round)), away = V(Math.cos(to.round) * Math.cos(to.up), Math.sin(to.up), Math.sin(to.round) * Math.cos(to.up)), top = away.clone().cross(right)
+    const span = (d: Vector3) => { const all = at.map((p) => p.dot(d)); return [Math.min(...all), Math.max(...all)] as const }
+    const [l, rr] = span(right), [low, high] = span(top), [back, fore] = span(away)
+    to.look = right.multiplyScalar((l + rr) / 2).add(top.multiplyScalar((low + high) / 2)).add(away.multiplyScalar((back + fore) / 2))
+    // Bones end inside the body: add the hair, the shoes and the hands, and what is nearer looks bigger.
+    to.w = (rr - l + 0.34) * 1.08
+    to.h = (high - low + 0.34) * 1.08
+    return (found = to)
+  }
+  /** `turned`: 0 is the usual angle, 1 the other one. In between the camera walks around the person. */
+  const frame = (w: number, h: number, ring?: Vector3[], turned = 0) => {
     camera.aspect = w / h
-    const half = Math.tan((camera.fov * Math.PI) / 360)
-    const dist = Math.max(view.h / 2 / half, view.w / 2 / half / camera.aspect)
-    camera.position.copy(far0).setLength(dist).add({ x: view.look[0]!, y: view.look[1]!, z: 0 })
+    const b = turned ? second() : usual, mix = (x: number, y: number) => x + (y - x) * turned
+    // The short way round.
+    const by = ((b.round - usual.round + 3 * Math.PI) % (2 * Math.PI)) - Math.PI
+    const round = usual.round + by * turned, up = mix(usual.up, b.up), look = usual.look.clone().lerp(b.look, turned), wide = mix(usual.w, b.w), high = mix(usual.h, b.h)
+    const dist = Math.max(high / 2 / half, wide / 2 / half / camera.aspect)
+    camera.position.set(Math.cos(round) * Math.cos(up), Math.sin(up), Math.sin(round) * Math.cos(up)).multiplyScalar(dist).add(look)
+    camera.lookAt(look)
     camera.updateProjectionMatrix()
     if (!ring) return
     // Make room for the whole mat, so that the edge of the picture never cuts it.
     camera.updateMatrixWorld()
     const seen = ring.map((p) => p.clone().project(camera))
-    const x = view.w / 2 / (half * dist * camera.aspect), y = view.h / 2 / (half * dist)
+    const x = wide / 2 / (half * dist * camera.aspect), y = high / 2 / (half * dist)
     const left = Math.min(-x, ...seen.map((p) => p.x)), right = Math.max(x, ...seen.map((p) => p.x))
-    const low = Math.min(-y, ...seen.map((p) => p.y)), high = Math.max(y, ...seen.map((p) => p.y))
-    const size = Math.max(right - left, high - low) / 1.84, cx = (left + right) / 2, cy = (low + high) / 2
+    const low = Math.min(-y, ...seen.map((p) => p.y)), top = Math.max(y, ...seen.map((p) => p.y))
+    const size = Math.max(right - left, top - low) / 1.84, cx = (left + right) / 2, cy = (low + top) / 2
     camera.projectionMatrix.premultiply(new Matrix4().set(1 / size, 0, 0, -cx / size, 0, 1 / size, 0, -cy / size, 0, 0, 1, 0, 0, 0, 0, 1))
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
   }
@@ -640,13 +669,16 @@ function roundMat(scene: Scene, middle: Vector3) {
 }
 
 /** Throws if the phone has no WebGL. The caller then shows words instead. */
+/** Where the camera stands for each second angle, seen from the middle of the body. */
+const OTHER_EYE: Record<Angle, number[]> = { side: [0.7, 0.3, 3.6], front: [3.5, 0.45, 0.75], behind: [-3.5, 0.5, 0.9], feet: [3, 1.5, 1.7], head: [3, 1.5, 1.7] }
+
 export async function mountFigure(canvas: HTMLCanvasElement, move: Move, who: Who, withMat = true) {
   const model = await loadPerson(who)
   const r = renderer(canvas)
   const { scene, camera, pose, frame, person, flat, middle, corners } = build(model, move)
   // Seen from behind down to the hips, there is no floor in the picture, and a wall would cut the mat in two.
   const mat = !withMat || flat || CLOSE_UP.has(move.id) ? null : roundMat(scene, middle)
-  let filled = -1
+  let filled = -1, wide = 0, high = 0, round = 0
   let shown = -1, late = 0, last = 0, turned = false
   // For exercises done on each side in turn: change sides once back at the start.
   let swap = false, reached = false
@@ -655,9 +687,11 @@ export async function mountFigure(canvas: HTMLCanvasElement, move: Move, who: Wh
       if (!w || !h) return
       r.setPixelRatio(Math.min(2, devicePixelRatio))
       r.setSize(w, h, false)
-      frame(w, h, mat?.ring ?? corners)
+      frame((wide = w), (high = h), mat?.ring ?? corners, round)
       shown = -1
     },
+    /** 0 is the usual angle, 1 the other one. */
+    look(turned: number) { if (wide && turned !== round) { frame(wide, high, mat?.ring ?? corners, (round = turned)); shown = -1 } },
     /** How much of the mat's pattern is there, 0 to 1. */
     fill(much: number) { if (mat && Math.abs(much - filled) > 0.002) { filled = much; mat.draw([much, much]); shown = -1 } },
     /** `now` in ms keeps the person breathing. Leave it out for a still picture. */

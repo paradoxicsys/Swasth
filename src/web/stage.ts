@@ -1,3 +1,4 @@
+import type { Angle } from '../shared/angles.ts'
 import { CUE_WORDS } from '../shared/cues.ts'
 import type { viewOf, FormCue, Seen } from '../shared/form.ts'
 import type { Lang } from '../shared/types.ts'
@@ -13,7 +14,7 @@ export const T: Record<Exclude<Lang, Trial>, Record<Label, string>> = {
   'hi-IN': { instructing: 'सुनिए', ready: 'तैयार हो जाइए', exercising: 'कीजिए', holding: 'होल्ड', resting: 'आराम', paused: 'रुका हुआ है', stopped: 'रोक दिया', start: 'शुरू', startNow: 'अभी शुरू', pause: 'रुको', pain: 'दर्द है', done: 'हो गया', repeat: 'फिर से', skip: 'छोड़ो', end: 'बंद करो', yes: 'हाँ, दर्द है', no: 'दर्द नहीं है', summary: 'सारांश देखें', rep: 'बार', set: 'सेट' },
   'kn-IN': { instructing: 'ಕೇಳಿ', ready: 'ಸಿದ್ಧರಾಗಿ', exercising: 'ಮಾಡಿ', holding: 'ಹಿಡಿದಿಡಿ', resting: 'ವಿಶ್ರಾಂತಿ', paused: 'ನಿಂತಿದೆ', stopped: 'ನಿಲ್ಲಿಸಲಾಗಿದೆ', start: 'ಶುರು', startNow: 'ಈಗ ಶುರು', pause: 'ನಿಲ್ಲಿಸಿ', pain: 'ನೋವಿದೆ', done: 'ಆಯ್ತು', repeat: 'ಮತ್ತೆ ಹೇಳಿ', skip: 'ಬಿಡಿ', end: 'ಮುಗಿಸಿ', yes: 'ಹೌದು, ನೋವಿದೆ', no: 'ನೋವಿಲ್ಲ', summary: 'ಸಾರಾಂಶ ನೋಡಿ', rep: 'ಬಾರಿ', set: 'ಸೆಟ್' },
 }
-export type Info = { cam: string; more: string; keep: string; endYes: string; gently: string; leaveOut: string; notToday: string; tired: string; noTime: string; tooHard: string; noReason: string; longer: string; skipSet: string; minutes: string; breakUntil: string; noPicture: string; of: (n: number, all: number) => string; sheet: string; warning: string; phoneVoice: string; mayDim: string; sample: string; ask: (q: string) => string; watch: Record<ReturnType<typeof viewOf>, string>; learn: string; following: string; live: Record<FormCue, string>; counted: string; noCamera: string; byComputer: string; near: string; camera: MirrorWords; anyTime: string; place: { title: string; steady: string; light: string; good: string; skip: string; again: string }; next: string; last: string; check: Record<Seen['view'], string>; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
+export type Info = { angle: Record<Angle | 'usual', string>; cam: string; more: string; keep: string; endYes: string; gently: string; leaveOut: string; notToday: string; tired: string; noTime: string; tooHard: string; noReason: string; longer: string; skipSet: string; minutes: string; breakUntil: string; noPicture: string; of: (n: number, all: number) => string; sheet: string; warning: string; phoneVoice: string; mayDim: string; sample: string; ask: (q: string) => string; watch: Record<ReturnType<typeof viewOf>, string>; learn: string; following: string; live: Record<FormCue, string>; counted: string; noCamera: string; byComputer: string; near: string; camera: MirrorWords; anyTime: string; place: { title: string; steady: string; light: string; good: string; skip: string; again: string }; next: string; last: string; check: Record<Seen['view'], string>; settle: string; danger: string; call: string; mic: Record<MicStatus, string> }
 export const EN: Info = {
   cam: 'Camera', more: 'More', keep: 'No, keep going', endYes: 'Yes, end it', gently: 'Yes, go on gently', leaveOut: 'Leave this one out', notToday: 'No, finish for today', tired: 'I am tired', noTime: 'No time now', tooHard: 'It is too hard', noReason: 'Just finish', longer: 'Longer break', skipSet: 'Skip this set', minutes: '{n} min', breakUntil: 'Break until {t}', noPicture: 'We have no picture for this one. Do it the way your physio showed you.',
   of: (n, all) => `Exercise ${n} of ${all}`, sheet: 'On your sheet', warning: 'Warning on your sheet', 
@@ -30,6 +31,7 @@ export const EN: Info = {
   sample: 'Sample', ask: (q) => `Try asking “${q}”`,
   anyTime: 'You can say this at any time to pause.',
   place: { title: 'Set up your camera', steady: 'Lean the phone on something, so it stands still.', light: 'Keep the light in front of you, not behind you.', good: 'Good, I can see you.', skip: 'Carry on without this', again: 'Camera help' },
+  angle: { usual: 'Usual view', side: 'From the side', front: 'From the front', behind: 'From behind', feet: 'From the feet', head: 'From the head' },
   next: 'After this', last: 'This is the last set', check: { ok: 'Ready', ...CUE_WORDS['en-IN'].check },
   settle: 'Sit or lie down somewhere comfortable.', danger: 'Chest pain, trouble breathing, numbness or feeling faint? Get medical help now.', call: 'Call 112',
   mic: { off: 'Buttons only', starting: 'Connecting microphone', listening: 'Listening', denied: 'No microphone. Use the buttons.', lost: 'Voice control lost. Use the buttons.' },
@@ -53,6 +55,7 @@ export const INFO: Record<Exclude<Lang, Trial>, Info> = {
     sample: 'नमूना', ask: (q) => `पूछिए “${q}”`,
     anyTime: 'आप कभी भी यह बोलकर रोक सकते हैं।',
     place: { title: 'कैमरा ठीक से रखिए', steady: 'फ़ोन को किसी चीज़ से टिकाइए, ताकि वह हिले नहीं।', light: 'रोशनी आपके सामने हो, पीछे नहीं।', good: 'ठीक है, आप दिख रहे हैं।', skip: 'इसके बिना आगे बढ़ें', again: 'कैमरे की मदद' },
+    angle: { usual: 'पहले जैसा', side: 'साइड से', front: 'सामने से', behind: 'पीछे से', feet: 'पैरों की तरफ़ से', head: 'सिर की तरफ़ से' },
     next: 'इसके बाद', last: 'यह आख़िरी सेट है', check: { ok: 'तैयार', ...CUE_WORDS['hi-IN'].check },
     settle: 'आराम से बैठ जाइए या लेट जाइए।', danger: 'सीने में दर्द, साँस लेने में तकलीफ़, सुन्नपन या चक्कर? अभी डॉक्टरी मदद लीजिए।', call: '112 पर कॉल करें',
     mic: { off: 'सिर्फ़ बटन', starting: 'माइक जुड़ रहा है', listening: 'सुन रहा हूँ', denied: 'माइक नहीं मिला। बटन दबाइए।', lost: 'आवाज़ सुनना बंद हो गया। बटन दबाइए।' },

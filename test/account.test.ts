@@ -102,6 +102,14 @@ describe('two people on one phone', () => {
     expect(sent.at(-1)).toMatchObject({ method: 'PUT', body: { mine: null, past: [] } })
     expect(box.has('swasth-exercises')).toBe(false)
   })
+  it('passes the choice to keep sessions on only to the same person, a no as well as a yes', async () => {
+    const { enter, settle } = await import('../src/web/account.ts')
+    for (const on of [true, false]) for (const pick of ['phone', 'account'] as const) {
+      box.delete('swasth-account'); box.set('swasth-exercises', JSON.stringify(mine('Squats'))); box.set('swasth-history', JSON.stringify({ on, past: [] }))
+      await settle(await enter('login', body), pick)
+      expect(JSON.parse(box.get('swasth-history') ?? 'null')?.on ?? 'undecided').toBe(pick === 'phone' ? on : 'undecided')
+    }
+  })
   it('takes everything off the phone at a log out without internet, and ends the login later', async () => {
     const { leave, finishLeaving } = await import('../src/web/account.ts')
     const online = globalThis.fetch

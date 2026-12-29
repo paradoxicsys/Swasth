@@ -10,7 +10,7 @@ export const SECOND_TAP_MS = 1000
 export const isSecondTap = (changedAt: number | null, now: number) => changedAt !== null && now - changedAt < SECOND_TAP_MS
 
 /**
- * Finishing, and reporting pain, wait only for a true double tap: somebody in pain who presses at once must not see
+ * Stopping because it hurts, and reporting pain, wait only for a true double tap: somebody in pain who presses at once must not see
  * nothing happen. Every other answer goes on in some way, so it waits as long as the large button does. "Leave this one
  * out" appears under the finger that has just pressed "I have pain".
  */

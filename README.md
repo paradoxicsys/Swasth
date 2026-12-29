@@ -58,7 +58,7 @@ The paper says "Hold 5 sec?", so the 5 is yellow. Each detail sits next to the w
 
 ![The app speaks the instruction, hears "start", counts the hold, and shows Papa in the camera with lines over his body.](docs/media/exercise.webp)
 
-A 3D figure shows the movement, the voice counts, and you answer by talking. The camera is optional. All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. In this clip it is only a mirror. The video never leaves the phone.
+A 3D figure shows the movement, the voice counts, and you answer by talking. If something is hard to see, say "show me from the front" or tap the button, and the figure turns. The camera is optional. All 50 exercises are guided by voice and a 3D figure. For 15 of them, the camera can also count your repetitions. In this clip it is only a mirror. The video never leaves the phone.
 
 ### It stops when it hurts
 
