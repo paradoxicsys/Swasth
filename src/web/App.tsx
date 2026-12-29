@@ -46,6 +46,9 @@ const HEALTH_WAIT_MS = 5000 // then the buttons work anyway, without voice
 const READ_LIMIT_MS = 120_000
 const MISSED_CHECKS = 5 // in a row, before a reading is given up
 
+/** The first whole letter, so a vowel sign stays with its consonant. */
+const initial = (name: string) => [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(name.trim())][0]?.segment.toUpperCase() ?? ''
+
 export function App() {
   const [before] = useState(() => { startTab(); return loadNow() })
   const now = useRef<Now>(before)
@@ -334,7 +337,7 @@ export function App() {
           </select></span>
         )}
         {page.at === 'setup' && <Today mine={mine} done={done} lang={lang} />}
-        {accounts && page.at === 'setup' && <button className="me" onClick={() => { fresh.current = false; go('account') }}><Icon name="person" /><span>{name ? name.split(' ')[0] : w('Log in')}</span></button>}
+        {accounts && page.at === 'setup' && <button className={`me ${name ? 'in' : ''}`} {...(name && { 'aria-label': name, title: name })} onClick={() => { fresh.current = false; go('account') }}>{name ? <b aria-hidden="true">{initial(name)}</b> : <><Icon name="person" /><span>{w('Log in')}</span></>}</button>}
         {!['setup', 'session', 'account', 'add', 'pick'].includes(page.at) && !(over && !stays) && <button className="link" onClick={() => (over ? reset() : careful(reset))}>{leave}</button>}
         {STEPS[page.at] && <span className="steps" role="img" aria-label={w('Step {n} of 3', { n: STEPS[page.at]! })}>{[1, 2, 3].map((n) => <i key={n} className={n <= STEPS[page.at]! ? 'done' : ''} />)}</span>}
       </header>

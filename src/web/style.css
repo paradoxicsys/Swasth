@@ -1228,3 +1228,6 @@ main .calendar .day { width: 100%; min-width: 0; min-height: 3.3rem; padding: 0;
   .calendar .days { padding: 1.1rem 1.4rem 1.3rem; } .calendar .beside { padding: 1.4rem 1.8rem; border-left: 1px solid var(--line); }
   main .calendar .day { min-height: 4.2rem; } .calendar .grid .round { width: 3rem; }
 }
+
+/* Logged in: the first letter of the name in a round. It takes no room from the language and the day. */
+html .bar.bar .me.me.in { flex: none; display: grid; place-items: center; width: 2.75rem; min-width: 2.75rem; max-width: none; height: 2.75rem; min-height: 2.75rem; padding: 0; background: var(--plum); color: #fff; font-size: 1.15rem; line-height: 1; }
