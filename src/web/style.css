@@ -1206,8 +1206,9 @@ main .calendar > .remove.remove { justify-self: center; width: auto; background:
   .setup > .calendar { grid-column: 1 / -1; justify-self: center; width: min(44rem, 100%); }
 }
 
-/* Today, as one of the calendar's rounds. */
-.bar .date.date { flex: none; width: 2.75rem; min-width: 0; min-height: 2.75rem; height: 2.75rem; padding: 0; display: grid; place-items: center; border-radius: 50%; background: none; box-shadow: none; color: var(--ink); }
-.date .round { width: 2.6rem; } .date .round:not(.done, .part, .hurt) { background: var(--paper); } .date .round.done { background: linear-gradient(#ff9f5c, #ffd9b8); }
+/* Today, as a page of a calendar. A round would look like somebody's picture beside the login. */
+.bar .date.date { position: relative; flex: none; width: 2.75rem; min-width: 0; min-height: 2.75rem; height: 2.75rem; padding: 0; display: grid; place-items: center; background: none; box-shadow: none; color: var(--ink); }
+.date .leaf { width: 2.2rem; height: 2.3rem; display: grid; place-items: end center; padding-bottom: .2rem; border-radius: .7rem; background: linear-gradient(var(--clay) .6rem, var(--paper) .6rem); box-shadow: 0 8px 18px -10px #33142699; } .date .leaf b { font: 700 1.05rem/1.25 system-ui, sans-serif; }
+.date .round { position: absolute; right: -.15rem; top: -.1rem; width: 1.15rem; box-shadow: 0 0 0 2px #ffe0c6; } .date .round > i { inset: 0; width: auto; height: auto; } .date .round.part { background: var(--paper); }
 @media (max-width: 27rem) { .bar:has(.date) .brand { font-size: 0; gap: 0; } }
 @media (max-width: 21rem) { .bar:has(.date) .me { width: 2.75rem; padding: 0; justify-content: center; } .bar.bar:has(.date) .me .icon { display: block; } .bar:has(.date) .me span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; } }

@@ -27,7 +27,7 @@ export function Today({ mine, done, lang }: { mine: Mine | null; done: string[];
   if (!active.length && !is) return null
   return (
     <button className="date" aria-label={`${w('Today')}: ${w(is ? NAMES[is] : 'Not done yet')}`} onClick={() => document.getElementById('calendar')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}>
-      <Round n={new Date(now).getDate()} is={is} share={known ? shareOf(held) : 1 - left / active.length} />
+      <span className="leaf" aria-hidden="true"><b>{new Date(now).getDate()}</b></span>{is && <Round is={is} share={known ? shareOf(held) : 1 - left / active.length} />}
     </button>
   )
 }
