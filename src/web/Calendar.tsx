@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { agreedName } from '../shared/library.ts'
+import { moveFor } from '../shared/moves.ts'
 import type { Mine } from '../shared/saved.ts'
 import type { Lang } from '../shared/types.ts'
 import { hasAccount } from './account.ts'
@@ -7,12 +9,13 @@ import { dayOf, keyOf } from './done.ts'
 import { deleteHistory, keepGone, loadGone, loadHistory, startKeeping } from './history.ts'
 import { Icon } from './Icon.tsx'
 import { lasting } from './Mine.tsx'
+import type { Who } from './person.ts'
 import { OUTCOME } from './Summary.tsx'
 import { dateIn, monthIn, weekdaysIn, words } from './words.ts'
 
 const NAMES: Record<DayState, string> = { done: 'All done', part: 'Partly done', hurt: 'Stopped for pain' }
-/** Each state has its own shape, so it can be told without its colour. */
-const Mark = ({ is }: { is: DayState }) => <i className={`mark ${is}`} aria-hidden="true">{is === 'done' ? <Icon name="check" /> : is === 'hurt' ? '!' : null}</i>
+/** A day as a round, like the exercises. Each state has its own shape, so it can be told without its colour. */
+const Round = ({ n, is }: { n?: number; is: DayState | null }) => <span className={`round ${is ?? ''}`} aria-hidden="true"><b>{n}</b>{is === 'done' ? <i><Icon name="check" /></i> : is === 'hurt' && <i>!</i>}</span>
 
 /** Today at a glance, beside the language. Not a streak: the sheet may ask for rest days, and pain is a reason to stop. */
 export function Today({ mine, done, lang }: { mine: Mine | null; done: string[]; lang: Lang }) {
@@ -23,13 +26,13 @@ export function Today({ mine, done, lang }: { mine: Mine | null; done: string[];
   if (!active.length && !is) return null
   return (
     <button className="date" aria-label={`${w('Today')}: ${w(is ? NAMES[is] : 'Not done yet')}`} onClick={() => document.getElementById('calendar')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}>
-      <span aria-hidden="true"><b>{new Date(now).getDate()}</b></span>{is && <Mark is={is} />}
+      <Round n={new Date(now).getDate()} is={is} />
     </button>
   )
 }
 
 /** The days the user exercised, from the sessions kept on this phone. */
-export function Calendar({ mine, lang, onKeep, onDelete }: { mine: Mine | null; lang: Lang; onKeep: () => void; onDelete: () => void }) {
+export function Calendar({ mine, lang, who, onKeep, onDelete }: { mine: Mine | null; lang: Lang; who: Who; onKeep: () => void; onDelete: () => void }) {
   const [{ on, past }, setKept] = useState(loadHistory)
   const [now] = useState(Date.now)
   const [open, setOpen] = useState(false)
@@ -98,18 +101,21 @@ export function Calendar({ mine, lang, onKeep, onDelete }: { mine: Mine | null; 
             return (
               <button key={i} className={`day ${is ?? (had ? 'sample' : '')}`} disabled={!had} {...(had && { 'aria-pressed': id === dayOf(picked) })} {...(id === dayOf(now) && { 'aria-current': 'date' as const })}
                 aria-label={[dateIn(d, lang, 'day'), is ? w(NAMES[is]) : had && w('Sample')].filter(Boolean).join(': ')} onClick={() => setPicked(+d)}>
-                <b>{d.getDate()}</b>{is && <Mark is={is} />}
+                <Round n={d.getDate()} is={is} />
               </button>
             )
           })}
         </div>
-        {own.length > 0 && <ul className="legend">{(Object.keys(NAMES) as DayState[]).map((s) => <li key={s}><Mark is={s} />{w(NAMES[s])}</li>)}</ul>}
+        {own.length > 0 && <ul className="legend">{(Object.keys(NAMES) as DayState[]).map((s) => <li key={s}><Round is={s} />{w(NAMES[s])}</li>)}</ul>}
       </div>
 
       {sessions.map((p) => (
         <div key={p.at} className="held">
           <p><b>{dateIn(p.at, lang, 'moment')}</b>{p.sample && <span className="pill">{w('Sample')}</span>}</p>
-          <ul>{p.rows.map((r, i) => <li key={i} className={r.outcome === 'stopped_pain' ? 'hurt' : ''}>{r.name}: {w(OUTCOME[r.outcome])}</li>)}</ul>
+          <ul>{p.rows.map((r, i) => {
+            const e = exercises.find((x) => x.name === r.name), move = e && mine!.figures.includes(e.id) ? moveFor(e) : null
+            return <li key={i}>{move && <img src={`/moves/${who}-${move.id}.webp`} className={move.side === 'left' ? 'flip' : ''} alt="" width="480" height="400" />}<span><b>{(e && agreedName(e, lang, mine!.figures)) ?? r.name}</b><small className={r.outcome === 'stopped_pain' ? 'hurt' : ''}>{w(OUTCOME[r.outcome])}</small></span></li>
+          })}</ul>
         </div>
       ))}
       {!past.length && <p className="small">{w('Your first session will show up here.')}</p>}

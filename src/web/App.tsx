@@ -348,7 +348,7 @@ export function App() {
 
           <Peek who={who} setWho={setWho} w={w} onAll={() => go('pick')} />
 
-          <Calendar key={`${synced}${name}${mine?.at}`} mine={mine} lang={lang} onKeep={() => setKept(true)} onDelete={() => { setKept(false); saveUp() }} />
+          <Calendar key={`${synced}${name}${mine?.at}`} mine={mine} lang={lang} who={who} onKeep={() => setKept(true)} onDelete={() => { setKept(false); saveUp() }} />
 
           <section className="terms">
             <p><Icon name="shield" /><span>{chat ? w('This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.') : w('This app repeats a sheet you already have. It does not give medical advice.')}</span></p>
