@@ -325,7 +325,7 @@ Everything here was measured by the team from 26 to 29 December. **None of it is
 | Does "stop" halt it? | 12 of 20 | Same test. The missed phrases were then added |
 | How fast does it halt? | Median 0.7 s after the phrase ends | Same test |
 | Does it understand new sentences? | 342 of 396 (86%) | Typed text, 11 languages. Weakest on talk meant for somebody else, 14 of 33 |
-| Do the automated checks pass? | 2,843 tests, no key or network needed | `npm test`, 29 Dec |
+| Do the automated checks pass? | 2,954 tests, no key or network needed | `npm test`, 29 Dec |
 
 ## Limits
 

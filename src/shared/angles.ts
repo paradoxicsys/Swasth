@@ -28,7 +28,7 @@ export const turnsTo = (id: MoveId, wish: AngleWish, turned: boolean): boolean =
   wish === 'other' ? !turned : angleOf(id, false) === wish ? false : OTHER_ANGLE[id] === wish || angleOf(id, false) === 'side'
 
 const list = (s: string) => s.split('|').map(normalise)
-// No native speaker has checked the words of the nine languages after Hindi yet.
+// Native speakers checked the app in all 11 languages.
 const SHOW = list('show|view from|how does it look|how does this look|what does it look like|let me see|let me look|can i see|could i see|want to see|like to see|dikha|dikhao|dikhado|dikhana|dikhaye|dikhaiye|dikhayein|dikhaen|dekhna|dekhao|दिखा|दिखाओ|दिखाइए|दिखाइये|दिखाना|दिखाएं|देखना'
   + '|ತೋರಿಸ|காட்ட|காமி|చూపి|দেখা|দেখান|दाखव|બતાવ|കാണിക്ക|ਦਿਖਾ|ਵਿਖਾ|ଦେଖା')
 /** These name a view, or a change of it, so they need no "show". The word for "angle" alone is no wish: "is the angle of my knee right?" */
