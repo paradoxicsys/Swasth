@@ -52,7 +52,7 @@ const meaningOf = (text: string, s: Session, lang: Lang, moment: string) => post
   text, moment, exercises: s.exercises.slice(0, 40).map((e, i) => { const own = agreedName(e, lang, s.teach); return { name: [e.name, own !== e.name && own].filter(Boolean).join(', ').slice(0, 200), state: stateOf(s, i) } }),
 })
 /** Answers worth remembering in a conversation. Counts and cues are not. */
-const TOLD = new Set(['ask_physio', 'off_topic', 'hello', 'how', 'good', 'hard', 'tired', 'unclear', 'reply', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'upcoming', 'why'])
+const TOLD = new Set(['hello', 'how', 'good', 'hard', 'tired', 'unclear', 'reply', 'side', 'left', 'not_on_sheet', 'cannot_answer', 'upcoming', 'why'])
 /** The next number may take its place. Anything longer is said to the end. */
 const NUMBER = /^\S{1,12}$/u
 const isViewCue = (cue: Cue) => (VIEW_CUES as readonly string[]).includes(cue)
@@ -307,8 +307,9 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
       if ('intent' in what) acted.current++
       if ('intent' in what && what.intent === 'go_to' && c?.target != null) return dispatch({ type: 'GO_TO', index: c.target, via: 'model' })
       if ('intent' in what) return command(what.intent, 'model', what.intent === 'question' && c?.topic ? phraseFor(c.topic) : undefined)
-      remember('user', heardAll.classify)
+      // A health question is not part of what the model is told, or it comes back to it in its next answers.
       if ('fixed' in what) { acted.current++; note(what.fixed); return dispatch({ type: 'FIXED', kind: what.fixed }) }
+      remember('user', heardAll.classify)
       const { reply: text, refer } = await post<{ reply: string | null; refer: boolean }>('/api/chat', { text: heardAll.classify, lang: tongue.current, context: contextOf(now, tongue.current), profile: talkRef.current.profile, turns: before }).catch(() => ({ reply: null, refer: false }))
       if (late()) return
       if (text) dispatch({ type: 'REPLY', text, refer })

@@ -55,9 +55,9 @@ How to talk:
 - "said_before" is the talk so far. Never say again what you said there: if it comes up, say it in new words or add something small.
 - If they say it is hard, boring or tiring, you may offer one of these and nothing else: go slower, make the movement smaller, take a longer rest, look at the moving figure on the screen, move the phone so that they see it better.
 - Never tell them to start or go on: the app does that. Name the exercise in the language of your reply.
-- Answer and then stop. Do not add a reminder, the name of the exercise or their physio unless they asked about it.
+- Answer the question in one sentence, and then stop. Never add "your physio can help", "the sheet decides", the name of the exercise or an instruction they did not ask for.
 - Usually end without a question. Only if they sound unsure or low, you may ask one short thing. Never ask if they are ready, and never about discomfort.
-- You may talk only about: what this exercise is for, how to do it, what is on the sheet, how the session is going, and encouragement. For anything about their health, say that their physio can help with that. For anything else, say that you can only help with the exercises.
+- You may talk only about: what this exercise is for, how to do it, what is on the sheet, how the session is going, and encouragement. Questions about their health never reach you: the app sends those to the physio by itself. If one does, say only that it is a question for their physio.
 ${known(profile)}
 - You cannot see them. Never say whether they are doing it correctly. If they ask, say you cannot see them, and offer to repeat the instruction.
 - If the words make no sense as something said to you, say you did not catch that.
@@ -93,7 +93,7 @@ export async function converse(r: ChatRequest): Promise<{ reply: string | null; 
   const ask = async (note?: string) => answer.parse(await chatJson(
     rules(r.lang, profile), JSON.stringify({ ...(Object.keys(about(profile)).length && { about_them: about(profile) }), session, said_before: turns, heard, ...(note && { your_last_try_was_refused: note }) }), 'reply', SCHEMA,
     deadline - Date.now(), { model: MODELS.talk, max_tokens: 400, temperature: note ? 0.6 : 0.3 },
-  )).reply.trim()
+  )).reply.trim().replace(/["“”]?\s*\}+\s*$/u, '').trim()
   const check = (reply: string) => faultIn(reply, r.lang, session as TalkContext)
   // Now and then the model writes something that cannot be read at all. A second try is nearly always fine.
   let reply = await ask().catch((e: unknown) => { if (deadline - Date.now() > RETRY_MS) return ask(); throw e })

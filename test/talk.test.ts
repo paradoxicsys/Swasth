@@ -204,6 +204,10 @@ describe('/api/chat', () => {
       expect((await send(body())).json()).toEqual({ reply: null, refer: true, fault: 'advice' })
     }
   })
+  it('cuts off a scrap of code at the end', async () => {
+    fake({ reply: 'It helps your knee."}' })
+    expect((await send(body())).json().reply).toBe('It helps your knee.')
+  })
   it('nor talk about something else, nor a reply that nobody could read first', async () => {
     reading({ advice: 0, safe: 0, astray: 0.9 }, good)
     expect((await send(body())).json()).toEqual({ reply: null, refer: false, fault: 'astray' })
