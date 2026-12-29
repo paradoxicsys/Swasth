@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AskAnswer } from '../shared/asks.ts'
-import { correctionLeads, isSecondTap } from '../shared/screen.ts'
+import { correctionLeads, isDoubleTap, isSecondTap } from '../shared/screen.ts'
 import { current, nextUp, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
 import { cameraMove, viewOf } from '../shared/form.ts'
 import { byTouch, isPlainCount, PRACTICE_WORD, render as line } from '../shared/lines.ts'
@@ -111,7 +111,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
   const askedAt = useRef<number | null>(null)
   useLayoutEffect(() => { askedAt.current = s.ask ? performance.now() : null }, [s.ask])
   /** A quick second tap was meant for the button that was here before. */
-  const reply = (answer: AskAnswer) => { if (s.ask && !isSecondTap(askedAt.current, performance.now())) dispatch({ type: 'ANSWER', to: s.ask, answer, via: 'touch' }) }
+  const reply = (answer: AskAnswer) => { if (s.ask && !isDoubleTap(askedAt.current, performance.now())) dispatch({ type: 'ANSWER', to: s.ask, answer, via: 'touch' }) }
   const press = (intent: 'completed' | 'resume') => { if (!isSecondTap(button.current.at, performance.now())) command(intent) }
   const status = [!(broken && mic === 'off') && info.mic[mic], broken && info.noCamera, !broken && backupVoice && info.phoneVoice, !broken && !awake && info.mayDim].filter(Boolean).join(' · ')
   const questions = QUESTIONS[lang]
@@ -348,7 +348,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, a
         </div>
       ) : s.ask === 'later' ? (
         <div className="pad" lang={infoLang}>
-          {[5, 15, 30, 60].map((n) => <button key={n} onClick={() => { if (!isSecondTap(askedAt.current, performance.now())) dispatch({ type: 'BREAK', minutes: n, via: 'touch' }) }}>{info.minutes.replace('{n}', `${n}`)}</button>)}
+          {[5, 15, 30, 60].map((n) => <button key={n} onClick={() => { if (!isDoubleTap(askedAt.current, performance.now())) dispatch({ type: 'BREAK', minutes: n, via: 'touch' }) }}>{info.minutes.replace('{n}', `${n}`)}</button>)}
           <button className="primary wide" onClick={() => reply('go_on')}>{info.keep}</button>
         </div>
       ) : s.ask === 'end' ? (
