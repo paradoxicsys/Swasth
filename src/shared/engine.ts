@@ -266,6 +266,16 @@ export const BETWEEN_MS = 8000
 const VOICE_MS = 9000
 /** Nobody answers. Someone who hurts may need help, so say what to do. Someone who has already said yes to finishing is let go. */
 export const NO_ANSWER_MS = { feel: 60_000, reason: 25_000 }
+/** In a break that the app is timing, or after its end while nobody has answered. */
+export const inBreak = (s: Session): boolean => s.phase === 'paused' && !s.ask && !s.asking_pain && (!!s.break_until || s.line?.kind === 'break_over')
+/** People rest, and others talk. Only going on, ending, skipping, a longer break or pain is answered then. */
+const NOT_IN_BREAK = new Set<Intent>(['pause', 'repeat', 'question', 'slower', 'louder', 'quieter', 'later', 'completed', 'report', 'other'])
+const CHATTER = new Set<SessionEvent['type']>(['UNCLEAR', 'REPLY', 'FIXED', 'FEELS', 'ANGLE'])
+/** What was only overheard in a break. A tap always counts. Someone who hurts has halted already, and is asked when the break is over. */
+const overheard = (s: Session, ev: SessionEvent): boolean => {
+  if (ev.type === 'INTENT' && ev.via !== 'touch' && ev.intent === 'repeat' && s.break_until && (s.ask || s.asking_pain)) return true
+  return inBreak(s) && (CHATTER.has(ev.type) || (ev.type === 'INTENT' && ev.via !== 'touch' && (NOT_IN_BREAK.has(ev.intent) || (!!s.hurting && ev.intent === 'possible_pain'))))
+}
 /** After a break they are reminded once more. */
 const REMIND = { again_ms: 60_000, times: 2 }
 const SLOWEST = 2.5
@@ -371,6 +381,7 @@ export const greeting = (s: Session) => s.phase === 'instructing' && !!s.line &&
 export const asksHow = (s: Session) => (s.line?.kind === 'hello' && s.phase === 'instructing') || (s.line?.kind === 'how' && s.phase === 'resting')
 
 export function reduce(s: Session, ev: SessionEvent, at: number): Session {
+  if (overheard(s, ev)) return s
   const log = (x: Session, type: LogEntry['type'], via: Via, phrase?: string): Session => ({
     ...x,
     log: [...x.log, { at, type, exercise_id: x.exercises[x.index]?.id ?? null, set: x.set, rep: x.rep, via, ...(phrase && { phrase }) }],
@@ -474,8 +485,10 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     return current(x).repetitions ? repDone(n, true) : endSet(n, false, true)
   }
 
+  /** A question in the middle of a break does not take the break away. */
+  const keeps = (x: Session, line: Line) => !!x.break_until && at < x.break_until && ['ask_pain', 'end', 'paused', 'choices'].includes(line.kind)
   const pause = (x: Session, line: Line, reason: Reason, asking = false): Session =>
-    say({ ...x, phase: 'paused', paused_for: asking || x.phase !== 'paused' ? reason : x.paused_for, resume_to: x.phase === 'paused' ? x.resume_to : x.phase, asking_pain: asking, ask: null, break_until: null, told_choices: false }, line)
+    say({ ...x, phase: 'paused', paused_for: asking || x.phase !== 'paused' ? reason : x.paused_for, resume_to: x.phase === 'paused' ? x.resume_to : x.phase, asking_pain: asking, ask: null, break_until: keeps(x, line) ? x.break_until : null, told_choices: false }, line)
 
   /** `noted`: the report already has this pain. */
   const painStop = (x: Session, severe: boolean, via: Via, phrase?: string, noted = false): Session => {
@@ -543,9 +556,11 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
 
     case 'TICK': {
       if (s.phase === 'paused' && s.break_until && at >= s.break_until) {
+        // Nobody has answered whether it hurts. That comes first, and is asked aloud once more.
+        if (s.asking_pain) return say({ ...s, break_until: null }, { kind: 'ask_pain' })
         if (s.hurting) return asks(s, 'feel')
         const reminded = (s.reminded ?? 0) + 1
-        return say({ ...s, reminded, break_until: reminded < REMIND.times ? at + REMIND.again_ms : null }, { kind: 'break_over' })
+        return say({ ...s, ask: null, reminded, break_until: reminded < REMIND.times ? at + REMIND.again_ms : null }, { kind: 'break_over' })
       }
       if (s.ask === 'feel' || s.ask === 'reason') {
         const idle = s.idle_ms + ev.ms
