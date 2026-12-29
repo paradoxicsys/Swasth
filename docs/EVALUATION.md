@@ -305,10 +305,14 @@ A pause, "enough for today" and a report of pain now get a question first. For t
 - No native speaker has checked the new sentences or the app's new wording in the nine added languages, and nobody has spoken them.
 - A break is kept by the open app. If the phone closes it or the screen is locked, the reminder may come late or not at all.
 
+### Native speakers, all 11 languages
+
+Native speakers tried the app in all 11 languages, as the team reported on 29 Dec 2026. How many people it was and what they tried is not written down here yet, so there is no score to quote. The notes above about single sets of sentences still hold for those sentences.
+
 ### Feedback from a physiotherapist, 29 Dec
 
 One physiotherapist, known to the team, gave informal feedback to Arnav on a call.
 
 - Overall it looks good.
-- It needs more guardrails. Added after the call, in #86: health questions go to the physio, and a reply with medical advice, or that calls something safe, is not spoken.
+- It needs more guardrails. Added after the call, in #86: health questions go to the physio, and every reply is read before it is spoken, to stop medical advice or a promise that something is safe.
 - This was not a formal review or a clinical approval, and there is no written record from the physiotherapist yet.
