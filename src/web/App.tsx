@@ -89,7 +89,7 @@ export function App() {
   const [checked, setChecked] = useState(false)
   const canStart = checked && choice === lang
   const [image, setImage] = useState<string | null>(null)
-  const [who, chooseWho] = useState<Who>(() => (loadPrefs().who === 'woman' ? 'woman' : 'man'))
+  const [who, chooseWho] = useState<Who>(() => (loadPrefs().who === 'man' ? 'man' : 'woman'))
   const setWho = (x: Who) => { chooseWho(x); keepPrefs({ who: x }) }
   const [mine, setMine] = useState(loadMine)
   const [wiped, setWiped] = useState(0)
