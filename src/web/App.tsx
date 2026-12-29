@@ -13,7 +13,7 @@ import { Amounts, pickedPlan } from './Amounts.tsx'
 import { Confirm } from './Confirm.tsx'
 import { Figure } from './Figure.tsx'
 import { Calendar, Today } from './Calendar.tsx'
-import { loadHistory } from './history.ts'
+import { loadHistory, startKeeping, undecided } from './history.ts'
 import { Add } from './Add.tsx'
 import { AccountPage } from './Account.tsx'
 import { changedHands, finishLeaving, hasAccount, noteRemoved, startTab, sync, type Synced } from './account.ts'
@@ -228,6 +228,8 @@ export function App() {
     await read(new File([blob], 'sample.png', { type: 'image/png' }))
   }
 
+  /** Days were planned, so the calendar needs the sessions. The page with the days says so, and a "no" given before stands. */
+  const follows = (m: Mine) => { if (spanOf(m).days && undecided() && startKeeping()) setKept(true) }
   const spanNow = () => (now.current.span ? { span: now.current.span } : {})
   const drawn = (plan: Plan) => plan.exercises.filter(moveFor).map((e) => e.id)
   /** The session opens inside this same tap, because a phone lets sound, microphone and camera start only then. */
@@ -238,6 +240,7 @@ export function App() {
       const now = { plan, figures, mic, camera, at: Date.now(), ...spanNow() }
       setUnsaved(!keepMine(now))
       setMine(now)
+      follows(now)
     }
     // What was finished today is not done twice, unless everything is.
     const todo = plan.source === 'sample' ? plan : { ...plan, exercises: leftToday(plan.exercises, loadDone()) }
@@ -271,6 +274,7 @@ export function App() {
     if (changedHands()) return location.reload()
     const now = { plan, figures, mic: mine?.mic ?? sarvam, camera, at: Date.now(), ...spanNow() }
     setUnsaved(!keepMine(now)); setMine(now)
+    follows(now)
     reset()
   }
   /** More or fewer days, counted from the day the exercises were begun. */
@@ -278,6 +282,7 @@ export function App() {
     if (!mine) return
     const next = { ...mine, span: { from: spanOf(mine).from, days }, at: Date.now() }
     setUnsaved(!keepMine(next)); setMine(next)
+    follows(next)
     saveUp()
   }
   /** Asked once, before the exercises are kept. Not for a sample, which is nobody's treatment. */
@@ -377,7 +382,7 @@ export function App() {
             <details>
             <summary>{w('Terms and privacy')}</summary>
             <p><Icon name="sheet" /><span>{w('Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.')}</span></p>
-            <p><Icon name="mic" /><span>{w('If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.')}{accounts && ` ${w('If you make an account, your exercises and the past sessions you keep are stored in it too.')}`} {chat && w('When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.')}</span></p>
+            <p><Icon name="mic" /><span>{w('If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on, or choose for how many days to exercise. Cover names and phone numbers before you take a photo.')}{accounts && ` ${w('If you make an account, your exercises and the past sessions you keep are stored in it too.')}`} {chat && w('When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.')}</span></p>
             <p><Icon name="camera" /><span>{w('The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.')}</span></p>
             {loadHistory().past.length > 0 && <Forget lang={lang} onDelete={() => { setKept(false); setWiped((n) => n + 1); saveUp() }} />}
             </details>

@@ -1231,3 +1231,7 @@ main .calendar .day { width: 100%; min-width: 0; min-height: 3.3rem; padding: 0;
 
 /* Logged in: the first letter of the name in a round. It takes no room from the language and the day. */
 html .bar.bar .me.me.in { flex: none; display: grid; place-items: center; width: 2.75rem; min-width: 2.75rem; max-width: none; height: 2.75rem; min-height: 2.75rem; padding: 0; background: var(--plum); color: #fff; font-size: 1.15rem; line-height: 1; }
+
+/* The two ways most people need stand open. The rest is one tap away. */
+.others summary { cursor: pointer; display: flex; align-items: center; justify-content: center; min-height: 2.75rem; font-weight: 600; list-style: none; } .others summary::-webkit-details-marker { display: none; } .others summary::after { content: ''; width: .5rem; height: .5rem; margin: -.2rem 0 0 .6rem; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); } .others[open] summary::after { margin-top: .2rem; transform: rotate(225deg); }
+.others button { width: 100%; margin-top: .6rem; }

@@ -194,7 +194,7 @@
   "Add rest, warnings or other details": "বিশ্রাম, সতর্কতা বা অন্য কিছু যোগ করুন",
   "This app repeats a sheet you already have. It does not give medical advice.": "এই অ্যাপ আপনার কাছে থাকা শিটটাই বলে শোনায়। এটা চিকিৎসার পরামর্শ দেয় না।",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "পড়ার জন্য আপনার শিট Sarvam-এর কাছে পাঠানো হয়। Sarvam নিজের ডেটা নীতি অনুযায়ী পাঠানো কাগজ আর ফলাফল রেখে দিতে পারে। তাই আসল শিট পাঠাতে না চাইলে নমুনাটা ব্যবহার করুন বা নিজে লিখে দিন।",
-  "If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.": "মাইক্রোফোন চালু করলে, আপনার কথা বোঝার আর আপনার নোট লেখার জন্য আপনার গলার আওয়াজ Sarvam-এর কাছে পাঠানো হয়। এই অ্যাপ আপনার ছবি বা আওয়াজের কোনো কপি রাখে না। যে ব্যায়ামগুলো আপনি শুরু করেন, সেগুলো আপনি না সরানো পর্যন্ত এই ফোনে থাকে। আগের সেশন তখনই রাখা হয়, যখন আপনি সেটা চালু করেন। ছবি তোলার আগে নাম আর ফোন নম্বর ঢেকে দিন।",
+  "If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on, or choose for how many days to exercise. Cover names and phone numbers before you take a photo.": "মাইক্রোফোন চালু করলে, আপনার কথা বোঝার আর আপনার নোট লেখার জন্য আপনার গলার আওয়াজ Sarvam-এর কাছে পাঠানো হয়। এই অ্যাপ আপনার ছবি বা আওয়াজের কোনো কপি রাখে না। যে ব্যায়ামগুলো আপনি শুরু করেন, সেগুলো আপনি না সরানো পর্যন্ত এই ফোনে থাকে। আগের সেশন তখনই রাখা হয়, যখন আপনি সেটা চালু করেন, বা কত দিন করবেন তা বেছে নেন। ছবি তোলার আগে নাম আর ফোন নম্বর ঢেকে দিন।",
   "Terms and privacy": "শর্ত ও গোপনীয়তা",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "ক্যামেরা চালানো আপনার ইচ্ছা। এটা আয়নার কাজ করে। আপনি চাইলে, আমাদের আঁকা কিছু ব্যায়ামে এটা গোনে আর সহজ কথায় ধরিয়েও দেয়। এতে ভুল হতে পারে। ভিডিও আপনার ফোনেই থাকে, কখনও রেকর্ড করা বা পাঠানো হয় না।",
   "Should the camera follow your form?": "ক্যামেরা কি দেখবে আপনি কীভাবে করছেন?",
@@ -434,7 +434,6 @@
   "Save picture": "ছবি সেভ করুন",
   "Send to your physio": "ফিজিওকে পাঠান",
   "Your phone could not open the share menu. Print it or download it instead.": "আপনার ফোন শেয়ার মেনু খুলতে পারেনি। তার বদলে প্রিন্ট বা ডাউনলোড করুন।",
-  "Print or save as PDF": "প্রিন্ট করুন বা PDF বানান",
   "Download as text": "টেক্সট হিসেবে ডাউনলোড করুন",
   "This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.": "আপনার কাছে যে শিট আছে, এই অ্যাপ সেটা ধরে আপনাকে ব্যায়াম করায়। ইংরেজি আর হিন্দিতে সাধারণ প্রশ্নও করতে পারেন। উত্তর দেয় একটা এআই মডেল। সেটা ভুল হতে পারে, আর তা আপনার ফিজিও বা ডাক্তারের বিকল্প নয়।",
   "When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.": "এর সঙ্গে কথা বললে আপনার কথা, শিটের ব্যায়াম, কতটা করেছেন আর নিজের সম্পর্কে যা লিখেছেন, সেগুলোও Sarvam-এর কাছে পাঠানো হয়। এই অ্যাপ কথাবার্তা সেভ করে না।",
@@ -507,7 +506,10 @@
   "Share as a picture": "ছবি হিসেবে শেয়ার করুন",
   "Finished in {n} of {m} sessions": "{m}টির মধ্যে {n}টি সেশনে শেষ হয়েছে",
   "Delete my past sessions": "আমার আগের সেশনগুলো মুছুন",
-  "My exercises": "আমার ব্যায়াম"
+  "My exercises": "আমার ব্যায়াম",
+  "Your past sessions are then kept on this phone for the calendar. You can turn this off after a session.": "তখন ক্যালেন্ডারের জন্য আপনার আগের সেশন এই ফোনে রাখা হয়। সেশনের পরে এটা বন্ধ করতে পারেন।",
+  "More ways to save or share": "সেভ বা শেয়ার করার আরও উপায়",
+  "Print": "প্রিন্ট করুন"
  },
  "stage": {
   "cam": "ক্যামেরা",

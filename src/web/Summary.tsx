@@ -186,11 +186,14 @@ export function Summary({ onAccount, draft, onDraft, session, sample, saved, kep
       <div className="stack noprint">
         {'share' in navigator && <button className="primary" onClick={() => void send()}>{w('Send to your physio')}</button>}
         {sendFailed && <p className="notice bad" role="alert">{w('Your phone could not open the share menu. Print it or download it instead.')}</p>}
-        <button className={'share' in navigator ? '' : 'primary'} onClick={() => window.print()}>{w('Print or save as PDF')}</button>
-        <button onClick={() => void savePdf().catch(() => setNoPicture(true))}>{w('Save as PDF')}</button>
-        <button onClick={() => void preview(false)}><Icon name="camera" />{w('Make a picture to share')}</button>
+        <button className={'share' in navigator ? '' : 'primary'} onClick={() => void savePdf().catch(() => setNoPicture(true))}>{w('Save as PDF')}</button>
         {noPicture && <p className="notice bad" role="alert">{w('The picture could not be made. Print it or download it instead.')}</p>}
-        <button onClick={download}>{w('Download as text')}</button>
+        <details className="others" open={noPicture || sendFailed || undefined}>
+          <summary>{w('More ways to save or share')}</summary>
+          <button onClick={() => void preview(false)}><Icon name="camera" />{w('Make a picture to share')}</button>
+          <button onClick={() => window.print()}>{w('Print')}</button>
+          <button onClick={download}>{w('Download as text')}</button>
+        </details>
         {kept ? <button className="link" onClick={onReset}>{w('Back to home')}</button> : sure ? (
           <div className="sure">
             <p role="alert">{w('Delete this record?')}</p>

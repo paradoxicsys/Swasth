@@ -194,7 +194,7 @@
   "Add rest, warnings or other details": "విశ్రాంతి, హెచ్చరికలు లేదా ఇతర వివరాలు జోడించండి",
   "This app repeats a sheet you already have. It does not give medical advice.": "ఈ యాప్ మీ దగ్గర ఉన్న షీట్‌నే చదివి చెబుతుంది. వైద్య సలహా ఇవ్వదు.",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "మీ షీట్‌ను చదవడానికి Sarvam కు పంపుతాం. Sarvam తన డేటా పాలసీ ప్రకారం పంపిన షీట్లను, ఫలితాలను దాచుకోవచ్చు. అందుకే అసలు షీట్ పంపడం ఇష్టం లేకపోతే నమూనా వాడండి లేదా టైప్ చేయండి.",
-  "If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.": "మీరు మైక్ ఆన్ చేస్తే, మీ మాటలను అర్థం చేసుకోవడానికి, మీ నోట్ రాయడానికి మీ గొంతును Sarvam కు పంపుతాం. ఈ యాప్ మీ ఫోటో గానీ, గొంతు గానీ దాచుకోదు. మీరు మొదలుపెట్టిన వ్యాయామాలు, మీరు తీసేసేదాకా ఈ ఫోన్‌లో గుర్తుంటాయి. మీరు ఆన్ చేస్తేనే పాత సెషన్లు ఉంటాయి. ఫోటో తీసే ముందు పేర్లు, ఫోన్ నంబర్లు కప్పేయండి.",
+  "If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on, or choose for how many days to exercise. Cover names and phone numbers before you take a photo.": "మీరు మైక్ ఆన్ చేస్తే, మీ మాటలను అర్థం చేసుకోవడానికి, మీ నోట్ రాయడానికి మీ గొంతును Sarvam కు పంపుతాం. ఈ యాప్ మీ ఫోటో గానీ, గొంతు గానీ దాచుకోదు. మీరు మొదలుపెట్టిన వ్యాయామాలు, మీరు తీసేసేదాకా ఈ ఫోన్‌లో గుర్తుంటాయి. మీరు ఆన్ చేస్తే, లేదా ఎన్ని రోజులో ఎంచుకుంటేనే పాత సెషన్లు ఉంటాయి. ఫోటో తీసే ముందు పేర్లు, ఫోన్ నంబర్లు కప్పేయండి.",
   "Terms and privacy": "నిబంధనలు మరియు గోప్యత",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "కెమెరా తప్పనిసరి కాదు. ఇది అద్దంలా పనిచేస్తుంది. మీరు అడిగితే, మేము బొమ్మలు గీసిన కొన్ని వ్యాయామాలకు లెక్కపెట్టి, చిన్న సూచనలు కూడా ఇస్తుంది. ఇది తప్పు కావచ్చు. వీడియో మీ ఫోన్‌లోనే ఉంటుంది, దాన్ని రికార్డు చేయం, ఎక్కడికీ పంపం.",
   "Should the camera follow your form?": "మీరు చేసే తీరును కెమెరా గమనించాలా?",
@@ -434,7 +434,6 @@
   "Save picture": "చిత్రం సేవ్ చేయండి",
   "Send to your physio": "మీ ఫిజియోకి పంపండి",
   "Your phone could not open the share menu. Print it or download it instead.": "మీ ఫోన్ షేర్ మెనూను తెరవలేకపోయింది. బదులుగా ప్రింట్ లేదా డౌన్‌లోడ్ చేయండి.",
-  "Print or save as PDF": "ప్రింట్ చేయండి లేదా PDF గా సేవ్ చేయండి",
   "Download as text": "టెక్స్ట్‌గా డౌన్‌లోడ్ చేయండి",
   "This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.": "మీ దగ్గర ఇప్పటికే ఉన్న షీట్ ప్రకారం ఈ యాప్ మీకు దారి చూపుతుంది. ఇంగ్లీష్, హిందీలో మామూలు ప్రశ్నలు కూడా అడగవచ్చు. ఒక ఏఐ మోడల్ జవాబిస్తుంది. అది తప్పు కావచ్చు, మీ ఫిజియో లేదా డాక్టర్‌కు బదులు కాదు.",
   "When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.": "మీరు దీనితో మాట్లాడినప్పుడు, మీ మాటలు, షీట్‌లోని వ్యాయామాలు, మీరు ఎంత చేశారు, మీ గురించి రాసినవి కూడా Sarvam కు పంపబడతాయి. ఈ యాప్ సంభాషణను సేవ్ చేయదు.",
@@ -507,7 +506,10 @@
   "Share as a picture": "చిత్రంగా పంచుకోండి",
   "Finished in {n} of {m} sessions": "{m} సెషన్లలో {n}లో పూర్తయింది",
   "Delete my past sessions": "నా గత సెషన్లను తొలగించు",
-  "My exercises": "నా వ్యాయామాలు"
+  "My exercises": "నా వ్యాయామాలు",
+  "Your past sessions are then kept on this phone for the calendar. You can turn this off after a session.": "అప్పుడు క్యాలెండర్ కోసం మీ గత సెషన్లు ఈ ఫోన్‌లో ఉంటాయి. సెషన్ తర్వాత దీన్ని ఆఫ్ చేయవచ్చు.",
+  "More ways to save or share": "సేవ్ లేదా షేర్ చేయడానికి మరిన్ని మార్గాలు",
+  "Print": "ప్రింట్ చేయండి"
  },
  "stage": {
   "cam": "కెమెరా",

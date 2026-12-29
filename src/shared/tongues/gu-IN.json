@@ -194,7 +194,7 @@
   "Add rest, warnings or other details": "આરામ, ચેતવણી કે બીજી વિગતો ઉમેરો",
   "This app repeats a sheet you already have. It does not give medical advice.": "આ એપ તમારી પાસે જે શીટ છે તે જ બોલી આપે છે. તે સારવારની સલાહ આપતી નથી.",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "તમારી શીટ વાંચવા માટે Sarvam ને મોકલાય છે. Sarvam તેની ડેટા નીતિ પ્રમાણે મોકલેલી શીટ અને પરિણામ રાખી શકે છે. સાચી શીટ મોકલવી ન હોય તો નમૂનો વાપરો અથવા લખીને ભરો.",
-  "If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on. Cover names and phone numbers before you take a photo.": "માઇક ચાલુ કરશો તો તમારી વાત સમજવા અને તમારી નોંધ લખવા માટે તમારો અવાજ Sarvam ને મોકલાય છે. આ એપ તમારા ફોટા કે અવાજની કોઈ કૉપી રાખતી નથી. તમે શરૂ કરેલી કસરતો, તમે કાઢી ન નાખો ત્યાં સુધી, આ ફોનમાં યાદ રહે છે. પાછલાં સેશન તમે ચાલુ કરો તો જ રખાય છે. ફોટો પાડતાં પહેલાં નામ અને ફોન નંબર ઢાંકી દો.",
+  "If you turn on the microphone, your voice is sent to Sarvam to recognise commands and write your note. This app keeps no copy of your photo or voice. The exercises you start are remembered on this phone until you remove them. Past sessions are kept only if you turn that on, or choose for how many days to exercise. Cover names and phone numbers before you take a photo.": "માઇક ચાલુ કરશો તો તમારી વાત સમજવા અને તમારી નોંધ લખવા માટે તમારો અવાજ Sarvam ને મોકલાય છે. આ એપ તમારા ફોટા કે અવાજની કોઈ કૉપી રાખતી નથી. તમે શરૂ કરેલી કસરતો, તમે કાઢી ન નાખો ત્યાં સુધી, આ ફોનમાં યાદ રહે છે. પાછલાં સેશન તમે ચાલુ કરો, અથવા કેટલા દિવસ તે પસંદ કરો, તો જ રખાય છે. ફોટો પાડતાં પહેલાં નામ અને ફોન નંબર ઢાંકી દો.",
   "Terms and privacy": "શરતો અને ગોપનીયતા",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "કેમેરા ફરજિયાત નથી. તે અરીસાનું કામ કરે છે, અને તમે કહો તો અમે દોરેલી કેટલીક કસરતોમાં ગણે છે અને સાદાં સૂચનો પણ આપે છે. તેની ભૂલ થઈ શકે છે. વીડિયો તમારા ફોનમાં જ રહે છે. તે ક્યારેય રેકોર્ડ થતો નથી કે મોકલાતો નથી.",
   "Should the camera follow your form?": "કેમેરા તમારી કસરતની રીત જુએ?",
@@ -434,7 +434,6 @@
   "Save picture": "ચિત્ર સેવ કરો",
   "Send to your physio": "તમારા ફિઝિયોને મોકલો",
   "Your phone could not open the share menu. Print it or download it instead.": "તમારો ફોન શેર કરવાનું મેનૂ ખોલી શક્યો નથી. તેના બદલે પ્રિન્ટ કે ડાઉનલોડ કરો.",
-  "Print or save as PDF": "પ્રિન્ટ કરો અથવા PDF બનાવો",
   "Download as text": "ટેક્સ્ટ તરીકે ડાઉનલોડ કરો",
   "This app guides you through a sheet you already have. In English and Hindi you can also ask it general questions. An AI model answers. It can be wrong, and it does not replace your physio or doctor.": "તમારી પાસે પહેલેથી જે શીટ છે, તે પ્રમાણે આ ઍપ તમને કસરત કરાવે છે. અંગ્રેજી અને હિન્દીમાં તમે સામાન્ય સવાલ પણ પૂછી શકો છો. જવાબ એક એઆઈ મૉડલ આપે છે. તે ખોટો હોઈ શકે, અને તે તમારા ફિઝિયો કે ડૉક્ટરની જગ્યા લેતું નથી.",
   "When you talk to it, your words, the exercises on your sheet, your progress and anything you wrote about yourself are sent to Sarvam too. This app does not save the conversation.": "તમે એની સાથે વાત કરો ત્યારે તમારા શબ્દો, શીટની કસરતો, તમે કેટલું કર્યું અને તમારા વિશે જે લખ્યું તે પણ Sarvam ને મોકલાય છે. આ ઍપ વાતચીત સેવ કરતી નથી.",
@@ -507,7 +506,10 @@
   "Share as a picture": "ચિત્ર તરીકે શેર કરો",
   "Finished in {n} of {m} sessions": "{m} માંથી {n} સેશનમાં પૂરી થઈ",
   "Delete my past sessions": "મારા પાછલા સેશન કાઢી નાખો",
-  "My exercises": "મારી કસરતો"
+  "My exercises": "મારી કસરતો",
+  "Your past sessions are then kept on this phone for the calendar. You can turn this off after a session.": "પછી કૅલેન્ડર માટે તમારા પાછલા સેશન આ ફોનમાં રખાય છે. સેશન પછી આ બંધ કરી શકો છો.",
+  "More ways to save or share": "સેવ કે શેર કરવાની બીજી રીતો",
+  "Print": "પ્રિન્ટ કરો"
  },
  "stage": {
   "cam": "કેમેરા",

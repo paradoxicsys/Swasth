@@ -32,6 +32,8 @@ export function keepSession(at: number, rows: SummaryRow[], sample: boolean, to 
   const one: Past = { at, sample, rows: rows.map(({ name, outcome }) => ({ name, outcome })) }
   return write(true, [one, ...loadHistory(to).past.filter((p) => p.at !== at)].slice(0, MOST_PAST), to)
 }
+/** Nobody has turned it on or off yet. A choice once made is never changed for the user. */
+export const undecided = (from = store()) => { try { return !!from && from.getItem(KEY) === null } catch { return false } }
 /** Turned on before there is anything to keep. */
 export const startKeeping = (to = store()) => write(true, loadHistory(to).past, to)
 /** Turns it off and takes this session back out. Older ones stay until the user deletes them. */

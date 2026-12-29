@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Lang } from '../shared/types.ts'
 import { MAX_DAYS } from '../shared/saved.ts'
 import { lastDay, type Span } from './days.ts'
+import { loadHistory, undecided } from './history.ts'
 import { lasting } from './Mine.tsx'
 import { dateIn, words } from './words.ts'
 
@@ -22,6 +23,7 @@ export function Length({ span, onDays, lang }: { span: Span; onDays: (days: numb
         <button aria-label={`${w('One more')}: ${w('Days')}`} disabled={(days ?? 0) >= MAX_DAYS} onClick={() => set((days ?? 0) + 1)}><b aria-hidden="true">+</b></button>
       </div>
       <p className="small" role="status">{days ? w('Last day: {day}', { day: dateIn(lastDay({ ...span, days })!, lang, 'day') }) : w('Choose this to see the days ahead in your calendar.')}</p>
+      {!!days && (undecided() || loadHistory().on) && <p className="small">{w('Your past sessions are then kept on this phone for the calendar. You can turn this off after a session.')}</p>}
     </section>
   )
 }

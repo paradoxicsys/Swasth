@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { SummaryRow } from '../src/shared/engine.ts'
-import { deleteHistory, keepSession, loadHistory, stopKeeping } from '../src/web/history.ts'
+import { deleteHistory, keepSession, loadHistory, startKeeping, stopKeeping, undecided } from '../src/web/history.ts'
 
 const phone = (full = false) => { const m = new Map<string, string>(); return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { if (full) throw new Error('full'); m.set(k, v) }, removeItem: (k: string) => { m.delete(k) } } }
 const rows = [{ name: 'Heel slides', outcome: 'stopped_pain', sets_done: 1, sets_planned: 2, reps_done: 4, reps_planned: 20, self_reported: false, pain_at: { set: 1, rep: 4, severe: true } }] as SummaryRow[]
@@ -32,4 +32,11 @@ it('survives damaged data, and says so when the phone will not save', () => {
   for (const bad of ['{', '[]', '{"on":1,"past":[{"at":"x"},null,{"at":1,"rows":[{"name":2}]}]}']) { p.m.set('swasth-history', bad); expect(loadHistory(p)).toEqual({ on: false, past: [] }) }
   expect(keepSession(1, rows, false, phone(true))).toBe(false)
   expect(keepSession(1, rows, false, null)).toBe(false)
+})
+it('is decided by the user once, and a no is never undone', () => {
+  const m = new Map<string, string>(), p = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }
+  expect(undecided(p)).toBe(true)
+  stopKeeping(0, p); expect(undecided(p)).toBe(false); expect(loadHistory(p).on).toBe(false)
+  startKeeping(p); expect(undecided(p)).toBe(false); expect(loadHistory(p).on).toBe(true)
+  expect(undecided(null)).toBe(false)
 })
