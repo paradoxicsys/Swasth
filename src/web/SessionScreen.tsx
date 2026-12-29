@@ -208,6 +208,9 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
 )
 
   const strip = useRef<HTMLDivElement>(null)
+  // The scroll bar is hidden, so the last line fades while there is more of the sheet to read.
+  const more = () => { const b = strip.current; b?.toggleAttribute('data-more', b.scrollHeight - b.scrollTop - b.clientHeight > 6) }
+  useEffect(more)
   const kind = s.line?.kind
   useEffect(() => {
     const box = strip.current
@@ -255,7 +258,7 @@ export function SessionScreen({ plan, talk, lang, sarvam, withMic, withCamera, f
         {plan.source === 'sample' && <span className="pill" lang={infoLang}>{info.sample}</span>}
         <h1>{hindi ?? e.name}{hindi && <small lang="und">{e.name}</small>}{s.exercises.length > 1 && <span className="nth" aria-hidden="true">{s.index + 1}/{s.exercises.length}</span>}</h1>
         {!waiting && plain.length > 0 && (
-          <div className="words-on-sheet" ref={strip} tabIndex={0} role="group" aria-label={info.sheet}>
+          <div className="words-on-sheet" ref={strip} onScroll={more} tabIndex={0} role="group" aria-label={info.sheet}>
             <p lang="und">{plain.map((p, i) => <Fragment key={i}>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.text.trimEnd()}{' '}</Fragment>)}</p>
           </div>
         )}

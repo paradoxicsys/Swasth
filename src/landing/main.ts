@@ -380,7 +380,10 @@ function frame(now: number) {
     spin += (spinTo - spin) * (1 - Math.exp(-dt * 7))
     const mid = innerHeight * (m ? 0.575 : 0.54), title = m ? (innerHeight < 700 ? 158 : 175) : 78
     // The wheel stays below the title, or below the menu bar on a wide screen, however short the screen is.
-    const R = Math.min(m ? innerWidth * 0.84 : Infinity, innerHeight * (m ? (innerWidth > 760 ? 0.3 : 0.335) : 0.385), (mid - title) / (m ? 1.13 : 1.2)), R2 = R * (m ? 0.74 : 0.765)
+    // On a wide screen it also leaves room for the text on both sides, and where it is large the text moves outwards.
+    const text = Math.min(250, innerWidth * 0.18), half = innerWidth / 2
+    const R = Math.min(m ? innerWidth * 0.84 : (half - 32 - text - 16) / 1.12, innerHeight * (m ? (innerWidth > 760 ? 0.3 : 0.335) : 0.385), (mid - title) / (m ? 1.13 : 1.2)), R2 = R * (m ? 0.74 : 0.765)
+    s.style.setProperty('--side', `${Math.max(32, Math.min(half - 600, half - R * 1.15 - 24 - text)).toFixed(1)}px`)
     let near_ = 9, best = 0
     const spread = mix(0.3, 1, into)
     s.style.setProperty('--card-size', `${(R * 0.213 * BIG).toFixed(1)}px`)

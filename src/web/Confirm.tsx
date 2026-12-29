@@ -162,8 +162,8 @@ export function Field({ e, f, manual, w, change }: { e: Exercise; f: FieldName; 
         <input id={id} list={f === 'name' && manual ? 'known' : undefined} autoComplete="off" maxLength={f === 'name' ? 100 : 300} value={value} onChange={(ev) => set(ev.target.value)} />
       )}
       {f === 'for_days' && e.for_days !== null && e.for_days >= 7 && e.for_days % 7 === 0 && <p className="small">{lasting(e.for_days, w)}</p>}
-      {!manual && <p className="state">{w(state)}{showConfidence && `, ${w('{n}% sure', { n: Math.round(meta.confidence! * 100) })}`}</p>}
-      {uncertain && <button className="accept" onClick={() => change((x) => acceptField(x, f))}>{w(e[f] === null ? 'Leave it empty' : 'This is right')}</button>}
+      {!manual && <p className={`state ${meta.status}`}>{meta.status === 'confirmed' && <Icon name="check" />}{w(state)}{showConfidence && `, ${w('{n}% sure', { n: Math.round(meta.confidence! * 100) })}`}</p>}
+      {uncertain && <button className="accept primary" onClick={() => change((x) => acceptField(x, f))}><Icon name="check" />{w(e[f] === null ? 'Leave it empty' : 'This is right')}</button>}
     </div>
   )
 }
