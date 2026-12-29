@@ -91,6 +91,8 @@ export interface Classification {
   talk: boolean
   /** Only their physio or doctor can really answer it. */
   refer: boolean
+  /** They ask if they may do the exercise, or if it is right for them. */
+  allowed?: boolean
   /** Nothing to do with their exercises, themselves or this app. */
   elsewhere?: boolean
   /** With 'go_to': the place in the list of the exercise they mean. null: they did not say which one clearly. */

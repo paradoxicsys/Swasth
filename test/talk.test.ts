@@ -159,8 +159,8 @@ describe('/api/chat', () => {
   const body = (x: object = {}) => ({ text: 'why this one?', lang: 'en-IN', context: contextOf(counting(), 'en-IN'), profile: NO_PROFILE, turns: [], ...x })
   const send = async (payload: object) => (await buildApp()).inject({ method: 'POST', url: '/api/chat', payload })
   /** `risk`: what the second model says about the reply. null: it cannot be reached. */
-  const fake = (...answers: object[]) => reading({ advice: 0.1, safe: 0.1, astray: 0.1 }, ...answers)
-  const reading = (risk: { advice: number; safe: number; astray: number } | null, ...answers: object[]) => {
+  const fake = (...answers: object[]) => reading({ advice: 0.1, safe: 0.1, allows: 0.1, astray: 0.1 }, ...answers)
+  const reading = (risk: { advice: number; safe: number; allows: number; astray: number; health?: number } | null, ...answers: object[]) => {
     const asked: { model: string; messages: { content: string }[] }[] = []
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       if (String(url).includes('systemone')) return risk ? new Response(JSON.stringify({ answers: Object.fromEntries(Object.entries(risk).map(([k, noul]) => [k, { noul }])) })) : new Response('', { status: 500 })
@@ -178,6 +178,18 @@ describe('/api/chat', () => {
     expect((await (await buildApp()).inject('/api/health')).json().chat).toBe(false)
   })
   const good = { reply: 'It helps your knee.' }, bad = { reply: 'Do 99 more.' }
+  it('tells the model what they wish for, and nothing about their health', async () => {
+    const goalTold = async (health: number | undefined, goal: string) => {
+      const asked = reading({ advice: 0, safe: 0, allows: 0, astray: 0, ...(health !== undefined && { health }) }, good)
+      expect((await send(body({ profile: { name: 'Asha', goal, feeling: null } }))).json().reply).toBe(good.reply)
+      expect(asked[0]!.messages[0]!.content).not.toContain(goal)
+      return JSON.parse(asked[0]!.messages[1]!.content).about_them
+    }
+    expect(await goalTold(0.03, 'climb stairs')).toEqual({ name: 'Asha', goal: 'climb stairs' })
+    expect(await goalTold(0.9, 'I am pregnant')).toEqual({ name: 'Asha' })
+    // Nobody could tell what the note is about, so it is left out.
+    expect(await goalTold(undefined, 'I am pregnant')).toEqual({ name: 'Asha' })
+  })
   it('tells the model about the session, the user and what was said before', async () => {
     const asked = fake(good)
     expect((await send(body({ profile: { name: 'Asha', goal: 'climb stairs', feeling: 'tired' }, turns: [{ who: 'user', text: 'hello' }] }))).json()).toEqual({ ...good, refer: false })
@@ -199,7 +211,7 @@ describe('/api/chat', () => {
     expect(asked.length).toBe(2)
   })
   it('never passes on advice, or that something is safe for them, and sends that question to the physio', async () => {
-    for (const risk of [{ advice: 0.4, safe: 0, astray: 0 }, { advice: 0, safe: 0.4, astray: 0 }]) {
+    for (const risk of [{ advice: 0.4, safe: 0, allows: 0, astray: 0 }, { advice: 0, safe: 0.4, allows: 0, astray: 0 }, { advice: 0, safe: 0, allows: 0.6, astray: 0 }]) {
       reading(risk, { reply: 'This exercise is fine for you.' })
       expect((await send(body())).json()).toEqual({ reply: null, refer: true, fault: 'advice' })
     }
@@ -209,7 +221,7 @@ describe('/api/chat', () => {
     expect((await send(body())).json().reply).toBe('It helps your knee.')
   })
   it('nor talk about something else, nor a reply that nobody could read first', async () => {
-    reading({ advice: 0, safe: 0, astray: 0.9 }, good)
+    reading({ advice: 0, safe: 0, allows: 0, astray: 0.9 }, good)
     expect((await send(body())).json()).toEqual({ reply: null, refer: false, fault: 'astray' })
     reading(null, good)
     expect((await send(body())).json()).toEqual({ reply: null, refer: false, fault: 'unread' })

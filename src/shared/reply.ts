@@ -74,14 +74,15 @@ const TO_APP = 0.35, PHYSIO = 0.6
  * Set on 80 made-up sentences, 29 Dec 2026: 29 of 30 about health are over one of the first two limits and 0 of 30 ordinary ones.
  * `elsewhere`: 19 of 20 about cricket, jokes or the weather, and 0 of the other 60. "Hello, how are you?" comes near, so it is high.
  */
-const REFER = { physio: 0.45, health: 0.4 }, ELSEWHERE = { is: 0.9, to_app: 0.5 }
-export function meantFor(p: { to_app: number; physio: number; health?: number; elsewhere?: number; words?: number }, top: Intent, topic?: Classification['topic']): Pick<Classification, 'talk' | 'refer' | 'elsewhere'> {
+const REFER = { physio: 0.45, health: 0.4 }, /** "Can I do it?": 17 of 18 had 0.59 or more, and 18 other questions and commands 0.35 or less. */ ALLOWED = 0.5, ELSEWHERE = { is: 0.9, to_app: 0.5 }
+export function meantFor(p: { to_app: number; physio: number; health?: number; allowed?: number; elsewhere?: number; words?: number }, top: Intent, topic?: Classification['topic']): Pick<Classification, 'talk' | 'refer' | 'allowed' | 'elsewhere'> {
   // A health programme on the television is not for us. A question about medicine is, however faintly it was said to the app.
   // "How many sets are there?" is answered from the sheet, word for word, unless they also speak of their health.
+  const allowed = (p.allowed ?? 0) >= ALLOWED && p.to_app >= FEELS_TO_APP
   const onSheet = !!topic && (p.health ?? 0) < REFER.health
-  const refer = !onSheet && (p.physio >= REFER.physio || (p.health ?? 0) >= REFER.health) && (p.to_app >= FEELS_TO_APP || p.physio >= PHYSIO)
+  const refer = allowed || !onSheet && (p.physio >= REFER.physio || (p.health ?? 0) >= REFER.health) && (p.to_app >= FEELS_TO_APP || p.physio >= PHYSIO)
   const elsewhere = !refer && (p.elsewhere ?? 0) >= ELSEWHERE.is && p.to_app >= ELSEWHERE.to_app
-  return { talk: wantsWords(top, p.words) === 'question' || p.to_app >= TO_APP || p.physio >= PHYSIO || refer, refer, ...(elsewhere && { elsewhere }) }
+  return { talk: wantsWords(top, p.words) === 'question' || p.to_app >= TO_APP || p.physio >= PHYSIO || refer, refer, ...(allowed && { allowed }), ...(elsewhere && { elsewhere }) }
 }
 
 /** Our own sentences come back as runs of words. A sentence that only shares a few words with them, such as "can" and "do", is the user's. */
@@ -103,9 +104,11 @@ const ANSWERS = new Set<Intent>(['question', 'repeat', 'slower', 'louder', 'quie
  * `maybeOurs`: the router could not rule out our own voice. `theirs`: a voice was heard, and the words are not ours.
  * That is enough to answer a question, but a command needs more, so that the app never obeys itself.
  */
-export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer' | 'aside' | 'elsewhere'> | null, chatting: boolean, maybeOurs: boolean, word?: Intent, theirs = false, paused = false): Decision {
+export function choose(c: Pick<Classification, 'intent' | 'talk' | 'refer' | 'allowed' | 'aside' | 'elsewhere'> | null, chatting: boolean, maybeOurs: boolean, word?: Intent, theirs = false, paused = false): Decision {
   const settled = c ? settle(c.intent, maybeOurs && !(theirs && (ANSWERS.has(c.intent) || word === 'stop' || word === 'pause')), word, c.aside, paused) : word === 'stop' && !maybeOurs ? 'stop' : word ? 'pause' : null
   const intent = settled === 'other' ? null : settled
+  // "Am I allowed to do this one?" was taken as a wish to skip it. "Can I do the heel slides now?" does want the app to act.
+  if (c?.allowed && (!maybeOurs || theirs) && !word && !isSafetyIntent(c.intent) && c.intent !== 'pause' && c.intent !== 'go_to') return { fixed: 'ask_physio' }
   // In every language, and also with conversation off. Pain, commands and halting words have been dealt with above.
   if (c && (!maybeOurs || theirs) && !word && (c.intent === 'question' || c.intent === 'other') && (c.refer || c.elsewhere)) return { fixed: c.refer ? 'ask_physio' : 'off_topic' }
   if (c && chatting && (!maybeOurs || theirs) && c.talk && (c.intent === 'question' || c.intent === 'other')) return { talk: true, otherwise: c.intent === 'question' ? 'question' : intent }

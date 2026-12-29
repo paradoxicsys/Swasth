@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { TURNS, type TalkContext } from '../shared/context.ts'
 import { faultIn, TALKS, type Fault } from '../shared/reply.ts'
 import type { Lang } from '../shared/types.ts'
-import { chatJson, MODELS, replyRisk } from './sarvam.ts'
+import { chatJson, healthNote, MODELS, replyRisk } from './sarvam.ts'
 
 // General conversation during a session. Off unless CHAT=on: see docs/EVALUATION.md before turning it on.
 
@@ -81,6 +81,10 @@ const WHY: Record<Fault, string> = {
 }
 /** Over this, a reply is not spoken. */
 const RISKY = 0.4, ASTRAY = 0.7
+/** "Yes, you can do it" had 0.94 or more in English, and 0.61 at the lowest in Hindi. */
+const ALLOWS = 0.6
+/** 10 notes about health had 0.86 or more, and 9 plain wishes 0.03 or less. */
+const HEALTH_NOTE = 0.4
 /** The whole answer has to come while it still feels like one. */
 const LIMIT_MS = 3800
 /** Not worth starting a second try with less than this left. */
@@ -89,7 +93,10 @@ const RETRY_MS = 1200
 /** Writes what to say. null: neither try passed the checks, so the app falls back on its own sentences. */
 export async function converse(r: ChatRequest): Promise<{ reply: string | null; refer: boolean; fault?: Fault | 'advice' | 'astray' | 'unread' }> {
   const deadline = Date.now() + LIMIT_MS
-  const { text: heard, context: session, profile, turns } = r
+  const { text: heard, context: session, turns } = r
+  // With "I am pregnant" in the note, a bare "can I do it?" got a yes. The model is told a wish, and nothing about their health.
+  const wish = !r.profile.goal || await healthNote(r.profile.goal).then((p) => p < HEALTH_NOTE, () => false)
+  const profile = wish ? r.profile : { ...r.profile, goal: '' }
   const ask = async (note?: string) => answer.parse(await chatJson(
     rules(r.lang, profile), JSON.stringify({ ...(Object.keys(about(profile)).length && { about_them: about(profile) }), session, said_before: turns, heard, ...(note && { your_last_try_was_refused: note }) }), 'reply', SCHEMA,
     deadline - Date.now(), { model: MODELS.talk, max_tokens: 400, temperature: note ? 0.6 : 0.3 },
@@ -106,6 +113,6 @@ export async function converse(r: ChatRequest): Promise<{ reply: string | null; 
   // The rules above ask the model not to give advice. It did it anyway, so somebody else reads the reply before it is heard.
   const risk = await replyRisk(heard, reply, session.exercise.name ?? '').catch(() => null)
   if (!risk) return { reply: null, refer: false, fault: 'unread' }
-  if (risk.advice >= RISKY || risk.safe >= RISKY) return { reply: null, refer: true, fault: 'advice' }
+  if (risk.advice >= RISKY || risk.safe >= RISKY || risk.allows >= ALLOWS) return { reply: null, refer: true, fault: 'advice' }
   return risk.astray >= ASTRAY ? { reply: null, refer: false, fault: 'astray' } : { reply, refer: false }
 }
