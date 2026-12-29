@@ -14,9 +14,9 @@ export function Length({ span, onDays, lang }: { span: Span; onDays: (days: numb
   const [from] = useState(() => beginning(span)), [chose, setChose] = useState(false)
   const w = words(lang)
   // The first choice fills the day above with exercises. What is under the finger stays where it was.
-  const box = useRef<HTMLElement>(null), was = useRef<number | null>(null)
+  const box = useRef<HTMLElement>(null), was = useRef<number | null>(null), saved = useRef(span.days)
   useLayoutEffect(() => { if (was.current !== null) scrollBy({ top: box.current!.getBoundingClientRect().top - was.current, behavior: 'instant' }); was.current = null })
-  const set = (n: number) => { if (Number.isInteger(n) && n >= 1 && n <= MAX_DAYS) { was.current = box.current!.getBoundingClientRect().top; setDays(n); setChose(true); onDays(n, from) } }
+  const set = (n: number) => { if (Number.isInteger(n) && n >= 1 && n <= MAX_DAYS) { was.current = box.current!.getBoundingClientRect().top; saved.current = n; setDays(n); setChose(true); onDays(n, from) } }
   return (
     <section className="length" ref={box}>
       <h2 id="length">{w('For how many days')}</h2>
@@ -24,7 +24,7 @@ export function Length({ span, onDays, lang }: { span: Span; onDays: (days: numb
       <div className="stepper">
         <label htmlFor="days">{w('Days')}</label>
         <button aria-label={`${w('One less')}: ${w('Days')}`} disabled={!days || days < 2} onClick={() => set(days! - 1)}><b aria-hidden="true">−</b></button>
-        <input id="days" type="number" inputMode="numeric" min={1} max={MAX_DAYS} step={1} placeholder="–" value={days ?? ''} onChange={(e) => (e.target.value ? set(Number(e.target.value)) : setDays(null))} onBlur={() => { if (days === null) setDays(span.days) }} />
+        <input id="days" type="number" inputMode="numeric" min={1} max={MAX_DAYS} step={1} placeholder="–" value={days ?? ''} onChange={(e) => (e.target.value ? set(Number(e.target.value)) : setDays(null))} onBlur={() => { if (days === null) setDays(saved.current) }} />
         <button aria-label={`${w('One more')}: ${w('Days')}`} disabled={(days ?? 0) >= MAX_DAYS} onClick={() => set((days ?? 0) + 1)}><b aria-hidden="true">+</b></button>
       </div>
       <p className="small" role="status">{days ? w('Last day: {day}', { day: dateIn(lastDay({ from: chose ? from : span.from, days })!, lang, 'day') }) : w('Choose this to see the days ahead in your calendar.')}</p>
