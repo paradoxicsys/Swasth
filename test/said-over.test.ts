@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { createSession, reduce, type Session, type SessionEvent } from '../src/shared/engine.ts'
+import { createSession, current, reduce, type Session, type SessionEvent } from '../src/shared/engine.ts'
+import { render } from '../src/shared/lines.ts'
 import { confirmPlan } from '../src/shared/plan.ts'
 import { stillHalts, stillWanted } from '../src/shared/reply.ts'
 import { VoiceRouter } from '../src/shared/router.ts'
@@ -68,4 +69,13 @@ it('an answer to "how are you feeling?" that begins with a halting word is heard
   expect(r.route({ type: 'partial', text: 'बस', utterance: 2 }, null, hello, true)).toBeNull()
   expect(r.route({ type: 'final', text: 'बस', utterance: 2 }, null, hello, true)).toMatchObject({ event: { intent: 'pause' } })
   expect(r.route({ type: 'partial', text: 'मेरे घुटने में दर्द', utterance: 3 }, null, hello, true)).toMatchObject({ event: { type: 'INTENT' } })
+})
+it('our own pause prompt, heard back, is nothing they said', () => {
+  const paused = run(begin(), say('resume'), say('pause'), say('resume'), say('pause'))
+  expect(paused.line?.kind).toBe('paused')
+  for (const lang of ['en-IN', 'hi-IN', 'kn-IN', 'ta-IN'] as const) for (const someone of [false, true]) {
+    const prompt = render(paused.line!, current(paused), lang), r = new VoiceRouter()
+    r.route({ type: 'speech_start', utterance: 1 }, prompt, paused)
+    expect(r.route({ type: 'final', text: prompt, utterance: 1 }, prompt, paused, someone), `${lang} ${someone}`).toBeNull()
+  }
 })

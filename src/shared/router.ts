@@ -116,7 +116,7 @@ export class VoiceRouter {
     // "बस ठीक हूँ" answers "how are you feeling?" and begins like "बस". Nobody is moving yet, so the sentence is heard out, and a halting word alone still halts.
     if (intent === 'pause' && asksHow(s) && !u.rank && (!final || more)) return final ? { classify: whole, ...angle, ...(doubtful ? { safetyOnly: true as const } : by) } : null
     // It has been quiet since before this sentence, so there is nothing to halt. "Enough for today" is then an answer, and the model reads it.
-    if (intent === 'pause' && s.phase === 'paused' && !u.rank) return final ? { classify: whole, word: hit.intent, halted: true, ...angle, ...(doubtful ? { safetyOnly: true as const } : by) } : null
+    if (intent === 'pause' && s.phase === 'paused' && !u.rank) return final && whole ? { classify: whole, word: hit.intent, halted: true, ...angle, ...(doubtful ? { safetyOnly: true as const } : by) } : null
     const rank = RANK[intent] ?? 0
     if (rank ? rank <= u.rank : !final || u.rank > 0) {
       if (more && u.rank === RANK.pause) return { classify: whole, word: hit.intent, halted: true, ...angle, ...(doubtful ? { safetyOnly: true as const } : by) }

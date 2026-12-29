@@ -258,8 +258,8 @@ export type MicStatus = 'off' | 'starting' | 'listening' | 'denied' | 'lost'
 
 export const MIC_SOUND = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
 
-/** Longest wait between two tries to be heard again. */
-const RETRY_MS = 5000
+/** Longest wait between two tries to be heard again, and once it has failed for a while. Each try can cost a minute of the daily limit. */
+const RETRY_MS = 5000, RETRY_LATER_MS = 15_000
 
 export class Mic {
   private stream: MediaStream | null = null
@@ -357,7 +357,7 @@ export class Mic {
       if (this.stopped || ws !== this.ws) return
       this.ready = false
       // Somebody across the room cannot tap, so once it has worked it is tried again for as long as the session lasts.
-      if (this.retries++ < 4 || this.worked) this.retry = setTimeout(() => this.connect(), Math.min(RETRY_MS, 250 * 2 ** this.retries))
+      if (this.retries++ < 4 || this.worked) this.retry = setTimeout(() => this.connect(), this.retries > 8 ? RETRY_LATER_MS : Math.min(RETRY_MS, 250 * 2 ** this.retries))
       this.report()
     }
   }
