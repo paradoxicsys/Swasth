@@ -6,7 +6,11 @@ export const MAX_DAYS = 365
 /** A confirmed plan, with the choices that were made for it. Never a sample, a photo, sound, video or note. */
 export interface Mine { plan: Plan; figures: string[]; mic: boolean; camera: boolean; at: number
   /** When the exercises were begun, and for how many days the user wants them. Null follows the sheet. */
-  span?: { from: number; days: number | null } }
+  span?: { from: number; days: number | null }
+  /** Saved since figures are offered for every exercise we have drawn, so one that is not in `figures` was refused. */
+  demos?: true
+  /** The question about the camera has been answered. */
+  asked?: boolean }
 
 const words = z.string().max(4000).nullable()
 const meta = z.object({ status: z.enum(['read', 'uncertain', 'missing', 'confirmed', 'edited']), confidence: z.number().nullable(), source_text: words, reason: z.string().max(400).optional() })
@@ -24,6 +28,7 @@ const mine = z.object({
   figures: z.array(z.string()).max(40), mic: z.boolean(), camera: z.boolean(), at: z.number(),
   // Damaged days must not cost anyone the exercises.
   span: z.object({ from: z.number().min(0), days: z.number().int().min(1).max(MAX_DAYS).nullable() }).optional().catch(undefined),
+  demos: z.literal(true).optional().catch(undefined), asked: z.boolean().optional().catch(undefined),
 })
 
 /** Work kept in the browser before an update may lack details that were added since. They count as not on the sheet. */

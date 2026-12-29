@@ -25,6 +25,8 @@ const PRAISE_MS = 2500
 /** What has been said about one mistake. `open`: spoken about, and not put right since. */
 interface Told { step: number; times: number; at: number; seen: number; open: boolean }
 
+const SETS_TOLD = 2
+
 /** For one set of one exercise. Call it for every picture, also while nobody may be spoken to, or it misses what was put right. */
 export class Coach {
   private told = new Map<FormCue, Told>()
@@ -37,11 +39,30 @@ export class Coach {
   private smaller = false
   private asked = false
 
+  /** The whole sentence about these has been said, in the rest after a set. */
+  private full: Set<FormCue>
+  /** Seen again in this set, but not spoken about any more, and not put right. */
+  private silent = new Set<FormCue>()
+
+  /** `earlier`: in how many sets of this exercise each mistake has been spoken about already. */
+  constructor(private earlier: ReadonlyMap<FormCue, number> = new Map(), full: Iterable<FormCue> = []) { this.full = new Set(full) }
+
+  /** The coach for the next set of the same exercise. */
+  next_set(): Coach { return new Coach(this.told_so_far(), this.full) }
+
+  /** For the next set of the same exercise, so that nobody hears the same words in every one. */
+  told_so_far(): Map<FormCue, number> {
+    const all = new Map(this.earlier)
+    for (const f of this.told.keys()) all.set(f, (all.get(f) ?? 0) + 1)
+    return all
+  }
+
   /** One thing at a time, or nothing. `better` when the last thing spoken about has been put right. */
   next({ t, raised, done, mayCue }: Now): Advice | 'better' | null {
-    for (const f of raised) { this.inRep.add(f); const x = this.told.get(f); if (x) x.seen = t }
+    for (const f of raised) { this.inRep.add(f); const x = this.told.get(f); if (x) x.seen = t; else this.silent.add(f) }
     // A repetition that could not be judged is not clean, and has nothing in it either. It proves nothing.
     if (done && (done.clean || this.inRep.size)) for (const [f, x] of this.told) if (done.clean || !this.inRep.has(f)) x.open = false
+    if (done && (done.clean || this.inRep.size)) for (const f of this.silent) if (done.clean || !this.inRep.has(f)) this.silent.delete(f)
     if (done) this.inRep.clear()
     if (!mayCue) return null
 
@@ -66,7 +87,9 @@ export class Coach {
     if (this.asked) return null
     this.asked = true
     // Being tired is not a mistake, and the rest has come.
-    return FORM_CUES.find((f) => f !== 'shallow' && this.told.get(f)?.open) ?? null
+    const f = FORM_CUES.find((f) => f !== 'shallow' && !this.full.has(f) && (this.told.get(f)?.open || (this.earlier.has(f) && this.silent.has(f)))) ?? null
+    if (f) this.full.add(f)
+    return f
   }
 
   private choose(raised: readonly FormCue[], t: number): [FormCue, Step] | null {
@@ -83,10 +106,12 @@ export class Coach {
 
   /** What to say about it the next time, or null when enough has been said in this set. */
   private stepOf(f: FormCue): Step | null {
-    const x = this.told.get(f)
+    const x = this.told.get(f), before = this.earlier.get(f) ?? 0
+    // Said in two sets, it has been heard. In the second one it is said in other words.
+    if (before >= SETS_TOLD || (before && f === 'shallow')) return null
     // Smaller movements after we said that they are fine are no sign of being tired.
     if (f === 'shallow') return x || this.rested || this.smaller ? null : 'short'
-    if (!x) return 'short'
+    if (!x) return before ? 'again' : 'short'
     if (x.times >= STEPS.length) return null
     // Words that worked before are used again. Only a mistake that went on needs others.
     const step = STEPS[x.open ? x.step + 1 : x.step]

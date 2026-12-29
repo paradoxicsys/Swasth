@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { agreedName } from '../shared/library.ts'
-import { moveFor } from '../shared/moves.ts'
+import { demoFor } from '../shared/moves.ts'
 import type { Mine } from '../shared/saved.ts'
 import type { Exercise, Lang } from '../shared/types.ts'
 import { hasAccount } from './account.ts'
@@ -68,7 +68,7 @@ export function Calendar({ mine, lang, who, onDays, onKeep }: { mine: Mine | nul
   const sessions = days.get(dayOf(chosen)) ?? [], state = stateOf(sessions), coming = sessions.some((p) => !p.sample) ? [] : ahead(new Date(chosen))
 
   const called = (name: string) => { const e = exercises.find((x) => x.name === name); return (e && agreedName(e, lang, mine!.figures)) ?? name }
-  const picture = (e: Exercise) => { const move = mine!.figures.includes(e.id) ? moveFor(e) : null; return move && <img src={`/moves/${who}-${move.id}.webp`} className={move.side === 'left' ? 'flip' : ''} alt="" width="480" height="400" /> }
+  const picture = (e: Exercise) => { const move = mine!.figures.includes(e.id) ? demoFor(e) : null; return move && <img src={`/moves/${who}-${move.id}.webp`} className={move.side === 'left' ? 'flip' : ''} alt="" width="480" height="400" /> }
 
   /** From the first to the last day given, for one month or for all the days of the exercises. */
   const report = (title: string, when: string, from: Date, to: Date): PlanCard => {

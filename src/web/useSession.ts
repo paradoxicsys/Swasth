@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { moveFor } from '../shared/moves.ts'
+import { demoFor } from '../shared/moves.ts'
 import { alsoLost, type Angle, angleOf, type AngleWish, turnsTo } from '../shared/angles.ts'
 import { asksHow, awaitsStart, breakOver, inBreak, createSession, current, greeting, hasHurt, nextUp, restOffered, mayAdvise, reduce, stateOf, suspend, type Session, type SessionEvent, type Via } from '../shared/engine.ts'
 import { BargeIn } from '../shared/bargein.ts'
@@ -205,7 +205,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
   const [turnedAt, setTurnedAt] = useState<number | null>(null)
   const turnedNow = useRef<number | null>(null)
   const seeFrom = useCallback((wish: AngleWish): Angle | null => {
-    const s = live.current, move = figures.includes(current(s).id) ? moveFor(current(s)) : null
+    const s = live.current, move = figures.includes(current(s).id) ? demoFor(current(s)) : null
     if (!move) return null
     const on = turnsTo(move.id, wish, turnedNow.current === s.index)
     setTurnedAt((turnedNow.current = on ? s.index : null))
@@ -409,7 +409,7 @@ export function useSession(plan: Plan, lang: Lang, sarvam: boolean, figures: str
     if (!move || !SEES.has(s.phase) || s.seq === 0) { tracker.current = null; if (camera.current) camera.current.fault = false; return setNoticing(null) }
     // Moving and holding are one set, so nothing is forgotten between them.
     const key = `${s.index}:${s.set}:${s.phase === 'ready'}`, set = `${s.index}:${s.set}`
-    if (coach.current?.key !== set) coach.current = { key: set, coach: new Coach() }
+    if (coach.current?.key !== set) coach.current = { key: set, coach: coach.current?.key.startsWith(`${s.index}:`) ? coach.current.coach.next_set() : new Coach() }
     if (tracker.current?.key !== key) tracker.current = { key, form: new FormTracker(move, side, tracker.current?.form, coach.current!.coach, warm.current?.index === s.index ? warm.current.limits : null, DEBUG ? new ProposedChecks(move) : null) }
     // In a hold, and until they are back from it, what matters is whether they are still in the position.
     const holding = s.watching && (s.phase === 'holding' || (s.phase === 'exercising' && s.cue === 'return'))

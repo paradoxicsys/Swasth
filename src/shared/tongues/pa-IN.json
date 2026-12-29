@@ -190,7 +190,6 @@
   "Your exercises stay on this phone for next time.": "ਤੁਹਾਡੀਆਂ ਕਸਰਤਾਂ ਅਗਲੀ ਵਾਰ ਲਈ ਇਸ ਫ਼ੋਨ ਤੇ ਰਹਿਣਗੀਆਂ।",
   "Which side did your physio say?": "ਤੁਹਾਡੇ ਫਿਜ਼ੀਓ ਨੇ ਕਿਹੜਾ ਪਾਸਾ ਦੱਸਿਆ ਹੈ?",
   "Choose the side for {x}.": "{x} ਲਈ ਪਾਸਾ ਚੁਣੋ।",
-  "To see a figure, tap “Change the plan” and choose the side.": "ਤਸਵੀਰ ਦੇਖਣ ਲਈ “ਪਲਾਨ ਬਦਲੋ” ਦਬਾਓ ਅਤੇ ਪਾਸਾ ਚੁਣੋ।",
   "Add rest, warnings or other details": "ਆਰਾਮ, ਚੇਤਾਵਨੀ ਜਾਂ ਹੋਰ ਗੱਲਾਂ ਜੋੜੋ",
   "This app repeats a sheet you already have. It does not give medical advice.": "ਇਹ ਐਪ ਤੁਹਾਡੀ ਆਪਣੀ ਸ਼ੀਟ ਹੀ ਦੁਹਰਾਉਂਦਾ ਹੈ। ਇਹ ਡਾਕਟਰੀ ਸਲਾਹ ਨਹੀਂ ਦਿੰਦਾ।",
   "Your sheet is sent to Sarvam for reading. Sarvam may retain uploaded documents and results under its data policy, so use the sample or manual entry if you do not want to upload a real sheet.": "ਤੁਹਾਡੀ ਸ਼ੀਟ ਪੜ੍ਹਨ ਲਈ Sarvam ਨੂੰ ਭੇਜੀ ਜਾਂਦੀ ਹੈ। Sarvam ਆਪਣੀ ਡਾਟਾ ਨੀਤੀ ਮੁਤਾਬਕ ਸ਼ੀਟ ਅਤੇ ਨਤੀਜੇ ਰੱਖ ਸਕਦਾ ਹੈ। ਜੇ ਅਸਲੀ ਸ਼ੀਟ ਨਹੀਂ ਭੇਜਣੀ, ਤਾਂ ਨਮੂਨਾ ਚੁਣੋ ਜਾਂ ਲਿਖ ਕੇ ਭਰੋ।",
@@ -198,7 +197,6 @@
   "Terms and privacy": "ਸ਼ਰਤਾਂ ਅਤੇ ਪਰਦੇਦਾਰੀ",
   "The camera is optional. It is a mirror, and if you ask, it also counts and gives simple cues for some of the exercises we have drawn. It can be wrong. The picture stays on your phone and is never recorded or sent.": "ਕੈਮਰਾ ਜ਼ਰੂਰੀ ਨਹੀਂ ਹੈ। ਇਹ ਸ਼ੀਸ਼ੇ ਦਾ ਕੰਮ ਕਰਦਾ ਹੈ, ਅਤੇ ਤੁਸੀਂ ਕਹੋ ਤਾਂ ਸਾਡੀਆਂ ਤਸਵੀਰਾਂ ਵਾਲੀਆਂ ਕੁਝ ਕਸਰਤਾਂ ਵਿੱਚ ਗਿਣਦਾ ਵੀ ਹੈ ਅਤੇ ਸੌਖੇ ਸੁਝਾਅ ਦਿੰਦਾ ਹੈ। ਇਸ ਤੋਂ ਗ਼ਲਤੀ ਹੋ ਸਕਦੀ ਹੈ। ਵੀਡੀਓ ਤੁਹਾਡੇ ਫ਼ੋਨ ਵਿੱਚ ਹੀ ਰਹਿੰਦੀ ਹੈ। ਉਹ ਕਦੇ ਰਿਕਾਰਡ ਨਹੀਂ ਹੁੰਦੀ ਅਤੇ ਨਾ ਭੇਜੀ ਜਾਂਦੀ ਹੈ।",
   "Should the camera follow your form?": "ਕੀ ਕੈਮਰਾ ਤੁਹਾਡਾ ਤਰੀਕਾ ਦੇਖੇ?",
-  "For: {list}": "ਇਨ੍ਹਾਂ ਲਈ: {list}",
   "Yes, use camera": "ਹਾਂ, ਕੈਮਰਾ ਵਰਤੋ",
   "No camera": "ਕੈਮਰਾ ਨਹੀਂ",
   "Getting the camera ready": "ਕੈਮਰਾ ਤਿਆਰ ਹੋ ਰਿਹਾ ਹੈ",
@@ -509,7 +507,8 @@
   "My exercises": "ਮੇਰੀਆਂ ਕਸਰਤਾਂ",
   "Your past sessions are then kept on this phone for the calendar. You can turn this off after a session.": "ਫਿਰ ਕੈਲੰਡਰ ਲਈ ਤੁਹਾਡੇ ਪਿਛਲੇ ਸੈਸ਼ਨ ਇਸ ਫ਼ੋਨ ਤੇ ਰੱਖੇ ਜਾਂਦੇ ਹਨ। ਸੈਸ਼ਨ ਤੋਂ ਬਾਅਦ ਇਸਨੂੰ ਬੰਦ ਕਰ ਸਕਦੇ ਹੋ।",
   "More ways to save or share": "ਸੇਵ ਜਾਂ ਸਾਂਝਾ ਕਰਨ ਦੇ ਹੋਰ ਤਰੀਕੇ",
-  "Print": "ਪ੍ਰਿੰਟ ਕਰੋ"
+  "Print": "ਪ੍ਰਿੰਟ ਕਰੋ",
+  "This is an example. Follow the side on your sheet.": "ਇਹ ਇੱਕ ਉਦਾਹਰਨ ਹੈ। ਆਪਣੀ ਸ਼ੀਟ ਉੱਤੇ ਲਿਖੇ ਪਾਸੇ ਨਾਲ ਕਰੋ।"
  },
  "stage": {
   "cam": "ਕੈਮਰਾ",

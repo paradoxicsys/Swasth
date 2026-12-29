@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { LIBRARY, type Part } from '../shared/library.ts'
 import { counts } from '../shared/form.ts'
-import { CLOSE_UP, moveFor, type MoveId } from '../shared/moves.ts'
+import { CLOSE_UP, demoFor, type MoveId } from '../shared/moves.ts'
 import type { Exercise, Lang } from '../shared/types.ts'
 import { Figure } from './Figure.tsx'
 import { Icon } from './Icon.tsx'
@@ -11,8 +11,9 @@ import { words, type Words } from './words.ts'
 const PARTS: Part[] = ['Knee and leg', 'Hip', 'Back and spine', 'Shoulder', 'Neck']
 
 /** The person doing this movement, when we have drawn it. The left side is the right side in a mirror. */
-export function MovePicture({ e, who }: { e: Exercise; who: Who }) {
-  const move = moveFor(e)
+/** `shown`: false when the user has said that our picture is not what they were shown. */
+export function MovePicture({ e, who, shown = true }: { e: Exercise; who: Who; shown?: boolean }) {
+  const move = shown ? demoFor(e) : null
   return move && <img className={`movepic ${move.side === 'left' ? 'flip' : ''} ${CLOSE_UP.has(move.id) ? 'cropped' : ''}`} src={`/moves/${who}-${move.id}.webp`} alt="" width="480" height="400" />
 }
 

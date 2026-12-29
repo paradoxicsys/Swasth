@@ -4,7 +4,7 @@ import { correctionLeads, isSecondTap, tooSoon } from '../shared/screen.ts'
 import { current, nextUp, MOVE_MS, type Phase, type Session } from '../shared/engine.ts'
 import { cameraMove, viewOf } from '../shared/form.ts'
 import { byTouch, isPlainCount, PRACTICE_WORD, render as line } from '../shared/lines.ts'
-import { ease, moveFor, moveWords } from '../shared/moves.ts'
+import { ease, demoFor, moveWords } from '../shared/moves.ts'
 import { normalise } from '../shared/plan.ts'
 import { isFar } from '../shared/tongues.ts'
 import { sheetParts } from '../shared/sheet.ts'
@@ -20,7 +20,7 @@ import { Place } from './Place.tsx'
 import { Orb } from './Orb.tsx'
 import type { Who } from './person.ts'
 import { EN, stageIn, T, type Label } from './stage.ts'
-import { pageLang } from './words.ts'
+import { pageLang, words } from './words.ts'
 import { Watch } from './Watch.tsx'
 import { DEBUG, useSession, type Talk } from './useSession.ts'
 
@@ -68,7 +68,7 @@ export function SessionScreen({ onNoCamera, plan, talk, lang, sarvam, withMic, w
   const { t, info, own: ownWords } = stageIn(lang)
   const infoLang = ownWords ? pageLang(lang) : 'en'
   const e = current(s)
-  const move = !noFigure && figures.includes(e.id) ? moveFor(e) : null
+  const move = !noFigure && figures.includes(e.id) ? demoFor(e) : null
   const done = useRef(false)
   // These two moments replace every button, so move the reader to the new message instead of losing its place.
   const stage = useRef<HTMLElement>(null)
@@ -226,7 +226,7 @@ export function SessionScreen({ onNoCamera, plan, talk, lang, sarvam, withMic, w
 
   const upNext = !waiting && ((after && calm) || lastSet) && (
   <div className="upnext" lang={infoLang}>
-    {lastSet ? <b>{info.last}</b> : <><MovePicture e={after!} who={who} /><p><small>{info.next}</small><b lang={afterName ? lang : 'und'}>{afterName ?? after!.name}</b></p></>}
+    {lastSet ? <b>{info.last}</b> : <><MovePicture e={after!} who={who} shown={figures.includes(after!.id)} /><p><small>{info.next}</small><b lang={afterName ? lang : 'und'}>{afterName ?? after!.name}</b></p></>}
   </div>
 )
 
@@ -283,6 +283,7 @@ export function SessionScreen({ onNoCamera, plan, talk, lang, sarvam, withMic, w
       <div className="strip">
         {plan.source === 'sample' && <span className="pill" lang={infoLang}>{info.sample}</span>}
         <h1>{hindi ?? e.name}{hindi && <small lang="und">{e.name}</small>}{s.exercises.length > 1 && <span className="nth" aria-hidden="true">{s.index + 1}/{s.exercises.length}</span>}</h1>
+        {move?.example && <p className="example" lang={infoLang}>{words(lang)('This is an example. Follow the side on your sheet.')}</p>}
         {!waiting && plain.length > 0 && (
           <div className="words-on-sheet" ref={strip} onScroll={more} tabIndex={0} role="group" aria-label={info.sheet}>
             <p lang="und">{plain.map((p, i) => <Fragment key={i}>{p.lit ? <mark>{p.text.trimEnd()}</mark> : p.text.trimEnd()}{' '}</Fragment>)}</p>

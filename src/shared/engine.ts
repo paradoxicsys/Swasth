@@ -170,8 +170,12 @@ export interface Session {
   rest_offered?: number
   /** The exercise whose name and amounts have just been said in full. */
   named?: string
+  /** The exercise whose instruction, with its amounts, has been spoken to its end. */
+  heard?: string
   /** How the sets of an exercise are counted, once that has been said. It is said again only when it changes. */
   told_how?: string
+  /** The way they were last told: true when the camera counts. */
+  told_mode?: boolean
   said_unclear?: boolean
   /** How often they have heard that the app only helps with the exercises. After that it stays quiet. */
   off_topic?: number
@@ -445,7 +449,10 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
     // Said once for each exercise, and before anything is timed.
     if (e.repetitions && e.hold_seconds) return x.watching || x.set > 1 ? beginRep(base, 1) : say(base, guided(x))
     const how = `${e.id}:${x.watching}`
-    if (e.repetitions) return say({ ...base, told_how: how }, { kind: 'do_reps', ...(x.set > 1 && x.told_how === how && { set: x.set }), ...(x.watching && { watched: true as const }) })
+    // The camera counts this one like the last, and the amounts have just been heard to the end. Without the camera they
+    // are always told to say when they have finished.
+    if (e.repetitions && x.set === 1 && x.watching && x.told_mode && x.heard === e.id) return say({ ...base, told_how: how }, { kind: 'timed_start' })
+    if (e.repetitions) return say({ ...base, told_how: how, told_mode: x.watching }, { kind: 'do_reps', ...(x.set > 1 && x.told_how === how && { set: x.set }), ...(x.watching && { watched: true as const }) })
     if (e.hold_seconds && x.watching) return say(base, { kind: 'timed_start' })
     if (e.hold_seconds) return say({ ...base, phase: 'holding', remaining_ms: e.hold_seconds * 1000 }, { kind: 'hold' })
     return say(base, { kind: 'open_start' })
@@ -625,6 +632,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
 
     case 'SPEECH_DONE':
       if (ev.seq !== s.seq) return s
+      if (s.line?.kind === 'instruction' && s.heard !== current(s).id) return reduce({ ...s, heard: current(s).id }, ev, at)
       if (s.phase === 'instructing') {
         // The question waits for an answer. After the answer to it, the exercise is explained.
         if (s.line?.kind === 'hello') return s
@@ -695,7 +703,7 @@ export function reduce(s: Session, ev: SessionEvent, at: number): Session {
       const n = { ...s, watching: ev.on, idle_ms: 0, lost: false }
       // They were told that the camera counts. Now they have to say when they are done.
       const e = current(s)
-      if (s.phase === 'exercising' && !ev.on && e.repetitions && !e.hold_seconds && !e.duration_seconds) return say(n, { kind: 'do_reps', ...(s.seen && { left: Math.max(1, e.repetitions - s.seen) }) })
+      if (s.phase === 'exercising' && !ev.on && e.repetitions && !e.hold_seconds && !e.duration_seconds) return say({ ...n, told_mode: false }, { kind: 'do_reps', ...(s.seen && { left: Math.max(1, e.repetitions - s.seen) }) })
       // Without the camera a hold runs on the clock. One that had been left starts again.
       if (s.phase === 'holding' && !ev.on && s.hold === 'left') return paced(s) ? say({ ...n, ...HELD, phase: 'exercising', remaining_ms: null, cue: 'move' }, guided(s)) : { ...n, ...HELD }
       if (s.phase !== 'exercising' || !holds(s)) return n

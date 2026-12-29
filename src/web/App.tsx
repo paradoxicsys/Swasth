@@ -6,7 +6,7 @@ import { cameraMove } from '../shared/form.ts'
 import { confirmPlan, emptyExercise } from '../shared/plan.ts'
 import { samplePlan, workoutPlan } from '../shared/sample.ts'
 import { stillShown } from '../shared/saved.ts'
-import { moveFor, type Move } from '../shared/moves.ts'
+import { demoFor, moveFor, type Move } from '../shared/moves.ts'
 import { isTrial } from '../shared/trial.ts'
 import type { ExtractStatus, Lang, Plan } from '../shared/types.ts'
 import { Amounts, pickedPlan } from './Amounts.tsx'
@@ -234,20 +234,20 @@ export function App() {
   /** The user planned the days, so the calendar needs the sessions. The page with the days says so, and a "no" given before stands. Days that only the sheet gives are not a choice. */
   const follows = (m: Mine) => { if (m.span?.days && undecided() && startKeeping()) setKept(true) }
   const spanNow = () => (now.current.span ? { span: now.current.span } : {})
-  const drawn = (plan: Plan) => plan.exercises.filter(moveFor).map((e) => e.id)
+  const drawn = (plan: Plan) => plan.exercises.filter(demoFor).map((e) => e.id)
   /** The session opens inside this same tap, because a phone lets sound, microphone and camera start only then. */
   const launch = (plan: Plan, mic: boolean, figures = drawn(plan), camera = false, asked = true) => {
     if (changedHands()) return location.reload()
     // Only what the user has checked and started is remembered, and never our samples.
     if (plan.source !== 'sample') {
-      const now = { plan, figures, mic, camera, at: Date.now(), ...spanNow() }
+      const now = { plan, figures, mic, camera, at: Date.now(), demos: true as const, asked, ...spanNow() }
       setUnsaved(!keepMine(now))
       setMine(now)
       follows(now)
     }
     // What was finished today is not done twice, unless everything is.
     const todo = plan.source === 'sample' ? plan : { ...plan, exercises: leftToday(plan.exercises, loadDone()) }
-    keep({ plan: todo, start: { mic, camera, figures, asked: cameraOffered(todo.exercises, asked) }, session: undefined, notes: '' })
+    keep({ plan: todo, start: { mic, camera, figures, asked }, session: undefined, notes: '' })
     setPicked([])
     setError(null)
     flushSync(() => go('session', 0, true))
@@ -267,7 +267,9 @@ export function App() {
     showImage(null)
     if (unwritten) return open('ready', mine.plan, mine.camera, mine.span)
     keep({ span: mine.span })
-    launch(mine.plan, mine.mic && sarvam, mine.figures, mine.camera)
+    // Kept before the figure was shown without a side. Only then nobody was asked about those, so it is not a no.
+    const unasked = mine.demos ? [] : mine.plan.exercises.filter((e) => !moveFor(e) && demoFor(e)).map((e) => e.id)
+    launch(mine.plan, mine.mic && sarvam, [...new Set([...mine.figures, ...unasked])], mine.camera, mine.asked ?? cameraOffered(mine.plan.exercises, true))
   }
   /** All picked by their picture, so the amounts fit on one page. */
   const picks = (plan: Plan) => plan.source === 'manual' && plan.exercises.every((e) => !e.excluded && !e.instruction_text && LIBRARY.some((m) => m.name === e.name))
@@ -275,7 +277,7 @@ export function App() {
   /** Keeps the exercises without starting them. */
   const store = (plan: Plan, figures = drawn(plan), camera = false) => {
     if (changedHands()) return location.reload()
-    const now = { plan, figures, mic: mine?.mic ?? sarvam, camera, at: Date.now(), ...spanNow() }
+    const now = { plan, figures, mic: mine?.mic ?? sarvam, camera, at: Date.now(), demos: true as const, ...spanNow() }
     setUnsaved(!keepMine(now)); setMine(now)
     follows(now)
     reset()
