@@ -127,3 +127,5 @@ The state outlines on the welcome page's map come from [DataMeet](https://github
 ## Deploy
 
 One Docker service. It needs WebSockets, HTTPS and `SARVAM_API_KEY`. The daily limits in `.env.example` are counted per process, so run a single instance.
+
+GitHub Actions tests and deploys every push, merged pull requests included: `main` to the live site, and `test` to https://swasth-test.xabyzx6pmnkem.ap-south-1.cs.amazonlightsail.com/. If a test fails, the site keeps its old version.

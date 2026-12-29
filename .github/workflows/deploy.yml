@@ -1,4 +1,6 @@
-# Tests every pull request. When main changes, tests it and then puts it live on AWS.
+# Tests every pull request. When main or test changes, tests it and then deploys it on AWS:
+# main to the live site (swasth), test to the test site (swasth-test).
+# Each branch signs in with its own AWS role, so test cannot deploy to the live site.
 #
 # This repo is public, and so are these logs. The live service's settings include
 # the Sarvam key: never print the deployment, and always narrow aws output with --query.
@@ -7,7 +9,7 @@ name: Test and deploy
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, test]
 
 permissions:
   contents: read
@@ -31,18 +33,19 @@ jobs:
 
   deploy:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/test')
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # One deploy at a time. A running one always finishes.
+    # One deploy at a time for each site. A running one always finishes.
     concurrency:
-      group: deploy-swasth
+      group: deploy-${{ github.ref_name }}
       cancel-in-progress: false
     permissions:
       contents: read
       id-token: write # to sign in to AWS without a stored password
     env:
-      SERVICE: swasth
+      SERVICE: ${{ github.ref == 'refs/heads/main' && 'swasth' || 'swasth-test' }}
+      ROLE: ${{ github.ref == 'refs/heads/main' && 'swasth-github-deploy' || 'swasth-github-deploy-test' }}
       IMAGE: 571973773203.dkr.ecr.ap-south-1.amazonaws.com/swasth:${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -55,7 +58,7 @@ jobs:
       - name: Sign in to AWS
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: arn:aws:iam::571973773203:role/swasth-github-deploy
+          role-to-assume: arn:aws:iam::571973773203:role/${{ env.ROLE }}
           aws-region: ap-south-1
 
       - name: Upload the image
@@ -63,7 +66,7 @@ jobs:
           aws ecr get-login-password | docker login --username AWS --password-stdin "${IMAGE%%/*}"
           docker push "$IMAGE"
 
-      - name: Deploy with the live service's own settings
+      - name: Deploy with the service's own settings
         id: deploy
         run: |
           umask 077
