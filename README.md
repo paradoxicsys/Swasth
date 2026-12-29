@@ -1,10 +1,186 @@
-# Swasth
+<div align="center">
+
+# Swasth स्वस्थ
 
 Your physio's sheet, spoken in your language.
+
+[![A son's story: Papa once carried him on his shoulders. Now Papa's shoulder will not lift, and the physio's sheet is just paper. Swasth reads it, speaks it, and stops when it hurts.](docs/media/trailer.webp)](https://youtu.be/XIfqDpKAIFs)
+
+**[▶ Try the demo](https://swasth.xabyzx6pmnkem.ap-south-1.cs.amazonlightsail.com/app)** &nbsp;·&nbsp; **[Watch the film](https://youtu.be/XIfqDpKAIFs)** &nbsp;·&nbsp; **[See the website](https://swasth.xabyzx6pmnkem.ap-south-1.cs.amazonlightsail.com)**
+
+[![Tests](https://github.com/paradoxicsys/Swasth/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/paradoxicsys/Swasth/actions/workflows/deploy.yml) ![11 languages](https://img.shields.io/badge/languages-11-7a2560) ![Built with Sarvam AI](https://img.shields.io/badge/built%20with-Sarvam%20AI-f28c28) ![No account needed](https://img.shields.io/badge/account-not%20needed-3b1a2b)
+
+</div>
+
+Physiotherapy goes home on a sheet of paper. You cannot read paper while lying on the floor with one leg in the air, and the physio is not there to ask: *which arm? How many times? When do I stop?*
 
 Photograph a home exercise sheet, check what was read, put the phone down, and exercise to spoken guidance. Say "ruko" to pause. Say "dard ho raha hai", and it halts and asks how you feel. It repeats a confirmed plan and never changes its amounts. For exercises we have drawn, it also says how to do the movement.
 
 It speaks and understands ten Indian languages, and English: Hindi, Kannada, Tamil, Telugu, Bengali, Marathi, Gujarati, Malayalam, Punjabi and Odia. What has been tested, and what has not, is in `docs/EVALUATION.md`.
+
+| In short | |
+| --- | --- |
+| **Who it is for** | Anyone sent home with an exercise sheet, and the family who cannot be there to help |
+| **What the physio has to do** | Nothing new. It starts from the paper sheet they already give |
+| **What it runs on** | A phone's browser. Nothing to install, no account needed |
+| **What it will not do** | Invent an exercise, change an amount, or say that a movement is safe |
+
+Built for the Sarvam Year-End Hackathon 2026, **Hit the Gym** track, by Team Sisyphus.
+
+**On this page:** [Try it](#try-it-in-one-minute) · [What it does](#what-it-does) · [How it works](#how-it-works) · [Where AI is not trusted](#where-ai-is-not-trusted) · [Sarvam services](#sarvam-services) · [Results](#what-we-measured) · [Limits](#limits) · [Run it](#run-it) · [Code guide](#how-it-fits-together)
+
+## Try it in one minute
+
+You need no physio, no sheet and no account. Turn the sound on.
+
+1. Open **[the app](https://swasth.xabyzx6pmnkem.ap-south-1.cs.amazonlightsail.com/app)** and tap **Try the demo**. It is a made-up sheet for a knee. Allow the microphone if you want to talk to it.
+2. Say **"start"**, or tap **Start now**. It counts the repetitions and the holds.
+3. Say **"dard ho raha hai"** or **"it hurts"**, or tap **I have pain**. It halts and asks if you can go on.
+4. Answer **"no"**. The session ends, and the report for the physio says where it hurt.
+
+To see it read a sheet, tap **Add my exercises**, then **See it read a sample sheet**. In our tests a reading took 9 to 38 seconds.
+
+| Start | Count | "It hurts" | Stopped | For the physio |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="docs/media/home.webp" width="150" alt="First screen: Your physio's sheet, shown and spoken, with the button Try the demo"> | <img src="docs/media/counting.webp" width="150" alt="Seated knee extension, repetition 1 of 10, set 1 of 2, with the buttons Pause and I have pain"> | <img src="docs/media/pain-question.webp" width="150" alt="Okay, rest for a moment. How does it feel now? Do you feel able to go on, gently? Four answers to tap"> | <img src="docs/media/stopped.webp" width="150" alt="Stopped. Please rest, and do not continue this session. A button to call 112"> | <img src="docs/media/report.webp" width="150" alt="Show this to your physio: 0 of 3 exercises completed. Seated knee extension stopped because of pain, during set 1, repetition 1"> |
+
+## What it does
+
+The clips come from our film. The app's screens are real recordings. Papa is animated.
+
+### It reads the sheet, and shows what it is unsure of
+
+![The sheet is photographed. The app lists each exercise with its amounts. The hold, which has a question mark on the paper, is shown in yellow, and can be edited.](docs/media/read.webp)
+
+The paper says "Hold 5 sec?", so the 5 is yellow. Each detail sits next to the words it came from. Nothing starts until you have confirmed it.
+
+### It guides you while your hands are busy
+
+![The app speaks the instruction, hears "start", counts the hold, and shows Papa in the camera with lines over his body.](docs/media/exercise.webp)
+
+A 3D figure shows the movement, the voice counts, and you answer by talking. The camera is optional. It follows the body on the phone itself, and the video never leaves it.
+
+### It stops when it hurts
+
+![Papa says it is hurting. The app asks if he can go on, gently. He says no, and it stops the session.](docs/media/pain.webp)
+
+Pain halts everything first. Then it asks. If the answer is no, or nobody answers for a minute, the session ends. A serious symptom gets no question: the 112 screen comes at once.
+
+### It speaks eleven languages
+
+![Name tags of eleven languages, then the same instruction spoken in Bengali, Kannada and Marathi, each on a patterned cloth.](docs/media/languages.webp)
+
+![The first screen of the app in Hindi, English, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Odia](docs/media/all-languages.webp)
+
+<table>
+<tr>
+<td width="32%"><img src="docs/media/library.webp" alt="Pick from pictures: seated knee extension, straight leg raise, heel slides and squats, each as a 3D figure"></td>
+<td>
+
+**No photo? Pick or type.** There are 50 exercises drawn in 3D. Hold a picture to see it move, tap **+**, then copy the amounts from your sheet. You can also type in any exercise.
+
+**The website** explains the idea to someone who has never seen a physio's sheet.
+
+<img src="docs/media/landing.webp" alt="The website: Your physio can't come home with you. Their instructions can.">
+
+</td>
+</tr>
+</table>
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Phone["📱 Phone browser"]
+    UI["Screens and 3D figure<br/>React"]
+    Mic["Microphone"]
+    Cam["Camera<br/>pose tracking on the phone"]
+    Engine["Session engine<br/>plain code, no AI"]
+  end
+  subgraph Server["Our server, Fastify"]
+    API["Holds the key,<br/>daily limits, checks"]
+  end
+  subgraph Sarvam["Sarvam AI"]
+    Doc["Document AI<br/>reads the sheet"]
+    STT["Saaras v4<br/>hears"]
+    Prism["Prism<br/>understands"]
+    LLM["Sarvam 105B<br/>words in your language"]
+    TTS["Bulbul v4 Flash<br/>speaks"]
+  end
+  Cam -- "counts, never video" --> Engine
+  Engine <--> UI
+  UI -- "photo of the sheet" --> API
+  Mic -- "live sound" --> API
+  Engine -- "what to say" --> API
+  API --> Doc & STT & Prism & LLM & TTS
+  API -- "text, meaning, voice" --> Engine
+```
+
+### From paper to a plan you confirmed
+
+```mermaid
+sequenceDiagram
+  actor You
+  participant App
+  participant Server
+  participant Doc as Sarvam Document AI
+  You->>App: Photo or PDF of the sheet
+  App->>Server: Upload
+  Server->>Doc: Read it into fixed fields
+  Doc-->>Server: Exercises, amounts, the words they came from
+  Note over Server: Plain code checks every number<br/>against the sheet's own words
+  Server-->>App: Plan, with unclear details marked
+  App-->>You: Yellow where it is not sure
+  You->>App: Correct it, or say it is right
+  Note over App: No confirmation, no session
+```
+
+### What happens to every sentence you say
+
+Safety words come first and need no model, so they can act before the sentence is finished.
+
+```mermaid
+flowchart TD
+  A["You speak"] --> B["Saaras: live text"]
+  B --> C{"Pain or stop word?<br/>word list, partial text"}
+  C -- yes --> H["Halt now"]
+  C -- no --> D{"A command we know?<br/>start, repeat, next"}
+  D -- yes --> E["Do it"]
+  D -- no --> P["Prism: what did they mean?"]
+  P -- "pain or stop" --> H
+  P -- "a command" --> E
+  P -- "talking to someone else" --> I["Carry on"]
+  P -- "not sure" --> Q["Pause or ask again"]
+  H --> F{"Serious symptom?"}
+  F -- yes --> S["Stop, and show 112"]
+  F -- no --> G["Ask before anything<br/>starts or ends"]
+```
+
+### What happens when it hurts
+
+```mermaid
+flowchart LR
+  E["Exercising"] -- "it hurts" --> A{{"Halt, rest, and ask:<br/>can you go on, gently?"}}
+  E -- "pain a second time,<br/>or a serious symptom" --> S["Stopped<br/>No command restarts it"]
+  A -- "yes" --> E
+  A -- "leave this one out" --> N["Next exercise"]
+  A -- "longer break" --> B["Break, until<br/>you say start"]
+  A -- "no, or silence<br/>for a minute" --> S
+  S --> R["Report for the physio,<br/>with where it hurt"]
+```
+
+## Where AI is not trusted
+
+The models read, hear and speak. Plain code decides, and you confirm.
+
+| Decision | Who makes it | Code |
+| --- | --- | --- |
+| Is this number really on the sheet? | Code compares it with the sheet's own words | [`plan.ts`](src/shared/plan.ts), [`numbers.ts`](src/shared/numbers.ts) |
+| Is the plan right? | You | [`Confirm.tsx`](src/web/Confirm.tsx) |
+| What happens next in a session? | A state machine, with no model in it | [`engine.ts`](src/shared/engine.ts) |
+| Did someone say "pain" or "stop"? | A word list first, then Prism for everything else | [`safety.ts`](src/shared/safety.ts), [`router.ts`](src/shared/router.ts) |
+| May they go on after pain? | They do, and only a clear yes counts | [`asks.ts`](src/shared/asks.ts) |
+| What does the report say? | Code, from the log of what happened | [`Summary.tsx`](src/web/Summary.tsx) |
 
 ## Run it
 
@@ -51,6 +227,9 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 | `src/server/sarvam.ts` | The only file that knows Sarvam's URLs and models |
 | `src/web/` | Screens, microphone and playback |
 
+<details>
+<summary><b>Safety rules in code</b></summary>
+
 ## Safety rules in code
 
 - A number is flagged unless the sheet's own words give it for that field, even if the model was sure. "5 second roke, 10 baar" cannot become 5 repetitions.
@@ -66,6 +245,11 @@ While developing, run `npm run dev:server` and `npm run dev:web` in two terminal
 - A translated instruction that changes a number is rejected.
 - The only timing the app adds is a 3-second gap around holds, and the app tells the user so.
 
+</details>
+
+<details>
+<summary><b>Conversation, off by default</b></summary>
+
 ## Conversation (off unless `CHAT=on`)
 
 With `CHAT=on`, people can ask the voice anything in English or Hindi: "why am I doing this one?", then "and can I do it on my bed?". It knows the current exercise, the count, the last few things said, and what the user chose to write about themselves.
@@ -76,6 +260,11 @@ With `CHAT=on`, people can ask the voice anything in English or Hindi: "why am I
 4. `reply.ts` refuses a reply with a number that is not on the sheet, a word that would halt the session by echo, or the wrong language. After two refusals the app uses its own sentences.
 
 The model never changes the session. It cannot speak during the pain question or after a pain stop. **Code cannot check whether advice is right. Keep it off for real users until a physio has read the replies** (`npm run converse`, then `docs/EVALUATION.md`).
+
+</details>
+
+<details>
+<summary><b>How the camera counts</b></summary>
 
 ## Camera (optional, off by default)
 
@@ -96,9 +285,16 @@ The phone's camera follows the body all through a session. It counts repetitions
 - **The limits are the team's guesses.** They were set on our own 3D figures (`test/fixtures/figure-moves.json`). No physio has reviewed them, and they have not been tested on real phones or enough real people.
 - `/app?debug=1` shows the measured number and can save body points, never pictures, for tuning.
 
+</details>
+
+<details>
+<summary><b>How it teaches a movement</b></summary>
+
 ## Teaching the movement
 
 Before the first repetition the app says in a sentence or two how to move and what to watch, while the figure shows it. "Repeat" gives all three points, with how to begin. The sentences are in `teach.ts` and follow the guides in `docs/MOVEMENTS.md`. They hold no amounts: those come only from the sheet. The sheet's own warning is still read last, and "start" skips the teaching but never the warning. No physio has reviewed these sentences.
+
+</details>
 
 ## Sarvam services
 
@@ -117,6 +313,30 @@ These were measured on a laptop: the sheets on 28 Dec with three pen-written pag
 
 The end-of-session summary is built from the event log by code, not by a model, so it cannot add a medical interpretation.
 
+## What we measured
+
+Everything here was measured by the team from 26 to 29 December. **None of it is a test with patients.** Methods, misses and older runs are in [`docs/EVALUATION.md`](docs/EVALUATION.md).
+
+| Question | Result | How |
+| --- | --- | --- |
+| Does it find every exercise? | 9 of 9 readings, with the warning kept | Three pages written by hand by the team, photographed on a phone |
+| Are the numbers right? | One slip: an untidy "12" was read as 10 | Same pages |
+| How long does a reading take? | Median 18 s, slowest 38 s | 18 readings |
+| Does pain halt it? | 21 of 22 | Computer voice, 26 and 27 Dec, before later fixes |
+| Does a serious symptom halt it? | 16 of 16, but 2 were taken for ordinary pain | Same test. Both phrases were then added |
+| Does "stop" halt it? | 12 of 20 | Same test. The missed phrases were then added |
+| How fast does it halt? | Median 0.7 s after the phrase ends | Same test |
+| Does it understand new sentences? | 342 of 396 (86%) | Typed text, 11 languages. Weakest on talk meant for somebody else, 14 of 33 |
+| Do the automated checks pass? | 2,249 tests, no key or network needed | `npm test`, 29 Dec |
+
+## Limits
+
+- **It is not a medical device.** No physio has reviewed our movement guides, camera limits or spoken cues.
+- It has not been tested with patients or with a real patient's sheet.
+- No native speaker has checked the nine languages other than Hindi and English.
+- The camera counts and gives gentle hints for 22 of the 50 drawn exercises. It cannot tell whether a movement is right for you.
+- Sheets are sent to Sarvam for reading, and Sarvam may keep them under its own policy. Use the sample if you do not want to upload a real one.
+
 ## Privacy
 
 There are no request logs. An account is optional: with one, your name, phone number, checked exercises (with the words from your sheet), language and figure choices, and the past sessions you chose to keep are stored in a Supabase database, and you can delete them all from the account page. Photos, recordings, camera pictures and notes are never stored. On a shared phone, nothing goes into an account until the person logging in says it is theirs, and the server refuses a save or delete meant for another account. Without the two Supabase settings in `.env`, the app runs with no accounts and no database. To set it up, run `db/setup.sql` in the Supabase SQL editor and turn off "Confirm email", because the phone number is used only as a login name and is not verified. Camera pictures are read on the phone and never sent or saved. MediaPipe would send usage metrics to Google, so `index.html` has a rule that blocks connections to other websites. A plan you check and start is kept in this browser until you remove it, with your language and figure, so you can start again with one tap. That includes the words read from your sheet, but never the photo, sound, video or note. Samples are not kept. The session itself lives in the browser tab, so a reload can carry on from the same place, and it is gone when the tab is closed, unless you turn on the short history. The server holds a finished reading in memory until the browser collects it, for 15 minutes at most. Sheets are sent to Sarvam for reading, and audio for speech recognition. The words heard are sent to Prism, to work out what was meant, with the names of the exercises on the list and which are done, so that "the one I skipped" can be found. With `CHAT=on`, a conversation also sends the exercise from the sheet, the progress so far, the last six things said, and the name, goal and feeling the user may have typed. Those three are kept only in memory, never stored, and are gone after a reload. Sarvam may retain uploaded documents and results under its data policy. Its docs disagree on how long and describe no way to delete them sooner, so we quote no period. The app says this before anyone uploads.
@@ -134,3 +354,7 @@ The state outlines on the welcome page's map come from [DataMeet](https://github
 ## Deploy
 
 One Docker service. It needs WebSockets, HTTPS and `SARVAM_API_KEY`. The daily limits in `.env.example` are counted per process, so run a single instance.
+
+## Team Sisyphus
+
+[Shambhu](https://github.com/paradoxicsys) · [Arnav](https://github.com/arnav-yadav) · [Ratnesh](https://github.com/RatneshVaibhav)
